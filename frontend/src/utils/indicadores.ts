@@ -141,6 +141,20 @@ export function aCsv(columnas: readonly string[], filas: readonly (readonly (str
   return "﻿" + [columnas, ...filas].map((f) => f.map(celda).join(";")).join("\r\n") + "\r\n";
 }
 
+/** Una fecha `AAAA-MM-DD` para Excel en español: «01/12/2026». Lo que no es
+ *  una fecha queda como vino (vacío, sin fecha). */
+export function fechaParaCsv(iso: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso ?? "").trim());
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso ?? "");
+}
+
+/** La fase de un contrato con palabras de persona, para el CSV (decía
+ *  «vigente» en minúscula, la clave interna). */
+export function faseParaCsv(fase: string): string {
+  return fase === "vigente" ? "Vigente" : fase === "pendiente" ? "Firmado, por empezar"
+    : fase === "vencido" ? "Vencido" : fase === "sin_contrato" ? "Sin contrato" : fase;
+}
+
 /** Bajar un CSV con ese nombre (en el navegador). */
 export function bajarCsv(nombre: string, contenido: string): void {
   const url = URL.createObjectURL(new Blob([contenido], { type: "text/csv;charset=utf-8" }));

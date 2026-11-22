@@ -314,10 +314,13 @@ prueba("Supervisar: las participaciones sólo para quien administra; puertas, tr
     "partesConContrato no filtra las participaciones");
   assert.match(def("PartesDeLaCara"), /partesConContrato\(fixture, estado, indice, sede, false\)/,
     "«Por puertas» lista participaciones (las muestra ParticipacionesDeLaCara)");
-  assert.match(t, /const partesVisiblesDe = useCallback\(\s*\(f: UnifiedFixture\): FaceEntry\[\] => partesConContrato\(f, estadoComercial, indicePartes, sede, isAdmin\),/,
-    "las filas de Supervisar no dependen de quién mira");
-  assert.match(t, /const visibles = isAdmin \? partes : fixtures\.flatMap\(partesVisiblesDe\)\.map\(reserva\);\s*const faces = visibles\.length \? \[\.\.\.caras, \.\.\.visibles\] : caras;/,
-    "los totales y las listas de «Para revisar» le muestran al trabajador contratos de participación");
+  // Desde el 2026-11-22 el trabajador SÍ ve los contratos de participación
+  // como filas (sin plata ni %): su Inicio decía «Contratos activos 8» con 18
+  // vigentes, y Montajes ya se los listaba como contratos.
+  assert.match(t, /const partesVisiblesDe = partesVendidasDe;/,
+    "las filas de los contratos dependen de quién mira: al trabajador le faltan las participaciones");
+  assert.match(t, /const visibles = partes;\s*const faces = visibles\.length \? \[\.\.\.caras, \.\.\.visibles\] : caras;/,
+    "los totales y las listas no cuentan los contratos de participación para el trabajador");
   assert.match(t, /const partes = partesVisiblesDe\(f\);\s*return \(partes\.length \? \[\.\.\.commercialFacesOf\(f\), \.\.\.partes\] : commercialFacesOf\(f\)\)\s*\.map\(\(e\) => conLaReserva\(e, estadoComercial, sede\)\);/,
     "«Estado por espacio» le muestra al trabajador contratos de participación");
 });
@@ -881,7 +884,7 @@ prueba("una RESERVA viva de una cara o una parte no es un contrato en Supervisar
   assert.match(k, /const reserva = \(e: FaceEntry\) => conLaReserva\(e, estadoComercial, sede\);/);
   assert.match(k, /const caras = fixtures\.flatMap\(commercialFacesOf\)\.map\(reserva\);/, "el canon y la ocupación cuentan una reserva de cara como contrato");
   assert.match(k, /const partes = fixtures\.flatMap\(partesVendidasDe\)\.map\(reserva\);/, "una parte reservada cuenta como contrato");
-  assert.match(k, /const visibles = isAdmin \? partes : fixtures\.flatMap\(partesVisiblesDe\)\.map\(reserva\);/);
+  assert.match(k, /const visibles = partes;/);
   assert.match(v, /const espaciosDelMueble = useCallback\(\s*\(f: UnifiedFixture\): FaceEntry\[\] => \{[^}]*?\.map\(\(e\) => conLaReserva\(e, estadoComercial, sede\)\);/,
     "la tabla y «Contratado sin montar» cuentan una reserva como contrato");
   // El montaje se clasifica en `clasificarMontajes`: con las filas de la
