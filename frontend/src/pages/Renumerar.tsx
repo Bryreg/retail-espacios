@@ -21,6 +21,8 @@ import {
 } from "../utils/renumeracion";
 import { useFixtureStore } from "../store/fixtureStore";
 import { useAuthStore, selectIsAdmin } from "../store/authStore";
+import { useEscalaDeLaApp } from "../escala";
+import { useModalAbiertoSi } from "../tema";
 
 /**
  * `/renumerar` — la pantalla con la que el dueño renumera sus sedes.
@@ -73,11 +75,20 @@ export default function Renumerar() {
   const navigate = useNavigate();
   const esAdmin = useAuthStore(selectIsAdmin);
   const sedes = useFixtureStore((s) => s.sedes);
+  const sedeActiva = useFixtureStore((s) => s.sede);
+  // La hoja crece con la pantalla como el resto de la app: a 2560 × 1329 era
+  // una columna de 670 px con rótulos de 10 px. Al imprimir no (renumerar.css).
+  useEscalaDeLaApp();
   const flushPending = useFixtureStore((s) => s.flushPending);
   const syncFromServer = useFixtureStore((s) => s.syncFromServer);
 
   const [paso, setPaso] = useState<Paso>("cargando");
-  const [alcance, setAlcance] = useState<string>("");   // "" = todas
+  // Arranca en la sede que se está mirando, no en «Todas las sedes»: renombrar
+  // otra sede sin haberla mirado era un clic de distancia. "" = todas.
+  const [alcance, setAlcance] = useState<string>(() => (sedes.length > 1 && sedes.includes(sedeActiva) ? sedeActiva : ""));
+  /** El paso explícito antes de escribir: cuántos, dónde, qué cambia y que no
+   *  se deshace. «Aplicar» lo abre; sólo «Sí, renombrar» escribe. */
+  const [confirmando, setConfirmando] = useState(false);
   const [informe, setInforme] = useState<Renumeracion | null>(null);
   const [error, setError] = useState<string>("");
   const [bloqueo, setBloqueo] = useState<RenumeracionBloqueada | null>(null);
@@ -133,13 +144,14 @@ export default function Renumerar() {
 
   useEffect(() => {
     if (!esAdmin) return;
-    void pedirPrevio("");
+    void pedirPrevio(alcance);
     // Sólo al entrar: el cambio de alcance lo dispara el selector.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [esAdmin]);
 
   const aplicar = async () => {
     if (!informe) return;
+    setConfirmando(false);
     // Aplicar gana: cualquier previo que estuviera en camino queda invalidado.
     ++pedido.current;
     setPaso("aplicando");
@@ -242,8 +254,9 @@ export default function Renumerar() {
           {paso !== "aplicado" && (
             <button
               className="btn-principal renum-btn-principal"
-              onClick={() => void aplicar()}
+              onClick={() => setConfirmando(true)}
               disabled={ocupado || !informe || cambian === 0}
+              data-pedir-confirmacion
               title={
                 !informe ? "No hay informe: el cálculo no llegó a terminar"
                   : cambian === 0 ? "No hay nada que cambiar"
@@ -264,11 +277,15 @@ export default function Renumerar() {
                   ? "No se puede aplicar"
                   : cambian === 0
                     ? "Nada que aplicar"
-                    : `Aplicar: renombrar ${cambian} muebles`}
+                    : `Aplicar: renombrar ${cambian} ${cambian === 1 ? "mueble" : "muebles"}`}
             </button>
           )}
         </div>
       </div>
+
+      {confirmando && informe && (
+        <ConfirmarRenumeracion informe={informe} onCancelar={() => setConfirmando(false)} onAplicar={() => void aplicar()} />
+      )}
 
       {/* ── El documento ───────────────────────────────────────────────── */}
       <div className="renum-hoja">
@@ -364,6 +381,63 @@ export default function Renumerar() {
   );
 }
 
+// ─── El paso de confirmar ────────────────────────────────────────────────────
+
+/** Antes de escribir, en una sola tarjeta: cuántos muebles, en qué sedes, qué
+ *  cambia y qué no, y que no se deshace. «Aplicar» corría directo con un clic
+ *  (y, por defecto, en todas las sedes). El botón que escribe no es amarillo:
+ *  es una acción que no tiene vuelta, con su casilla. */
+function ConfirmarRenumeracion({ informe, onCancelar, onAplicar }: {
+  informe: Renumeracion; onCancelar: () => void; onAplicar: () => void;
+}) {
+  useModalAbiertoSi(true);
+  const [entiendo, setEntiendo] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  const conCambios = informe.sedes.filter((s) => s.cambian > 0);
+  const contratos = informe.sedes.reduce((n, s) => n + contratosEnJuego(s), 0);
+  const montajes = informe.sedes.reduce((n, s) => n + s.montajes, 0);
+  const detalle = [
+    contratos > 0 ? `${contratos} ${contratos === 1 ? "contrato vigente" : "contratos vigentes"}` : "",
+    montajes > 0 ? `${montajes} ${montajes === 1 ? "confirmación" : "confirmaciones"} de montaje` : "",
+  ].filter(Boolean).join(", ");
+  const n = informe.cambian;
+  const muebles = `${n} ${n === 1 ? "mueble" : "muebles"}`;
+  return (
+    <div className="renum-velo renum-noimprime" data-capa-modal onMouseDown={(e) => { if (e.target === e.currentTarget) onCancelar(); }}>
+      <div ref={ref} className="renum-confirmar" role="dialog" aria-modal="true" aria-labelledby="renum-confirmar-t" tabIndex={-1}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); onCancelar(); } }} data-confirmar-renumeracion>
+        <h2 id="renum-confirmar-t">¿Renombrar {muebles}?</h2>
+        <ul className="renum-confirmar-sedes">
+          {conCambios.map((s) => (
+            <li key={s.sede}><b>{s.sede}</b>: {s.cambian} de {s.muebles} muebles cambian de código.</li>
+          ))}
+        </ul>
+        <p>
+          <b>Qué cambia:</b> el código de cada uno en el plano, y con él sus espacios, contratos
+          y montajes{detalle ? ` (${detalle})` : ""}. Desde ahora los correos, las guías y los informes salen con el código nuevo.
+        </p>
+        <p>
+          <b>Qué no cambia solo:</b> los letreros de la tienda, las guías impresas y los correos
+          que ya salieron siguen diciendo el código de antes. Imprimí este informe y cambialos
+          en la tienda.
+        </p>
+        <p className="renum-confirmar-ojo"><AlertTriangle size={14} aria-hidden /> No se deshace: no hay un botón para volver a los códigos de antes.</p>
+        <label className="renum-confirmar-casilla">
+          <input type="checkbox" checked={entiendo} onChange={(e) => setEntiendo(e.target.checked)} data-entiendo />
+          Entiendo que no se puede deshacer
+        </label>
+        <div className="renum-confirmar-pie">
+          <button type="button" className="renum-btn" onClick={onCancelar}>Cancelar</button>
+          <button type="button" className="renum-btn renum-btn-peligro" disabled={!entiendo} onClick={onAplicar} data-confirmar-aplicar>
+            <Check size={14} aria-hidden /> Sí, renombrar {muebles}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── La cuenta ───────────────────────────────────────────────────────────────
 
 /** El conteo antes → después, escrito en la pantalla y en el papel.
@@ -440,6 +514,9 @@ function Cuenta({ conteo, titulo }: { conteo: Conteo; titulo: string }) {
 
 // ─── Una sede ────────────────────────────────────────────────────────────────
 
+/** «9,2 m»: con coma, como se escribe acá. */
+const metros = (v: number) => `${v.toFixed(1).replace(".", ",")} m`;
+
 function SedeInforme({ sede, conteo }: { sede: SedeRenumerada; conteo: Conteo }) {
   const bandas = useMemo(() => porBanda(sede), [sede]);
   const contratos = contratosEnJuego(sede);
@@ -452,7 +529,7 @@ function SedeInforme({ sede, conteo }: { sede: SedeRenumerada; conteo: Conteo })
     <section className="renum-sede">
       <h3>{sede.sede}</h3>
       <p className="nota">
-        {textoDelRecorrido(sede)} Eje elegido: {sede.motivo_eje}.
+        {textoDelRecorrido(sede)}
       </p>
 
       <Cuenta conteo={conteo} titulo={`Conteo de ${sede.sede}`} />
@@ -475,8 +552,10 @@ function SedeInforme({ sede, conteo }: { sede: SedeRenumerada; conteo: Conteo })
               <th>Se leía</th>
               <th>Ahora</th>
               <th style={{ width: "7%" }}>Cambia</th>
-              <th style={{ width: "8%", textAlign: "right" }}>X</th>
-              <th style={{ width: "8%", textAlign: "right" }}>Z</th>
+              {/* Dónde está en el plano, en metros: desde el borde
+                  izquierdo y desde el de arriba (antes «X» y «Z»). */}
+              <th style={{ width: "9%", textAlign: "right" }} title="Metros desde el borde izquierdo del plano">Desde la izq.</th>
+              <th style={{ width: "9%", textAlign: "right" }} title="Metros desde el borde de arriba del plano">Desde arriba</th>
               <th>Mueble</th>
             </tr>
           </thead>
@@ -492,8 +571,8 @@ function SedeInforme({ sede, conteo }: { sede: SedeRenumerada; conteo: Conteo })
                 <td className="cod viejo">{f.se_leia}</td>
                 <td className="cod nuevo">{f.ahora}</td>
                 <td className="marca">{f.cambia ? "sí" : "—"}</td>
-                <td className="num">{f.cx.toFixed(2)}</td>
-                <td className="num">{f.cz.toFixed(2)}</td>
+                <td className="num">{metros(f.cx)}</td>
+                <td className="num">{metros(f.cz)}</td>
                 <td className="mueble">{f.etiqueta || f.tipo}</td>
               </tr>
             ))}

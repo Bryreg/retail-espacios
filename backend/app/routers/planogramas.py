@@ -123,7 +123,8 @@ def leer_resumen(
 ):
     """El estado del planograma de cada cara de la sede que tiene uno."""
     return {"caras": servicio.resumen(db, sede, rol), "quien_publica": servicio.quien_publica(db),
-            "puede_planificar": servicio.puede_planificar(db, rol)}
+            "puede_planificar": servicio.puede_planificar(db, rol),
+            "vendidas": servicio.vendidas_de_la_sede(db, sede, rol)}
 
 
 @router.get("/caras")

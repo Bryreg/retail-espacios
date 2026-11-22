@@ -163,6 +163,29 @@ class Vendido:
         return not self.entera and not self.participaciones
 
 
+def vendida_hasta(db: Session, cara: Cara, dia: date) -> Optional[date]:
+    """Hasta cuándo la cara está vendida ENTERA (o por partes) sin un día
+    libre desde HOY, o None si hoy queda lugar. Es lo que ``revisar`` frena
+    («una venta entera no deja lugar»), dicho antes de abrir la cara: Plano ›
+    Caras ofrecía «Distribuir la cara» en lo libre de una punta vendida entera
+    y la contaba «Sin repartir». Encadena las ventas que se tocan (una
+    renovación que empieza al día siguiente)."""
+    if not cara.comercializable:
+        return None
+    ventas = sorted(fisicos_de(db, cara, dia, _SIN_FIN), key=lambda f: f["desde"])
+    hasta: Optional[date] = None
+    for f in ventas:
+        if hasta is None:
+            if f["desde"] > dia:
+                break
+            hasta = f["hasta"]
+        elif f["desde"] <= date.fromordinal(hasta.toordinal() + 1):
+            hasta = max(hasta, f["hasta"])
+        else:
+            break
+    return hasta
+
+
 def _cruza(intervalos: list, desde: date, hasta: date) -> bool:
     return any(i["desde"] <= hasta and desde <= i["hasta"] for i in intervalos)
 
@@ -689,6 +712,26 @@ def resumen(db: Session, sede: str, rol: str) -> list[dict]:
     return fuera
 
 
+def vendidas_de_la_sede(db: Session, sede: str, rol: str) -> list[dict]:
+    """Las caras que se venden y hoy están vendidas enteras, con hasta cuándo
+    (sólo administración: es comercial). El bloque «La cara» del panel las
+    dice así en vez de «Sin repartir» con «Distribuir la cara»."""
+    if rol != "admin":
+        return []
+    s = normalizar(sede)
+    dia = hoy()
+    fuera = []
+    for f in PlanoIndexado(db).de_sede(s):
+        for letra in (("A", "B") if caras_de(f) == 2 else ("A",)):
+            cara = _armar_cara(s, f, letra)
+            if cara.superficie is None or not cara.comercializable or cara.por_participacion:
+                continue
+            h = vendida_hasta(db, cara, dia)
+            if h is not None:
+                fuera.append({"fixture_id": str(f.get("id")), "cara": letra, "hasta": h})
+    return fuera
+
+
 def tipo_legible(tipo: str) -> str:
     return _TIPO_LEGIBLE.get(tipo, "Otro")
 
@@ -774,6 +817,8 @@ def caras_de_la_sede(db: Session, sede: str, rol: str) -> list[dict]:
             "destinos": _nombres_de_destinos(db, piezas),
             "vigente": vig, "montaje": montaje,
             "programada": version_out(programada, "programada", dia, cara) if programada is not None else None,
+            # Vendida entera hoy: lo libre no existe hasta esa fecha.
+            "vendida_hasta": vendida_hasta(db, cara, dia),
         })
     fuera.sort(key=lambda x: (_ORDEN_DE_ESTADO[x["estado"]], _para_ordenar(x["codigo"]), x["cara"]))
     return fuera

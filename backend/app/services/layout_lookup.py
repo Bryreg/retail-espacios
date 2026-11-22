@@ -21,6 +21,7 @@ import math
 
 from sqlalchemy.orm import Session
 
+from app.fechas import dia_corto
 from app.models.models import LayoutSnapshot
 from app.services import catalogo_muebles
 from app.services.partes import (
@@ -1468,14 +1469,14 @@ def contratos_que_quedarian_sin_mueble(
         if getattr(lease, "es_reserva", False):
             frases.append(
                 f"«{corto}» tiene una reserva de {quien} hasta el "
-                f"{lease.end_date.isoformat()}. Cancelala primero, o volvé a poner "
+                f"{dia_corto(lease.end_date)}. Cancelala primero, o volvé a poner "
                 f"el mueble: si se va del plano, la reserva queda viva y sin nada "
                 f"que la muestre."
             )
             continue
         frases.append(
             f"«{corto}» tiene un contrato de {quien} hasta el "
-            f"{lease.end_date.isoformat()}. Cancelalo primero, o volvé a poner "
+            f"{dia_corto(lease.end_date)}. Cancelalo primero, o volvé a poner "
             f"el mueble: si se va del plano, el contrato queda vivo y sin nada "
             f"que lo muestre."
         )

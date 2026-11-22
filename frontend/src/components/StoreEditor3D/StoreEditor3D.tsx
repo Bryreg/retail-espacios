@@ -132,7 +132,7 @@ import {
 } from "../../utils/planta";
 import { useAuthStore, selectIsAdmin } from "../../store/authStore";
 import MiniMapa, { type CamaraEnPlanta } from "../MiniMapa/MiniMapa";
-import { componerPropuesta, descargar, nombreDeArchivo, prepararToma } from "../../utils/propuesta";
+import { componerPropuesta, descargar, nombreDeArchivo, prepararToma, rangoCorto } from "../../utils/propuesta";
 import { alMesDe } from "../../utils/meses";
 
 /** El valor de un mueble vendido es el TOTAL de su contrato (`negotiatedValue`,
@@ -523,11 +523,14 @@ function VolcadoDeProducto({
 // Same palette as the 2D plan and the Dashboard map — one colour language for
 // the whole app. Slightly brighter values than the 2D strokes because these are
 // lit 3D materials, not flat SVG fills.
+// Pulido 2026-11-22: los tonos de los tokens de estado de la app (`tema.css`,
+// los del tema oscuro, que es el del panel del 3D): el mismo verde, rojo y
+// ámbar que el plano 2D y la leyenda, no otros parecidos.
 const STATUS_COLORS: Record<SpaceStatus, string> = {
-  free:        "#4CC38A",
-  occupied:    "#E24B4B",   // rojo: ocupado no se puede vender
-  reserved:    "#F0B429",
-  maintenance: "#A8A29E",
+  free:        "#00BE86",   // --libre
+  occupied:    "#F4544E",   // --ocupado: no se puede vender
+  reserved:    "#F5A524",   // --entra: reservado, o vendido en parte
+  maintenance: "#AAB3BE",   // --resto
 };
 
 // Non-rentable fixtures are store infrastructure. Painting them slate keeps the
@@ -771,6 +774,31 @@ const GondolaMesh = memo(function GondolaMesh({
     </group>
   );
 });
+
+/** La huella de estado de una góndola o una punta (pulido 2026-11-22): su
+ *  dibujo es de chapa gris —el producto va encima— y en el 3D no decían su
+ *  estado, aunque la leyenda prometía verde, rojo y ámbar. Una franja en el
+ *  piso, un poco más grande que el mueble, del color de cada cara (la A del
+ *  lado −z, la B del +z, como `LaminaDeProductoPorFila`). Sólo en la escena
+ *  del editor, nunca con un proveedor mirando (`neutro`). */
+function HuellaDeEstado({ w, d, colorA, colorB }: { w: number; d: number; colorA: string; colorB: string | null }) {
+  const W = w + 0.5, D = d + 0.5;
+  const mitad = colorB !== null;
+  return (
+    <group userData={CHROME} raycast={() => null}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, mitad ? -D / 4 : 0]} raycast={() => null}>
+        <planeGeometry args={[W, mitad ? D / 2 : D]} />
+        <meshBasicMaterial color={colorA} transparent opacity={0.7} depthWrite={false} />
+      </mesh>
+      {mitad && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, D / 4]} raycast={() => null}>
+          <planeGeometry args={[W, D / 2]} />
+          <meshBasicMaterial color={colorB} transparent opacity={0.7} depthWrite={false} />
+        </mesh>
+      )}
+    </group>
+  );
+}
 
 /** El contorno de 1 px de un panel de slot. Con un producto en prueba el
  *  panel no se rellena: el velo de color, aun tenue, teñía de verde menta el
@@ -5996,6 +6024,15 @@ export function Scene({
         const vecinoEnDistribucion = enModoDistribucion !== undefined && !enDistribucion;
         return (
           <group key={fix.id} position={[fix.x,0,fix.z]} rotation={[0,fix.rotY,0]}>
+            {privadoPara === undefined && !enDistribucion && (fix.type === "gondola" || fix.type === "punta") && (() => {
+              const uf = unifiedById.get(fix.id);
+              const rentable = isRentable(fix);
+              const colorA = coloresDeEstado?.get(fix.id) ?? (rentable ? (STATUS_COLORS[fix.status] ?? STATUS_COLORS.free) : NON_RENTABLE_COLOR);
+              const doble = fix.type === "gondola" && (fix.gondolaType ?? "double") !== "wall";
+              const colorB = !doble ? null : coloresDeEstado?.get(fix.id)
+                ?? (rentable ? (STATUS_COLORS[(uf?.faceB?.status as SpaceStatus | undefined) ?? "free"] ?? STATUS_COLORS.free) : NON_RENTABLE_COLOR);
+              return <HuellaDeEstado w={fix.w} d={fix.d} colorA={colorA} colorB={colorB} />;
+            })()}
             {/* El foco de la pantalla de venta: un boolean (ver `FocoDeVenta`). */}
             <FocoDeVenta.Provider value={conFoco.size === 0 || conFoco.has(fix.id)}>
             {/* El mueble desnudo de Distribución (`desnudo.ts`): siempre
@@ -6673,8 +6710,8 @@ function CommercialPanel({
               )}
               {fix.startDate && fix.endDate && (
                 <>
-                  <p className="mt-1.5 font-mono text-[11px] text-dark-ink-2">
-                    {fix.startDate} → {fix.endDate}
+                  <p className="mt-1.5 text-[12px] text-dark-ink-2">
+                    {rangoCorto(fix.startDate, fix.endDate)}
                   </p>
                   {days > 0 && (
                     <>
@@ -8102,9 +8139,9 @@ export default function StoreEditor3D() {
       <div data-catalogo-3d className={`flex w-52 flex-shrink-0 flex-col gap-3 overflow-y-auto border-r border-dark-line bg-dark-surface p-3 ${presentationMode || distribucionVisible ? 'hidden' : ''} ${catalogoMovil ? 'max-sm:absolute max-sm:inset-y-0 max-sm:left-0 max-sm:z-30 max-sm:shadow-2xl' : 'max-sm:hidden'}`}>
 
         <button type="button" onClick={() => setCatalogoMovil(false)}
-          className="self-end rounded border border-dark-line-2 px-2 py-0.5 text-[10px] text-dark-ink-2 sm:hidden">Cerrar</button>
+          className="self-end rounded border border-dark-line-2 px-2 py-0.5 text-[12px] text-dark-ink-2 sm:hidden">Cerrar</button>
         <div>
-          <p className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-dark-ink-3">Sede</p>
+          <p className="mb-1 block text-[12px] font-semibold uppercase tracking-widest text-dark-ink-3">Sede</p>
           {/* La sede se elige UNA vez, en la barra de arriba del armazón
               (rediseño UX 2026-10): era un selector más (fase 2 · I5, V16 —
               antes un texto libre que dejaba un plano fantasma por letra).
@@ -8115,7 +8152,7 @@ export default function StoreEditor3D() {
         <div className="border-t border-dark-line" />
 
         <div data-mirar-3d>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-dark-ink-3">Mirar</p>
+          <p className="mb-2 text-[12px] font-semibold uppercase tracking-widest text-dark-ink-3">Mirar</p>
           {/* El 3D es para mirar (2026-10-28): recorrer la tienda, caminarla,
               verla con el arte de cada proveedor, y en el mueble elegido
               probar un producto o distribuir la cara. Colocar, mover, girar y
@@ -8134,12 +8171,12 @@ export default function StoreEditor3D() {
                     ? "border-accent/60 bg-accent/15"
                     : "border-dark-line-2 bg-dark-surface-2 hover:bg-dark-line"}`}>
                 <p className="text-xs font-semibold leading-snug text-dark-ink-1">{titulo}</p>
-                <p className="mt-0.5 text-[10px] leading-snug text-dark-ink-3">{sub}</p>
+                <p className="mt-0.5 text-[12px] leading-snug text-dark-ink-3">{sub}</p>
               </button>
             ))}
             <div className="rounded-lg border border-dark-line-2 px-2.5 py-2" data-mirar="productos">
               <p className="text-xs font-semibold leading-snug text-dark-ink-1">Productos y distribuciones</p>
-              <p className="mt-0.5 text-[10px] leading-snug text-dark-ink-3">elegí un mueble: probar un producto, «Distribuir esta cara»</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-dark-ink-3">elegí un mueble: probar un producto, «Distribuir esta cara»</p>
             </div>
           </div>
           <div className="mt-3 rounded-lg border border-dark-line-2 bg-dark-bg/60 p-2.5" data-editar-en-2d>
@@ -8156,25 +8193,26 @@ export default function StoreEditor3D() {
         <div className="border-t border-dark-line" />
 
         <div>
-          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-dark-ink-3">Estados</p>
-          <div className="flex flex-col gap-1">
-            {(["free","occupied","reserved"] as SpaceStatus[]).map(s=>{
-              const sm=STATUS_META[s];
-              return (
-                <span key={s} className={`flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium ${sm.bg} ${sm.text}`}>
-                  <span className="h-2 w-2 rounded-full flex-shrink-0" style={{background:STATUS_COLORS[s]}}/>
-                  {sm.label}
-                </span>
-              );
-            })}
-            <span
-              className="flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium"
-              style={{ background: "rgba(100,116,139,0.18)", color: "#94A3B8" }}
-            >
-              <span className="h-2 w-2 rounded-full flex-shrink-0" style={{ background: NON_RENTABLE_COLOR }} />
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-dark-ink-3">Estados</p>
+          {/* Los colores son los de la escena (la huella de cada mueble) y los
+              del plano 2D. La palabra va en tinta clara, sobre el fondo del
+              panel: verde oscuro sobre verde oscuro no se leía. El ámbar es
+              también lo vendido en parte (por porcentaje o por partes), como
+              en el 2D. */}
+          <ul className="flex flex-col gap-1" data-leyenda-3d>
+            {([
+              ["free", "Disponible"], ["occupied", "Ocupado"], ["reserved", "Reservado o vendido en parte"],
+            ] as [SpaceStatus, string][]).map(([s, texto]) => (
+              <li key={s} className="flex items-center gap-2 rounded-md px-2 py-1 text-[12px] font-medium text-dark-ink-1">
+                <span className="h-3 w-3 flex-shrink-0 rounded-sm" style={{ background: STATUS_COLORS[s] }} />
+                {texto}
+              </li>
+            ))}
+            <li className="flex items-center gap-2 rounded-md px-2 py-1 text-[12px] font-medium text-dark-ink-1">
+              <span className="h-3 w-3 flex-shrink-0 rounded-sm" style={{ background: NON_RENTABLE_COLOR }} />
               No comercializable
-            </span>
-          </div>
+            </li>
+          </ul>
         </div>
 
       </div>
@@ -8184,7 +8222,7 @@ export default function StoreEditor3D() {
 
         {/* MEJORA 4: Status bar — hidden in presentation mode */}
         {!presentationMode && (
-          <div className={`absolute inset-x-0 top-0 z-10 flex items-center gap-3 overflow-x-auto whitespace-nowrap border-b px-4 py-1.5 text-[10px] backdrop-blur-sm max-sm:gap-2 max-sm:px-2 [&>*]:flex-shrink-0 ${
+          <div className={`absolute inset-x-0 top-0 z-10 flex items-center gap-3 overflow-x-auto whitespace-nowrap border-b px-4 py-1.5 text-[12px] backdrop-blur-sm max-sm:gap-2 max-sm:px-2 [&>*]:flex-shrink-0 ${
             warning
               ? "bg-warning/10 border-warning/30"
               : "bg-dark-bg/85 border-dark-line/60"
@@ -8216,21 +8254,21 @@ export default function StoreEditor3D() {
 
             {/* El panel «Mirar», en el teléfono (arranca guardado). */}
             <button onClick={() => setCatalogoMovil((v) => !v)} aria-expanded={catalogoMovil} data-catalogo-3d-movil
-              className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[10px] text-dark-ink-2 hover:bg-dark-surface-2 sm:hidden">
+              className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[12px] text-dark-ink-2 hover:bg-dark-surface-2 sm:hidden">
               Mirar
             </button>
 
             {/* Vista superior: la planta de la sede vista desde arriba. */}
             <button onClick={handleTopView}
               title="Vista superior (cenital): la sede vista desde arriba"
-              className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[10px] text-dark-ink-2 hover:bg-dark-surface-2 transition-colors">
+              className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[12px] text-dark-ink-2 hover:bg-dark-surface-2 transition-colors">
               ⊞ Cenital
             </button>
 
             {/* MEJORA 8: First-person button */}
             <button onClick={() => setFirstPerson(p => !p)} disabled={distribucionVisible}
               title={distribucionVisible ? "Salí de Distribución para presentar." : "Modo primera persona (WASD)"}
-              className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] transition-all ${
+              className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[12px] transition-all ${
                 firstPerson
                   ? 'border-success/50 bg-success/15 text-success'
                   : 'border-dark-line-2 bg-dark-surface text-dark-ink-2 hover:bg-dark-surface-2'
@@ -8243,7 +8281,7 @@ export default function StoreEditor3D() {
                 ahora había que imaginársela. */}
             <button onClick={() => setSinArte(p => !p)}
               title={sinArte ? "Volver a mostrar las artes del proveedor" : "Ver el espacio sin las artes (el «antes»)"}
-              className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] transition-all ${
+              className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[12px] transition-all ${
                 sinArte
                   ? 'border-warning/50 bg-warning/15 text-warning'
                   : 'border-dark-line-2 bg-dark-surface text-dark-ink-2 hover:bg-dark-surface-2'
@@ -8259,7 +8297,7 @@ export default function StoreEditor3D() {
               title={distribucionVisible ? "Salí de Distribución para presentar." : selectedFix
                 ? "Bajar la lámina de este espacio, con el antes y el después"
                 : "Bajar la vista actual como imagen"}
-              className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[10px] text-dark-ink-2 hover:bg-dark-surface-2 transition-colors disabled:opacity-50">
+              className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[12px] text-dark-ink-2 hover:bg-dark-surface-2 transition-colors disabled:opacity-50">
               <Camera size={10}/> {exportando ? "Armando…" : selectedFix ? "Propuesta" : "PNG"}
             </button>
 
@@ -8273,7 +8311,7 @@ export default function StoreEditor3D() {
                 }}
                 title="Quita las pruebas de la sesión y suelta al proveedor de la reunión"
                 data-terminar-reunion
-                className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[10px] text-dark-ink-2 hover:bg-dark-surface-2 transition-colors">
+                className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[12px] text-dark-ink-2 hover:bg-dark-surface-2 transition-colors">
                 <X size={10}/> Terminar reunión
               </button>
             )}
@@ -8286,7 +8324,7 @@ export default function StoreEditor3D() {
                 ? "Este mueble tiene una prueba de otro proveedor: en Presentar sale vacío"
                 : "Modo presentación"}
               data-presentar-ajena={pruebaAjenaElegida ? "" : undefined}
-              className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] transition-all ${
+              className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[12px] transition-all ${
                 presentationMode
                   ? 'border-accent/50 bg-accent/15 text-accent-200'
                   : 'border-dark-line-2 bg-dark-surface text-dark-ink-2 hover:bg-dark-surface-2'

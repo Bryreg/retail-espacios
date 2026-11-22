@@ -5,6 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { FixtureMesh, storeToFixtures, type PlacedFixture } from "../StoreEditor3D/StoreEditor3D";
 import { useFixtureStore, selectFixtures } from "../../store/fixtureStore";
 import { ANFITRION_SIN_ESCALA } from "../../escala";
+import { useTema } from "../../tema";
 
 /**
  * La vista 3D del mueble elegido, dentro de su ficha del plano 2D
@@ -25,6 +26,22 @@ type Alcance = "mueble" | "sede";
 
 const COLOR_MARCA = "#2563eb";
 const FONDO = "#e8e4dc";
+/** En el tema oscuro la vista no queda como un recuadro claro en el panel. */
+const FONDO_OSCURO = "#1b2126";
+const PISO = "#d8d4cc", PISO_OSCURO = "#3a4046";
+
+/** Plegada o no, recordado en este navegador. Sin nada guardado, arranca
+ *  plegada en una ventana baja (menos de 760 px de alto: a 1366 × 657 el
+ *  contenido de Venta y Medidas empezaba a 540 px de 657). */
+const CLAVE_PLEGADA = "recabra-mini3d-plegada";
+function plegadaAlEntrar(): boolean {
+  try {
+    const v = localStorage.getItem(CLAVE_PLEGADA);
+    if (v === "1") return true;
+    if (v === "0") return false;
+  } catch { /* sin almacenamiento: se decide por el alto */ }
+  return typeof window !== "undefined" && window.innerHeight < 760;
+}
 
 const FOV = 40;
 const TAN_V = Math.tan((FOV / 2) * Math.PI / 180);
@@ -137,6 +154,14 @@ export default function Miniatura3D({ id, cara, onAbrir3D }: {
   onAbrir3D: () => void;
 }) {
   const [alcance, setAlcance] = useState<Alcance>("mueble");
+  const [plegada, setPlegada] = useState(plegadaAlEntrar);
+  const plegar = (v: boolean) => {
+    setPlegada(v);
+    try { localStorage.setItem(CLAVE_PLEGADA, v ? "1" : "0"); } catch { /* se olvida al recargar */ }
+  };
+  const [tema] = useTema();
+  const fondo = tema === "oscuro" ? FONDO_OSCURO : FONDO;
+  const piso = tema === "oscuro" ? PISO_OSCURO : PISO;
   /** «Centrar»: vuelve a la toma de frente (o a la sede entera). */
   const [vuelta, setVuelta] = useState(0);
   // Diferido: mientras se arrastra en el 2D el plano cambia en cada paso, y
@@ -168,20 +193,27 @@ export default function Miniatura3D({ id, cara, onAbrir3D }: {
   useEffect(() => () => cajaElegida.dispose(), [cajaElegida]);
 
   return (
-    <div className="p2-mini3d" data-miniatura-3d>
+    <div className="p2-mini3d" data-miniatura-3d data-plegada={plegada || undefined}>
       <div className="p2-mini3d-h">
-        <b>Vista 3D</b>
-        <div className="p2-seg" role="group" aria-label="Qué se ve en 3D">
-          <button type="button" aria-pressed={alcance === "mueble"} onClick={() => setAlcance("mueble")}>Este mueble</button>
-          <button type="button" aria-pressed={alcance === "sede"} onClick={() => setAlcance("sede")}>Toda la sede</button>
-        </div>
+        <button type="button" className="p2-mini3d-plegar" aria-expanded={!plegada} onClick={() => plegar(!plegada)}
+          title={plegada ? "Mostrar la vista 3D" : "Ocultar la vista 3D (deja más lugar para la ficha)"} data-plegar-miniatura>
+          <span aria-hidden>{plegada ? "▸" : "▾"}</span><b>Vista 3D</b>
+        </button>
+        {!plegada && (
+          <div className="p2-seg" role="group" aria-label="Qué se ve en 3D">
+            <button type="button" aria-pressed={alcance === "mueble"} onClick={() => setAlcance("mueble")}>Este mueble</button>
+            <button type="button" aria-pressed={alcance === "sede"} onClick={() => setAlcance("sede")}>Toda la sede</button>
+          </div>
+        )}
+        {plegada && <button type="button" className="p2-enlace" onClick={onAbrir3D} data-abrir-en-3d>Abrir en 3D ↗</button>}
       </div>
-      <div className="p2-mini3d-lienzo">
+      {!plegada && (<>
+      <div className="p2-mini3d-lienzo" style={{ background: fondo }}>
         {fix && objetivo && inicio ? (
           <div style={ANFITRION_SIN_ESCALA}>
           <Canvas frameloop="demand" dpr={[1, 1.5]} gl={{ antialias: true }}
             camera={camara}
-            style={{ background: FONDO }}>
+            style={{ background: fondo }}>
             <ambientLight intensity={0.6} color="#fff8f0" />
             <directionalLight position={[4, 30, 6]} intensity={1.5} />
             <directionalLight position={[-6, 20, -6]} intensity={0.35} color="#fffaee" />
@@ -190,7 +222,7 @@ export default function Miniatura3D({ id, cara, onAbrir3D }: {
               <>
                 <mesh rotation={[-Math.PI / 2, 0, 0]}>
                   <planeGeometry args={[30, 30]} />
-                  <meshStandardMaterial color="#d8d4cc" roughness={0.95} />
+                  <meshStandardMaterial color={piso} roughness={0.95} />
                 </mesh>
                 <group ref={dibujo}><FixtureMesh fixture={fix} /></group>
               </>
@@ -198,7 +230,7 @@ export default function Miniatura3D({ id, cara, onAbrir3D }: {
               <>
                 <mesh rotation={[-Math.PI / 2, 0, 0]} position={[inicio.mira[0], 0, inicio.mira[2]]}>
                   <planeGeometry args={[400, 400]} />
-                  <meshStandardMaterial color="#d8d4cc" roughness={0.95} />
+                  <meshStandardMaterial color={piso} roughness={0.95} />
                 </mesh>
                 {muebles.map((f) => (
                   <group key={f.id} position={[f.x, 0, f.z]} rotation={[0, f.rotY, 0]}>
@@ -232,6 +264,7 @@ export default function Miniatura3D({ id, cara, onAbrir3D }: {
           title="Volver a la vista de frente">Centrar</button>
         <button type="button" className="p2-enlace" onClick={onAbrir3D} data-abrir-en-3d>Abrir en 3D ↗</button>
       </div>
+      </>)}
     </div>
   );
 }

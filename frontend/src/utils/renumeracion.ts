@@ -265,12 +265,14 @@ export function porBanda(sede: SedeRenumerada): Banda[] {
 /** Una frase que dice cómo se numeró, para que quien lea el papel entienda por
  *  qué los números van en ese orden y no en otro. */
 export function textoDelRecorrido(sede: SedeRenumerada): string {
-  const eje = (sede.eje_recorrido || "").toUpperCase();
-  const banda = (sede.eje_bandas || "").toUpperCase();
-  return (
-    `${sede.bandas} banda${sede.bandas === 1 ? "" : "s"} sobre ${banda}, ` +
-    `y dentro de cada banda de menor a mayor ${eje}.`
-  );
+  // En palabras de quien mira el plano: X va de izquierda a derecha y Z de
+  // arriba hacia abajo. Antes decía «5 bandas sobre Z, … de menor a mayor X.
+  // Eje elegido: …», que nadie en la tienda lee.
+  const franjas = `${sede.bandas} ${sede.bandas === 1 ? "franja" : "franjas"}`;
+  const pasilloVertical = (sede.eje_recorrido || "").toLowerCase() === "z";
+  return pasilloVertical
+    ? `Se recorre en ${franjas} de izquierda a derecha y, en cada una, de arriba hacia abajo: los pasillos corren de arriba abajo en el plano.`
+    : `Se recorre en ${franjas} de arriba hacia abajo y, en cada una, de izquierda a derecha: los pasillos corren de lado a lado en el plano.`;
 }
 
 /** Cuántos contratos vigentes viajan con los espacios que se mudan. Es el

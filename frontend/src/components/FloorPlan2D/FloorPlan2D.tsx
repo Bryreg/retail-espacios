@@ -12,7 +12,7 @@ import { ICONO, iconoDeFamilia, iconoDelTipo } from "./iconos";
  *  3D recién cuando se elige un mueble. */
 const Miniatura3D = lazy(() => import("./Miniatura3D"));
 import { TIPOS_CON_GEOMETRIA, geometriaALaVista, metros } from "../../utils/geometriaDelMueble";
-import { fechaEnCurso } from "../../utils/propuesta";
+import { fechaEnCurso, rangoCorto } from "../../utils/propuesta";
 import type { Space } from "../../types";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useFixtureStore, selectFixtures, selectHasPendingWork, normalizeSede, DEFAULT_SEDES } from "../../store/fixtureStore";
@@ -20,7 +20,7 @@ import type { UnifiedFixture, FaceData } from "../../types/fixtures";
 import { fullSpaceCode, isRentable, isRotated90, NON_RENTABLE_BY_DEFAULT, NUNCA_ALQUILABLE } from "../../types/fixtures";
 import {
   siguienteCodigo, nombreDeMueble, nombreAnterior, choqueDeNombre, textoDelChoque,
-  renombrar, intercambiarNombres, textoDelIntercambio, rotulosDelPlano, nombresChocados,
+  renombrar, intercambiarNombres, textoDelIntercambio, rotulosDelPlano, nombresChocados, rotuloQueEntra,
   muebleConCodigo, normalizar as normalizarNombre,
 } from "../../utils/nomenclatura";
 import type { RechazoDeNombre } from "../../utils/nomenclatura";
@@ -40,7 +40,7 @@ import { deLaBasePorMueble, partesConEstado, textoDeLoQueNuncaSeAlquila, vendePo
 import {
   codigoDeParte, concordancia, dispoDeParticipacion, divisionDe, estadoParaPintar, juntasDePartes, partirCodigo, piezasDe,
   porParticipacion, puntosDePartesVendidas, sufijoDeParte, vanoDeParte,
-  DONDE_SE_CARGAN, notaDeEstadoPorOcupacion, rotuloPorOcupacion, textoCortoDeParticipacion, textoDeLoComprometido,
+  DONDE_SE_CARGAN, notaDeEstadoPorOcupacion, rotuloPorOcupacion, PALABRA_POR_OCUPACION, textoCortoDeParticipacion, textoDeLoComprometido,
   type DispoDeParticipacion,
 } from "../../utils/partes";
 // «Abrir en Distribución» (el Editor 3D en esa cara): el mismo pedido que la
@@ -71,6 +71,8 @@ import type { SpaceFileMeta } from "../../api/files";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const PX_PER_M = 40;
+/** Las sedes que ya se encuadraron en esta sesión (ver el efecto del encuadre). */
+const SEDES_ENCUADRADAS = new Set<string>();
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -109,10 +111,12 @@ const STATUS_COLORS: Record<SpaceStatus, string> = {
   maintenance: "var(--resto)",
 };
 
+// El tinte va con `--alfa-tinte` (0,16 en claro; más en oscuro, `index.css`):
+// sobre el fondo oscuro los tres estados al 16 % casi no se distinguían.
 const STATUS_FILL: Record<SpaceStatus, string> = {
-  free:        "rgb(var(--libre-rgb) / 0.16)",
-  occupied:    "rgb(var(--ocupado-rgb) / 0.16)",
-  reserved:    "rgb(var(--entra-rgb) / 0.16)",
+  free:        "rgb(var(--libre-rgb) / var(--alfa-tinte, 0.16))",
+  occupied:    "rgb(var(--ocupado-rgb) / var(--alfa-tinte, 0.16))",
+  reserved:    "rgb(var(--entra-rgb) / var(--alfa-tinte, 0.16))",
   maintenance: "rgb(var(--resto-rgb) / 0.14)",
 };
 
@@ -170,6 +174,9 @@ function matchesStatusFilter(item: PlacedItem2D, filter: StatusFilter2D, marcas?
   if (!isRentable(item)) return false;
   if (filter === "partial") return !!marcas?.parcial;
   if (filter === "reserved") return !!marcas?.reservado || item.status === "reserved" || item.faceB?.status === "reserved";
+  // «Libres» es lo que está libre ENTERO: lo vendido en parte tiene su propio
+  // filtro. Antes los dos lo contaban (9 + 5 + 6 + 1 > 16, sin decirlo).
+  if (filter === "free" && marcas?.parcial) return false;
   const faces: { status: SpaceStatus; endDate: string }[] = [
     { status: item.status, endDate: item.endDate },
   ];
@@ -194,6 +201,9 @@ function matchesQuery(item: PlacedItem2D, normalizedQuery: string, nombres: Nomb
     item.code,
     item.label,
     conNombrePropio(item, nombres, ""),
+    // El nombre de su ficha («Punta corta de pasillo»): es el que se le puso
+    // en Mis muebles, y el asistente promete que el buscador lo encuentra.
+    item.nace?.modelo ? (modeloPorId(item.nace.modelo)?.nombre ?? "") : "",
     // El nombre VIEJO. Ya no se dibuja, pero el cartel de la góndola puede
     // seguir diciéndolo: buscar por él tiene que llevar igual al mueble. Y
     // tiene que seguir sirviendo DESPUÉS de renumerar, que es justo cuando la
@@ -1580,35 +1590,75 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     setSelectedIds(new Set());
   }
 
-  /** «Centrar en todo»: el encuadre que hacía ⊡; sin muebles, el de ⌂. */
+  /** «Centrar en todo»: el encuadre que hacía ⊡; sin muebles, el de ⌂.
+   *  Centrado en lo que queda libre del lienzo (sin la barra de herramientas
+   *  de arriba ni los filtros de abajo): antes se alineaba arriba a la
+   *  izquierda y dejaba un tercio vacío a la derecha. */
   function centrarEnTodo() {
     const svgEl = svgRef.current;
     if (!svgEl || items.length === 0) { setZoom(1); setPanOffset({ x: 60, y: 60 }); return; }
-    const rect = svgEl.getBoundingClientRect();
-    const pad = 60;
+    // En px del lienzo: `getBoundingClientRect` ya viene multiplicado por la
+    // escala de la app (`zoom` del body) y el contenido del SVG no.
+    const r = svgEl.getBoundingClientRect();
+    const escala = parseFloat(document.documentElement.dataset.escala ?? "") || 1;
+    const ancho = svgEl.clientWidth || r.width / escala;
+    const alto = svgEl.clientHeight || r.height / escala;
+    const lados = 32, arriba = editMode ? 64 : 28, abajo = 96;
     const minX = Math.min(...items.map(i => i.x));
     const minY = Math.min(...items.map(i => i.y));
     const maxX = Math.max(...items.map(i => i.x + i.w));
     const maxY = Math.max(...items.map(i => i.y + i.h));
     const bbW = (maxX - minX) * PX_PER_M;
     const bbH = (maxY - minY) * PX_PER_M;
-    const scaleX = (rect.width  - pad * 2) / Math.max(bbW, 1);
-    const scaleY = (rect.height - pad * 2) / Math.max(bbH, 1);
-    const newZoom = Math.min(4, Math.max(0.1, Math.min(scaleX, scaleY)));
+    const libreW = Math.max(80, ancho - lados * 2);
+    const libreH = Math.max(80, alto - arriba - abajo);
+    const newZoom = Math.min(4, Math.max(0.1, Math.min(libreW / Math.max(bbW, 1), libreH / Math.max(bbH, 1))));
     setZoom(newZoom);
-    setPanOffset({ x: pad - minX * PX_PER_M * newZoom, y: pad - minY * PX_PER_M * newZoom });
+    setPanOffset({
+      x: lados + (libreW - bbW * newZoom) / 2 - minX * PX_PER_M * newZoom,
+      y: arriba + (libreH - bbH * newZoom) / 2 - minY * PX_PER_M * newZoom,
+    });
   }
 
-  // En el teléfono el plano arranca encuadrado (corrección de la etapa 9):
-  // con el zoom de la pantalla grande se veía una esquina vacía. Una vez por
-  // sede, cuando ya llegaron los muebles.
-  const encuadrada = useRef<string | null>(null);
+  // El mueble elegido no queda debajo del panel ni fuera del lienzo: al abrir
+  // la ficha el lienzo se angosta (el panel lo corre) y un mueble de la
+  // derecha —PUN-10 recién puesto— quedaba tapado. Si no se ve entero, el
+  // plano se corre lo justo para traerlo (sin cambiar el zoom).
+  const elegidoUnico = selectedIds.size === 1 ? [...selectedIds][0] : null;
   useEffect(() => {
-    if (typeof window === "undefined" || window.innerWidth >= 640) return;
-    if (items.length === 0 || encuadrada.current === sede) return;
+    // Mientras se arrastra, no: el plano no se mueve bajo el mouse.
+    if (!elegidoUnico || dragState || resizeState) return;
+    const t = window.setTimeout(() => {
+      const svgEl = svgRef.current;
+      const it = items.find((i) => i.id === elegidoUnico);
+      if (!svgEl || !it) return;
+      const ancho = svgEl.clientWidth, alto = svgEl.clientHeight;
+      if (!ancho || !alto) return;
+      const x0 = panOffset.x + it.x * PX_PER_M * zoom, x1 = x0 + it.w * PX_PER_M * zoom;
+      const y0 = panOffset.y + it.y * PX_PER_M * zoom, y1 = y0 + it.h * PX_PER_M * zoom;
+      const m = 24, arriba = editMode ? 64 : 24, abajo = 96;
+      let dx = 0, dy = 0;
+      if (x1 > ancho - m) dx = ancho - m - x1;
+      if (x0 + dx < m) dx = m - x0;
+      if (y1 > alto - abajo) dy = alto - abajo - y1;
+      if (y0 + dy < arriba) dy = arriba - y0;
+      if (dx || dy) setPanOffset((p) => ({ x: p.x + dx, y: p.y + dy }));
+    }, 80);
+    return () => window.clearTimeout(t);
+    // Sólo al elegir: después, lo que la persona mueva manda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elegidoUnico]);
+
+  // El plano arranca encuadrado a la sede entera y centrado, en cualquier
+  // pantalla (antes, sólo por debajo de 640 px: en un portátil abría al 100 %
+  // con medio plano afuera). Una vez por sede y por sesión, cuando ya llegaron
+  // los muebles; después se respeta lo que la persona acercó o movió.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (items.length === 0 || SEDES_ENCUADRADAS.has(sede)) return;
     // Se marca al encuadrar, no antes: si los muebles terminan de llegar
     // dentro de la espera, el efecto vuelve a correr y encuadra con todos.
-    const t = window.setTimeout(() => { encuadrada.current = sede; centrarEnTodo(); }, 120);
+    const t = window.setTimeout(() => { SEDES_ENCUADRADAS.add(sede); centrarEnTodo(); }, 120);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items.length, sede]);
@@ -1734,6 +1784,21 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                 setSearchQuery("");
                 e.currentTarget.blur();
                 e.stopPropagation();
+              }
+              // Enter: elige el primero que encontró (el de código igual, si
+              // hay) y lo trae al centro del lienzo, con su ficha. Antes no
+              // hacía nada.
+              if (e.key === "Enter" && matchedIds && matchedIds.size > 0) {
+                e.preventDefault();
+                const q = normalizedQuery.toUpperCase();
+                const candidatos = items.filter((i) => matchedIds.has(i.id));
+                const it = candidatos.find((i) => nombreDeMueble(i).toUpperCase() === q) ?? candidatos[0];
+                const svgEl = svgRef.current;
+                if (svgEl && svgEl.clientWidth) {
+                  const cx = (it.x + it.w / 2) * PX_PER_M * zoom, cy = (it.y + it.h / 2) * PX_PER_M * zoom;
+                  setPanOffset({ x: svgEl.clientWidth / 2 - cx, y: (svgEl.clientHeight - 60) / 2 - cy });
+                }
+                setSelectedIds(new Set([it.id]));
               }
             }}
             placeholder="Buscar espacio, categoría o proveedor…"
@@ -2049,11 +2114,10 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                 // es de acá porque es lo único que sabe cuánto mide el mueble
                 // con el zoom que hay; la REGLA vive en `nomenclatura.ts`, con
                 // sus pruebas.
-                const rotulos = rotulosDelPlano(
-                  item,
-                  pw * zoom > 46 && ph * zoom > 13,
-                  chocados,
-                );
+                // Cuánto mide el código en pantalla y si entra derecho o a lo
+                // largo de la caja (`rotuloQueEntra`, con sus pruebas).
+                const entra = rotuloQueEntra(nombreDeMueble(item), pw * zoom, ph * zoom);
+                const rotulos = rotulosDelPlano(item, entra !== null, chocados);
 
                 return (
                   <g
@@ -2389,7 +2453,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                       // achicada al 45 % del ancho y al 70 % del alto del mueble,
                       // pero nunca por debajo de 9 px (etapa 6): el umbral de
                       // arriba (46 × 13 px en pantalla) ya dice que entra.
-                      const fs = Math.max(9 / zoom, Math.min(11 / zoom, pw * 0.45, ph * 0.7));
+                      const fs = (entra?.fs ?? 9) / zoom;
+                      const giro = entra?.girado ? `rotate(-90 ${px + pw / 2} ${py + ph / 2})` : undefined;
                       return (
                         <>
                           {showIcono && (
@@ -2437,6 +2502,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                                 textAnchor="middle"
                                 dominantBaseline="middle"
                                 fontSize={fs}
+                                transform={giro}
                                 fill={rotulos.choque ? "var(--danger)" : "var(--ink-1)"}
                                 fontWeight="600"
                                 style={{ userSelect: "none", pointerEvents: "none" }}
@@ -3147,7 +3213,7 @@ function RevisionPanel({
                   {c.proveedor}{c.marca ? ` · ${c.marca}` : ""}
                 </span>
                 <span style={{ display: "block", fontFamily: "var(--f-mono)", fontSize: "var(--t-2xs)", opacity: 0.85 }}>
-                  {c.desde || "—"} → {c.hasta || "—"}
+                  {c.desde && c.hasta ? rangoCorto(c.desde, c.hasta) : `${c.desde ? fechaEnCurso(c.desde) : "—"} – ${c.hasta ? fechaEnCurso(c.hasta) : "—"}`}
                 </span>
                 {c.loTieneAhora && (
                   <span style={{ display: "block", marginTop: 3, fontWeight: 600 }}>
@@ -3678,8 +3744,11 @@ function AssignmentPanel({
   // manuales, 2026-11-20).
   const crudoDeLaCara = estadoCrudo[activeCode];
   const esReserva = face.status === "occupied" && !!(crudoDeLaCara?.reservado || crudoDeLaCara?.reservaHasta);
+  // «Parcial» se dice «Vendido en parte», como la pastilla de la cabecera y
+  // el filtro: GON-03 decía las dos cosas en la misma ficha.
+  const porOcupacion = rotuloPorOcupacion(face.status, dispoPc);
   const rotuloVisto = esReserva ? STATUS_LABELS.reserved
-    : rotuloPorOcupacion(face.status, dispoPc) ?? STATUS_LABELS[face.status];
+    : (porOcupacion === PALABRA_POR_OCUPACION.parcial ? "Vendido en parte" : porOcupacion) ?? STATUS_LABELS[face.status];
   const abrirEnDistribucion = useAbrirEnDistribucion();
 
   // ── Lo vendido por partes, de la cara que se mira (o las piezas) ──────────
@@ -3808,7 +3877,7 @@ function AssignmentPanel({
                 autoFocus
               />
             ) : (
-              <h3 data-codigo-del-mueble title={activeCode}>{nombreDeMueble(item)}{activeFace === "B" && isDouble ? "-B" : ""}</h3>
+              <h3 data-codigo-del-mueble title={activeCode}>{nombreDeMueble(item)}{activeFace === "B" && isDouble && rentable ? "-B" : ""}</h3>
             )}
             {editMode && !editandoNombre && (
               <button type="button" className="p2-icobtn chico" title="Cambiar el código" aria-label="Cambiar el código"
@@ -4021,7 +4090,9 @@ function AssignmentPanel({
               piezas de la caja (sus bahías de impulso) y de la columna (su
               forro), que no se venden enteras. El mismo componente que el
               Editor 3D (`components/PartesDelMueble.tsx`), con sus guardas. */}
-          {vendePorPartes(item.type) && (
+          {/* Un mueble que no se vende no dice cómo se vende («Entera… Contratos
+              ofrece…» en una góndola de la casa). */}
+          {vendePorPartes(item.type) && rentable && (
             <FilaDelPanel k="Cómo" titulo="Cómo se vende" campo="como" bloque>
               <PartesDelMueble id={item.id} puedeEditar={editMode && isAdmin} sinTitulo enElTema />
             </FilaDelPanel>
@@ -4096,7 +4167,7 @@ function AssignmentPanel({
                   </div>
                   {face.startDate && face.endDate && (
                     <>
-                      <span className="p2-codigo-completo">{face.startDate} → {face.endDate}</span>
+                      <span className="p2-codigo-completo">{rangoCorto(face.startDate, face.endDate)}</span>
                       <DaysLeftStrip startDate={face.startDate} endDate={face.endDate} />
                     </>
                   )}
@@ -4191,6 +4262,16 @@ function AssignmentPanel({
                   <GeometriaDelMueble id={item.id} puedeEditar={editMode && isAdmin} enElTema antesDelAlto={anchoYFondo} />
                 ) : anchoYFondo && (
                   <div className="p2-tri dos" data-medidas-en-fila>{anchoYFondo}</div>
+                )}
+                {/* Avisa, no frena: PUN-01 vendida entera pasaba de 1,6 a 0,5 m
+                    sin una palabra. El alto y los entrepaños ya preguntan
+                    («Cambiar igual», `GeometriaDelMueble`). */}
+                {editMode && rentable && (item.status !== "free" || (isDouble && item.faceB && item.faceB.status !== "free")
+                  || vendidas.length > 0 || (dispoPc !== null && dispoPc.dispo !== "libre")) && (
+                  <p className="p2-msj ojo" data-medidas-con-contrato>
+                    Este mueble tiene algo vendido o reservado: el proveedor firmó por un mueble con estas medidas.
+                    Si las cambiás, avisale y revisá su planometría.
+                  </p>
                 )}
               </FilaDelPanel>
             );

@@ -123,7 +123,7 @@ function ListaDeMuebles({ propias, aviso, onAviso, onCrear, onEditar, onBanco }:
         <h1>Mis muebles</h1>
         <span className="mm-h-der">
           <button type="button" className="mm-bt chico" onClick={onBanco} data-banco-de-prueba
-            title="Para RECABRA: probar artes, envases y la luz sobre un mueble">Banco de prueba</button>
+            title="Una mesa de prueba técnica: muestra la forma de cualquier mueble con producto y luz, sin tocar el plano">Probar en 3D</button>
           <button type="button" className="btn-principal mm-principal" onClick={onCrear} data-crear-mueble-nuevo>
             <Plus size={16} strokeWidth={2} aria-hidden /> Crear un mueble
           </button>
@@ -132,6 +132,7 @@ function ListaDeMuebles({ propias, aviso, onAviso, onCrear, onEditar, onBanco }:
       <div className="mm-lista">
         <p className="mm-sub">
           Los muebles con tus medidas. Cada uno aparece en el catálogo del plano, en «Mis muebles», para colocarlo.
+          «Probar en 3D» es una mesa de prueba técnica: muestra la forma de un mueble con producto y luz, sin tocar el plano.
         </p>
         {aviso && <p className="mm-aviso" role="status" data-aviso-ficha>{aviso}</p>}
         <div className="mm-grilla" data-lista-fichas>

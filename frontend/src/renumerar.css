@@ -43,7 +43,8 @@
   /* El aire entre secciones. Uno solo, porque el documento es una columna. */
   --aire: var(--s5);
 
-  min-height: 100dvh;
+  /* Con la app escalada (`useEscalaDeLaApp`), `100dvh` también se agranda. */
+  min-height: calc(100dvh / var(--escala, 1));
   background: var(--bg);
   color: var(--ink-1);
   display: flex;
@@ -115,6 +116,82 @@
   font-family: inherit;
   font-size: var(--t-xs);
   white-space: nowrap;
+}
+
+/* «Sí, renombrar»: no se deshace, así que va en rojo y no en el amarillo. */
+.renum-btn-peligro {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-50);
+}
+.renum-btn-peligro:hover:not(:disabled) { background: var(--danger-100); }
+.renum-btn-peligro:disabled { border-color: var(--line-strong); background: var(--surface); }
+
+/* ─── Confirmar antes de escribir ────────────────────────────────────────── */
+.renum-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 16, 20, 0.5);
+}
+.renum-confirmar {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(90dvh / var(--escala, 1));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: 18px 20px;
+  border-radius: var(--r-xl);
+  border: var(--hair) solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  box-shadow: var(--shadow-lg);
+  outline: none;
+}
+.renum-confirmar h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: var(--peso-display);
+  font-size: var(--t-lg);
+  color: var(--ink-1);
+}
+.renum-confirmar p { margin: 0; }
+.renum-confirmar b { color: var(--ink-1); }
+.renum-confirmar-sedes { margin: 0; padding-left: 1.1em; }
+.renum-confirmar-ojo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--danger) !important;
+  font-weight: 600;
+}
+.renum-confirmar-casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-1);
+  font-weight: 600;
+  cursor: pointer;
+}
+.renum-confirmar-casilla input { width: 16px; height: 16px; }
+.renum-confirmar-pie {
+  position: sticky;
+  bottom: -18px;
+  margin: 0 -20px -18px;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+  border-top: var(--hair) solid var(--line);
+  background: var(--surface);
 }
 
 .renum-select {
@@ -362,6 +439,8 @@
   @page { size: A4 portrait; margin: 14mm 12mm; }
 
   .renum-noimprime { display: none !important; }
+  /* La escala de la pantalla no va al papel: la hoja ya mide 186 mm. */
+  body { zoom: 1 !important; }
 
   .renum {
     /* CLARO SIEMPRE. Se redefinen los canales, no los derivados: `tema.css`

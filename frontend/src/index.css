@@ -397,3 +397,33 @@ html[data-tema="oscuro"] {
 /* Fila de tabla: realce al pasar. */
 .con-fila { transition: background-color 150ms ease-in-out; }
 .con-fila:hover { background: var(--con-surface-2); }
+
+/* ─── El pie del diálogo común (`Dialogo`, Distribución y Planogramas) ─────
+   Los botones del final quedan pegados al borde de abajo mientras el cuerpo
+   rueda: a 1366 × 657 «Agregar a la cara» y «Guardar y mandar la guía» quedaban
+   debajo del pliegue, como una franja cortada. Ocupa el ancho del cuerpo
+   (sus márgenes negativos = el `px-4`) y tapa lo que pasa por debajo; el
+   `bottom` negativo es el `py-3` del cuerpo, que el pegado respeta: con 0
+   quedaba una franja de contenido asomando debajo del pie. */
+[data-dialogo-cuerpo] [data-pie-del-dialogo] {
+  position: sticky;
+  bottom: -0.75rem;
+  z-index: 2;
+  margin-left: -1rem;
+  margin-right: -1rem;
+  padding: 0.625rem 1rem;
+  background: rgb(var(--surface-rgb));
+  border-top: 1px solid rgb(var(--line-rgb));
+}
+
+/* Ajustes › Nombres y Metas: lo heredado va de ejemplo, en cursiva y tenue;
+   en oscuro se confundía con un nombre ya escrito. */
+.aj-con-ejemplo::placeholder { color: rgb(var(--ink-4-rgb) / 0.85); font-style: italic; opacity: 1; }
+
+/* El tinte de estado de las cajas del plano 2D (`STATUS_FILL`). */
+:root { --alfa-tinte: 0.16; }
+html[data-tema="oscuro"] { --alfa-tinte: 0.3; }
+
+/* La escala de la app (`escala.ts` la escribe en la raíz mientras el tablero
+   está montado); fuera del tablero, 1. */
+:root { --escala: 1; }
