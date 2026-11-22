@@ -128,5 +128,42 @@ await prueba("fechas: el período se lee corto y lleva el año en las dos puntas
   assert.doesNotMatch(fp, /\{face\.startDate\} → \{face\.endDate\}/);
 });
 
+await prueba("3D: góndolas y puntas dicen su estado, con los colores de la leyenda (los tokens)", () => {
+  const ed = sinComentarios(leer("components/StoreEditor3D/StoreEditor3D.tsx"));
+  assert.match(ed, /function HuellaDeEstado\(/);
+  assert.match(ed, /<HuellaDeEstado w=\{fix\.w\} d=\{fix\.d\}/);
+  assert.match(ed, /free: {8}"#00BE86"/);
+  assert.match(ed, /Reservado o vendido en parte/);
+  assert.doesNotMatch(ed, /\{fix\.startDate\} → \{fix\.endDate\}/);
+});
+
+await prueba("diálogos: cerrar siempre a la vista y los botones del final pegados abajo", () => {
+  const ley = sinComentarios(leer("components/Distribucion/LeyendaDeParticipaciones.tsx"));
+  assert.match(ley, /data-cerrar-dialogo/);
+  assert.match(ley, /data-dialogo-cuerpo/);
+  assert.match(ley, /calc\(90dvh \/ var\(--escala, 1\)\)/);
+  const css = leer("index.css");
+  assert.match(css, /\[data-dialogo-cuerpo\] \[data-pie-del-dialogo\] \{[^}]*position: sticky/);
+  for (const f of ["components/Planograma/FormularioDeDestino.tsx", "components/Planograma/PublicarVersion.tsx",
+    "components/Supervision/RevisarMontaje.tsx", "components/Guia/EnviarGuia.tsx"]) {
+    assert.match(leer(f), /data-pie-del-dialogo/, f);
+  }
+});
+
+await prueba("Renumerar: «Aplicar» pide confirmación con casilla antes de escribir", () => {
+  const r = sinComentarios(leer("pages/Renumerar.tsx"));
+  assert.match(r, /onClick=\{\(\) => setConfirmando\(true\)\}/);
+  assert.doesNotMatch(r, /className="btn-principal renum-btn-principal"\s*onClick=\{\(\) => void aplicar\(\)\}/);
+  assert.match(r, /disabled=\{!entiendo\} onClick=\{onAplicar\}/);
+  assert.match(r, /useEscalaDeLaApp\(\)/);
+  assert.doesNotMatch(r, /Eje elegido/);
+  assert.match(leer("renumerar.css"), /@media print[\s\S]*body \{ zoom: 1 !important; \}/);
+});
+
+await prueba("plano: «Libres» no cuenta lo vendido en parte", () => {
+  const fp = sinComentarios(leer("components/FloorPlan2D/FloorPlan2D.tsx"));
+  assert.match(fp, /if \(filter === "free" && marcas\?\.parcial\) return false;/);
+});
+
 console.log(`\n${n} pruebas · ${fallas ? `${fallas} FALLA(N)` : "pulido del plano"}`);
 process.exit(fallas ? 1 : 0);

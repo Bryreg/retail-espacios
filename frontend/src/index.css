@@ -415,3 +415,7 @@ html[data-tema="oscuro"] {
 /* El tinte de estado de las cajas del plano 2D (`STATUS_FILL`). */
 :root { --alfa-tinte: 0.16; }
 html[data-tema="oscuro"] { --alfa-tinte: 0.3; }
+
+/* La escala de la app (`escala.ts` la escribe en la raíz mientras el tablero
+   está montado); fuera del tablero, 1. */
+:root { --escala: 1; }

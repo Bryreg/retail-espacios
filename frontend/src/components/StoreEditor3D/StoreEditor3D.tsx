@@ -132,7 +132,7 @@ import {
 } from "../../utils/planta";
 import { useAuthStore, selectIsAdmin } from "../../store/authStore";
 import MiniMapa, { type CamaraEnPlanta } from "../MiniMapa/MiniMapa";
-import { componerPropuesta, descargar, nombreDeArchivo, prepararToma } from "../../utils/propuesta";
+import { componerPropuesta, descargar, nombreDeArchivo, prepararToma, rangoCorto } from "../../utils/propuesta";
 import { alMesDe } from "../../utils/meses";
 
 /** El valor de un mueble vendido es el TOTAL de su contrato (`negotiatedValue`,
@@ -6710,8 +6710,8 @@ function CommercialPanel({
               )}
               {fix.startDate && fix.endDate && (
                 <>
-                  <p className="mt-1.5 font-mono text-[11px] text-dark-ink-2">
-                    {fix.startDate} → {fix.endDate}
+                  <p className="mt-1.5 text-[12px] text-dark-ink-2">
+                    {rangoCorto(fix.startDate, fix.endDate)}
                   </p>
                   {days > 0 && (
                     <>

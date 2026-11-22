@@ -1270,7 +1270,8 @@ await prueba("la cara: getScreenCTM().inverse() como Libera, y edita SÓLO por e
   }
   assert.ok(!/\.commit\(/.test(t), "la cara escribe el plano");
   // Los trazos, las manijas y los rótulos miden en pantalla, no en metros.
-  assert.match(t, /const px = \(n: number\) => n \/ escala;/);
+  // En px de la app (pulido 2026-11-22): la CTM ya trae la escala del body.
+  assert.match(t, /const px = \(n: number\) => \(n \* escalaDeLaApp\) \/ escala;/);
   // Cada texto de la cara va en un color de tinta del tema (o el rojo de texto), nunca en el tono de una marca.
   const textos = [...t.matchAll(/<text\b[^>]*>/g)].map((m) => m[0]);
   assert.ok(textos.length >= 3, "no encontré los rótulos de la cara");
