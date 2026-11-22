@@ -409,6 +409,19 @@ def _acceso_desactivado(nombre_cliente: str) -> HTTPException:
     )
 
 
+def _mensaje_de_invitacion_anulada(inv, nombre_cliente: str) -> str:
+    """Lo que lee quien toca el enlace de una invitación que ya no sirve."""
+    if inv.anulada_por == "reemplazada":
+        return (
+            f"Esta invitación a {nombre_cliente} se reemplazó por una más nueva. "
+            "Entrá desde el enlace del último correo que te llegó."
+        )
+    return (
+        f"Esta invitación a {nombre_cliente} se canceló. "
+        "Si tenías que entrar, pedile una nueva a quien te invitó."
+    )
+
+
 @router.get("/invitacion/{token}")
 def ver_invitacion(token: str, request: Request):
     """Lo que la pantalla de ingreso muestra ANTES de que la persona entre: a
@@ -437,6 +450,10 @@ def ver_invitacion(token: str, request: Request):
         vence = _con_zona(inv.expira_en)
         if inv.usada_en is not None:
             estado = "usada"
+        elif inv.anulada_en is not None:
+            # Cancelada, o reemplazada por una invitación nueva al mismo correo
+            # (2026-11-22): el enlace viejo ya no sirve, y lo dice.
+            estado = "reemplazada" if inv.anulada_por == "reemplazada" else "cancelada"
         elif vence <= datetime.now(timezone.utc):
             estado = "vencida"
         else:
@@ -620,6 +637,15 @@ def oauth_login(
                         ),
                     },
                 )
+            if del_enlace.usada_en is None and del_enlace.anulada_en is not None:
+                raise HTTPException(
+                    status_code=410,
+                    detail={
+                        "codigo": "invitacion_anulada",
+                        "cliente_nombre": cliente_del_enlace.nombre,
+                        "mensaje": _mensaje_de_invitacion_anulada(del_enlace, cliente_del_enlace.nombre),
+                    },
+                )
             if del_enlace.usada_en is None and _con_zona(del_enlace.expira_en) <= ahora:
                 raise HTTPException(
                     status_code=410,
@@ -660,6 +686,10 @@ def oauth_login(
             .filter(
                 Invitacion.email == email,
                 Invitacion.usada_en.is_(None),
+                # Una cancelada o reemplazada no se canjea (2026-11-22): antes
+                # se canjeaban todas y mandaba la PRIMERA, así que reinvitar
+                # con otro rol no cambiaba nada.
+                Invitacion.anulada_en.is_(None),
                 Invitacion.expira_en > ahora,
             )
             .order_by(Invitacion.creado_en.asc())

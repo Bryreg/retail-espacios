@@ -114,3 +114,10 @@ class Invitacion(Base):
     # siendo válida.
     invitado_por = Column(String, nullable=True)
     creado_en = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    # Cancelada desde Ajustes › Equipo, o reemplazada por una invitación nueva
+    # al mismo correo (2026-11-22). Deja de servir, pero la fila queda: el enlace
+    # viejo dice qué pasó en vez de «no es válido». `anulada_por`: el correo de
+    # quien la canceló, o «reemplazada» cuando la anuló una nueva. Columnas de
+    # la migración `0003_invitacion_anulada`.
+    anulada_en = Column(DateTime(timezone=True), nullable=True)
+    anulada_por = Column(String, nullable=True)
