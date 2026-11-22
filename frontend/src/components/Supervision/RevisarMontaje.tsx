@@ -210,7 +210,7 @@ export default function RevisarMontaje({ versionId, onCerrar, onRevisada }: {
               </div>
             )}
             {!reemplazada && (
-              <div className="flex flex-wrap justify-end gap-2">
+              <div data-pie-del-dialogo className="flex flex-wrap justify-end gap-2">
                 {modo === "mirar"
                   ? <button type="button" className={BOTON} onClick={() => { setModo("no"); setIntento(false); }} data-no-coincide><X {...ICONO} />No coincide</button>
                   : <button type="button" className={BOTON} onClick={() => setModo("mirar")}>Volver</button>}

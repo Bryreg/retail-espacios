@@ -1,4 +1,5 @@
-import { pesosEnteros } from "../../utils/meses";
+import CampoDePesos from "../CampoDePesos";
+import { textoDePesos } from "../../utils/pesosTecleados";
 import { useEffect, useMemo, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { useFixtureStore } from "../../store/fixtureStore";
@@ -81,7 +82,7 @@ export default function RatesModal({ onClose }: { onClose: () => void }) {
 
   const thStyle: React.CSSProperties = {
     padding: "6px 8px", textAlign: "right",
-    fontSize: 9.5, fontWeight: 700, color: "var(--ink-3)",
+    fontSize: 11, fontWeight: 700, color: "var(--ink-3)",
     textTransform: "uppercase", letterSpacing: "0.08em",
     whiteSpace: "nowrap",
   };
@@ -146,7 +147,7 @@ export default function RatesModal({ onClose }: { onClose: () => void }) {
         {/* Explainer + sede selector */}
         <div style={{ padding: "12px 18px 10px", borderBottom: "1px solid var(--line-soft)" }}>
           <p style={{ fontSize: 11.5, color: "var(--ink-2)", lineHeight: 1.5 }}>
-            Canon mensual esperado (COP) por tipo de mueble. La tarifa general aplica en todas
+            Canon mensual esperado, en pesos, por tipo de mueble. La tarifa general aplica en todas
             las sedes; la columna de sede la ajusta solo ahí. Con esto, Pendientes marca los
             contratos que pagan por debajo (en Corregir).
           </p>
@@ -193,8 +194,8 @@ export default function RatesModal({ onClose }: { onClose: () => void }) {
               <thead style={{ position: "sticky", top: 0, zIndex: 1 }}>
                 <tr style={{ background: "var(--surface)" }}>
                   <th style={{ ...thStyle, textAlign: "left", paddingLeft: 18 }}>Tipo</th>
-                  <th style={{ ...thStyle, width: 130 }}>General</th>
-                  <th style={{ ...thStyle, width: 130, paddingRight: 18 }}>{editSede}</th>
+                  <th style={{ ...thStyle, width: 150 }}>General</th>
+                  <th style={{ ...thStyle, width: 150, paddingRight: 18 }}>{editSede}</th>
                 </tr>
               </thead>
               <tbody>
@@ -234,25 +235,20 @@ export default function RatesModal({ onClose }: { onClose: () => void }) {
                         )}
                       </td>
                       <td style={{ padding: "5px 8px", borderTop: "1px solid var(--line-soft)" }}>
-                        <input
-                          type="number" min={0} step={1} placeholder="—"
-                          value={general || ""}
-                          onChange={(e) =>
-                            setReferenceRate(null, type, pesosEnteros(e.target.value))
-                          }
+                        <CampoDePesos
+                          etiqueta={`Tarifa general de ${dicho}`}
+                          valor={general}
+                          onValor={(n) => setReferenceRate(null, type, n)}
                           style={inputStyle}
                         />
                       </td>
                       <td style={{ padding: "5px 18px 5px 8px", borderTop: "1px solid var(--line-soft)" }}>
-                        <input
-                          type="number" min={0} step={1}
-                          // The placeholder shows what the sede inherits — an
-                          // empty override means "use the general rate".
-                          placeholder={general ? String(general) : "—"}
-                          value={override || ""}
-                          onChange={(e) =>
-                            setReferenceRate(editSede, type, pesosEnteros(e.target.value))
-                          }
+                        <CampoDePesos
+                          etiqueta={`Tarifa de ${dicho} en ${editSede}`}
+                          // Vacío dice lo que la sede hereda: la tarifa general.
+                          placeholder={general ? textoDePesos(general) : "—"}
+                          valor={override}
+                          onValor={(n) => setReferenceRate(editSede, type, n)}
                           style={inputStyle}
                         />
                       </td>
@@ -269,11 +265,11 @@ export default function RatesModal({ onClose }: { onClose: () => void }) {
           style={{
             padding: "10px 18px",
             borderTop: "1px solid var(--line-soft)",
-            fontSize: 10.5, color: "var(--ink-3)",
+            fontSize: 11, color: "var(--ink-3)",
           }}
         >
-          Los cambios se guardan automáticamente y se comparten con las demás estaciones.
-          Dejá un campo vacío para quitar la tarifa.
+          Los cambios se guardan solos y los ven los demás computadores.
+          Escribí el monto con o sin puntos (450.000); dejá un campo vacío para quitar la tarifa.
         </div>
       </div>
     </div>

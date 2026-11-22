@@ -848,7 +848,7 @@ function Pantalla() {
             Tenés cambios que todavía no se guardaron. Si los guardás, quedan como borrador para seguir después; para que valgan, publicá la versión.
           </p>
           {mensajeDePregunta && <p role="alert" className="mt-2 text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{mensajeDePregunta}</p>}
-          <div className="mt-3 flex flex-wrap justify-end gap-2">
+          <div data-pie-del-dialogo className="mt-3 flex flex-wrap justify-end gap-2">
             <button type="button" className={BOTON} onClick={() => { setPregunta(null); setMensajeDePregunta(null); }}>Seguir acá</button>
             <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO} onClick={() => void seguir(false)}>
               {pregunta.tipo === "salir" ? "Salir sin guardar" : "Cambiar sin guardar"}
@@ -864,7 +864,7 @@ function Pantalla() {
           <p className="text-sm leading-relaxed text-ink-2">
             Se borra el borrador de la cara {abierta.cara}{vigente ? ` y vuelve a verse la versión ${vigente.numero}, que sigue vigente` : ""}.
           </p>
-          <div className="mt-3 flex justify-end gap-2">
+          <div data-pie-del-dialogo className="mt-3 flex justify-end gap-2">
             <button type="button" className={BOTON} onClick={() => setPregunta(null)}>Dejarlo así</button>
             <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO}
               onClick={async () => { if (await st().descartarBorrador()) setPregunta(null); }}>Sí, descartarlo</button>

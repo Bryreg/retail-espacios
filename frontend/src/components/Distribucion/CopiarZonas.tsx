@@ -254,7 +254,7 @@ export default function CopiarZonas({ caras, onCerrar }: { caras: number; onCerr
           </label>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+        <div data-pie-del-dialogo className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
           {bloqueo && copia && !sinNada && <p className="mr-auto text-[11px]" style={{ color: AMBAR }}>{bloqueo}</p>}
           <button type="button" className={BOTON} onClick={onCerrar} disabled={pegando}>Cancelar</button>
           <button type="button" className="btn-principal rounded-md px-3 py-1.5 text-xs" disabled={!!bloqueo || pegando}

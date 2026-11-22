@@ -92,7 +92,7 @@ export default function EnviarGuia({ versionId, titulo, onCerrar, onEnviada }: {
         {error || (problema && (intento || escritos.malos.length > 0)) ? (
           <p role="alert" className="text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{error ?? problema}</p>
         ) : null}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div data-pie-del-dialogo className="flex flex-wrap justify-end gap-2">
           <button type="button" className={BOTON} onClick={onCerrar}>Cancelar</button>
           <button type="button" className="btn-principal inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
             disabled={haciendo || !d?.correo_listo} onClick={() => void enviar()} data-confirmar-enviar>

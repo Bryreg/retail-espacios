@@ -59,7 +59,21 @@ export function CaraDeLaGuia({ guia, destinos, repisas }: { guia: Guia; destinos
   const niveles = nivelesDesdeArriba(E, repisas);
   const k = Math.max(W, H);
   const fs = k * 0.032;
-  const mI = k * 0.075, mB = k * 0.11, m = k * 0.02;
+  const mB = k * 0.11, m = k * 0.02;
+  // Los círculos de los estantes, a la izquierda. En una cara larga y baja
+  // (una góndola de 11 m por 1,8 m) el tamaño de letra sale del largo, y cinco
+  // círculos de ese tamaño no caben uno debajo del otro: se encimaban («1–5»
+  // ilegible). Si no caben en una columna, van en dos, alternados, y el radio
+  // nunca pasa de lo que deja el paso entre estantes.
+  const centros = niveles.map(([a, z]) => (1 - (a + z) / 2) * H);
+  const paso = centros.length > 1 ? Math.min(...centros.slice(1).map((c, i) => Math.abs(c - centros[i]))) : Infinity;
+  const rIdeal = fs * 0.8;
+  const unaColumna = rIdeal * 2.15 <= paso;
+  const rEst = unaColumna ? rIdeal : Math.min(rIdeal, paso * 0.98);
+  const dxEst = unaColumna ? 0 : rEst * 2.1;
+  const xEst0 = -(rEst * 1.5);
+  const mI = Math.max(k * 0.075, -(xEst0 - dxEst) + rEst * 1.3);
+  const xEst = (i: number) => (unaColumna ? -mI * 0.5 : xEst0 - (i % 2) * dxEst);
   const relleno = (P: readonly Poligono[]) => trapecios([...P], E).map((t) => camino(t, W, H)).join(" ");
   const marcas = [...new Set([0, ...destinos.flatMap((d) => (d.poligono ? [d.hastaCm] : [])), Math.round(W * 1000) / 10])].sort((a, z) => a - z);
   // Las rayas van todas; el número, sólo si no pisa al de al lado (el 0 y el
@@ -110,8 +124,8 @@ export function CaraDeLaGuia({ guia, destinos, repisas }: { guia: Guia; destinos
       ))}
       {niveles.map(([a, z], i) => (
         <g key={`n${i}`} data-estante={i + 1}>
-          <circle cx={-mI * 0.5} cy={(1 - (a + z) / 2) * H} r={fs * 0.8} fill="#fff" stroke="#0A1014" strokeWidth={k * 0.003} />
-          <text x={-mI * 0.5} y={(1 - (a + z) / 2) * H} textAnchor="middle" dominantBaseline="central" className="guia-est" style={{ fontSize: fs * 0.85 }}>{i + 1}</text>
+          <circle cx={xEst(i)} cy={(1 - (a + z) / 2) * H} r={rEst} fill="#fff" stroke="#0A1014" strokeWidth={k * 0.003} />
+          <text x={xEst(i)} y={(1 - (a + z) / 2) * H} textAnchor="middle" dominantBaseline="central" className="guia-est" style={{ fontSize: rEst * 1.06 }}>{i + 1}</text>
         </g>
       ))}
       <line x1={0} x2={W} y1={H + mB * 0.35} y2={H + mB * 0.35} stroke="#0A1014" strokeWidth={k * 0.003} />

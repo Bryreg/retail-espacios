@@ -268,7 +268,7 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
     return (
       <Dialogo titulo="Esa marca ya no está" onCerrar={cerrar} cerrarAfuera={false}>
         <p className="text-xs text-ink-2">Esa marca no aparece en la cara que se leyó. Cerrá y volvé a elegirla en la lista.</p>
-        <div className="mt-3 flex justify-end"><button type="button" className={BOTON} onClick={cerrar}>Cerrar</button></div>
+        <div data-pie-del-dialogo className="mt-3 flex justify-end"><button type="button" className={BOTON} onClick={cerrar}>Cerrar</button></div>
       </Dialogo>
     );
   }
@@ -372,7 +372,7 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
             <ul className="mt-0.5">{hecho.distribucion.map((p, i) => <li key={i}>· {p.frase}</li>)}</ul>
           </div>
         )}
-        <div className="mt-3 flex justify-end"><button type="button" className={BOTON} onClick={cerrar}>Listo</button></div>
+        <div data-pie-del-dialogo className="mt-3 flex justify-end"><button type="button" className={BOTON} onClick={cerrar}>Listo</button></div>
       </Dialogo>
     );
   }
@@ -524,7 +524,7 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-line pt-3">
+        <div data-pie-del-dialogo className="flex justify-end gap-2 border-t border-line pt-3">
           <button type="button" className={BOTON} onClick={cerrar} disabled={enviando}>Cancelar</button>
           <button type="submit" className="btn-principal rounded-md px-3 py-1.5 text-xs" disabled={!puedeGuardar}>
             {enviando ? "Guardando…" : "Guardar"}

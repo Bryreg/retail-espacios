@@ -157,7 +157,7 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
           <label className={ETIQUETA} htmlFor="destino-codigo">Código en tu sistema <span className="normal-case tracking-normal">· opcional</span></label>
           <input id="destino-codigo" className={`${CAMPO} font-mono`} maxLength={120} value={codigo} placeholder="CAT-102"
             onChange={(e) => setCodigo(e.target.value)} />
-          <p className="mt-1 text-[11px] text-ink-3">Para unirlo más adelante con el ERP del supermercado.</p>
+          <p className="mt-1 text-[11px] text-ink-3">El que le da el sistema de inventario o de ventas del supermercado, para cruzar los datos más adelante.</p>
         </div>
 
         <label className="flex items-center gap-2 text-xs text-ink-2">
@@ -167,7 +167,7 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
 
         {error && <p role="alert" className="text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{error}</p>}
 
-        <div className="flex flex-wrap justify-end gap-2">
+        <div data-pie-del-dialogo className="flex flex-wrap justify-end gap-2">
           <button type="button" className={BOTON} onClick={onCerrar}>Cancelar</button>
           <button type="button" className="btn-principal inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
             onClick={() => void listo()} disabled={haciendo} data-agregar-a-la-cara>
