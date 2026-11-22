@@ -278,7 +278,7 @@ def _validar_edicion(p: dict) -> None:
     if p.get("tipo") != "contrato":
         raise _error(422, "edita_tipo", "Una edición guarda un contrato: una reserva no se edita por acá.")
     if (p.get("nota") or "").strip():
-        raise _error(422, "edita_nota", "La nota interna del contrato no se cambia desde Vender.")
+        raise _error(422, "edita_nota", "La nota interna del contrato no se cambia desde Contratos.")
     lineas = p.get("lineas") or []
     if any((x.get("participacion") or {}).get("renueva") is not None for x in lineas):
         raise _error(422, "edita_renueva", "Una edición no renueva: para el período siguiente, usá «Renovar».")

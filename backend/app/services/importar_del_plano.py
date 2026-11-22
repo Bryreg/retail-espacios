@@ -212,7 +212,7 @@ def _por_participacion(corto: str, mueble: dict) -> str | None:
       de otro mueble: se mira a mano.
     """
     if es_participacion(partir_codigo(corto).parte):
-        return (f"«{corto}» se lee como una participación: se vende y se renueva en Vender, no se "
+        return (f"«{corto}» se lee como una participación: se vende y se renueva en Contratos, no se "
                 "importa del plano. Si es un mueble que se llama así, renombralo.")
     # La cara entera del mueble, con su código tal cual (`caras_vendidas`
     # arma `CODE` y `CODE-B`): nada de partirlo otra vez.

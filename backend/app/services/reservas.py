@@ -78,7 +78,7 @@ def _exigir_viva(r: ReservaDeEspacio) -> None:
         raise _error(409, "no_viva", "Esa reserva ya se confirmó o se canceló.")
     if r.caduca < hoy():
         raise _error(409, "reserva_caducada",
-                     f"La reserva caducó el {r.caduca.isoformat()}: cargá una nueva desde Vender.")
+                     f"La reserva caducó el {r.caduca.isoformat()}: cargá una nueva desde Contratos.")
 
 
 def confirmar(db: Session, reserva_id: int, e: dict, actor: str) -> tuple[ReservaDeEspacio, FilaOut]:

@@ -512,7 +512,7 @@ prueba("sin «Reservado» a mano (decisión 1): el panel ofrece Disponible y Man
   assert.ok(!/<option value="maintenance">|<select value=\{fix\.status\}/.test(ed), "el panel del 3D volvió a ofrecer un estado a mano");
   // Y el servidor lo rechaza con la frase que lleva a Vender (`tests/test_panel_del_plano.py`).
   const srv = readFileSync(join(raizFe, "..", "backend", "app", "routers", "spaces.py"), "utf8");
-  assert.match(srv, /RESERVA_SOLO_DESDE_VENDER = "Las reservas se hacen desde Vender, con proveedor y fecha\."/);
+  assert.match(srv, /RESERVA_SOLO_DESDE_VENDER = "Las reservas se hacen desde Contratos, con proveedor y fecha\."/);
   assert.match(srv, /if payload\.status == SpaceStatus\.reserved:\s*raise HTTPException\(status_code=409, detail=RESERVA_SOLO_DESDE_VENDER\)/);
 });
 
