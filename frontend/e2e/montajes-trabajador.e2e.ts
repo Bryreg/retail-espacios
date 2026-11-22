@@ -237,7 +237,10 @@ test("al trabajador: la ayuda del Inicio sin «Canon» y el «no realizado» le 
   await page.locator("[data-abrir-ayuda]").click();
   const deIndicadores = page.locator('[data-ayuda="indicadores"]');
   await expect(deIndicadores.locator(".ayuda-pasos")).toContainText(
-    `Las pestañas abren el plano, la tabla, el historial, ${variasSedes ? "todas las sedes, " : ""}el detalle y el diccionario.`);
+    `Las otras pestañas abren el plano, los contratos, el historial, ${variasSedes ? "todas las sedes " : ""}y el diccionario.`);
+  // Ni «Resumen» (esa pestaña ya no existe) ni «cada tabla en CSV» (el historial es Excel).
+  await expect(deIndicadores).not.toContainText("Resumen");
+  await expect(deIndicadores.locator(".ayuda-pasos")).toContainText("Contratos se baja en CSV; el historial, en Excel.");
   await expect(deIndicadores).not.toContainText(/quién paga|canon/i);
   await page.keyboard.press("Escape");
 

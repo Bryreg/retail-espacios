@@ -204,17 +204,17 @@ export const AYUDA_DE_LA_PANTALLA: Record<Modulo, { titulo: string; que: string;
   pasosSinPlata?: (variasSedes: boolean) => readonly string[] }> = {
   inicio: { titulo: "Inicio", que: "Lo de hoy en la sede: lo que vence, lo que se monta, las reservas que caducan y, para administración, las cifras del mes.",
     queSinPlata: "Lo de hoy en la sede: lo que vence, lo que se monta y las reservas que caducan.",
-    pasos: ["Tocá una fila para abrir la ficha del espacio.", "«Pendientes», arriba, junta todo lo que hay que resolver."] },
+    pasos: ["Cada cifra lleva a la lista que la suma («Ver cuáles son»).", "«Pendientes», arriba, junta todo lo que hay que resolver."] },
   contratos: { titulo: "Contratos", que: "Vender un espacio: primero las fechas, después el espacio en el plano o en la línea de tiempo, y el contrato se lee como una frase antes de guardarlo.",
     pasos: ["Elegí para qué fechas.", "Tocá un espacio disponible (en verde) en el plano o un hueco en la línea de tiempo.", "Completá proveedor, vigencia y canon, y guardá."] },
   indicadores: { titulo: "Indicadores", que: "Cómo va la sede contra su meta: ocupación, canon, lo que vence y los montajes. Cada cifra tiene su «?» con la fórmula.",
     queSinPlata: "Cómo va la sede contra su meta: ocupación, lo que vence y los montajes. Cada cifra tiene su «?» con la fórmula.",
-    pasos: ["Resumen: las tarjetas con su lectura.", "Las pestañas abren el plano, la tabla, quién paga, todas las sedes, el detalle y el diccionario.", "Cada tabla se baja en CSV."],
+    pasos: ["Mapa de oportunidades: las cifras contra su meta y el plano que las muestra; Análisis, el tablero en capítulos.", "Las otras pestañas abren el plano, los contratos, el historial, quién paga, todas las sedes y el diccionario.", "Contratos se baja en CSV; el historial, en Excel."],
     // Quien no administra no tiene «Quién paga» ni «Participaciones»; «Todas
     // las sedes» sólo si hay más de una (las pestañas de `DashboardView`).
-    pasosSinPlata: (variasSedes) => ["Resumen: las tarjetas con su lectura.",
-      `Las pestañas abren el plano, la tabla, el historial, ${variasSedes ? "todas las sedes, " : ""}el detalle y el diccionario.`,
-      "Cada tabla se baja en CSV."] },
+    pasosSinPlata: (variasSedes) => ["Mapa de oportunidades: las cifras contra su meta y el plano que las muestra; Análisis, el tablero en capítulos.",
+      `Las otras pestañas abren el plano, los contratos, el historial, ${variasSedes ? "todas las sedes " : ""}y el diccionario.`,
+      "Contratos se baja en CSV; el historial, en Excel."] },
   montajes: { titulo: "Montajes", que: "Que lo contratado y lo planificado esté en la tienda como se pidió: contratos y planogramas en una sola lista, con su estado.",
     pasos: ["Filtrá por estado.", "Registrá un montaje con su foto.", "Administración verifica: la planometría al lado de la foto."] },
   plano: { titulo: "Plano de la sede", que: "Donde se arma el supermercado: los muebles a escala. Editar para colocar y mover; Mirar para recorrerlo.",

@@ -177,6 +177,10 @@ export interface Metrica {
   origen: string;
   /** Lleva plata: el trabajador no la ve. */
   plata: boolean;
+  /** Lo que lee quien no administra de una métrica sin plata cuya fórmula
+   *  nombra la tarifa o el ingreso (2026-11-22). */
+  formulaSinPlata?: string;
+  origenSinPlata?: string;
 }
 
 /** El diccionario de métricas: la definición exacta de cada cifra. */
@@ -223,13 +227,19 @@ export const METRICAS: readonly Metrica[] = [
     periodo: "Hoy.", comparacion: "—", umbral: "«No realizado» pide gestión.", origen: "Reportes de montaje y planogramas." },
   { id: "caras_sin_contrato", nombre: "Caras sin contrato", plata: false,
     formula: "Caras que se venden y hoy no tienen contrato, partes vendidas ni participaciones que las ocupen. Para administración, su valor a tarifa al mes.",
-    periodo: "Hoy.", comparacion: "Cuántas faltan para la meta de ocupación.", umbral: "—", origen: "El plano de la sede, los contratos y las tarifas." },
+    formulaSinPlata: "Caras que se venden y hoy no tienen contrato, partes vendidas ni participaciones que las ocupen.",
+    periodo: "Hoy.", comparacion: "Cuántas faltan para la meta de ocupación.", umbral: "—", origen: "El plano de la sede, los contratos y las tarifas.",
+    origenSinPlata: "El plano de la sede y los contratos." },
   { id: "venta_parcial", nombre: "Venta parcial", plata: false,
     formula: "Caras con algo vendido y lugar para vender más: partes libres (entrepaños, puertas) o lo que no está comprometido de una cara por participación. Para administración, lo libre a tarifa al mes.",
-    periodo: "Hoy.", comparacion: "—", umbral: "—", origen: "Contratos de las partes, la ocupación por participación y las tarifas." },
+    formulaSinPlata: "Caras con algo vendido y lugar para vender más: partes libres (entrepaños, puertas) o lo que no está comprometido de una cara por participación.",
+    periodo: "Hoy.", comparacion: "—", umbral: "—", origen: "Contratos de las partes, la ocupación por participación y las tarifas.",
+    origenSinPlata: "Contratos de las partes y la ocupación por participación." },
   { id: "cliente_principal", nombre: "Cliente principal", plata: false,
     formula: "El proveedor que más paga al mes en la sede (administración) o el que tiene más espacios con contrato vigente (quien no administra), con su parte del ingreso.",
-    periodo: "Hoy.", comparacion: "—", umbral: "Avisa si tiene un contrato por vencer en 90 días.", origen: "Contratos de la base y cortes de ventas." },
+    formulaSinPlata: "El proveedor que tiene más espacios con contrato vigente en la sede, y cuántos son.",
+    periodo: "Hoy.", comparacion: "—", umbral: "Avisa si tiene un contrato por vencer en 90 días.", origen: "Contratos de la base y cortes de ventas.",
+    origenSinPlata: "Contratos de la base." },
   { id: "brecha", nombre: "Brecha del potencial", plata: true,
     formula: "Potencial a tarifa − canon del mes, partido por causa: caras sin contrato (a tarifa), capacidad libre en caras vendidas en parte (a tarifa) y el resto, precio y cobro (precios distintos a la tarifa, ventas sin cargar, contratos por empezar).",
     periodo: "Un mes, con la tarifa de hoy.", comparacion: "Cada causa como parte de la brecha.", umbral: "—", origen: "Contratos, ocupación por participación y tarifas." },

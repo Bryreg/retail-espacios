@@ -2758,7 +2758,10 @@ function CaraPorParticipacion({ fixture, face }: { fixture: UnifiedFixture; face
         Se vende por participación
       </div>
       <div style={{ fontSize: "var(--t-xs)", color: "var(--ink-2)", lineHeight: 1.55, marginTop: 6 }}>
-        {pc ? `Hoy: ${palabraDeLaCara(pc.dispo)}.` : "La cara se reparte entre varios proveedores."}{" "}
+        {/* Decía «Se vende por participación · Hoy: Por participación.»: la
+            misma palabra dos veces. Acá, qué quiere decir hoy (2026-11-22). */}
+        {pc ? `Hoy: ${pc.dispo === "tomado" ? "tomada, sin lugar para vender" : pc.dispo === "parcial" ? "con contratos y con lugar para vender" : "libre, sin contratos"}.`
+          : "La cara se reparte entre varios proveedores."}{" "}
         Lo que hay que armar está en Montajes, como cualquier contrato.
       </div>
     </div>
@@ -4124,6 +4127,12 @@ function AtencionRow({
       <Mira />
     </div>
   );
+}
+
+/** «arranca hoy», «arrancó ayer», «arrancó hace 3 días» (decía «arrancó hace
+ *  0 días», 2026-11-22). */
+function arrancoHace(dias: number): string {
+  return dias <= 0 ? "arranca hoy" : dias === 1 ? "arrancó ayer" : `arrancó hace ${dias} días`;
 }
 
 /** Estado de montaje de una cara, en la tabla.
@@ -7951,7 +7960,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     for (const e of [...montajeDeTodo.sinMontar, ...montajeDeTodo.viejos]) {
       anotar(claveDe(e), {
         estado: "sin_montar",
-        detalle: `${codigoDelMontaje(e)} · arrancó hace ${e.dias} día${e.dias === 1 ? "" : "s"}`,
+        detalle: `${codigoDelMontaje(e)} · ${arrancoHace(e.dias)}`,
         abrir: () => revisar(e.fixture, e.face),
       });
     }
@@ -8102,7 +8111,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     // y la lista tiene que decir por qué.
     for (const e of [...montaje.sinMontar, ...montaje.viejos]) {
       accion({ tipo: "sin_montar", clave: claveDe(e), codigo: codigoVisible(e), asunto: "Contrato sin montar", corto: "Sin montar",
-        detalle: e.supplierName, dias: -e.dias, plazo: `arrancó hace ${e.dias} día${e.dias === 1 ? "" : "s"}`, boton: botonDe("Ver ficha"), onClick: () => revisar(e.fixture, e.face) });
+        detalle: e.supplierName, dias: -e.dias, plazo: arrancoHace(e.dias), boton: botonDe("Ver ficha"), onClick: () => revisar(e.fixture, e.face) });
     }
 
     // La cartera: lo que paga cada cliente al mes (o sus espacios).

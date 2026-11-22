@@ -102,14 +102,19 @@ def test_la_serie_trae_lo_del_mes_para_la_gemela_del_navegador(client, admin):
 
 
 def test_las_metas_valen_las_propuestas_hasta_que_alguien_las_cambia(client, admin, worker):
+    # Al trabajador, sin la meta de canon ÷ tarifa (es de plata, 2026-11-22).
     m = client.get("/api/layout/metas", headers=worker).json()
+    assert m == {"general": {"ocupacion": 90}, "sedes": {}, "por_defecto": True}
+    m = client.get("/api/layout/metas", headers=admin).json()
     assert m == {"general": {"ocupacion": 90, "canon_tarifa": 95}, "sedes": {}, "por_defecto": True}
     cuerpo = {"general": {"ocupacion": 85, "canon_tarifa": 100}, "sedes": {"nave ": {"ocupacion": 92, "canon_tarifa": 97}}}
     assert client.put("/api/layout/metas", headers=worker, json=cuerpo).status_code == 403
     r = client.put("/api/layout/metas", headers=admin, json=cuerpo)
     assert r.status_code == 200, r.text
-    m = client.get("/api/layout/metas", headers=worker).json()
+    m = client.get("/api/layout/metas", headers=admin).json()
     assert m == {"general": {"ocupacion": 85, "canon_tarifa": 100}, "sedes": {"NAVE": {"ocupacion": 92, "canon_tarifa": 97}}, "por_defecto": False}
+    m = client.get("/api/layout/metas", headers=worker).json()
+    assert m == {"general": {"ocupacion": 85}, "sedes": {"NAVE": {"ocupacion": 92}}, "por_defecto": False}
     # Fuera de rango: no.
     malo = {"general": {"ocupacion": 120, "canon_tarifa": 95}}
     assert client.put("/api/layout/metas", headers=admin, json=malo).status_code == 422

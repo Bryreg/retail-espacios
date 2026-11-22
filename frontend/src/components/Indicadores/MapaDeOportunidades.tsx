@@ -89,6 +89,13 @@ const NOMBRE_DE_LA_CAPA: Record<CapaDelMapa, string> = {
   acciones: "Acciones prioritarias", ingreso: "Ingreso contratado", vence: "Ingreso por vencer · 90 días",
   montaje: "Caras con montaje pendiente", vacias: "Caras sin contrato", parcial: "Venta parcial", cliente: "Cliente",
 };
+/** Los mismos nombres para quien no ve plata: cuentas, no ingreso (2026-11-22;
+ *  el trabajador leía «Ingreso contratado» en el mapa). */
+const NOMBRE_SIN_PLATA: Partial<Record<CapaDelMapa, string>> = {
+  ingreso: "Caras con contrato", vence: "Contratos por vencer · 90 días",
+};
+const nombreDeLaCapa = (capa: CapaDelMapa, plata: boolean): string =>
+  (plata ? undefined : NOMBRE_SIN_PLATA[capa]) ?? NOMBRE_DE_LA_CAPA[capa];
 
 function Estado({ tono, texto }: { tono: Tono; texto: string }) {
   return <span className={`mo-estado ${tono}`}><i aria-hidden />{texto}</span>;
@@ -200,7 +207,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
       case "acciones":
         return {
           titulo: "Acciones prioritarias",
-          sub: datos.acciones.length ? "Ordenadas por impacto en el ingreso y por plazo. Al señalar un indicador, sus espacios se encienden en el mapa." : "Nada urgente: no hay renovaciones, ventas ni montajes pendientes.",
+          sub: datos.acciones.length ? `Ordenadas por ${plata ? "impacto en el ingreso y por " : ""}plazo. Al señalar un indicador, sus espacios se encienden en el mapa.` : "Nada urgente: no hay renovaciones, ventas ni montajes pendientes.",
           items: datos.acciones.map((a) => ({
             clave: a.clave, codigo: a.codigo, sub: `${a.asunto}${a.detalle ? ` · ${a.detalle}` : ""} · ${a.plazo}`,
             valor: plata && a.impacto ? pesos(a.impacto) : null, boton: a.boton, onClick: a.onClick,
@@ -208,7 +215,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
         };
       case "ingreso":
         return {
-          titulo: `${NOMBRE_DE_LA_CAPA.ingreso} · ${conIngreso.length} caras`,
+          titulo: `${nombreDeLaCapa("ingreso", plata)} · ${conIngreso.length} caras`,
           sub: `${plata ? `${pesos(datos.canon ?? 0)} al mes en` : "Los espacios con contrato vigente:"} ${datos.contratos} contrato${datos.contratos === 1 ? "" : "s"} (la cara entera o cada parte).${plata ? " La altura de cada columna es lo que paga ese espacio." : ""}`,
           items: [...conIngreso].sort((a, b) => (b.ingresoAlMes ?? 0) - (a.ingresoAlMes ?? 0)).map((e) => ({
             clave: e.clave, codigo: e.codigo, sub: e.clientes.join(", ") || e.tipo,
@@ -218,7 +225,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
       case "vence": {
         const lista = en("vence").sort((a, b) => a.vence!.dias - b.vence!.dias);
         return {
-          titulo: `${NOMBRE_DE_LA_CAPA.vence} · ${lista.length} espacio${lista.length === 1 ? "" : "s"}`,
+          titulo: `${nombreDeLaCapa("vence", plata)} · ${lista.length} espacio${lista.length === 1 ? "" : "s"}`,
           sub: plata ? `Sin renovar: ${pesos(datos.vence90.alMes ?? 0)} al mes en ${datos.vence90.contratos} contrato${datos.vence90.contratos === 1 ? "" : "s"}.` : `${datos.vence90.contratos} contrato${datos.vence90.contratos === 1 ? "" : "s"} sin renovar.`,
           items: lista.map((e) => ({
             clave: e.clave, codigo: e.vence!.codigo,
@@ -370,11 +377,11 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
       </div>
 
       <div className="mo-grilla">
-        <div className="mo-rail" aria-label="Indicadores de ingreso y operación">{izq.map(tarjeta)}</div>
+        <div className="mo-rail" aria-label={plata ? "Indicadores de ingreso y operación" : "Indicadores de la operación"}>{izq.map(tarjeta)}</div>
         <section className="mo-mapa" aria-label="Mapa de decisión">
           <div className="mo-mapa-cab">
             <h2>Mapa de decisión · {datos.sede}</h2>
-            <span className="mo-capa" data-capa-activa={capa}>{capa === "cliente" && datos.cliente ? `Cliente: ${datos.cliente.nombre}` : NOMBRE_DE_LA_CAPA[capa]}</span>
+            <span className="mo-capa" data-capa-activa={capa}>{capa === "cliente" && datos.cliente ? `Cliente: ${datos.cliente.nombre}` : nombreDeLaCapa(capa, plata)}</span>
             {/* Quien no administra no contrata: para él es el plano, a secas. */}
             <button type="button" className="mo-link der" onClick={manejo.onPlanoParaContratar}>
               {plata ? "Plano para contratar" : "Ver el plano"} <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden />
@@ -393,7 +400,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
               if (item) item.onClick(); else manejo.onFicha(clave);
             }}
             resaltada={enLaLista}
-            descripcion={`Mapa de ${datos.sede}: ${NOMBRE_DE_LA_CAPA[capa]}. La misma información está en la lista de abajo.`}
+            descripcion={`Mapa de ${datos.sede}: ${nombreDeLaCapa(capa, plata)}. La misma información está en la lista de abajo.`}
           />
         </section>
         <div className="mo-rail" aria-label="Indicadores de capacidad y clientes">{der.map(tarjeta)}</div>

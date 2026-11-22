@@ -212,7 +212,8 @@ export default function Inicio({
       <div className={"ini-dos" + (esAdmin ? "" : " solo")}>
         <section className="ini-panel" data-pendientes-de-hoy>
           <header>
-            <h2>Pendientes de hoy · {cuentaHoy}</h2>
+            {/* Sin «· 0» al lado de «Ver los 2»: se contradecían (2026-11-22). */}
+            <h2>Pendientes de hoy{cuentaHoy > 0 ? ` · ${cuentaHoy}` : ""}</h2>
             {totalPendientes > 0 && (
               <button type="button" className="ini-link" onClick={onVerPendientes}>
                 {totalPendientes === 1 ? "Ver el pendiente" : `Ver los ${totalPendientes}`}
@@ -220,7 +221,11 @@ export default function Inicio({
             )}
           </header>
           {visibles.length === 0 ? (
-            <p className="vacio">Nada con fecha límite hoy.</p>
+            <p className="vacio">
+              {totalPendientes > 0
+                ? `Nada con fecha límite hoy; en Pendientes ${totalPendientes === 1 ? "hay 1 para mirar" : `hay ${totalPendientes} para mirar`}.`
+                : "Nada con fecha límite hoy."}
+            </p>
           ) : (
             <ul className="ini-lista">
               {visibles.map((f) => (

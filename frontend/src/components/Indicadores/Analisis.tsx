@@ -514,7 +514,7 @@ export default function Analisis({ datos, manejo }: { datos: DatosDelAnalisis; m
 
       <section className="an-card">
         <div className="an-cab">
-          <div><h3>Acciones prioritarias</h3><p className="sub">Ordenadas por impacto en el ingreso y por plazo.</p></div>
+          <div><h3>Acciones prioritarias</h3><p className="sub">{plata ? "Ordenadas por impacto en el ingreso y por plazo." : "Ordenadas por plazo."}</p></div>
           <button type="button" className="mo-link der" onClick={manejo.onPendientes}>{verEnPendientes(datos.pendientes)}</button>
         </div>
         {datos.acciones.length === 0 ? <p className="an-vacio">Nada urgente: no hay renovaciones, ventas ni montajes pendientes.</p> : (
@@ -589,7 +589,7 @@ export default function Analisis({ datos, manejo }: { datos: DatosDelAnalisis; m
         </>
       )}
 
-      <div className="an-sec" data-capitulo="riesgo"><span className="n">{plata ? "02" : "01"}</span><h2>Riesgo de ingreso</h2><p>Contratos que terminan en los próximos 90 días.</p></div>
+      <div className="an-sec" data-capitulo="riesgo"><span className="n">{plata ? "02" : "01"}</span><h2>{plata ? "Riesgo de ingreso" : "Lo que vence"}</h2><p>Contratos que terminan en los próximos 90 días.</p></div>
       <div className="an-dos a">
         <section className="an-card">
           <h3>{plata ? "Ingreso mensual que vence, por mes" : "Contratos que vencen, por mes"}</h3>
