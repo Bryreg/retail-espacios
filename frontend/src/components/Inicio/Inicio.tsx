@@ -4,6 +4,8 @@ import { getBitacora, type LineaBitacora } from "../../api/auth";
 import { useNavigate } from "react-router-dom";
 import ConfiguracionInicial, { useConfiguracionInicial } from "./ConfiguracionInicial";
 import { useArmazon } from "../../store/armazonStore";
+import { fechaCorta } from "../../utils/propuesta";
+import { diaEnColombia, hoyEnColombia } from "../../utils/canon";
 import "./inicio.css";
 
 /**
@@ -40,8 +42,9 @@ export interface CifrasDelInicio {
   firmados: number;
   porVencer: number;
   /** La misma cuenta que los filtros de Montajes (`montajesPorResolver`):
-   *  lo que ya empezó sin reporte y lo que no se pudo montar. */
-  montajesPorResolver: { sinMontar: number; noRealizado: number; total: number };
+   *  lo sin reporte que ya corre o empieza en 7 días, lo que no se pudo montar
+   *  y lo que hay que corregir. */
+  montajesPorResolver: { sinMontar: number; noRealizado: number; corregir: number; total: number };
   /** Sólo quien administra. */
   canonDelMes: number | null;
   disponibles: number;
@@ -51,17 +54,14 @@ function pesos(n: number): string {
   return "$ " + Math.round(n).toLocaleString("es-CO");
 }
 
-function fechaCorta(d: Date): string {
-  return d.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
-
+/** Cuándo pasó: la hora si fue hoy, si no el día («21 nov 2026»). Las dos,
+ *  de Colombia (`diaEnColombia`): de 7 p. m. a medianoche el día UTC ya es
+ *  mañana. */
 function horaDe(iso: string): string {
-  const d = new Date(iso);
-  const hoy = new Date();
-  const mismoDia = d.toDateString() === hoy.toDateString();
-  return mismoDia
-    ? d.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString("es-CO", { day: "numeric", month: "short" });
+  const dia = diaEnColombia(iso);
+  if (dia !== hoyEnColombia()) return fechaCorta(dia);
+  const conZona = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + "Z";
+  return new Date(conZona).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", timeZone: "America/Bogota" });
 }
 
 function Tarjeta({ icono, rotulo, definicion, valor, nota, alarma = false, accion }: {
@@ -132,7 +132,6 @@ export default function Inicio({
     return () => { vivo = false; };
   }, [esAdmin]);
 
-  const hoy = new Date();
   const visibles = filasDeHoy.slice(0, 8);
   return (
     <div className="inicio" data-inicio>
@@ -142,7 +141,7 @@ export default function Inicio({
           <p>Esto es lo que pide atención hoy en {sede}.</p>
         </div>
         <div className="der">
-          <span className="hoy">Hoy, {fechaCorta(hoy)}</span>
+          <span className="hoy">Hoy, {fechaCorta(hoyEnColombia())}</span>
           {config.pendiente && !config.visible && (
             <button type="button" className="ini-nuevo-sec ini-nuevo" onClick={config.mostrar} data-continuar-configuracion>
               <ListChecks {...ICONO} /> Configuración {config.hechos} de {config.pasos.length} · Continuar
@@ -182,11 +181,12 @@ export default function Inicio({
         <Tarjeta
           icono={<Hammer {...ICONO} />}
           rotulo="Montajes por resolver"
-          definicion="Contratos y planogramas que ya empezaron y nadie reportó montados (Montajes › Sin montar, sin lo que todavía no empieza), más los que no se pudieron montar (Montajes › No se pudo)."
+          definicion="Contratos y planogramas sin reporte que ya corren o empiezan en 7 días o menos (Montajes › Sin montar), más los que no se pudieron montar (Montajes › No se pudo) y los que se montaron y no coinciden (Montajes › Hay que corregir). Lo que empieza después está en Montajes › Más adelante."
           valor={String(cifras.montajesPorResolver.total)}
           nota={cifras.montajesPorResolver.total > 0 ? [
             cifras.montajesPorResolver.sinMontar > 0 && `${cifras.montajesPorResolver.sinMontar} sin montar`,
             cifras.montajesPorResolver.noRealizado > 0 && `${cifras.montajesPorResolver.noRealizado} ${cifras.montajesPorResolver.noRealizado === 1 ? "no se pudo montar" : "no se pudieron montar"}`,
+            cifras.montajesPorResolver.corregir > 0 && `${cifras.montajesPorResolver.corregir} para corregir`,
           ].filter(Boolean).join(" · ") : undefined}
           accion={{ texto: "Ver montajes", onClick: onVerMontajes }}
         />
@@ -194,7 +194,7 @@ export default function Inicio({
           <Tarjeta
             icono={<Banknote {...ICONO} />}
             rotulo="Canon del mes"
-            definicion="Lo que pagan al mes los contratos vigentes: cada contrato repartido en sus meses, más lo cargado de los que cobran por % de las ventas."
+            definicion="Lo que pagan al mes los contratos vigentes hoy: el valor de cada contrato repartido en sus meses, más lo cargado de los que cobran por % de las ventas. Es la suma de Indicadores › Contratos › Vigentes hoy."
             valor={pesos(cifras.canonDelMes)}
             accion={{ texto: "Ver de dónde sale", onClick: onVerIndicadores }}
           />
@@ -268,7 +268,7 @@ export default function Inicio({
                 {actividad.map((l) => (
                   <li key={l.id}>
                     <span className="tit">{l.titulo}</span>
-                    {l.detalle && <span className="det">{l.detalle}</span>}
+                    {(l.texto ?? l.detalle) && <span className="det">{l.texto ?? l.detalle}</span>}
                     <time dateTime={l.at}>{horaDe(l.at)}</time>
                   </li>
                 ))}

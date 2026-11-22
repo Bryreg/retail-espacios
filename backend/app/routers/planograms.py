@@ -195,32 +195,44 @@ def _avisar_montaje(db: Session, background_tasks: BackgroundTasks, lease_id: in
 
 @router.get(
     "/leases/{lease_id}/planometria",
-    response_model=PlanometriaOut,
+    response_model=Optional[PlanometriaOut],
     dependencies=[Depends(require_auth)],
 )
 def ver_planometria(lease_id: int, db: Session = Depends(get_db)):
+    """La planometría de UN contrato, o ``null`` si todavía no tiene.
+
+    «Todavía no tiene» es una respuesta, no un error (2026-11-22): la ficha y
+    el formulario de montaje preguntan para saber si mostrarla, y cada ficha
+    sin planometría dejaba un 404 en la consola. 404 queda para un contrato
+    que no existe."""
     row = _de_contrato(db, lease_id)
-    if not row:
-        raise HTTPException(status_code=404, detail="Ese contrato no tiene planometría cargada")
-    return row
+    if row:
+        return row
+    if not db.query(SpaceLease.id).filter(SpaceLease.id == lease_id).first():
+        raise HTTPException(status_code=404, detail="Ese contrato no existe")
+    return None
 
 
-@router.get("/planometrias/por-espacio/{space_code}", response_model=PlanometriaOut)
+@router.get("/planometrias/por-espacio/{space_code}", response_model=Optional[PlanometriaOut])
 def planometria_del_espacio(
     space_code: str,
     db: Session = Depends(get_db),
     _=Depends(require_auth),
 ):
-    """La planometría del contrato vigente —o del próximo— sobre ese espacio.
+    """La planometría del contrato vigente —o del próximo— sobre ese espacio,
+    o ``null`` si no hay (sin contrato que montar o sin planometría cargada).
 
     Es el camino del mercaderista: el enlace del correo de montaje trae el
     código del espacio, no el id de un contrato. Deliberadamente no devuelve
     nada del contrato salvo el archivo — el mercaderista no ve plata, y acá no
     hay ninguna que filtrar.
+
+    «No hay» es una respuesta, no un error (2026-11-22): cada ficha sin
+    planometría dejaba un 404 en la consola.
     """
     codigo = (space_code or "").strip().upper()
     if not codigo:
-        raise HTTPException(status_code=404, detail="Espacio no encontrado")
+        return None
 
     space = (
         db.query(Space)
@@ -228,22 +240,16 @@ def planometria_del_espacio(
         .first()
     )
     if not space:
-        raise HTTPException(status_code=404, detail="Espacio no encontrado")
+        return None
 
     # Qué contrato manda hoy sobre el espacio es una regla sola, compartida con
     # la pantalla de montaje: si cada uno eligiera por su cuenta, el enlace del
     # correo mostraría "así debe quedar" de un contrato y los datos de otro.
     elegido = contrato_para_montar(space)
     if elegido is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Ese espacio no tiene contrato vigente ni próximo",
-        )
+        return None
 
-    row = _de_contrato(db, elegido.id)
-    if not row:
-        raise HTTPException(status_code=404, detail="Ese contrato no tiene planometría cargada")
-    return row
+    return _de_contrato(db, elegido.id)
 
 
 @router.get("/planometrias/{file_id}")

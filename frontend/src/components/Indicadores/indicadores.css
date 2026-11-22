@@ -27,6 +27,16 @@
 .ind-pestanas button:hover { color: var(--ink-1); }
 .ind-pestanas button[aria-selected="true"] { color: var(--ink-1); font-weight: 650; border-bottom-color: var(--signal-ink); }
 
+/* Lo que acaba de pasar («Se canceló el contrato de … en …»): arriba, debajo
+   de las pestañas, hasta cerrarlo. */
+.ind-aviso {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: start;
+  margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-lg);
+  background: var(--libre-suave); border: 1px solid var(--libre-borde);
+  font-size: var(--t-xs); color: var(--ink-1); line-height: 1.45;
+}
+.ind-aviso > svg { color: var(--libre-txt); margin-top: 1px; }
+
 .ind-resumen { display: flex; flex-direction: column; gap: 12px; }
 .ind-periodo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ind-periodo button {

@@ -488,7 +488,7 @@ export default function Analisis({ datos, manejo }: { datos: DatosDelAnalisis; m
           <span className="d">{datos.ocupacion.ocupadas} de {datos.ocupacion.total} caras · meta {datos.ocupacion.meta} %</span>
           {contraLaMeta(datos.ocupacion.pct, datos.ocupacion.meta) === "ok"
             ? <Estado tono="bien">En la meta</Estado>
-            : <Estado tono="aviso">{datos.ocupacion.meta - datos.ocupacion.pct} pp bajo la meta</Estado>}
+            : <Estado tono="aviso">{datos.ocupacion.meta - datos.ocupacion.pct} {datos.ocupacion.meta - datos.ocupacion.pct === 1 ? "punto" : "puntos"} bajo la meta</Estado>}
           <button type="button" className="mo-link" onClick={() => ir("capacidad")}>Ver capacidad por vender ›</button>
         </div>
         <div className="an-kpi">
@@ -678,8 +678,8 @@ export default function Analisis({ datos, manejo }: { datos: DatosDelAnalisis; m
             <tbody>
               {datos.preparacion.sinDistribuir !== null && <tr><td>Caras con participaciones sin distribuir</td><td className="n">{datos.preparacion.sinDistribuir}</td><td>{datos.preparacion.sinDistribuir ? <Estado tono="aviso">Por distribuir</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>}
               {datos.preparacion.sinPlanometria !== null && <tr><td>Contratos sin planometría</td><td className="n">{datos.preparacion.sinPlanometria}</td><td>{datos.preparacion.sinPlanometria ? <Estado tono="aviso">Por cargar</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>}
-              <tr><td>Planogramas que no coinciden</td><td className="n">{datos.preparacion.noCoinciden}</td><td>{datos.preparacion.noCoinciden ? <Estado tono="aviso">Esperando corrección</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>
-              <tr><td>Montajes no realizados</td><td className="n">{datos.preparacion.noRealizados}</td><td>{datos.preparacion.noRealizados ? <Estado tono="critico">{plata ? "Requieren gestión" : "Avisale a quien administra"}</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>
+              <tr><td>Montajes que no coinciden</td><td className="n">{datos.preparacion.noCoinciden}</td><td>{datos.preparacion.noCoinciden ? <Estado tono="aviso">Esperando corrección</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>
+              <tr><td>Montajes que no se pudieron hacer</td><td className="n">{datos.preparacion.noRealizados}</td><td>{datos.preparacion.noRealizados ? <Estado tono="critico">{plata ? "Requieren gestión" : "Avisale a quien administra"}</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>
             </tbody>
           </table>
           <div className="an-cta"><button type="button" className="mo-accion sec" onClick={manejo.onPendientes}>{plata ? "Resolver en Pendientes" : "Ver en Pendientes"}</button></div>

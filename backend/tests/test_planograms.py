@@ -96,9 +96,16 @@ def test_el_pdf_del_proveedor_tambien_entra(client, admin):
     assert r.json()["content_type"] == "application/pdf"
 
 
-def test_un_contrato_sin_planometria_da_404(client, admin):
+def test_un_contrato_sin_planometria_da_null(client, admin, worker):
+    """«Todavía no tiene» es una respuesta, no un error (2026-11-22): 200 con
+    null. El 404 queda para un contrato que no existe."""
     _, lease_id = _armado(client, admin)
-    assert client.get(f"/api/leases/{lease_id}/planometria", headers=admin).status_code == 404
+    r = client.get(f"/api/leases/{lease_id}/planometria", headers=admin)
+    assert r.status_code == 200 and r.json() is None
+    r = client.get("/api/planometrias/por-espacio/NAVE-PUN-04", headers=worker)
+    assert r.status_code == 200 and r.json() is None
+    assert client.get("/api/planometrias/por-espacio/NAVE-NADA-99", headers=worker).json() is None
+    assert client.get("/api/leases/999999/planometria", headers=admin).status_code == 404
 
 
 # ─── Por qué cuelga del contrato ─────────────────────────────────────────────
@@ -208,7 +215,8 @@ def test_un_contrato_vencido_no_responde(client, admin, worker):
     viejo = _contrato(client, admin, space_id, _proveedor(client, admin),
                       desde=HOY - timedelta(days=60), hasta=HOY - timedelta(days=31))
     _subir(client, admin, viejo)
-    assert client.get("/api/planometrias/por-espacio/NAVE-PUN-04", headers=worker).status_code == 404
+    r = client.get("/api/planometrias/por-espacio/NAVE-PUN-04", headers=worker)
+    assert r.status_code == 200 and r.json() is None
 
 
 def test_el_codigo_no_distingue_mayusculas_ni_espacios(client, admin, worker):
@@ -259,7 +267,7 @@ def test_borrar_la_saca(client, admin):
     _, lease_id = _armado(client, admin)
     subida = _subir(client, admin, lease_id).json()
     assert client.delete(f"/api/leases/{lease_id}/planometria", headers=admin).status_code == 204
-    assert client.get(f"/api/leases/{lease_id}/planometria", headers=admin).status_code == 404
+    assert client.get(f"/api/leases/{lease_id}/planometria", headers=admin).json() is None
     assert client.get(f"/api/planometrias/{subida['id']}", headers=admin).status_code == 404
     # Borrar dos veces avisa en vez de quedarse callado.
     assert client.delete(f"/api/leases/{lease_id}/planometria", headers=admin).status_code == 404

@@ -1550,7 +1550,7 @@ console.log("\nvender · el contrato del rediseño (todo o nada)");
       "la reserva no manda su cobro (el % de las ventas y el corte)");
     // Lo guardado dice, una vez y sin alarma, dónde se carga la planometría.
     // (Salvo que ya la tenga: una renovación la hereda, `montajeAlGuardar`.)
-    assert.match(modoCodigo, /data-planometria-en-supervisar>\{notaDeLaPlanometria\}<\/p>/,
+    assert.match(modoCodigo, /data-planometria-en-supervisar>\s*\{notaDeLaPlanometria\}/,
       "lo guardado no dice dónde se carga la planometría");
     assert.match(codigo("src/utils/montajeDelContrato.ts"),
       /NOTA_DE_LA_PLANOMETRIA = "La planometría se carga en Indicadores, en la ficha del espacio\.";/,
@@ -2116,7 +2116,7 @@ console.log("\nvender · aire y pines: tres bloques y el pie fijo");
     assert.match(panel, /\{children\}\s*\{pie\}\s*<\/section>/, "el pie no va después del cuerpo, afuera de él");
     assert.doesNotMatch(pie, /className="cuerpo"/);
     assert.doesNotMatch(cuerpo, /btn-principal|Guardar contrato|Reservar hasta…|Empezar de nuevo|Total del contrato/, "algo del pie quedó adentro del cuerpo que rueda");
-    const orden = ['data-pie-fijo', "Total del contrato", 'className="total-sub"', 'className="sello"', "{c.reservando && (",
+    const orden = ['data-pie-fijo', "Total del contrato", 'className="total-sub"', 'className="cubre-linea"', "{c.reservando && (",
       "c.lineas.length > 0 && c.falta", 'className="btn-principal"', "Guardar contrato", "Reservar hasta…", "Empezar de nuevo"];
     const pos = orden.map((t) => pie.indexOf(t));
     assert.ok(pos.every((k) => k >= 0), `falta en el pie: ${orden.filter((_, i) => pos[i] < 0).join(", ")}`);

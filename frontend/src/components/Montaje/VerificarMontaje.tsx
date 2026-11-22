@@ -108,7 +108,7 @@ export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCe
           <dt>Registrado</dt><dd>{cuando(reporte.confirmado_en) || "—"}{reporte.reportado_por ? ` · ${reporte.reportado_por}` : ""}</dd>
           {!montado && <><dt>Motivo</dt><dd>{reporte.motivo ? MOTIVO_LABEL[reporte.motivo as MountMotivo] : "Sin motivo"}</dd></>}
           {reporte.nota && <><dt>Nota</dt><dd>{reporte.nota}</dd></>}
-          {v && <><dt>Verificado</dt><dd>{v.resultado === "coincide" ? "Coincide" : "No coincide"} · {cuando(v.en)}{v.por ? ` · ${v.por}` : ""}{v.nota ? ` — ${v.nota}` : ""}</dd></>}
+          {v && <><dt>Verificado</dt><dd>{v.resultado === "coincide" ? "Coincide" : "No coincide"} · {cuando(v.en)}{v.por ? ` · ${v.por === "admin" ? "administración" : v.por === "worker" ? "quien monta" : v.por}` : ""}{v.nota ? ` — ${v.nota}` : ""}</dd></>}
         </dl>
 
         {!montado && (

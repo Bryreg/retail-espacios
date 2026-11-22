@@ -73,9 +73,9 @@ await prueba("cada estado va a un filtro y las cuentas suman «Todos»", () => {
   for (const e of todos) assert.ok(filtros.has(M.filtroDe(e)), e);
   // «Hay que corregir» (2026-11-22): un «no coincide» estaba adentro de
   // «Verificado»; y «No se pudo», la palabra de la tabla de Contratos.
-  assert.deepEqual(M.FILTROS_DE_MONTAJES.map((f) => f.texto), ["Todos", "Sin montar", "Hay que corregir", "No se pudo", "Montado, sin verificar", "Verificado"]);
+  assert.deepEqual(M.FILTROS_DE_MONTAJES.map((f) => f.texto), ["Todos", "Sin montar", "Hay que corregir", "No se pudo", "Montado, sin verificar", "Verificado", "Más adelante"]);
   const c = M.cuentaPorFiltro(todos);
-  assert.deepEqual(c, { todos: 8, sin_montar: 4, corregir: 1, sin_verificar: 1, no_realizado: 1, verificado: 1 });
+  assert.deepEqual(c, { todos: 8, sin_montar: 4, corregir: 1, sin_verificar: 1, no_realizado: 1, verificado: 1, mas_adelante: 0 });
   assert.equal(c.sin_montar + c.corregir + c.sin_verificar + c.no_realizado + c.verificado, c.todos);
   assert.equal(M.filtroDe("no_coincide"), "corregir");
   assert.equal(M.TEXTO_DEL_ESTADO.no_coincide, "No coincide: hay que corregir");
@@ -92,6 +92,29 @@ await prueba("la tabla de Contratos y la ficha dicen «No coincide» (antes, «M
   const tablero = sinComentarios(leer("pages/DashboardView.tsx"));
   assert.match(tablero, /function MontajeChip\([\s\S]*?chipDelMontaje\(reporte\)/, "la tabla de Contratos volvió a pintar su montaje a mano");
   assert.match(sinComentarios(leer("components/Distribucion/ParticipacionesDeLaCara.tsx")), /chipDelMontaje\(reporte\)/);
+});
+
+await prueba("UNA regla de qué cuenta: lo sin montar que empieza en más de 7 días va a «Más adelante» (2026-11-22)", () => {
+  const hoy = "2026-11-22";
+  assert.equal(M.DIAS_ANTES_DE_EMPEZAR, 7);
+  assert.equal(M.leTocaMontar("2026-09-01", hoy), true, "lo que ya corre");
+  assert.equal(M.leTocaMontar("2026-11-29", hoy), true, "lo que empieza en 7 días");
+  assert.equal(M.leTocaMontar("2026-11-30", hoy), false, "lo que empieza en 8 días");
+  assert.equal(M.leTocaMontar("", hoy), true);
+  // El 1 dic (9 días): Montajes lo lista en «Más adelante», el Inicio no lo cuenta.
+  assert.equal(M.filtroDeLaFila("falta_planometria", "2026-12-01", hoy), "mas_adelante");
+  assert.equal(M.filtroDeLaFila("sin_verificar", "2026-12-01", hoy), "sin_verificar", "lo montado no depende de la fecha");
+  const filas = [
+    { estado: "sin_montar", desde: "2026-09-01" }, { estado: "aviso_enviado", desde: "2026-11-25" },
+    { estado: "falta_planometria", desde: "2026-12-01" }, { estado: "no_realizado", desde: "2026-10-01" },
+    { estado: "sin_verificar", desde: "2026-09-01" },
+  ];
+  const c = M.cuentaDeLasFilas(filas, hoy);
+  assert.deepEqual(c, { todos: 5, sin_montar: 2, corregir: 0, sin_verificar: 1, no_realizado: 1, verificado: 0, mas_adelante: 1 });
+  assert.equal(c.sin_montar + c.sin_verificar + c.no_realizado + c.verificado + c.mas_adelante, c.todos);
+  const v = sinComentarios(leer("pages/MountView.tsx"));
+  assert.match(v, /cuentaDeLasFilas\(filas, hoy\)/, "Montajes cuenta los filtros por su lado");
+  assert.match(v, /filtroDeLaFila\(f\.estado, f\.desde, hoy\) === filtro/, "el filtro no sigue a su cuenta");
 });
 
 await prueba("qué hacer con un no realizado, según el motivo", () => {

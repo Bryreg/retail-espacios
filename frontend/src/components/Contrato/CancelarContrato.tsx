@@ -20,17 +20,21 @@ import { fechaCorta } from "./Contrato";
  */
 
 export default function CancelarContrato({
-  spaceCode, segunElPlano, onCancelado,
+  spaceCode, nombre, segunElPlano, onCancelado,
 }: {
   /** `SEDE-CODIGO`, el completo. */
   spaceCode: string;
+  /** Cómo se lee el espacio («PUN-07», «PUN-03·EN2»), para el aviso. */
+  nombre?: string;
   /** Si el JSON del layout —lo que pinta el mapa— dice que este espacio tiene
    *  contrato. Cuando dice que NO y acá igual aparece un contrato, no alcanza
    *  con ofrecer el botón: hay que decir qué se encontró, porque la ficha de
    *  arriba está diciendo «sin contrato activo» en la misma pantalla. */
   segunElPlano: boolean;
-  /** El contrato ya se soltó en la base. No lleva parche: no hay copia. */
-  onCancelado: () => void;
+  /** El contrato ya se soltó en la base. No lleva parche: no hay copia.
+   *  `aviso`: lo que pasó, dicho («Se canceló el contrato de Galletas Sol en
+   *  PUN-07.»): la ficha se cierra y antes no quedaba nada a la vista. */
+  onCancelado: (aviso?: string) => void;
 }) {
   const [ids, setIds] = useState<{ spaceId: number; leaseId: number } | null>(null);
   /** El contrato que encontró la BASE. Se guarda entero, no sólo el id, para
@@ -63,7 +67,8 @@ export default function CancelarContrato({
       await cancelLease(ids.spaceId, ids.leaseId);
       // No hay nada que limpiar en el plano: el contrato era una fila y ya no
       // está. Quien dibuja vuelve a leer la base y lo pinta libre solo.
-      onCancelado();
+      const quien = enLaBase?.supplier?.name?.trim();
+      onCancelado(`Se canceló el contrato${quien ? ` de ${quien}` : ""} en ${nombre ?? spaceCode}.`);
     } catch (e) {
       setError(describeError(e, "No se pudo cancelar el contrato."));
       setBorrando(false);

@@ -13,7 +13,10 @@ const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
  * atrás se apaga (`useModalAbierto`, la regla de un solo botón principal) y
  * Esc lo cierra. Tocar afuera también: la pantalla de atrás sigue ahí.
  */
-export default function Cajon({ titulo, sub, onCerrar, children, ancho = 460, sinCabecera = false, capa = 0, etiqueta }: {
+/** Lo que se alcanza con Tab adentro del cajón. */
+const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export default function Cajon({ titulo, sub, onCerrar, children, ancho = 460, sinCabecera = false, capa = 0, etiqueta, oculto = false }: {
   titulo?: ReactNode;
   sub?: ReactNode;
   onCerrar: () => void;
@@ -26,6 +29,10 @@ export default function Cajon({ titulo, sub, onCerrar, children, ancho = 460, si
   capa?: number;
   /** El nombre del cajón para un lector de pantalla. */
   etiqueta: string;
+  /** Escondido sin cerrarse: lo que se abrió desde él (la guía de un
+   *  planograma desde Pendientes) va solo, sin tres capas encima, y al
+   *  cerrarlo el cajón vuelve como estaba (2026-11-22). */
+  oculto?: boolean;
 }) {
   useModalAbierto();
   const caja = useRef<HTMLDivElement>(null);
@@ -33,23 +40,46 @@ export default function Cajon({ titulo, sub, onCerrar, children, ancho = 460, si
   cerrar.current = onCerrar;
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      // Sólo el de más arriba se cierra con Esc.
-      if (e.key !== "Escape") return;
+      // Sólo el de más arriba atiende el teclado (uno escondido no está en
+      // la cuenta: no lleva `data-cajon`).
       const todos = document.querySelectorAll("[data-cajon]");
-      if (todos[todos.length - 1] === caja.current) cerrar.current();
+      if (todos[todos.length - 1] !== caja.current) return;
+      if (e.key === "Escape") { cerrar.current(); return; }
+      // El foco no se escapa a la pantalla de atrás (2026-11-22): Tab desde el
+      // último vuelve al primero, y Mayús+Tab desde el primero, al último.
+      if (e.key !== "Tab" || !caja.current) return;
+      const enfocables = [...caja.current.querySelectorAll<HTMLElement>(ENFOCABLES)]
+        .filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (enfocables.length === 0) { e.preventDefault(); caja.current.focus(); return; }
+      const primero = enfocables[0], ultimo = enfocables[enfocables.length - 1];
+      const activo = document.activeElement;
+      const adentro = activo instanceof Node && caja.current.contains(activo);
+      if (!adentro || (e.shiftKey && (activo === primero || activo === caja.current))) {
+        e.preventDefault();
+        (e.shiftKey ? ultimo : primero).focus();
+      } else if (!e.shiftKey && activo === ultimo) {
+        e.preventDefault();
+        primero.focus();
+      }
     };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, []);
-  // El foco entra al cajón al abrirlo: con teclado se sigue desde ahí.
-  useEffect(() => { caja.current?.focus(); }, []);
+  // El foco entra al cajón al abrirlo: con teclado se sigue desde ahí. Al
+  // cerrarlo vuelve a lo que lo abrió, si sigue en la pantalla.
+  useEffect(() => {
+    const antes = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    caja.current?.focus();
+    return () => { if (antes && antes.isConnected) antes.focus(); };
+  }, []);
   return (
-    <div className="cajon-fondo" data-capa-modal style={{ zIndex: 120 + capa * 2 }} onClick={onCerrar}>
+    <div className="cajon-fondo" data-capa-modal style={{ zIndex: 120 + capa * 2 }} onClick={onCerrar} hidden={oculto}>
       <div
         ref={caja}
         className="cajon"
-        data-cajon
+        data-cajon={oculto ? undefined : ""}
         role="dialog"
+        aria-modal="true"
         aria-label={etiqueta}
         tabIndex={-1}
         style={{ ["--cajon-ancho" as string]: `${ancho}px` }}

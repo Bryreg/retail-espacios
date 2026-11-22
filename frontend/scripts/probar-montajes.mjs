@@ -362,7 +362,9 @@ prueba("«Contrato guardado»: una renovación que heredó la planometría dice 
   // «Qué pasa ahora» y la nota salen de acá, no de una frase fija.
   const mv = fuente("src", "components", "Contrato", "ModoVender.tsx");
   assert.match(mv, /\{ hecho: montaje\.hecho, titulo: "Aviso de montaje", texto: montaje\.texto \}/, "el paso del montaje sigue fijo");
-  assert.match(mv, /data-planometria-en-supervisar>\{notaDeLaPlanometria\}<\/p>/, "la nota de la planometría sigue fija");
+  assert.match(mv, /data-planometria-en-supervisar>\s*\{notaDeLaPlanometria\}/, "la nota de la planometría sigue fija");
+  // Y lleva a la ficha, donde se carga (2026-11-22).
+  assert.match(mv, /data-cargar-planometria/, "la nota no lleva a la ficha");
 });
 
 console.log(`\n${hechas} pruebas`);

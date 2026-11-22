@@ -217,7 +217,7 @@ export function TablaDeParticipaciones({ sede, muebles }: { sede: string; mueble
         </label>
         {r && (
           <span style={{ marginLeft: "auto", fontSize: "var(--t-3xs)", color: "var(--ink-3)", fontFamily: "var(--font-mono)" }}>
-            el día {fechaCorta(r.dia, r.hoy)} · período {fechaCorta(r.desde, r.hoy)} → {fechaCorta(r.hasta, r.hoy)}
+            el día {fechaCorta(r.dia, r.hoy)} · período {fechaCorta(r.desde, r.hoy)} – {fechaCorta(r.hasta, r.hoy)}
           </span>
         )}
         {/* Exportar CSV (rediseño UX 2026-10, etapa 5): la misma tabla, con
@@ -284,9 +284,15 @@ export function TablaDeParticipaciones({ sede, muebles }: { sede: string; mueble
                         confirmada en verde, lo que falta en ámbar, lo que no
                         cuadra en rojo; la palabra va siempre adentro. */}
                     <span className="celda-pills">
-                      <span className={`pill ${PASTILLA_DE_LA_DISTRIBUCION[c.estado_distribucion]}`}>
-                        {PALABRA_DE_LA_DISTRIBUCION[c.estado_distribucion]}
-                      </span>
+                      {/* Sin nada vendido en el período no hay nada que
+                          distribuir: decía «Sin distribuir» (GON-04·B, 0 %). */}
+                      {c.estado_distribucion === "sin_distribuir" && c.comprometido_dia_pb <= 0 && c.pico_pb <= 0 ? (
+                        <span className="pill" data-nada-vendido>Nada vendido</span>
+                      ) : (
+                        <span className={`pill ${PASTILLA_DE_LA_DISTRIBUCION[c.estado_distribucion]}`}>
+                          {PALABRA_DE_LA_DISTRIBUCION[c.estado_distribucion]}
+                        </span>
+                      )}
                       {c.errores > 0 ? <span className="pill ocupado">{c.errores} problema{c.errores === 1 ? "" : "s"}</span> : null}
                     </span>
                   </td>

@@ -11,7 +11,7 @@ import VerificarMontaje from "../components/Montaje/VerificarMontaje";
 import RevisarMontaje from "../components/Supervision/RevisarMontaje";
 import VerGuia from "../components/Guia/VerGuia";
 import {
-  FILTROS_DE_MONTAJES, TEXTO_DEL_ESTADO, cuentaPorFiltro, estadoDelContrato, estadoDelPlanograma, filtroDe, montajeAResolver, tomadoPorReserva,
+  FILTROS_DE_MONTAJES, TEXTO_DEL_ESTADO, cuentaDeLasFilas, estadoDelContrato, estadoDelPlanograma, filtroDe, filtroDeLaFila, diaDeHoy, montajeAResolver, tomadoPorReserva,
   type EstadoDeMontaje, type FiltroDeMontajes,
 } from "../utils/montajes";
 import type { EstadoPorEspacio } from "../utils/estadoComercial";
@@ -124,7 +124,9 @@ export default function MountView({
   initialCode?: string | null;
   /** «Resumen de montajes»: lleva a Indicadores. */
   onDone?: () => void;
-  /** «Adjuntar planometría» / «Ubicar la zona»: abre Pendientes en esa fila. */
+  /** «Adjuntar planometría» / «Ubicar la zona»: hace eso (la ficha con la
+   *  planometría de ese contrato, «Distribuir la cara»), con la vuelta a
+   *  Montajes. */
   onAbrirPendientes?: (d: DesdeMontaje) => void;
   /** Se volvió de Pendientes: la fila de ese contrato (`SEDE-CODIGO`) a la vista. */
   resaltar?: string | null;
@@ -362,12 +364,16 @@ export default function MountView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [espacios, planogramas, avisos, isAdmin, sedesALaVista]);
 
-  const cuenta = useMemo(() => cuentaPorFiltro(filas.map((f) => f.estado)), [filas]);
+  /** Las cuentas de los filtros, con LA regla de qué cuenta (`utils/montajes.ts`):
+   *  lo sin montar que empieza en más de 7 días va a «Más adelante». La misma
+   *  del Inicio, del mapa de Indicadores y del chip de Contratos. */
+  const hoy = diaDeHoy();
+  const cuenta = useMemo(() => cuentaDeLasFilas(filas, hoy), [filas, hoy]);
   const conSinMandar = (f: Fila) => !!f.pendiente && sinMandar.has(claveDeBorrador(f.pendiente));
   const cuantosSinMandar = filas.filter(conSinMandar).length;
   const visibles = filtro === "todos" ? filas
     : filtro === "sin_mandar" ? filas.filter(conSinMandar)
-    : filas.filter((f) => filtroDe(f.estado) === filtro);
+    : filas.filter((f) => filtroDeLaFila(f.estado, f.desde, hoy) === filtro);
 
   // Enlace del correo: abrir directamente ese espacio.
   const [yaConfirmado, setYaConfirmado] = useState<MountConfirmation | null>(null);
@@ -473,7 +479,10 @@ export default function MountView({
       const estado = f.estado;
       return {
         texto: estado === "falta_planometria" ? "Adjuntar planometría" : "Ubicar la zona",
-        hacer: () => onAbrirPendientes({ codigo: f.pendiente?.code ?? f.codigo, corto: f.codigo, estado, quien: f.quien }),
+        hacer: () => onAbrirPendientes({
+          codigo: f.pendiente?.code ?? f.codigo, corto: f.codigo, estado, quien: f.quien,
+          leaseId: avisos?.get((f.pendiente?.code ?? "").toUpperCase())?.lease_id ?? null,
+        }),
       };
     }
     if (filtroDe(f.estado) === "sin_montar" && f.pendiente) return { texto: "Registrar montaje", hacer: () => setAbierto(f.pendiente!) };
@@ -562,7 +571,7 @@ export default function MountView({
       )}
 
       <div className="mj-filtros" role="group" aria-label="Filtrar montajes" data-filtros-montajes>
-        {FILTROS_DE_MONTAJES.map((x) => (
+        {FILTROS_DE_MONTAJES.filter((x) => x.id !== "mas_adelante" || cuenta.mas_adelante > 0 || filtro === x.id).map((x) => (
           <button key={x.id} type="button" aria-pressed={filtro === x.id} onClick={() => setFiltro(x.id)} data-filtro={x.id}>
             {x.texto} <span className="mono">{cuenta[x.id]}</span>
           </button>

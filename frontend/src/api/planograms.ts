@@ -54,7 +54,7 @@ export const subirPlanometria = (
  *  mano el id del contrato —el JSON del layout no lo guarda—. */
 export const planometriaDelEspacio = (spaceCode: string): Promise<Planometria | null> =>
   client
-    .get<Planometria>(`/planometrias/por-espacio/${encodeURIComponent(spaceCode)}`)
+    .get<Planometria | null>(`/planometrias/por-espacio/${encodeURIComponent(spaceCode)}`)
     .then((r) => r.data)
     .catch(() => null);
 
@@ -64,7 +64,7 @@ export const planometriaDelEspacio = (spaceCode: string): Promise<Planometria | 
  *  de una cara que ya tiene otro contrato andando). */
 export const planometriaDelContrato = (leaseId: number): Promise<Planometria | null> =>
   client
-    .get<Planometria>(`/leases/${leaseId}/planometria`)
+    .get<Planometria | null>(`/leases/${leaseId}/planometria`)
     .then((r) => r.data)
     .catch(() => null);
 

@@ -37,11 +37,16 @@ const TEXTO_DEL_ESTADO: Record<EstadoCerrado, string> = {
 
 type Orden = "fin" | "inicio" | "proveedor" | "espacio" | "valor";
 
-/** `2026-10-31` → `31/10/2026`, sin pasar por `Date` (sin corrimiento de huso). */
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** `2026-10-31` → `31 oct 2026` (el formato corto de la app; decía
+ *  `31/10/2026`), sin pasar por `Date` (sin corrimiento de huso). El Excel
+ *  lleva fechas de verdad. */
 export function fechaCorta(iso: string | null | undefined): string {
   if (!iso) return "—";
   const [y, m, d] = iso.slice(0, 10).split("-");
-  return d && m && y ? `${d}/${m}/${y}` : iso;
+  const mes = MESES_CORTOS[Number(m) - 1];
+  return d && mes && y ? `${Number(d)} ${mes} ${y}` : iso;
 }
 
 function pesos(n: number): string {

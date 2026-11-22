@@ -67,22 +67,36 @@ export default function ConfiguracionInicial({ pasos, hechos, onIr, onOcultar }:
   onOcultar: () => void;
 }) {
   const siguiente = pasos.find((p) => !p.hecho);
+  // Cuando falta poco (uno o dos pasos), la lista muestra sólo lo que falta:
+  // con los seis pasos a la vista, a 1366×657 llenaba la primera pantalla y
+  // las cifras del Inicio quedaban abajo. Los hechos, a un toque.
+  const faltan = pasos.length - hechos;
+  const compacta = faltan > 0 && faltan <= 2;
+  const [todos, setTodos] = useState(false);
+  const aLaVista = compacta && !todos ? pasos.filter((p) => !p.hecho) : pasos;
   return (
-    <section className="ini-config" data-configuracion-inicial aria-label="Configuración inicial">
+    <section className={"ini-config" + (compacta && !todos ? " compacta" : "")} data-configuracion-inicial aria-label="Configuración inicial">
       <header>
         <div>
           <h2>Configuración inicial</h2>
-          <p>{hechos} de {pasos.length} · lo que falta para dejar el supermercado listo</p>
+          <p>{hechos} de {pasos.length} · {faltan === 1 ? "falta un paso" : `faltan ${faltan} pasos`} para dejar el supermercado listo</p>
         </div>
-        <button type="button" className="ini-config-ocultar" onClick={onOcultar} title="Ocultar (se vuelve a mostrar desde Ajustes › Cuenta)">
-          <X {...ICONO} /> Ocultar
-        </button>
+        <div className="ini-config-der">
+          {compacta && (
+            <button type="button" className="ini-config-ocultar" onClick={() => setTodos((x) => !x)} aria-expanded={todos} data-ver-todos-los-pasos>
+              {todos ? "Ver sólo lo que falta" : `Ver los ${pasos.length} pasos`}
+            </button>
+          )}
+          <button type="button" className="ini-config-ocultar" onClick={onOcultar} title="Ocultar (se vuelve a mostrar desde Ajustes › Cuenta)">
+            <X {...ICONO} /> Ocultar
+          </button>
+        </div>
       </header>
       <div className="ini-config-avance" role="progressbar" aria-label="Avance de la configuración inicial" aria-valuetext={`${hechos} de ${pasos.length} pasos`} aria-valuemin={0} aria-valuemax={pasos.length} aria-valuenow={hechos}>
         <i style={{ width: `${(hechos / pasos.length) * 100}%` }} />
       </div>
       <ol>
-        {pasos.map((p) => (
+        {aLaVista.map((p) => (
           <li key={p.n} data-paso={p.n} data-hecho={p.hecho || undefined}>
             <span className="num">{p.hecho ? <Check {...ICONO} /> : p.n}</span>
             <span className="t"><b>{p.titulo}</b><small>{p.detalle}</small></span>

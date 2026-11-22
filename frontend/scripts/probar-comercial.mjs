@@ -373,7 +373,7 @@ prueba("BLOQUES DE SUPERVISAR DENTRO DE isAdmin: tarjetas, ficha y tabla de part
   assert.ok(seccionRa.length > 200, "no está la sección «Marcado reservado a mano» en Corregir");
   assert.match(seccionRa, /acciones=\{isAdmin \? \[/, "«Liberar» o «Reservar de verdad» se le ofrecen al trabajador");
   assert.doesNotMatch(seccionRa, /negotiatedValue|formatCOP|supplierName|brandCategory|observation/, "la sección dice plata, proveedor o nota");
-  for (const n of ["kpis.belowReference", "importacion", "montaje.noMontado", "montaje.sinMontar", "montaje.viejos",
+  for (const n of ["kpis.belowReference", "importacion", "montaje.noMontado", "sinMontarAvisable", "montaje.viejos",
     "cortesSinCargar.pendientes", "reservasSinConfirmar.vivas", "faltaPlanometria.filas", "revisionPc.secciones"]) {
     assert.ok(SOLO_ADMINISTRACION.includes(n), `«${n}» salió de la lista de lo de administración`);
   }
@@ -899,7 +899,7 @@ prueba("una RESERVA viva de una cara o una parte no es un contrato en Supervisar
   assert.match(m, /clasificarMontajes\(fixtures\.flatMap\(espaciosDelMueble\)\)/, "el montaje no sale de las filas con la reserva marcada");
   assert.match(m, /partesVendidasDe\(f\)\]\)\s*\.map\(\(e\) => conLaReserva\(e, estadoComercial, sede\)\)/, "el montaje de toda la sede no marca la reserva");
   // «Reservado» dice hasta cuándo, en la tabla y en la ficha; y no se renueva.
-  assert.match(v, /\{entry\.reservaHasta && \(\s*<span style=\{\{ color: "var\(--ink-3\)" \}\}> hasta \{diaCorto\(entry\.reservaHasta\)\}<\/span>/);
+  assert.match(v, /\{entry\.reservaHasta && \(\s*<span style=\{\{ color: "var\(--ink-3\)" \}\}> · caduca \{diaCorto\(entry\.reservaHasta\)\}<\/span>/);
   assert.match(v, /if \(entry\.reservaHasta \|\| !entry\.supplierName\.trim\(\) \|\| !entry\.endDate\) return false;/, "una reserva se ofrece a renovar");
   // La fecha no se le pega al mueble (ni viaja en el PUT del plano), y el mapa crudo la compara.
   const mueble0 = { id: "f", code: "GON-02", type: "cross", sede: "CENTRO" };
@@ -1385,7 +1385,7 @@ prueba("la pastilla roja es la suma de los tres grupos, y cada aviso de cada sec
   };
   const DIBUJO = {
     hoy: ["cortesSinCargar.pendientes", "participacionesPorGrupo.hoy", "planometriaPorGrupo.hoy", "kpis.expired.map", "montaje.noMontado.map", "reservasPorGrupo.hoy"],
-    dias30: ["kpis.expiring.map", "participacionesPorGrupo.dias30", "planometriaPorGrupo.dias30", "montaje.sinMontar.map", "reservasPorGrupo.dias30"],
+    dias30: ["kpis.expiring.map", "participacionesPorGrupo.dias30", "planometriaPorGrupo.dias30", "sinMontarAvisable.map", "reservasPorGrupo.dias30"],
     corregir: ["fantasmas.map", "<ImportarDelPlano", "kpis.noContract.map", "participacionesPorGrupo.corregir", "kpis.belowReference.map", "montaje.viejos.map"],
   };
   const bloques = Object.fromEntries(Object.keys(DIBUJO).map((g) => [g, bloque(g)]));
@@ -1396,7 +1396,7 @@ prueba("la pastilla roja es la suma de los tres grupos, y cada aviso de cada sec
     }
   }
   for (const l of ["kpis.expired", "kpis.expiring", "kpis.noContract", "fantasmas", "cortesSinCargar.pendientes", "revisionPc.secciones",
-    "faltaPlanometria.filas", "montaje.noMontado", "montaje.sinMontar", "montaje.viejos", "reservasSinConfirmar.vivas", "kpis.belowReference", "importacion.importables"]) {
+    "faltaPlanometria.filas", "montaje.noMontado", "sinMontarAvisable", "montaje.viejos", "reservasSinConfirmar.vivas", "kpis.belowReference", "importacion.importables"]) {
     assert.ok(avisosDef.includes(`of ${l}`) || avisosDef.includes(`...${l}`), `«${l}» se dibuja y no cuenta`);
   }
   // Lo partido entre «Hoy» y «30 días» se parte con la misma regla que se cuenta.
@@ -1531,7 +1531,7 @@ prueba("«Cargar planometría» llega al contrato de la fila aunque todavía no 
   assert.match(pl, /if \(leaseIdPedido && isAdmin\) \{\s*\/?\/?[^\n]*\n?\s*setPlano\(await planometriaDelContrato\(leaseIdPedido\)\);\s*setLeaseId\(leaseIdPedido\);/,
     "con el contrato de la fila, la planometría no se lee y se carga sobre ESE contrato");
   const api = sinComent(fuenteDe("api/planograms.ts"));
-  assert.match(api, /export const planometriaDelContrato = \(leaseId: number\)[^=]*=>\s*client\s*\.get<Planometria>\(`\/leases\/\$\{leaseId\}\/planometria`\)/);
+  assert.match(api, /export const planometriaDelContrato = \(leaseId: number\)[^=]*=>\s*client\s*\.get<Planometria \| null>\(`\/leases\/\$\{leaseId\}\/planometria`\)/);
   const fp = sinComent(fuenteDe("components/Supervisar/FaltaPlanometria.tsx"));
   assert.match(fp, /onClick=\{\(\) => onCargar\(f, visible\(f\.espacio\)\)\}/, "«Cargar planometría» no manda la fila con su código visible");
   const t = sinComent(fuenteDe("pages/DashboardView.tsx"));
@@ -1546,7 +1546,7 @@ prueba("«Cargar planometría» llega al contrato de la fila aunque todavía no 
   const back = readFileSync(join(raiz, "..", "backend", "app", "routers", "planograms.py"), "utf8");
   // Sólo administración (desde el 2026-10-30 el rol viaja como parámetro, para la bitácora).
   assert.match(back, /"\/leases\/\{lease_id\}\/planometria",\s*response_model=PlanometriaOut,\s*status_code=201,\s*\)\s*async def subir_planometria\([\s\S]{0,300}?rol: str = Depends\(require_admin\)/);
-  assert.match(back, /"\/leases\/\{lease_id\}\/planometria",\s*response_model=PlanometriaOut,\s*dependencies=\[Depends\(require_auth\)\],/);
+  assert.match(back, /"\/leases\/\{lease_id\}\/planometria",\s*response_model=Optional\[PlanometriaOut\],\s*dependencies=\[Depends\(require_auth\)\],/);
 });
 
 prueba("«Bajo tarifa» compara lo que el contrato paga AL MES con la tarifa (que es al mes), y la fila dice esa misma cifra (`bajoLaTarifa`, ejecutado)", () => {
@@ -1937,7 +1937,7 @@ prueba("Vender en edición: manda `edita` con el leaseId y `esperado`, sin la no
   assert.match(m, /Ya arrancó: el «Desde» no se mueve\./);
   assert.match(m, /\{!edita\?\.arranco && <AtajosDeFecha c=\{c\} \/>\}/, "los atajos mueven el «Desde» de uno que arrancó");
   // La banda, «Qué cambia», el aviso de los correos y el botón.
-  assert.match(m, /<b>Editando el contrato de \{nombreDelContrato\(edita\.antes\)\}<\/b>/);
+  assert.match(m, /<b>Editando el contrato de <span className="cod">\{nombreDelContrato\(edita\.antes\)\}<\/span><\/b>/);
   assert.match(m, /<X \{\.\.\.ICONO\} \/> Salir sin cambios/);
   assert.match(m, /<b>Al guardar, se envía de nuevo a los correos:<\/b> comercial · el proveedor \(\{c\.correoDestino\}\) · montaje/);
   assert.match(m, /\{edita \? \(c\.cambioAjeno \? \(\s*<button className="btn-texto" type="button" onClick=\{onSalirDeEdicion \?\? onCancelar\} data-volver-tras-cambio>\s*<ArrowLeft \{\.\.\.ICONO\} \/> Volver a Indicadores/,

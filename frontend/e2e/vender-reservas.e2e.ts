@@ -135,6 +135,9 @@ test("reservar no dice «contrato guardado», y confirmar dice a quiénes salió
   const cajon = page.locator('[role="dialog"]').last();
   await cajon.locator('button[data-grupo="hoy"]').click();
   await cajon.locator("[data-reserva]").getByRole("button", { name: "Confirmar", exact: true }).click();
+  // Antes de pasarla a contrato (y mandar los correos) pregunta (2026-11-22).
+  await expect(cajon.locator("[data-pregunta-confirmar]")).toBeVisible();
+  await cajon.locator("[data-reserva]").getByRole("button", { name: "Sí, confirmar", exact: true }).click();
   await expect(page.locator("[data-aviso-de-supervision]")).toContainText("GON-02·A pasó a contrato.");
   await expect.poll(async () => (await comercial(request, admin))[`${sede}-GON-02`]?.leaseId ?? null).not.toBeNull();
 });
@@ -170,6 +173,7 @@ test("la ficha del espacio dice qué pasó al confirmar la reserva", async ({ pa
   // Antes sólo cambiaba a «Contratado», sin decir nada.
   await abrirLaFicha(page);
   await page.locator("[data-reserva]").getByRole("button", { name: "Confirmar", exact: true }).click();
+  await page.locator("[data-reserva]").getByRole("button", { name: "Sí, confirmar", exact: true }).click();
   const aviso = page.locator("[data-aviso-de-la-reserva]");
   await expect(aviso).toContainText("GON-01·A pasó a contrato.");
   await expect(aviso).toContainText(/Salió el aviso|No salió ningún (aviso|correo)/);

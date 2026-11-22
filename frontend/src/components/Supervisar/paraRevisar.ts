@@ -153,6 +153,13 @@ export interface Aviso {
   dias?: number | null;
   fixtureId?: string | null;
   cara?: "A" | "B";
+  /** El espacio como se lee («PUN-03·EN2»), si el aviso es de una parte o de
+   *  un contrato: sin esto, el Inicio armaba el código con el mueble y la cara
+   *  y dos avisos de PUN-03 decían lo mismo. */
+  codigo?: string;
+  /** Lo que distingue a ese aviso de otro del mismo espacio (el período de
+   *  unas ventas por cargar). */
+  detalle?: string;
 }
 
 export type CuentaPorGrupo = Record<GrupoDeRevision, number>;

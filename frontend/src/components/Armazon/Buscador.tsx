@@ -9,9 +9,13 @@ import { useArmazon } from "../../store/armazonStore";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** «30 nov 2026»: el formato corto de la app (decía «30/11/2026»). */
 function fechaLarga(iso: string): string {
   const [y, m, d] = (iso ?? "").split("-");
-  return y && m && d ? `${d}/${m}/${y}` : iso;
+  const mes = MESES[Number(m) - 1];
+  return y && mes && d ? `${Number(d.slice(0, 2))} ${mes} ${y}` : iso;
 }
 
 /** Un espacio por código, con su estado y lo que corresponde hacer. */
