@@ -79,8 +79,10 @@ test("Inicio, Indicadores y la ficha: las cuentas de montaje, los clientes, la p
   await page.goto("/indicadores");
   await page.getByRole("tab", { name: "Contratos" }).click();
   const filasSinMontar = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Sin montar", exact: true }) });
-  await expect(filasSinMontar).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /^Sin montar\s*2$/ })).toBeVisible();
+  // Tres, con la participación: desde el 2026-11-22 el trabajador ve los
+  // contratos de participación como contratos (antes, 2: le faltaba).
+  await expect(filasSinMontar).toHaveCount(3);
+  await expect(page.getByRole("button", { name: /^Sin montar\s*3$/ })).toBeVisible();
 
   // ── Mapa: sin tareas de administración.
   await page.getByRole("tab", { name: "Mapa de oportunidades" }).click();
