@@ -855,14 +855,26 @@ def _metas_guardadas(db: Session) -> dict | None:
     return crudo if isinstance(crudo, dict) else None
 
 
+def _sin_canon(meta) -> dict:
+    """La meta sin la de canon ÷ tarifa: es una meta de PLATA (cuánto se cobra
+    contra la tarifa), y el trabajador no ve plata ni la pantalla que la usa
+    (2026-11-22: le llegaba `canon_tarifa: 95`)."""
+    return {k: v for k, v in (meta or {}).items() if k != "canon_tarifa"} if isinstance(meta, dict) else meta
+
+
 @router.get("/metas")
-def get_metas(response: Response, db: Session = Depends(get_db)):
+def get_metas(response: Response, role: str = Depends(require_auth), db: Session = Depends(get_db)):
     _no_store(response)
     guardadas = _metas_guardadas(db)
     if not guardadas:
-        return {"general": dict(METAS_POR_DEFECTO), "sedes": {}, "por_defecto": True}
-    return {"general": guardadas.get("general", dict(METAS_POR_DEFECTO)),
-            "sedes": guardadas.get("sedes", {}), "por_defecto": False}
+        salida = {"general": dict(METAS_POR_DEFECTO), "sedes": {}, "por_defecto": True}
+    else:
+        salida = {"general": guardadas.get("general", dict(METAS_POR_DEFECTO)),
+                  "sedes": guardadas.get("sedes", {}), "por_defecto": False}
+    if role != "admin":
+        salida["general"] = _sin_canon(salida["general"])
+        salida["sedes"] = {k: _sin_canon(v) for k, v in (salida["sedes"] or {}).items()}
+    return salida
 
 
 @router.put("/metas")

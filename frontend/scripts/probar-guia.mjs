@@ -170,7 +170,7 @@ await prueba("cada ruta del cliente existe en su router", () => {
 await prueba("la hoja va en papel claro, sin precios ni proveedores, y al imprimir sólo sale la hoja", () => {
   const css = leer("src/components/Guia/guia.css");
   const usos = [...css.matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]);
-  const ajenos = usos.filter((v) => !["tinta", "tinta-2", "tinta-3", "papel", "c", "s", "f-mono", "f-text"].includes(v));
+  const ajenos = usos.filter((v) => !["tinta", "tinta-2", "tinta-3", "papel", "c", "s", "f-mono", "f-text", "aspecto-cara", "alto-min-cara"].includes(v));
   assert.deepEqual([...new Set(ajenos)], [], "la hoja no puede tomar colores del tema (se imprime igual en los dos)");
   assert.ok(/color-scheme:\s*light/.test(css));
   assert.ok(/@media print[\s\S]*imprimiendo-guia body \*[\s\S]*visibility:\s*hidden[\s\S]*\[data-hoja-de-guia\][\s\S]*visibility:\s*visible/.test(css), "al imprimir tiene que salir sólo la hoja");

@@ -15,6 +15,8 @@ export interface SerieDeCanon {
 export const getSerieDeCanon = (meses = 12): Promise<SerieDeCanon> =>
   client.get<SerieDeCanon>("/dashboard/serie", { params: { meses } }).then((r) => r.data);
 
+/** `canon_tarifa` llega sólo a administración (es una meta de plata,
+ *  2026-11-22): las pantallas del trabajador no la leen. */
 export interface Meta { ocupacion: number; canon_tarifa: number }
 export interface Metas { general: Meta; sedes: Record<string, Meta>; por_defecto: boolean }
 

@@ -13,6 +13,8 @@
  * cierre.
  */
 import type { MountMotivo } from "../api/mounts";
+import { diaEnColombia, horaEnColombia, hoyEnColombia } from "./canon";
+import { diaCorto } from "./supervision";
 
 export interface BorradorDeMontaje {
   estado: "montado" | "no_montado";
@@ -110,11 +112,10 @@ export function esErrorDeRed(e: unknown): boolean {
     || /network|timeout|internet|failed to fetch/i.test(x.message ?? "");
 }
 
-/** «5:12 p. m.» si es de hoy; si no, «27 oct, 5:12 p. m.». */
+/** «hoy a las 5:12 p. m.»; si no, «el 27 oct a las 5:12 p. m.». El día y la
+ *  hora de Colombia (`horaEnColombia`), la misma forma que la guía. */
 export function cuandoSeGuardo(iso: string): string {
-  const d = new Date(iso);
-  const hora = d.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString()
-    ? `hoy a las ${hora}`
-    : `el ${d.toLocaleDateString("es-CO", { day: "numeric", month: "short" })} a las ${hora}`;
+  const hora = horaEnColombia(iso);
+  const dia = diaEnColombia(iso);
+  return dia === hoyEnColombia() ? `hoy a las ${hora}` : `el ${diaCorto(dia)} a las ${hora}`;
 }

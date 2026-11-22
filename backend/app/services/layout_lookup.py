@@ -675,6 +675,25 @@ def sin_prefijo_de_sede(texto: str, sede: str) -> str:
     return t[len(s) + 1:] if s and t.startswith(f"{s}-") else t
 
 
+def codigo_para_leer(db: Session, codigo: str, sede: str) -> str:
+    """El código como lo escribe la pantalla (`codigoVisibleDe`), para los
+    correos de quien monta: «PUN-03·EN1», «GON-02·A·PC1», «GON-05·B», «PUN-04».
+    Sin la sede adelante y con la letra de la cara sólo si el mueble tiene dos
+    (2026-11-22: el correo decía «CENTRO-PUN-07» y Montajes «PUN-02-EN2»)."""
+    p = partir_codigo(codigo)
+    base = sin_prefijo_de_sede(p.base, sede) if sede else normalizar(p.base)
+    tramos = [base]
+    if p.cara == "B":
+        tramos.append("B")
+    else:
+        mueble = find_fixture_by_space_code(db, p.cara_entera)
+        if mueble is not None and caras_de(mueble) == 2:
+            tramos.append("A")
+    if p.parte is not None:
+        tramos.append(p.parte.sufijo)
+    return "·".join(tramos)
+
+
 class PlanoIndexado:
     """Los muebles de todas las sedes, leídos UNA vez.
 

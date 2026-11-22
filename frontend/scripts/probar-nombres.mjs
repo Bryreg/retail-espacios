@@ -239,7 +239,7 @@ const SITIOS = [
   ["pages/DashboardView.tsx", "«Para revisar» de Supervisar",
     /entry\.supplierName \|\| conNombrePropio\(entry\.fixture, nombresPropios, entry\.fixture\.label \|\| entry\.fixture\.code\)/],
   ["pages/DashboardView.tsx", "la columna «Tipo» de Estado por espacio (y su ancho)",
-    /const tipos = rows\.map\(\(e\) => tipoDelMueble\(e\.fixture, nombresPropios\)\)[\s\S]*\{tipoDelMueble\(entry\.fixture, nombresPropios\)\}/],
+    /const tipos = rows\.map\(\(e\) => tipoDelMueble\(e\.fixture, nombresPropios\)[\s\S]*\{tipoDelMueble\(entry\.fixture, nombresPropios\)\}/],
   ["pages/DashboardView.tsx", "«Cuándo se libera»", /tipoDe=\{\(f\) => tipoDelMueble\(f, nombresPropios\)\}/],
   ["pages/DashboardView.tsx", "«Tarifa de referencia» de Vender", /<td>\{nombreDeTarifa\(cat, nombresPropios\)\}<\/td>/],
   ["pages/DashboardView.tsx", "la búsqueda (por el nombre propio y por el tipo)",

@@ -244,6 +244,11 @@ export default function App() {
   // lo que hace que un enlace guardado a `/reporte-plataforma` termine en esa
   // pantalla después de entrar, en vez de perderse en la portada.
   if (!token) {
+    // Un enlace de montaje sin su token (`?montar=…` sin `t`): el correo lo
+    // cortó. Antes caía en la portada pública; ahora lo dice (2026-11-22).
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("montar")) {
+      return <Pantalla><Montaje sinToken /></Pantalla>;
+    }
     const ruta = typeof window !== "undefined" ? window.location.pathname : "/";
     const esPortada = ruta === "/" || ruta === "" || ruta === "/index.html";
     if (!esPortada) return <Pantalla><Login /></Pantalla>;

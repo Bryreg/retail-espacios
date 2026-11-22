@@ -118,10 +118,10 @@ import {
 } from "../utils/mapaDeDecision";
 import type { FilaDeSede } from "../components/Indicadores/TodasLasSedes";
 import {
-  aCsv, bajarCsv, canonContraTarifa, diasHasta, montajesDelMes, montajesPorResolver, venceEn, variacion,
+  aCsv, bajarCsv, canonContraTarifa, diasHasta, faseParaCsv, fechaParaCsv, montajesDelMes, montajesPorResolver, venceEn, variacion,
   type EstadoDeMontaje,
 } from "../utils/indicadores";
-import { estadoDelPlanograma } from "../utils/montajes";
+import { chipDelMontaje, estadoDelPlanograma } from "../utils/montajes";
 import { getMetas, getSerieDeCanon, metaDeLaSede, type Metas, type SerieDeCanon } from "../api/indicadores";
 import type { OcupacionOut, TerminoOut } from "../api/participaciones";
 import { espacioDeLaCara, leerCara } from "../api/participaciones";
@@ -2758,7 +2758,10 @@ function CaraPorParticipacion({ fixture, face }: { fixture: UnifiedFixture; face
         Se vende por participación
       </div>
       <div style={{ fontSize: "var(--t-xs)", color: "var(--ink-2)", lineHeight: 1.55, marginTop: 6 }}>
-        {pc ? `Hoy: ${palabraDeLaCara(pc.dispo)}.` : "La cara se reparte entre varios proveedores."}{" "}
+        {/* Decía «Se vende por participación · Hoy: Por participación.»: la
+            misma palabra dos veces. Acá, qué quiere decir hoy (2026-11-22). */}
+        {pc ? `Hoy: ${pc.dispo === "tomado" ? "tomada, sin lugar para vender" : pc.dispo === "parcial" ? "con contratos y con lugar para vender" : "libre, sin contratos"}.`
+          : "La cara se reparte entre varios proveedores."}{" "}
         Lo que hay que armar está en Montajes, como cualquier contrato.
       </div>
     </div>
@@ -4126,6 +4129,12 @@ function AtencionRow({
   );
 }
 
+/** «arranca hoy», «arrancó ayer», «arrancó hace 3 días» (decía «arrancó hace
+ *  0 días», 2026-11-22). */
+function arrancoHace(dias: number): string {
+  return dias <= 0 ? "arranca hoy" : dias === 1 ? "arrancó ayer" : `arrancó hace ${dias} días`;
+}
+
 /** Estado de montaje de una cara, en la tabla.
  *
  *  Solo dice algo cuando hay algo que decir: un espacio libre, uno vencido o
@@ -4144,12 +4153,10 @@ function MontajeChip({
   const estado = estadoMontaje(reporte);
   // Firmado pero sin arrancar y sin reporte: no le toca todavía.
   if (estado === "pendiente" && fase !== "vigente") return nada;
-  // Punto y palabra (hoja de piezas): verde montado, rojo no se pudo, gris
-  // lo que todavía nadie reportó.
-  const pinta =
-    estado === "montado" ? { c: "var(--libre)", t: "Montado" }
-    : estado === "no_montado" ? { c: "var(--ocupado)", t: "No se pudo" }
-    : { c: "var(--ink-4)", t: "Sin montar" };
+  // Punto y palabra (hoja de piezas): verde montado, ámbar no coincide, rojo
+  // no se pudo, gris lo que todavía nadie reportó (`chipDelMontaje`).
+  const { color, texto } = chipDelMontaje(reporte);
+  const pinta = { c: color, t: texto };
   return (
     <span
       className="punto"
@@ -4445,7 +4452,11 @@ function SpacesTable({
   const anchos = useMemo(() => {
     const familia = typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "";
     const fuente = `400 12.5px ${familia || "sans-serif"}`;
-    const tipos = rows.map((e) => tipoDelMueble(e.fixture, nombresPropios));
+    // Lo que DICE la celda, con la parte («Punta de góndola · Entrepaño 2 de
+    // 5»): midiendo sólo el tipo, la columna quedaba cortada con «…» aunque
+    // sobrara lugar en otras (2026-11-22).
+    const tipos = rows.map((e) => tipoDelMueble(e.fixture, nombresPropios)
+      + (e.parte ? ` · ${textoDeParte(e.parte, cantidadDe(e.fixture, e.parte.clase))}` : ""));
     const nombres = rows.map((e) => (displayStatus(e) === "free" && e.supplierName
       ? `último: ${e.supplierName}` : e.supplierName));
     // El ESTADO: la pastilla más larga («Por participación», «Vendido en
@@ -4478,7 +4489,7 @@ function SpacesTable({
       : 104;
     return {
       codigo,
-      tipo: Math.round(Math.min(200, Math.max(110, anchoDeTexto(tipos, fuente) + 24))),
+      tipo: Math.round(Math.min(290, Math.max(110, anchoDeTexto(tipos, fuente) + 24))),
       proveedor: Math.round(Math.min(340, Math.max(150, anchoDeTexto(nombres, fuente) + 24))),
       estado: Math.round(Math.min(230, Math.max(100, estado))),
       estadoMinimo: Math.round(Math.min(180, Math.max(100, estadoMinimo))),
@@ -4554,9 +4565,11 @@ function SpacesTable({
                   width: c.ancho,
                   padding: "0 8px 5px",
                   textAlign: c.derecha ? "right" : "left",
-                  fontFamily: "var(--font-mono)", fontSize: 9.5, fontWeight: 600,
+                  // 12 px: a 1280–1366 la página se escala a 0,9375 y los 9,5
+                  // de antes se leían de 8,9 (2026-11-22).
+                  fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 600,
                   color: "var(--ink-3)",
-                  textTransform: "uppercase", letterSpacing: "0.1em",
+                  textTransform: "uppercase", letterSpacing: "0.02em",
                   borderBottom: "1px solid var(--line-strong)",
                   whiteSpace: "nowrap",
                   position: "sticky", top: 0, zIndex: 1, background: "var(--surface)",
@@ -5953,15 +5966,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     (f: UnifiedFixture): FaceEntry[] => partesConContrato(f, estadoComercial, indicePartes, sede),
     [estadoComercial, indicePartes, sede],
   );
-  /** Las mismas, como se MUESTRAN: los contratos de participación (`…-PC3`)
-   *  sólo para quien administra (el trabajador no ve participaciones en
-   *  Supervisar, D7). Las cuentas de ocupación usan todas (`partesVendidasDe`):
-   *  una cara con un contrato de participación que corre está trabajando, la
-   *  vea quien la vea. */
-  const partesVisiblesDe = useCallback(
-    (f: UnifiedFixture): FaceEntry[] => partesConContrato(f, estadoComercial, indicePartes, sede, isAdmin),
-    [estadoComercial, indicePartes, sede, isAdmin],
-  );
+  /** Las mismas, como se MUESTRAN. Desde el 2026-11-22 también al trabajador:
+   *  un contrato de participación (`…-PC3`) es un contrato que se monta, y
+   *  Montajes ya se lo listaba; sin él, su Inicio decía «Contratos activos 8»
+   *  con 18 vigentes, y la tabla y el CSV, lo mismo. Sin plata (el servidor la
+   *  redacta) y sin el % (la fila no lo lleva). */
+  const partesVisiblesDe = partesVendidasDe;
   /** Las caras comerciales con los contratos de sus partes pegados
    *  (`tambien`): «Cuándo se libera» cuenta una cara libre sólo si no tiene
    *  ninguna puerta tomada ese día, como el plano. */
@@ -6149,10 +6159,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     // unidades nuevas: la ocupación sigue contando caras, y una cara con una
     // puerta que corre está trabajando (`estadoDeUnidad`).
     const partes = fixtures.flatMap(partesVendidasDe).map(reserva);
-    // Las filas, las listas y las cuentas de contratos se hacen con lo que se
-    // MUESTRA (los contratos de participación, sólo a quien administra); la
-    // ocupación, con todo: una cara por participación que trabaja, trabaja.
-    const visibles = isAdmin ? partes : fixtures.flatMap(partesVisiblesDe).map(reserva);
+    // Las filas, las listas y las cuentas de contratos: todos los contratos,
+    // también los de participación para el trabajador (2026-11-22); la
+    // ocupación, por caras.
+    const visibles = partes;
     const faces = visibles.length ? [...caras, ...visibles] : caras;
     const total = caras.length;
     // Kept separate so the strip can explain why "Espacios" is lower than the
@@ -7948,9 +7958,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const montajesDe = new Map<string, { estado: EstadoDeMontajeEnElMapa; detalle: string; abrir: () => void }[]>();
     const anotar = (k: string, m: { estado: EstadoDeMontajeEnElMapa; detalle: string; abrir: () => void }) => montajesDe.set(k, [...(montajesDe.get(k) ?? []), m]);
     // Con TODOS los contratos (`montajeDeTodo`) y lo viejo sin reporte: la
-    // misma regla que Montajes y el Inicio. Al trabajador, una participación
-    // se le nombra por su cara, sin el `…-PC1` (D7: sus filas no las ve).
-    const codigoDelMontaje = (e: FaceEntry) => (!isAdmin && esParticipacion(e.parte) ? codigoVisible({ ...e, parte: null }) : codigoVisible(e));
+    // misma regla que Montajes y el Inicio, con el código de Montajes.
+    const codigoDelMontaje = (e: FaceEntry) => codigoVisible(e);
     for (const e of montajeDeTodo.noMontado) {
       anotar(claveDe(e), {
         estado: "no_realizado",
@@ -7961,7 +7970,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     for (const e of [...montajeDeTodo.sinMontar, ...montajeDeTodo.viejos]) {
       anotar(claveDe(e), {
         estado: "sin_montar",
-        detalle: `${codigoDelMontaje(e)} · arrancó hace ${e.dias} día${e.dias === 1 ? "" : "s"}`,
+        detalle: `${codigoDelMontaje(e)} · ${arrancoHace(e.dias)}`,
         abrir: () => revisar(e.fixture, e.face),
       });
     }
@@ -7973,17 +7982,6 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         detalle: `Planograma · rige desde el ${diaCorto(c.rige_desde)}`,
         abrir: () => (c.estado === "sin_montar" ? setGuiaParaMandar(c.version_id) : setRevisarMontajeDe(c.version_id)),
       });
-    }
-    // Los proveedores de las participaciones que corren o están firmadas, para
-    // quien no administra: `kpis.todas` no las trae (no las ve como filas, D7)
-    // y una cara por participación decía «Clientes en el espacio —» y «Sin
-    // contrato hoy.». El nombre no es plata ni el %: es lo que ya le dice
-    // Montajes («GON-02-PC1 · Aseo Total»).
-    const deParticipaciones = new Map<string, string[]>();
-    if (!isAdmin) for (const f of fixtures) for (const p of partesVendidasDe(f).map((x) => conLaReserva(x, estadoComercial, sede))) {
-      const fase = contractPhase(p);
-      if (!esParticipacion(p.parte) || (fase !== "vigente" && fase !== "pendiente")) continue;
-      deParticipaciones.set(claveDe(p), [...(deParticipaciones.get(claveDe(p)) ?? []), p.supplierName.trim()]);
     }
     const unidadDe = new Map(kpis.unidades.map((u) => [claveDe(u.cara), u]));
     const espacios: EspacioDelMapa[] = [];
@@ -8049,7 +8047,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           ...(partes ? { partes } : {}),
           ingresoAlMes: isAdmin ? suyos.filter((t) => t.fase === "vigente").reduce((s, t) => s + alMesDe(t.entry), 0) + ventas.reduce((s, v) => s + v.alMes, 0) : null,
           libreAlMes, tarifa,
-          clientes: [...new Set([...suyos.map((t) => t.entry.supplierName.trim()), ...(deParticipaciones.get(clave) ?? []),
+          clientes: [...new Set([...suyos.map((t) => t.entry.supplierName.trim()),
             ...ventas.map((v) => v.proveedor.trim())].filter(Boolean))],
           vence: venceProximo ? {
             dias: venceProximo.dias, fecha: venceProximo.t.entry.endDate, alMes: isAdmin ? alMesDe(venceProximo.t.entry) : null,
@@ -8123,7 +8121,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     // y la lista tiene que decir por qué.
     for (const e of [...montaje.sinMontar, ...montaje.viejos]) {
       accion({ tipo: "sin_montar", clave: claveDe(e), codigo: codigoVisible(e), asunto: "Contrato sin montar", corto: "Sin montar",
-        detalle: e.supplierName, dias: -e.dias, plazo: `arrancó hace ${e.dias} día${e.dias === 1 ? "" : "s"}`, boton: botonDe("Ver ficha"), onClick: () => revisar(e.fixture, e.face) });
+        detalle: e.supplierName, dias: -e.dias, plazo: arrancoHace(e.dias), boton: botonDe("Ver ficha"), onClick: () => revisar(e.fixture, e.face) });
     }
 
     // La cartera: lo que paga cada cliente al mes (o sus espacios).
@@ -8254,7 +8252,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   const bajarTabla = () => bajarCsv(`contratos-${sede}.csv`, aCsv(
     ["Espacio", "Proveedor", "Marca", "Estado", "Desde", "Hasta", ...(isAdmin ? ["Canon al mes", "Tarifa al mes"] : [])],
     kpis.todas.filter((t) => t.fase !== "sin_contrato").map(({ entry: e, fase }) => [
-      codigoVisible(e), e.supplierName, e.brandCategory, fase, e.startDate, e.endDate,
+      codigoVisible(e), e.supplierName, e.brandCategory, faseParaCsv(fase), fechaParaCsv(e.startDate), fechaParaCsv(e.endDate),
       ...(isAdmin ? [Math.round(alMesDe(e)), tarifaDeLaFila(referenceRates, sede, e).valor ?? ""] : []),
     ]),
   ));

@@ -18,26 +18,31 @@ export type EstadoDeMontaje =
   | "coincide"
   | "no_coincide";
 
-/** Los filtros de arriba de la lista. */
-export type FiltroDeMontajes = "todos" | "sin_montar" | "sin_verificar" | "no_realizado" | "verificado";
+/** Los filtros de arriba de la lista. «Hay que corregir» (2026-11-22): un
+ *  «no coincide» estaba adentro de «Verificado» y no contaba en nada; es algo
+ *  por resolver, como un «no se pudo». */
+export type FiltroDeMontajes = "todos" | "sin_montar" | "corregir" | "sin_verificar" | "no_realizado" | "verificado";
 
 export const FILTROS_DE_MONTAJES: readonly { id: FiltroDeMontajes; texto: string }[] = [
   { id: "todos", texto: "Todos" },
   { id: "sin_montar", texto: "Sin montar" },
+  { id: "corregir", texto: "Hay que corregir" },
+  { id: "no_realizado", texto: "No se pudo" },
   { id: "sin_verificar", texto: "Montado, sin verificar" },
-  { id: "no_realizado", texto: "No realizado" },
   { id: "verificado", texto: "Verificado" },
 ];
 
+/** Lo que dice la fila. «No se pudo» es la palabra de la tabla de Contratos y
+ *  del planograma (decía «No realizado» acá y «No se pudo» allá). */
 export const TEXTO_DEL_ESTADO: Record<EstadoDeMontaje, string> = {
   falta_planometria: "Sin montar · falta planometría",
   falta_zona: "Sin montar · falta la zona",
   aviso_enviado: "Sin montar · aviso enviado",
   sin_montar: "Sin montar",
   sin_verificar: "Montado, sin verificar",
-  no_realizado: "No realizado",
+  no_realizado: "No se pudo",
   coincide: "Verificado: coincide",
-  no_coincide: "Verificado: no coincide",
+  no_coincide: "No coincide: hay que corregir",
 };
 
 /** El filtro al que va cada estado. */
@@ -46,8 +51,29 @@ export function filtroDe(e: EstadoDeMontaje): Exclude<FiltroDeMontajes, "todos">
     case "falta_planometria": case "falta_zona": case "aviso_enviado": case "sin_montar": return "sin_montar";
     case "sin_verificar": return "sin_verificar";
     case "no_realizado": return "no_realizado";
-    case "coincide": case "no_coincide": return "verificado";
+    case "no_coincide": return "corregir";
+    case "coincide": return "verificado";
   }
+}
+
+/** ¿Hay que hacer algo con este montaje? Lo que no se montó, lo que no se pudo
+ *  y lo que se montó y no coincide con lo pedido. (La cuenta de «por resolver»
+ *  del Inicio, `montajesPorResolver`, además mira si ya empezó.) */
+export function montajeAResolver(e: EstadoDeMontaje): boolean {
+  const f = filtroDe(e);
+  return f === "sin_montar" || f === "no_realizado" || f === "corregir";
+}
+
+/** El montaje de un contrato como punto y palabra, para la tabla de
+ *  Contratos, la ficha y las participaciones de una cara: «Montado», «No
+ *  coincide» (se montó y quien verificó dijo que no es lo pedido: antes decía
+ *  «Montado» en verde), «No se pudo» o «Sin montar». `color` es una variable
+ *  del tema. */
+export function chipDelMontaje(reporte: ReporteParaElEstado | undefined | null): { color: string; texto: string } {
+  if (!reporte) return { color: "var(--ink-4)", texto: "Sin montar" };
+  if (reporte.estado === "no_montado") return { color: "var(--ocupado)", texto: "No se pudo" };
+  if (reporte.verificacion?.resultado === "no_coincide") return { color: "var(--warning)", texto: "No coincide" };
+  return { color: "var(--libre)", texto: "Montado" };
 }
 
 /** El último reporte de un contrato, con lo que importa acá. */
@@ -95,7 +121,7 @@ export function estadoDelPlanograma(
 
 /** Cuántas filas hay en cada filtro (para la cuenta de cada botón). */
 export function cuentaPorFiltro(estados: readonly EstadoDeMontaje[]): Record<FiltroDeMontajes, number> {
-  const c: Record<FiltroDeMontajes, number> = { todos: estados.length, sin_montar: 0, sin_verificar: 0, no_realizado: 0, verificado: 0 };
+  const c: Record<FiltroDeMontajes, number> = { todos: estados.length, sin_montar: 0, corregir: 0, sin_verificar: 0, no_realizado: 0, verificado: 0 };
   for (const e of estados) c[filtroDe(e)]++;
   return c;
 }

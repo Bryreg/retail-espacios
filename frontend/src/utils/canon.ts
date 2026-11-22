@@ -95,6 +95,19 @@ export function hoyEnColombia(ahora: number = Date.now()): string {
  *  caracteres. Un instante sin zona es UTC (SQLite la pierde al leer, como
  *  dice `plataforma_tendencia._iso_z`), nunca la hora local del navegador.
  *  Si no se entiende, devuelve los diez primeros caracteres, como antes. */
+/** La HORA en Colombia de un instante, como se dice: «2:49 p. m.», «9:05 a. m.».
+ *  UNA forma para toda pantalla de quien monta (2026-11-22): el formulario de
+ *  montaje decía «2:49 p. m.» y la guía «14:54», cada una con la hora del
+ *  navegador. Un instante sin zona es UTC, como en `diaEnColombia`. */
+export function horaEnColombia(iso: string): string {
+  const conZona = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + "Z";
+  const ms = Date.parse(conZona);
+  if (!Number.isFinite(ms)) return "";
+  const d = new Date(ms - 5 * 3_600_000);
+  const h = d.getUTCHours(), m = d.getUTCMinutes();
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "a. m." : "p. m."}`;
+}
+
 export function diaEnColombia(iso: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   const conZona = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + "Z";

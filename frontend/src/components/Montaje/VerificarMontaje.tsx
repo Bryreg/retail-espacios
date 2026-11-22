@@ -95,7 +95,7 @@ export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCe
   }
 
   return (
-    <Cajon titulo={titulo} sub={montado ? "Lo pedido al lado de lo que quedó" : "Montaje no realizado"} onCerrar={onCerrar} ancho={760} etiqueta="Verificar el montaje">
+    <Cajon titulo={titulo} sub={montado ? "Lo pedido al lado de lo que quedó" : "No se pudo montar"} onCerrar={onCerrar} ancho={760} etiqueta="Verificar el montaje">
       <div className="vm" data-verificar-montaje>
         <div className="vm-laminas">
           <Lamina titulo="Lo pedido · planometría" url={plano?.url ?? null} tipo={plano?.tipo ?? null}
@@ -114,7 +114,17 @@ export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCe
         {!montado && (
           <div className="vm-resolver" data-resolver-montaje>
             <p>{queHacerSegunElMotivo(reporte.motivo, esAdmin)}</p>
-            {onRegistrarDeNuevo && <button type="button" className="vm-btn" onClick={onRegistrarDeNuevo}>Registrar el montaje de nuevo</button>}
+            {onRegistrarDeNuevo && <button type="button" className="vm-btn" onClick={onRegistrarDeNuevo}>Registrar de nuevo</button>}
+          </div>
+        )}
+
+        {/* Se montó y no coincide con lo pedido (2026-11-22): qué corregir,
+            arriba y con su botón, como un «no se pudo». Antes sólo estaba en
+            la línea «Verificado» y el botón, abajo, sin decir por qué. */}
+        {montado && v?.resultado === "no_coincide" && !hecho && (
+          <div className="vm-resolver" data-corregir-montaje>
+            <p><b>Hay que corregir el montaje.</b>{v.nota ? ` ${v.nota}` : ""}</p>
+            {onRegistrarDeNuevo && !puede && <button type="button" className="vm-btn" onClick={onRegistrarDeNuevo}>Registrar de nuevo</button>}
           </div>
         )}
 
@@ -169,7 +179,7 @@ export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCe
               </button>
             </div>
           </div>
-        ) : montado && onRegistrarDeNuevo ? (
+        ) : montado && onRegistrarDeNuevo && v?.resultado !== "no_coincide" ? (
           <div className="vm-pie"><button type="button" className="vm-btn" onClick={onRegistrarDeNuevo}>Registrar de nuevo</button></div>
         ) : null}
       </div>

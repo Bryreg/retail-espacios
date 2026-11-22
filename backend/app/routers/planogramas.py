@@ -33,7 +33,9 @@ from app.services import supervision_planogramas as supervision
 from app.routers.montajes import avisar_los_listos
 from app.services import montajes_pendientes
 from app.services.contacts import recipients_for
-from app.services.mailer import app_base_url, clean_recipients, correo_configurado, html_shell, send_mail_to_bg
+from app.services.mailer import (
+    app_base_url, boton_de_correo, clean_recipients, correo_configurado, html_shell, send_mail_to_bg,
+)
 from app.services.cola_de_correos import encolar_correo
 from app.services.bitacora import anotar, plural
 from app.services.ciclo_participaciones import actor_de
@@ -347,7 +349,8 @@ def _correo_de_la_guia(db: Session, version_id: int, cliente: Cliente, corregir:
         ("Mueble", escape(nombre)), ("Versión", f"{v.numero} · rige {escape(vigencia)}")] + [
         (f"{i}", f"{escape(p['nombre'])} · {pct(p['pb'])}") for i, p in enumerate(datos["piezas"], start=1)
     ]
-    pie = (f'<a href="{url}" style="color:#0369A1;font-weight:600;">Abrir la guía</a> — se abre sin contraseña, '
+    # Un botón grande y no una línea de texto: se abre en el celular.
+    pie = (f'{boton_de_correo(url, "Abrir la guía")}<br>Se abre sin contraseña, '
            "para imprimir o para seguirla en el teléfono. Al terminar, avisá cómo quedó (la foto no es obligatoria).<br><br>"
            '<span style="color:#94A3B8;font-size:12px;">Si en el mueble hay otra versión impresa, vale ésta. '
            "El enlace es para quien monta: no lo reenvíes.</span>")

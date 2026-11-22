@@ -7,6 +7,7 @@ import { claveDeSede, useOcupacionStore } from "../../store/ocupacionStore";
 import { useAuthStore } from "../../store/authStore";
 import { pct } from "../../utils/participaciones";
 import { estadoMontaje, type MountConfirmation } from "../../api/mounts";
+import { chipDelMontaje } from "../../utils/montajes";
 import {
   PALABRA_DE_LA_DISTRIBUCION, PALABRA_DEL_TERMINO, fechaCorta, proveedorDe, segmentosDeHoy,
   terminoParaRenovar, terminoQueSeMuestra, type SegmentoDeCapacidad,
@@ -94,9 +95,8 @@ function MontajeDeLaParticipacion({ reporte, desde, hoy }: { reporte: MountConfi
   const estado = estadoMontaje(reporte);
   // Firmada para más adelante y sin reporte: todavía no le toca.
   if (estado === "pendiente" && desde > hoy) return <span className="punto" style={{ "--c": "var(--ink-4)" } as React.CSSProperties}>—</span>;
-  const pinta = estado === "montado" ? { c: "var(--libre)", t: "Montado" }
-    : estado === "no_montado" ? { c: "var(--ocupado)", t: "No se pudo" }
-    : { c: "var(--ink-4)", t: "Sin montar" };
+  const { color, texto } = chipDelMontaje(reporte);
+  const pinta = { c: color, t: texto };
   return <span className="punto" style={{ "--c": pinta.c } as React.CSSProperties}>{pinta.t}</span>;
 }
 

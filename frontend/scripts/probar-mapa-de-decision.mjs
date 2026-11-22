@@ -298,8 +298,12 @@ await prueba("con 1 no dice «Ver los 1»", () => {
 
 await prueba("Capacidad por vender nombra a los clientes de las participaciones también para el trabajador", () => {
   const v = sinComentarios(leer("pages", "DashboardView.tsx"));
-  assert.ok(v.includes("if (!isAdmin) for (const f of fixtures) for (const p of partesVendidasDe(f).map((x) => conLaReserva(x, estadoComercial, sede))) {"));
-  assert.ok(v.includes("...(deParticipaciones.get(clave) ?? [])"), "los clientes no suman las participaciones");
+  // Desde el 2026-11-22 los contratos de participación son filas también para
+  // el trabajador (`partesVisiblesDe = partesVendidasDe`): los clientes de la
+  // cara salen de sus contratos, como los de cualquier parte, sin una cuenta
+  // aparte («8 contratos» listando 13 caras).
+  assert.ok(v.includes("const partesVisiblesDe = partesVendidasDe;"), "al trabajador le faltan los contratos de participación");
+  assert.ok(!v.includes("deParticipaciones.get(clave)"), "los clientes de las participaciones se cuentan dos veces");
 });
 
 await prueba("la ficha de una cara con entrepaños contratados dice la verdad arriba", () => {

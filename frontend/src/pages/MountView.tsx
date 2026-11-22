@@ -11,7 +11,7 @@ import VerificarMontaje from "../components/Montaje/VerificarMontaje";
 import RevisarMontaje from "../components/Supervision/RevisarMontaje";
 import VerGuia from "../components/Guia/VerGuia";
 import {
-  FILTROS_DE_MONTAJES, TEXTO_DEL_ESTADO, cuentaPorFiltro, estadoDelContrato, estadoDelPlanograma, filtroDe, tomadoPorReserva,
+  FILTROS_DE_MONTAJES, TEXTO_DEL_ESTADO, cuentaPorFiltro, estadoDelContrato, estadoDelPlanograma, filtroDe, montajeAResolver, tomadoPorReserva,
   type EstadoDeMontaje, type FiltroDeMontajes,
 } from "../utils/montajes";
 import type { EstadoPorEspacio } from "../utils/estadoComercial";
@@ -23,7 +23,7 @@ import FormularioMontaje, {
   type EspacioAMontar, type PlanoDelEspacio,
 } from "../components/Montaje/FormularioMontaje";
 import type { UnifiedFixture } from "../types/fixtures";
-import { nombreDeMueble } from "../utils/nomenclatura";
+import { codigoParaLeer } from "../utils/codigoParaLeer";
 import { CAMBIARON_LOS_BORRADORES, claveDeBorrador, clavesDeBorradores } from "../utils/borradorDeMontaje";
 // El tipo de cada espacio, como le dicen acá («tope de góndola»): la lista y el
 // formulario del montaje.
@@ -148,7 +148,9 @@ export default function MountView({
   const [mounts, setMounts] = useState<MountConfirmation[]>([]);
   const [cargando, setCargando] = useState(true);
   const [abierto, setAbierto] = useState<Pendiente | null>(null);
-  const [filtro, setFiltro] = useState<FiltroDeMontajes>("todos");
+  /** Los filtros de estado y, aparte, «Reporte sin mandar» (lo guardado en
+   *  este equipo, que no es un estado de la base). */
+  const [filtro, setFiltro] = useState<FiltroDeMontajes | "sin_mandar">("todos");
   /** El mercaderista puede cubrir varias sedes: con esto las ve juntas. */
   const [todasLasSedes, setTodasLasSedes] = useState(false);
   const [mirando, setMirando] = useState<Fila | null>(null);
@@ -254,6 +256,7 @@ export default function MountView({
       const caras: { code: string; corto: string; data: Partial<UnifiedFixture>; parte?: string }[] = [
         { code: base, corto: f.code, data: f },
       ];
+      const doble = !soloPiezas && isDoubleGondola(f);
       if (!soloPiezas && isDoubleGondola(f) && f.faceB) {
         caras.push({
           code: `${base}-B`,
@@ -296,6 +299,7 @@ export default function MountView({
           p: {
             code,
             corto,
+            doble,
             fixtureCode: f.code,
             sede: (data.sede as string) || sede,
             label: conNombrePropio(f, nombresPropios, f.label || f.code),
@@ -336,7 +340,7 @@ export default function MountView({
       if (!mismaSede(p.sede)) continue;
       const aviso = isAdmin ? (avisos === null ? undefined : (avisos.get(p.code.toUpperCase()) ?? null)) : undefined;
       out.push({
-        clave: `c-${p.sede}-${p.code}`, clase: "contrato", sede: p.sede, codigo: nombreDeMueble({ code: p.corto }),
+        clave: `c-${p.sede}-${p.code}`, clase: "contrato", sede: p.sede, codigo: codigoParaLeer(p.corto, p.doble),
         ...(p.parte ? { parte: p.parte } : {}),
         quien: [p.proveedor || "Sin proveedor", p.marca].filter(Boolean).join(" · "),
         tipo: p.label, desde: p.desde, estado: estadoDelContrato(reporte, aviso), pendiente: p,
@@ -351,14 +355,19 @@ export default function MountView({
         motivo: c.estado === "no_se_pudo" ? (c.aviso?.motivo_legible ?? null) : null,
       });
     }
-    const urgencia = (f: Fila) => (filtroDe(f.estado) === "sin_montar" || f.estado === "no_realizado" ? 0 : 1);
+    // Lo que hay que resolver arriba: sin montar, no se pudo, no coincide.
+    const urgencia = (f: Fila) => (montajeAResolver(f.estado) ? 0 : 1);
     out.sort((a, b) => urgencia(a) - urgencia(b) || a.desde.localeCompare(b.desde) || a.codigo.localeCompare(b.codigo));
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [espacios, planogramas, avisos, isAdmin, sedesALaVista]);
 
   const cuenta = useMemo(() => cuentaPorFiltro(filas.map((f) => f.estado)), [filas]);
-  const visibles = filtro === "todos" ? filas : filas.filter((f) => filtroDe(f.estado) === filtro);
+  const conSinMandar = (f: Fila) => !!f.pendiente && sinMandar.has(claveDeBorrador(f.pendiente));
+  const cuantosSinMandar = filas.filter(conSinMandar).length;
+  const visibles = filtro === "todos" ? filas
+    : filtro === "sin_mandar" ? filas.filter(conSinMandar)
+    : filas.filter((f) => filtroDe(f.estado) === filtro);
 
   // Enlace del correo: abrir directamente ese espacio.
   const [yaConfirmado, setYaConfirmado] = useState<MountConfirmation | null>(null);
@@ -417,7 +426,7 @@ export default function MountView({
           // Sin esto se volvía a la lista sin ninguna señal de que el reporte
           // entró (por el enlace del correo sí dice «Listo, quedó reportado»):
           // quien monta lo buscaba en la lista o lo mandaba dos veces.
-          const codigo = nombreDeMueble({ code: abierto.corto });
+          const codigo = codigoParaLeer(abierto.corto, abierto.doble);
           setHecho(m.estado === "montado"
             ? `Listo: ${codigo} quedó reportado como montado.`
             : `Listo: ${codigo} quedó reportado como no montado, con el motivo.`);
@@ -470,6 +479,9 @@ export default function MountView({
     if (filtroDe(f.estado) === "sin_montar" && f.pendiente) return { texto: "Registrar montaje", hacer: () => setAbierto(f.pendiente!) };
     if (f.estado === "sin_verificar") return { texto: isAdmin ? "Verificar montaje" : "Ver registro y foto", hacer: () => setMirando(f) };
     if (f.estado === "no_realizado") return { texto: isAdmin ? "Resolver" : "Ver registro", hacer: () => setMirando(f) };
+    // Se montó y quien verificó dijo que no es lo pedido: qué corregir, con
+    // «Registrar de nuevo» (antes, «Ver registro y foto», como uno que está bien).
+    if (f.estado === "no_coincide") return { texto: "Ver qué corregir", hacer: () => setMirando(f) };
     return { texto: "Ver registro y foto", hacer: () => setMirando(f) };
   };
 
@@ -487,9 +499,10 @@ export default function MountView({
               ? "Cargando espacios…"
               : queNoSeLeyo.length > 0
               ? `${cuenta.sin_montar} sin reporte a la vista`
-              : cuenta.sin_montar === 0
+              : cuenta.sin_montar === 0 && cuenta.corregir === 0
               ? "No hay espacios pendientes de montaje."
-              : `${cuenta.sin_montar} por montar`}
+              : [cuenta.sin_montar > 0 ? `${cuenta.sin_montar} por montar` : "",
+                 cuenta.corregir > 0 ? `${cuenta.corregir} para corregir` : ""].filter(Boolean).join(" · ")}
             {" · "}contratos y planogramas de {todasLasSedes ? "todas las sedes" : activeSede}, por fecha de inicio
           </p>
         </div>
@@ -517,7 +530,7 @@ export default function MountView({
         <div className="mj-ya">
           <Check size={15} style={{ color: "var(--success)", flexShrink: 0, marginTop: 1 }} />
           <div>
-            <b className="mono">{yaConfirmado.space_code}</b> ya se
+            <b className="mono">{reportarDeNuevo ? codigoParaLeer(reportarDeNuevo.corto, reportarDeNuevo.doble) : yaConfirmado.space_code}</b> ya se
             reportó como {yaConfirmado.estado === "montado" ? "montado" : "no montado"}
             {yaConfirmado.reportado_por ? ` por ${yaConfirmado.reportado_por}` : ""}.
             {/* Una foto movida, con guantes y una mano, es lo más normal del
@@ -554,6 +567,12 @@ export default function MountView({
             {x.texto} <span className="mono">{cuenta[x.id]}</span>
           </button>
         ))}
+        {/* Sólo cuando hay alguno (o está elegido): casi siempre es 0. */}
+        {(cuantosSinMandar > 0 || filtro === "sin_mandar") && (
+          <button type="button" aria-pressed={filtro === "sin_mandar"} onClick={() => setFiltro("sin_mandar")} data-filtro="sin_mandar">
+            Reporte sin mandar <span className="mono">{cuantosSinMandar}</span>
+          </button>
+        )}
       </div>
 
       <AvisoSinLeer que={queNoSeLeyo} onReintentar={reintentar} />
@@ -567,7 +586,7 @@ export default function MountView({
           </li>
           {visibles.map((f) => {
             const a = accion(f);
-            const guardado = !!f.pendiente && sinMandar.has(claveDeBorrador(f.pendiente));
+            const guardado = conSinMandar(f);
             return (
               <li key={f.clave} className="mj-fila" data-montaje={f.clase} data-estado={f.estado} data-urgente={f.pendiente?.urgente && filtroDe(f.estado) === "sin_montar" || undefined}
                 data-resaltada={(!!resaltar && (f.pendiente?.code ?? f.codigo) === resaltar) || undefined}
@@ -584,11 +603,11 @@ export default function MountView({
                 </span>
                 <span className="mj-desde">{f.desde ? `desde el ${fecha(f.desde)}` : "—"}</span>
                 <span className="mj-estado">
-                  <i className={`mj-punto ${filtroDe(f.estado)}${f.estado === "no_coincide" ? " mal" : ""}`} />
+                  <i className={`mj-punto ${filtroDe(f.estado)}`} />
                   {TEXTO_DEL_ESTADO[f.estado]}
                   {f.reporte?.estado === "no_montado" && f.reporte.motivo && <small>{MOTIVO_LABEL[f.reporte.motivo as MountMotivo]}</small>}
                   {f.motivo && <small>{f.motivo}</small>}
-                  {guardado && <small className="mj-sin-mandar">Reporte sin mandar en este equipo</small>}
+                  {guardado && <small className="mj-sin-mandar" title="Guardado en este equipo: todavía no llegó al sistema">Reporte sin mandar en este equipo</small>}
                 </span>
                 <span className="mj-accion">
                   {a && <button type="button" className="mj-btn" onClick={a.hacer}>{a.texto}</button>}
@@ -642,6 +661,7 @@ function pendienteDelReporte(
       return {
         code,
         corto: codigoDeParte(f.code, partido.cara, partido.parte),
+        doble: isRentable(f) && isDoubleGondola(f),
         ...(partido.parte ? { parte: parteParaMontar(partido.parte, partido.cara, f) } : {}),
         fixtureCode: f.code,
         sede: (data?.sede as string) || (f.sede as string) || sede,
