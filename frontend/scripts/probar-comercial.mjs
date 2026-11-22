@@ -398,7 +398,9 @@ prueba("la palabra del trabajador para una cara por participación nunca lleva %
   const ficha = t.slice(t.indexOf("function CaraPorParticipacion("), t.indexOf("function NoContractState("));
   assert.ok(ficha.length > 0, "no está CaraPorParticipacion");
   assert.doesNotMatch(ficha, /pct\(|quedaPb|%/, "la ficha del trabajador muestra un %");
-  assert.match(ficha, /palabraDeLaCara\(pc\.dispo\)/);
+  // Lo que quiere decir hoy, sin repetir el título («Se vende por
+  // participación · Hoy: Por participación.», 2026-11-22).
+  assert.match(ficha, /pc\.dispo === "tomado" \? "tomada, sin lugar para vender" : pc\.dispo === "parcial" \? "con contratos y con lugar para vender" : "libre, sin contratos"/);
   // La pastilla de estado también es la palabra (para los dos roles).
   assert.match(t, /parcial: \{ meta: \{ \.\.\.STATUS_META\.reserved, label: palabraDeLaCara\("parcial"\) \}/);
 });
