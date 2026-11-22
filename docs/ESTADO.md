@@ -1,7 +1,16 @@
 # RECABRA — estado del proyecto
 
 Documento de referencia para retomar el trabajo sin tener que reconstruir el contexto.
-Última actualización: 2026-11-22: **tercera tanda de arreglos del recorrido** — «Contrato guardado»
+Última actualización: 2026-11-22: **pulido para producción** — lo que encontró la revisión hecha
+después de los manuales, en todas las pantallas y en seis tamaños de computador (y el celular para el
+enlace de montaje y la guía): los enlaces de montaje sin caché (un 410 guardado rompía los siguientes),
+el canon del mes como valor al mes de lo vigente hoy, una sola regla de montajes con «Hay que corregir»
+y «Más adelante», tarifas en pesos con puntos, Renumerar con confirmación, invitaciones que se cancelan
+y se reemplazan, el reporte de transparencia con freno propio, la sesión vencida que avisa, y el plano,
+los diálogos y el formulario de montaje cómodos de 1280×650 a 2560×1329. Ver *Pulido para producción
+(2026-11-22)*.
+
+Antes, ese mismo día: **tercera tanda de arreglos del recorrido** — «Contrato guardado»
 no pide la planometría heredada; la ficha refresca «Los próximos 12 meses» al confirmar o cancelar una
 reserva y muestra la reserva que corre antes de un contrato posterior; «Contratos» en vez de «Vender»
 en los textos y los mensajes del servidor; el enlace de montaje recupera «Volver»; la fila de Montajes
@@ -1791,6 +1800,98 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Pulido para producción (2026-11-22)
+
+Revisión de punta a punta después de los manuales (1 bloqueante, ~30 importantes, ~80 menores),
+mirada en 1280×650, 1366×657, 1440×789, 1536×730, 1920×969 y 2560×1329 (claro y oscuro) y, para el
+enlace de montaje y la guía, en celulares de 360 a 844 px. Cada arreglo con su prueba
+(`test_enlaces_sin_cache.py`, `test_pulido_duenio.py`, `test_bitacora_legible.py`,
+`test_pulido_plano.py`, `probar-pulido-plano`, `e2e/comercial-pulido.e2e.ts` y las de siempre).
+
+**Enlaces sin caché (era el bloqueante).** `_sin_cache`, en el middleware `cabeceras_de_seguridad`
+(`app/main.py`): `Vary: Authorization` en toda la API, `no-store` en todo error y en toda respuesta de
+`/api/montaje`, `/api/guia` y `/api/auth/invitacion` (salvo la que diga su caché: la foto de la guía,
+`private, max-age=300`). La URL del enlace es la misma para todos los tokens y Chrome guardaba un 410
+sin cabeceras: después de abrir un contrato cancelado, todo enlace válido decía «se canceló». Los
+clientes del enlace y de la guía mandan además `Cache-Control: no-cache`.
+
+**Canon del mes (decisión del dueño).** Inicio, Mapa, Análisis, Quién paga y Todas las sedes usan el
+valor AL MES de lo vigente hoy (`canonHoy`), la misma suma que Indicadores › Contratos › «Vigentes
+hoy». `utils/canon.ts` queda para la curva devengada de 12 meses.
+
+**Una regla de montajes** (`utils/montajes.ts`). Sin montar = sin reporte y ya corre o empieza en
+≤ 7 días (`leTocaMontar`); lo que empieza después va a «Más adelante». «Hay que corregir»
+(`no_coincide`) es su propio filtro y ya no está dentro de «Verificado». «No se pudo» es el único
+nombre (no «No realizado»). Por resolver = sin montar + no se pudo + hay que corregir
+(`montajeAResolver`, `montajesPorResolver`). La usan el Inicio, Montajes (`cuentaDeLasFilas`,
+`filtroDeLaFila`), el Mapa, las Acciones prioritarias de Análisis y el chip de Contratos;
+`chipDelMontaje` dice «No coincide» en la tabla y en la ficha. Filtro «Reporte sin mandar» cuando hay.
+«Adjuntar planometría» y «Ubicar la zona» hacen eso (`resolverDesdeMontaje`, con «Volver a Montajes»).
+
+**Regla nueva: el trabajador ve los contratos de participación como contratos** (sin % ni plata):
+`partesVisiblesDe = partesVendidasDe`. Revierte en parte D7 (antes no los veía como filas y su Inicio
+decía 8 contratos con 18 vigentes). `/layout/metas` ya no le manda `canon_tarifa`; el menú, el Mapa,
+Análisis y el Diccionario tienen textos sin palabras de plata para quien no administra.
+
+**Enlace de montaje y guía.** El formulario va en dos columnas desde 760 px de ancho (`formulario.css`,
+consulta de contenedor) con «Confirmar» pegado abajo; en el celular, controles de ≥ 44 px, «Dónde
+queda» con `MiniMapa cerca` y la planometría en un visor dentro de la página (`VisorDeImagen`). La
+guía dibuja la cara con alto mínimo, «Ver en grande», los estantes en dos columnas si no caben
+(`HojaDeGuia`), el aviso queda hecho con «Corregir el aviso» y la foto también sale de la galería. El
+correo de montaje va en una columna con botón (`html_de_montaje`). Un enlace cortado dice «está
+incompleto» (`enlaceDeMontaje.porQueNoEntra`) y `?montar=` sin token muestra esa página. Sigue sin modo
+sin señal (decisión del dueño).
+
+**Formatos.** Códigos en pantalla y correos con `codigoParaLeer` / `codigo_para_leer` («PUN-02·EN2»);
+horas con `horaEnColombia` («2:49 p. m.»); rangos con `rangoCorto` (año en las dos puntas si cruza de
+año); el servidor rechaza con `dia_corto`. La bitácora devuelve `texto` legible armado al leer
+(`services/bitacora_legible.py`; `detalle` no cambia) y lo muestran el Inicio y Ajustes › Cuenta. Sin
+«(s)» en bitácora ni rechazos. CSV de contratos con dd/mm/aaaa y el estado en palabras.
+
+**Plano y Ajustes.** Los montos se escriben con `CampoDePesos` / `leerPesos`: el punto nunca es
+decimal, lo ilegible no se guarda, ningún campo de plata es `type=number` («250.000» guardaba 250).
+Renumerar pide confirmación con casilla («No se deshace») y sigue la escala de la app. El servidor
+dice `vendida_hasta` por cara (`/planogramas/caras`, `vendidas` en `/resumen`): lo vendido entero no se
+cuenta «Sin repartir» ni ofrece repartir, y en Caras una cara por porcentaje abre el mismo Distribuir
+que la ficha. El 2D abre encuadrado y centrado una vez por sede y sesión, con el código derecho o
+girado según `rotuloQueEntra`; la vista 3D de la ficha se pliega en ventanas bajas. El 3D pinta
+góndolas y puntas con una huella de estado en el piso con los tokens de la app; leyenda «Reservado o
+vendido en parte». Caras y el título del planograma dicen el nombre de la familia, no el `label`
+guardado (sigue la regla: el 2D estampa `rotuloEditor`).
+
+**Diálogos y escala.** El `Dialogo` común lleva siempre «Cerrar», las filas `data-pie-del-dialogo`
+quedan pegadas abajo y su alto es `calc(90dvh / var(--escala))`. Lo que mide con
+`getBoundingClientRect` y escribe en SVG o CSS divide por la escala de la página (`IsoMap`
+`encuadre().z`, `Libera`): el 3D de Contratos e Indicadores entra entero a 2560. `Cajon` atrapa el
+foco, lo devuelve y tiene modo `oculto` (la bandeja mientras se ve la guía o la revisión). El pie de
+Contratos se compacta en ventanas de ≤ 880 px de alto, y «¿Para qué fechas?» y Desde/Hasta del
+contrato son el mismo período. Letra mínima ~11 px efectivos en Ajustes, catálogo, barra del 3D y
+encabezados de tablas.
+
+**Oscuro.** Sobre el acento va `--accent-ink`, nunca `#fff` (lo vigila `probar-tema`, sin
+excepciones); los deshabilitados usan colores propios en vez de opacidad y el botón principal detrás
+de un modal pasa a secundario.
+
+**Dueño y páginas públicas.** Invitaciones: «Cancelar invitación» en Equipo (bitácora
+`invitacion.baja`), una nueva al mismo correo reemplaza a la pendiente, el canje sólo toma las no
+anuladas y el enlace viejo dice «se canceló» o «se reemplazó» (410 `invitacion_anulada`); el correo
+dice quién invitó; invitar como Dueño pide confirmación. Migración `0003`: `invitaciones.anulada_en/
+anulada_por` y `export_attempts.tipo`. Freno: las descargas (datos del supermercado + «Descargar mis
+datos») comparten 3 por hora; el reporte de transparencia tiene su propio tope de 30 y la pantalla
+guarda cada ventana traída; su PDF entra en A4. Bajar los datos y pedir la supresión quedan en la
+bitácora. Un 401 lleva a `/login` con «Tu sesión se cerró» (`sesionCerradaSola`), nunca a la portada.
+La política en pantalla tiene cursivas e `id` estable por título (`#derechos` es la sección 7) sin
+cambiar el texto; lo que hay que corregir del texto está en `docs/legal/para-el-abogado.md`. El aviso
+de re-aceptar muestra la fila del historial (§11). La facturación de la dueña exige razón social y
+NIT. En sólo lectura Equipo y la cuenta siguen permitiendo escribir (exención de la spec de cobranza)
+y la franja dice qué se puede y qué no.
+
+**Lo que quedó afuera, a propósito.** «Vender por debajo de la tarifa» sigue sin aviso en el
+formulario: choca con la regla que vigila `probar-vender` (Vender lo mira el proveedor); lo decide el
+dueño. «Parcial» en el cartel del 3D (`PALABRA_POR_OCUPACION`, compartida). En iOS con el teclado
+abierto Safari no achica la ventana: la barra de «Confirmar» puede quedar debajo (verificado sólo
+emulando).
 
 ### Tercera tanda de arreglos del recorrido (2026-11-22)
 
@@ -12853,6 +12954,8 @@ dice el pedido y lo que el repo ya hacía, y el diseño no las volvió a discuti
 - **D7 · Permisos:** todo es de administración, como lo comercial de siempre. El trabajador no
   ve participaciones ni zonas en sus pantallas (por la API le llega el %, que no es plata: ver
   *Arreglos de la revisión final*).
+  **Cambió el 2026-11-22:** el trabajador sí ve los contratos de participación como contratos (sin %
+  ni plata), para que sus cuentas digan lo que Montajes le lista (ver *Pulido para producción*).
 - **D8 · Borrador contra confirmar:** el borrador se guarda con errores; confirmar es estricto.
   Se puede confirmar con lo dibujado por debajo de lo contratado (queda pendiente y sigue
   comprometido). No hay zona sin participación.
