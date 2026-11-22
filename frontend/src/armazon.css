@@ -87,13 +87,14 @@
   display: inline-grid;
   place-items: center;
   margin-left: auto;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
   border-radius: var(--r-pill);
   background: var(--ocupado);
   color: var(--surface);
-  font: 700 var(--t-3xs)/1 var(--f-mono);
+  /* --t-2xs: a 0,9375 el --t-3xs de antes se leía de 9,4 px (2026-11-22). */
+  font: 700 var(--t-2xs)/1 var(--f-mono);
 }
 .item-menu .corto { display: none; }
 .menu-lateral .pie {
@@ -405,13 +406,14 @@
 .btn-pendientes .cuenta {
   display: inline-grid;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
   border-radius: var(--r-pill);
   background: var(--ocupado);
   color: var(--surface);
-  font: 700 var(--t-3xs)/1 var(--f-mono);
+  /* --t-2xs: a 0,9375 el --t-3xs de antes se leía de 9,4 px (2026-11-22). */
+  font: 700 var(--t-2xs)/1 var(--f-mono);
 }
 
 @media (max-width: 639px) {

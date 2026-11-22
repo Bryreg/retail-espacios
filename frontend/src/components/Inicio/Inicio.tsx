@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import ConfiguracionInicial, { useConfiguracionInicial } from "./ConfiguracionInicial";
 import { useArmazon } from "../../store/armazonStore";
 import { fechaCorta } from "../../utils/propuesta";
-import { diaEnColombia, hoyEnColombia } from "../../utils/canon";
+import { diaEnColombia, horaEnColombia, hoyEnColombia } from "../../utils/canon";
 import "./inicio.css";
 
 /**
@@ -60,8 +60,7 @@ function pesos(n: number): string {
 function horaDe(iso: string): string {
   const dia = diaEnColombia(iso);
   if (dia !== hoyEnColombia()) return fechaCorta(dia);
-  const conZona = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + "Z";
-  return new Date(conZona).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", timeZone: "America/Bogota" });
+  return horaEnColombia(iso);
 }
 
 function Tarjeta({ icono, rotulo, definicion, valor, nota, alarma = false, accion }: {

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { horaEnColombia } from "../../utils/canon";
 import { createPortal } from "react-dom";
 import { useFixtureStore, selectHasPendingWork } from "../../store/fixtureStore";
 import { useAuthStore, selectIsAdmin } from "../../store/authStore";
@@ -173,7 +174,7 @@ export default function SyncStatus() {
   })();
 
   const lastSyncLabel = lastSyncedAt
-    ? new Date(lastSyncedAt).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })
+    ? horaEnColombia(new Date(lastSyncedAt).toISOString())
     : null;
 
   return (

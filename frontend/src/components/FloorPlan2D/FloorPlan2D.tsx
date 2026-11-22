@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, useCallback, useMemo } from "react";
 // Un solo juego de íconos, 16 px y trazo 1,75 (la hoja de íconos del
 // rediseño, tabla «Plano»); los de cada tipo de mueble, en `iconos.ts`.
+import { horaEnColombia } from "../../utils/canon";
 import {
   MousePointer2, RotateCw, Trash2, Eye, Search, X, Undo2, Redo2, Pencil, Plus, Minus, Ellipsis, MapPin, Shapes,
   ChevronDown, ChevronRight, Mouse, Focus, Captions, Maximize2, Minimize2, TriangleAlert,
@@ -2994,7 +2995,7 @@ function SyncButton() {
         rechazado
           ? [rechazado.message, ...rechazado.choques].join(" ")
           : lastSyncedAt
-            ? `Última sincronización ${new Date(lastSyncedAt).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}. Tocá para sincronizar.`
+            ? `Última sincronización ${horaEnColombia(new Date(lastSyncedAt).toISOString())}. Tocá para sincronizar.`
             : "Sincronizar con el servidor"
       }
     >
