@@ -28,6 +28,7 @@ import Versiones from "./Versiones";
 import VerGuia from "../Guia/VerGuia";
 import RevisarMontaje from "../Supervision/RevisarMontaje";
 import { diaEnColombia } from "../../utils/canon";
+import { conNombrePropio, familiaDe, rotuloDeRecabra, type NombresPropios } from "../../catalogo/nombresPropios";
 
 /**
  * «Planificar la cara» (fase 2 de la distribución, 2026-10-24; dibujo aprobado
@@ -64,10 +65,15 @@ function Bloque({ tono, pb, chico = false, bloqueada = false }: { tono: string; 
   );
 }
 
-/** «GON-12 · cara A · Góndola 12» (el rótulo sólo si dice otra cosa que el código). */
-export function tituloDeLaCara(d: Pick<API.CaraDelPlanograma, "fixture" | "cara">): string {
+/** «GON-12 · cara A · Góndola Doble»: el nombre de la familia como lo dicen
+ *  acá (o el de RECABRA), como Plano › Caras. El `label` guardado lo reescribe
+ *  el 2D al guardar, y el título cambiaba («Góndola de la casa» → «Góndola
+ *  Doble»). Sin tipo, el rótulo (sólo si dice otra cosa que el código). */
+export function tituloDeLaCara(d: Pick<API.CaraDelPlanograma, "fixture" | "cara">, nombres?: NombresPropios | null): string {
   const code = d.fixture.code ?? "";
-  const label = (d.fixture.label ?? "").trim();
+  const tipo = d.fixture.type;
+  const familia = tipo ? { type: tipo, gondolaType: tipo === "gondola" ? (d.fixture.caras === 2 ? "double" : "wall") : null } : null;
+  const label = familia ? conNombrePropio(familia, nombres, rotuloDeRecabra(familiaDe(familia))) : (d.fixture.label ?? "").trim();
   return `${code} · cara ${d.cara}${label && label.toUpperCase() !== code.toUpperCase() ? ` · ${label}` : ""}`;
 }
 
@@ -85,6 +91,7 @@ export default function PlanificarCara() {
 }
 
 function Pantalla() {
+  const nombresPropios = useFixtureStore((s) => s.catalogLabels);
   const abierta = usePlanograma((s) => s.abierta)!;
   const datos = usePlanograma((s) => s.datos);
   const cargando = usePlanograma((s) => s.cargando);
@@ -414,7 +421,7 @@ function Pantalla() {
             <div className="min-w-0">
               <p className="text-xs text-ink-3">{datos && !datos.permisos.planificar ? "Planograma de la cara" : "Distribuir la cara"}{datos ? ` · ${queEsLaCara(datos)}` : ""}</p>
               <h2 className="text-balance break-words text-base font-bold leading-snug" data-titulo-del-planograma>
-                {datos ? <span className="codigo">{tituloDeLaCara(datos)}</span> : "Leyendo la cara…"}
+                {datos ? <span className="codigo">{tituloDeLaCara(datos, nombresPropios)}</span> : "Leyendo la cara…"}
               </h2>
               {datos && (
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-estado-del-planograma>
