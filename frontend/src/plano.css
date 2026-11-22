@@ -393,7 +393,10 @@
   pointer-events: none;
 }
 .plano2d .p2-abajo > * { pointer-events: auto; max-width: 100%; }
-.plano2d .p2-abajo .p2-chips { padding: 4px; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+/* Los filtros bajan de renglón si no entran (con la ficha abierta a 1280 px,
+   «Por vencer» y «Vencidos» quedaban cortados contra el zoom). En el teléfono
+   siguen de costado (abajo, `max-width: 640px`). */
+.plano2d .p2-abajo .p2-chips { padding: 4px; gap: 4px; flex-wrap: wrap; }
 /* Si los filtros no entran, el último se desvanece en vez de cortarse a
    mitad de palabra: se lee que sigue de costado. */
 .plano2d .p2-abajo .p2-chips[data-desborda] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
@@ -533,6 +536,12 @@
 .plano2d .p2-mini3d-h b { font-size: var(--t-xs); font-weight: 700; }
 .plano2d .p2-mini3d-h .p2-seg button { height: 26px; padding: 0 9px; font-size: var(--t-2xs); }
 .plano2d .p2-mini3d-lienzo { position: relative; height: 180px; background: #e8e4dc; }
+/* Plegar la vista 3D: el título es el botón. Plegada, queda una fila. */
+.plano2d .p2-mini3d-plegar { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 4px 0 0; border: 0; background: transparent; color: var(--ink-1); font: inherit; cursor: pointer; }
+.plano2d .p2-mini3d-plegar span { width: 12px; color: var(--ink-3); font-size: var(--t-xs); }
+.plano2d .p2-mini3d[data-plegada] .p2-mini3d-h { padding-block: 4px; }
+/* En una ventana baja, abierta, más baja. */
+@media (max-height: 820px) { .plano2d .p2-mini3d-lienzo { height: 140px; } }
 /* Un dedo desplaza la ficha; dos giran el mueble (`Miniatura3D`). */
 .plano2d .p2-mini3d-lienzo canvas { display: block; touch-action: pan-y; }
 .plano2d .p2-mini3d-vacio { margin: 0; padding: 16px; font-size: var(--t-2xs); color: var(--ink-3); }
@@ -887,3 +896,4 @@
   .plano2d .p2-abajo .p2-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .plano2d .p2-pista { display: none; }
 }
+.plano2d .p2-mini3d-h .p2-enlace { margin-top: 0; font-size: var(--t-2xs); font-weight: 600; white-space: nowrap; }

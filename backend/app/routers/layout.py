@@ -1713,7 +1713,7 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                 detail={
                     "code": "nombre_reservado",
                     "message": (
-                        f"Este guardado le pondría a {len(reservados)} mueble(s) de «{sede}» un "
+                        f"Este guardado le pondría a {_plural(len(reservados), 'mueble', 'muebles')} de «{sede}» un "
                         "nombre que se lee como el código de una parte."
                     ),
                     "choques": reservados,
@@ -1739,7 +1739,7 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                 detail={
                     "code": "medidas_imposibles",
                     "message": (
-                        f"Este guardado le pondría a {len(imposibles)} mueble(s) de «{sede}» "
+                        f"Este guardado le pondría a {_plural(len(imposibles), 'mueble', 'muebles')} de «{sede}» "
                         "medidas que no se pueden dibujar."
                     ),
                     "choques": imposibles,
@@ -1780,8 +1780,9 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                 detail={
                     "code": "contratos_vivos",
                     "message": (
-                        f"Este guardado sacaría de «{sede}» {len(huerfanos)} "
-                        f"espacio(s) que tienen contrato vivo."
+                        f"Este guardado sacaría de «{sede}» "
+                        + (f"1 espacio que tiene contrato vivo." if len(huerfanos) == 1
+                           else f"{len(huerfanos)} espacios que tienen contrato vivo.")
                     ),
                     "choques": huerfanos,
                 },
@@ -1808,8 +1809,9 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                 detail={
                     "code": "partes_vendidas",
                     "message": (
-                        f"Este guardado movería {len(movidas)} parte(s) que tienen contrato "
-                        f"vivo o firmado en «{sede}»."
+                        f"Este guardado movería "
+                        + (f"1 parte que tiene" if len(movidas) == 1 else f"{len(movidas)} partes que tienen")
+                        + f" contrato vivo o firmado en «{sede}»."
                     ),
                     "choques": movidas,
                 },
@@ -1826,21 +1828,24 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
         nuevas = [f for f in fixtures if isinstance(f, dict)]
         for code, frases, mensaje in (
             ("participaciones_vivas", participaciones_vivas(db, sede, previas, nuevas),
-             "Este guardado cambiaría cómo se vende(n) {n} cara(s) de «{sede}» con participaciones vivas."),
+             lambda n: f"Este guardado cambiaría cómo se {'vende' if n == 1 else 'venden'} "
+                       f"{_plural(n, 'cara', 'caras')} de «{sede}» con participaciones vivas."),
             ("slots_vendidos_en_participacion", slots_vendidos_en_participacion(previas, nuevas),
-             "Este guardado pasaría a participación {n} mueble(s) de «{sede}» con espacios internos vendidos."),
+             lambda n: f"Este guardado pasaría a participación {_plural(n, 'mueble', 'muebles')} de «{sede}» "
+                       "con espacios internos vendidos."),
             ("slots_en_participacion", slots_en_participacion(previas, nuevas),
-             "Este guardado vendería espacios internos en {n} mueble(s) de «{sede}» que se venden por "
-             "participación."),
+             lambda n: f"Este guardado vendería espacios internos en {_plural(n, 'mueble', 'muebles')} de «{sede}» "
+                       f"que se {'vende' if n == 1 else 'venden'} por participación."),
             # Auditoría P1-15: la venta paralela por repisa, en cualquier mueble.
             ("repisas_vendidas", slots_vendidos_en_el_plano(previas, nuevas),
-             "Este guardado vendería repisas del 3D en {n} mueble(s) de «{sede}»: lo vendido va con contrato."),
+             lambda n: f"Este guardado vendería repisas del 3D en {_plural(n, 'mueble', 'muebles')} de «{sede}»: "
+                       "lo vendido va con contrato."),
         ):
             if frases:
                 logger.info("layout %s: guardado rechazado (%s) — %s", sede, code, " · ".join(frases))
                 raise HTTPException(
                     status_code=409,
-                    detail={"code": code, "message": mensaje.format(n=len(frases), sede=sede),
+                    detail={"code": code, "message": mensaje(len(frases)),
                             "choques": frases},
                 )
 

@@ -477,3 +477,38 @@ export function rotulosDelPlano(
     ? { adentro: nombre, pastilla: null, choque }
     : { adentro: null, pastilla: choque ? nombre : null, choque };
 }
+
+/**
+ * Cómo entra el código ADENTRO de la caja del mueble, en píxeles de pantalla
+ * (pulido 2026-11-22). Antes el umbral era fijo —46 × 13 px— y con la sede
+ * entera encuadrada en un portátil (65 %) ningún código entraba: todo el plano
+ * eran íconos anónimos aun con «Mostrar los códigos».
+ *
+ * Ahora se mide el texto: de 11 px para abajo hasta `minimo`, derecho; y si
+ * la caja es alta y angosta (una góndola de costado), girado a lo largo de la
+ * caja. `null` si no entra ni así (queda el ícono del tipo).
+ *
+ * El ancho del texto se estima con 0,64 em por letra (mayúsculas y cifras en
+ * negrita), más 4 px de aire a cada lado; el alto, 1,15 em.
+ */
+export const LETRA_DEL_ROTULO = { maximo: 11, minimo: 9 } as const;
+
+export function rotuloQueEntra(
+  texto: string, anchoPx: number, altoPx: number, minimo: number = LETRA_DEL_ROTULO.minimo,
+): { fs: number; girado: boolean } | null {
+  const n = Math.max(1, texto.length);
+  const cabe = (largo: number, grosor: number) => {
+    const porLargo = (largo - 8) / (n * 0.64);
+    const porGrosor = (grosor - 2) / 1.15;
+    const fs = Math.min(LETRA_DEL_ROTULO.maximo, porLargo, porGrosor);
+    return fs >= minimo ? fs : null;
+  };
+  const derecho = cabe(anchoPx, altoPx);
+  // Derecho, si entra a buen tamaño o si la caja no es más alta que ancha.
+  const girado = altoPx > anchoPx * 1.4 ? cabe(altoPx, anchoPx) : null;
+  if (derecho !== null && (girado === null || derecho >= Math.min(girado, LETRA_DEL_ROTULO.maximo) - 0.5)) {
+    return { fs: derecho, girado: false };
+  }
+  if (girado !== null) return { fs: girado, girado: true };
+  return null;
+}

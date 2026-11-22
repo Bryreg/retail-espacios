@@ -60,6 +60,14 @@ export function fechaCorta(iso: string): string {
   return `${Number(m[3])} ${mes} ${m[1]}`;
 }
 
+/** Un período como se lee: «1 jun – 30 nov 2026»; si cruza de año, el año
+ *  en las dos puntas: «1 dic 2026 – 28 feb 2027». Nunca ISO en pantalla. */
+export function rangoCorto(desde: string, hasta: string): string {
+  const a = fechaCorta(desde), b = fechaCorta(hasta);
+  if (!/^\d{4}-/.test(desde ?? "") || !/^\d{4}-/.test(hasta ?? "")) return `${a} – ${b}`;
+  return desde.slice(0, 4) === hasta.slice(0, 4) ? `${a.replace(/ \d{4}$/, "")} – ${b}` : `${a} – ${b}`;
+}
+
 /** Igual que `fechaCorta` pero sin el año cuando cae en el año en curso:
  *  «25 ago». En una tabla de contratos vigentes el año es la misma cifra
  *  repetida veintitrés veces, y son cinco caracteres por celda que se le
