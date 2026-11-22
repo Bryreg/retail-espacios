@@ -1252,7 +1252,7 @@ export function textoDeLoComprometido(
   const queda = Math.max(0, Math.min(CARA_ENTERA_PB, d.quedaPb));
   const cuenta = `Por participación · comprometido ${pct(CARA_ENTERA_PB - queda)} · queda ${pct(queda)}`;
   if (aMano || queda <= 0) return `${cuenta}${cola}`;
-  return conLugar ? `${cuenta} — disponible para vender en Vender.` : `${cuenta} — disponible para vender.`;
+  return conLugar ? `${cuenta} — disponible para vender en Contratos.` : `${cuenta} — disponible para vender.`;
 }
 
 /** Por qué no se ofrece una cara por participación que tiene un estado propio

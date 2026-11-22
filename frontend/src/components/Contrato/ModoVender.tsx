@@ -26,6 +26,7 @@ import { selectFixtures, useFixtureStore } from "../../store/fixtureStore";
 import { conNombrePropio, tipoDelMueble } from "../../catalogo/nombresPropios";
 import { pbDeTexto, pct } from "../../utils/participaciones";
 import { diaConAnio, nombreDelContrato, notaDelReemplazo, pesosExactos, resumenDeCambios } from "../../utils/edicionDeContrato";
+import { AVISO_DE_MONTAJE_QUE_ESPERA, montajeAlGuardar, NOTA_DE_LA_PLANOMETRIA } from "../../utils/montajeDelContrato";
 import { fullSpaceCode } from "../../types/espacio";
 import {
   claseDe, claveDeEspacio, codigoVisibleDe, concordancia, divisionDe, esPieza, interruptoresDeLaCara, marcasDelContrato,
@@ -573,17 +574,17 @@ function Avisos({ avisos }: { avisos?: ResumenContrato["avisos"] }) {
  *  que ya pasó marcado. Sin plata ni nombres ajenos: lo mira el proveedor. */
 function QuePasaAhora({ datos }: { datos: ResumenContrato }) {
   const alProveedor = !!datos.avisos?.smtp_listo && datos.avisos.proveedor.length > 0;
+  // Una renovación que heredó la planometría ya mandó el aviso de montaje al
+  // guardar (`montajeAlGuardar`): el paso lo dice, marcado.
+  const montaje = montajeAlGuardar(datos.avisos)?.aviso
+    ?? { hecho: false, texto: AVISO_DE_MONTAJE_QUE_ESPERA };
   const pasos: { hecho: boolean; titulo: string; texto: string }[] = [
     {
       hecho: alProveedor,
       titulo: "Confirmación al proveedor",
       texto: alProveedor ? "Enviada, sin tarifas." : "No salió: el proveedor no tiene correo o el correo no está configurado.",
     },
-    {
-      hecho: false,
-      titulo: "Aviso de montaje",
-      texto: "Sale a quien monta cuando el espacio tenga su planometría (se carga en la ficha del espacio).",
-    },
+    { hecho: montaje.hecho, titulo: "Aviso de montaje", texto: montaje.texto },
     { hecho: false, titulo: "Registro del montaje", texto: "Quien monta lo registra con una foto, desde el enlace del correo." },
     { hecho: false, titulo: "Verificación", texto: "Administración compara la foto con lo pedido, en Montajes." },
   ];
@@ -608,6 +609,10 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
   const reserva = datos.tipo === "reserva";
   /** «Editar contrato»: se corrigió en su lugar o se reemplazó. */
   const editado = datos.editado;
+  /** Dónde se carga la planometría; `null` si lo guardado ya la tiene (una
+   *  renovación que la heredó: `montajeAlGuardar`). */
+  const alGuardar = editado ? null : montajeAlGuardar(datos.avisos);
+  const notaDeLaPlanometria = alGuardar ? alGuardar.nota : NOTA_DE_LA_PLANOMETRIA;
   const porVentas = datos.cobro.modo === "ventas" ? `${pct(Math.round(datos.cobro.porcentaje * 100))} de las ventas` : null;
   // La plata COMPLETA, con sus centavos si los tiene («$ 0,5», no «$ 1»).
   const cobro = porVentas ?? (datos.total > 0 ? pesosExactos(datos.total) : null);
@@ -664,8 +669,8 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
             contrato que ya tiene su planometría no tiene nada que cargar. Una
             reserva tampoco: la planometría se cuelga del contrato, al
             confirmarla (§8). */}
-        {!reserva && (!editado || (!editado.reemplazo && !editado.conPlanometria)) && (
-          <p className="nota-guardado" data-planometria-en-supervisar>La planometría se carga en Indicadores, en la ficha del espacio.</p>
+        {!reserva && (!editado || (!editado.reemplazo && !editado.conPlanometria)) && notaDeLaPlanometria && (
+          <p className="nota-guardado" data-planometria-en-supervisar>{notaDeLaPlanometria}</p>
         )}
         {!reserva && !editado && <QuePasaAhora datos={datos} />}
         {/* En tinta y no en amarillo, y no es un descuido: el amarillo dice

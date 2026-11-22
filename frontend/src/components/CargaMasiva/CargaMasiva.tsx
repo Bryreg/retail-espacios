@@ -273,7 +273,7 @@ export default function CargaMasiva({
                 septiembre. Sirve con <b>/</b>, <b>-</b> o <b>.</b>, y también
                 2026-09-15 (año-mes-día). El valor es <b>lo de cada mes</b>: el total
                 del contrato es ese valor × sus meses. Sólo muebles que se venden{" "}
-                <b>enteros</b>: las partes y los porcentajes se venden en Vender.
+                <b>enteros</b>: las partes y los porcentajes se venden en Contratos.
                 La plantilla trae las instrucciones completas en su segunda pestaña.
               </div>
               <button
@@ -331,7 +331,7 @@ export default function CargaMasiva({
               <CalendarClock size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
               <span>
                 El valor de la planilla es <b>por mes</b>. El total de cada contrato es ese valor ×
-                sus meses, y así se guarda: igual que «Al mes» en Vender.
+                sus meses, y así se guarda: igual que «Al mes» en Contratos.
               </span>
             </div>
 

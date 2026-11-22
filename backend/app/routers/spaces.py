@@ -214,7 +214,14 @@ def estado_comercial(
         vigente, proximo = _vigente_y_proximo(vivos.get(space.id, ()), dia)
         lease = vigente or proximo
         reserva = reservas.get(space.id)
-        if lease is None and reserva is not None:
+        # La reserva manda si no corre un contrato hoy y arranca antes que el
+        # próximo firmado. Antes mandaba sólo sin ningún contrato vivo: PUN-08
+        # reservado del 20 nov al 19 feb con un contrato desde el 1 mar salía
+        # «Contratado» por el de marzo, sin la reserva ni cómo confirmarla
+        # (recorrido, 2026-11-22). Un contrato que corre hoy, o uno que arranca
+        # antes, sigue mandando.
+        if reserva is not None and vigente is None and (
+                proximo is None or reserva.desde < proximo.start_date):
             # Tomada. Quién, hasta cuándo y por cuánto, sólo para quien
             # administra: delante del proveedor (Vender) y del trabajador una
             # cara reservada se ve tomada, sin decir que es una reserva.
