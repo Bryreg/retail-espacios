@@ -34,6 +34,7 @@ import {
   type Derivado,
 } from "../components/plataforma/sesion-datos";
 import { Cif, Frase, Kpi, Kpis, Nota, Pie, Tabla, TarjetaRec } from "../components/plataforma/sesion-piezas";
+import { diaEnColombia } from "../utils/canon";
 
 // ─── /plataforma/clientes/:slug/informe — el informe del cliente (Fase 11) ──
 //
@@ -309,7 +310,7 @@ function Hoja({
               línea sale del periodo que el backend devolvió, no del calendario
               de quien mira. */}
           <div>
-            Generado el {detalle.generado_en.slice(0, 10)}
+            Generado el {diaEnColombia(detalle.generado_en)}
             {detalle.periodo === mesActual() ? " — el mes en curso todavía no terminó" : " — el periodo ya cerró"}
           </div>
         </div>

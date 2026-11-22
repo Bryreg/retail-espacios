@@ -62,6 +62,7 @@ import {
 // propósito (ver la cabecera de ese archivo).
 import { PanelTitulares } from "../components/titulares/PanelTitulares";
 import { TablaCobros, mapaDeModos, useCartera } from "../components/plataforma/cartera-cobros";
+import { diaEnColombia } from "../utils/canon";
 
 /* ============================================================================
    /plataforma — PIEZA 1 DE A («El informe»): LA CARTERA
@@ -1015,7 +1016,7 @@ export default function Plataforma() {
                 <div>
                   <b>La adopción</b>
                   {adopcion
-                    ? `Calculada a hoy (${adopcion.generado_en.slice(0, 10)}), no al periodo elegido. Las clases las decide el backend una sola vez; el frontend no las re-deriva de fechas.`
+                    ? `Calculada a hoy (${diaEnColombia(adopcion.generado_en)}), no al periodo elegido. Las clases las decide el backend una sola vez; el frontend no las re-deriva de fechas.`
                     : SIN_DATO}
                 </div>
                 <div>

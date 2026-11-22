@@ -58,6 +58,7 @@ import {
   type SolicitudSupresion,
 } from "../../api/derechos";
 import { ESTADO_CUENTA_TXT, SIN_DATO } from "./formato";
+import { diaEnColombia } from "../../utils/canon";
 
 const etiquetaSupresion = (e: SolicitudSupresion["estado"]): string =>
   e === "pendiente" ? "pendiente" : e === "atendida" ? "atendida" : "rechazada";
@@ -361,7 +362,7 @@ export function TablaEstados({
               <td>{ESTADO_CUENTA_TXT[c.estado] ?? c.estado}</td>
               <td>{modos?.get(c.slug) ?? SIN_DATO}</td>
               <td>{c.motivo ?? SIN_DATO}</td>
-              <td className="cod">{c.cambiado_en ? c.cambiado_en.slice(0, 10) : SIN_DATO}</td>
+              <td className="cod">{c.cambiado_en ? diaEnColombia(c.cambiado_en) : SIN_DATO}</td>
               <td className="cod">{c.cambiado_por ?? SIN_DATO}</td>
               <td style={{ whiteSpace: "nowrap" }}>
                 <button
@@ -556,7 +557,7 @@ export function TablaSupresiones({
               <td className="cod">{f.email}</td>
               <td>{etiquetaSupresion(f.estado)}</td>
               <td>{f.motivo ?? SIN_DATO}</td>
-              <td className="cod">{f.creado_en ? f.creado_en.slice(0, 10) : SIN_DATO}</td>
+              <td className="cod">{f.creado_en ? diaEnColombia(f.creado_en) : SIN_DATO}</td>
               <td style={{ whiteSpace: "nowrap" }}>
                 {f.estado === "pendiente" ? (
                   <button
@@ -569,7 +570,7 @@ export function TablaSupresiones({
                 ) : (
                   <span className="mut">
                     {f.atendido_por ?? SIN_DATO}
-                    {f.atendido_en ? ` · ${f.atendido_en.slice(0, 10)}` : ""}
+                    {f.atendido_en ? ` · ${diaEnColombia(f.atendido_en)}` : ""}
                   </span>
                 )}
               </td>

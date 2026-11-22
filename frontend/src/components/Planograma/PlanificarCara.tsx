@@ -27,6 +27,7 @@ import PublicarVersion from "./PublicarVersion";
 import Versiones from "./Versiones";
 import VerGuia from "../Guia/VerGuia";
 import RevisarMontaje from "../Supervision/RevisarMontaje";
+import { diaEnColombia } from "../../utils/canon";
 
 /**
  * «Planificar la cara» (fase 2 de la distribución, 2026-10-24; dibujo aprobado
@@ -568,7 +569,7 @@ function Pantalla() {
           )}
           {mirando && (
             <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-ink-2">
-              <p className="min-w-0 flex-1">Mirando la versión {mirando.numero} ({mirando.estado}) · publicada el {fechaLegible(mirando.publicada_en?.slice(0, 10), datos?.hoy)}.</p>
+              <p className="min-w-0 flex-1">Mirando la versión {mirando.numero} ({mirando.estado}) · publicada el {fechaLegible((mirando.publicada_en ? diaEnColombia(mirando.publicada_en) : undefined), datos?.hoy)}.</p>
               <button type="button" className={BOTON} onClick={() => st().mirar(null)}>Volver a planificar</button>
             </div>
           )}
