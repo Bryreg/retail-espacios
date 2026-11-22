@@ -481,7 +481,7 @@ export function motivoParaNoCopiar(e: {
   if (e.enMirar) return "Esperá a que el plano termine de guardarse para copiar.";
   if (e.versionVieja) return "Traé lo nuevo antes de copiar.";
   if (e.guardando) return "Esperá a que termine de guardar.";
-  if (e.vivas === 0) return "Esta cara no tiene marcas vendidas: vendelas en Vender y después copiá.";
+  if (e.vivas === 0) return "Esta cara no tiene marcas vendidas: vendelas en Contratos y después copiá.";
   return null;
 }
 

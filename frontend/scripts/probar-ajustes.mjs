@@ -106,6 +106,35 @@ await prueba("al trabajador la ayuda no le define plata: ni el canon ni la tarif
   assert.doesNotMatch(A.AYUDA_DE_LA_PANTALLA.indicadores.queSinPlata, /canon|tarifa|\$/i);
 });
 
+await prueba("al trabajador el buscador no le dice ni le encuentra el canon en las acciones", () => {
+  const ids = (q, adm) => A.buscarAcciones(q, adm).map((a) => a.id);
+  // Antes: «canon» le encontraba «Resumen de Indicadores · Ocupación, canon y montajes…».
+  assert.deepEqual(ids("canon", false), []);
+  assert.ok(ids("canon", true).includes("indicadores"));
+  assert.ok(ids("indicadores", false).includes("indicadores"));
+  assert.ok(!ids("cifras", false).includes("inicio"));
+  for (const a of A.buscarAcciones("", false)) {
+    assert.doesNotMatch(A.detalleDe(a, false), /canon|tarifa|cifras del mes|\$/i, a.id);
+  }
+  const ind = A.ACCIONES.find((a) => a.id === "indicadores");
+  assert.equal(A.detalleDe(ind, true), "Ocupación, canon y montajes contra la meta.");
+  assert.equal(A.detalleDe(ind, false), "Ocupación y montajes contra la meta.");
+});
+
+await prueba("la ayuda del trabajador sólo nombra lo que ve (Inicio e Indicadores)", () => {
+  const todo = (m, adm, varias) => { const a = A.ayudaDeLaPantalla(m, adm, varias); return [a.que, ...a.pasos].join(" "); };
+  for (const m of ["inicio", "indicadores", "montajes"]) {
+    for (const varias of [false, true]) {
+      assert.doesNotMatch(todo(m, false, varias), /para administración|las cifras del mes|quién paga|participaciones|canon|tarifa/i, `${m} ${varias}`);
+    }
+  }
+  assert.doesNotMatch(todo("indicadores", false, false), /todas las sedes/i);
+  assert.match(todo("indicadores", false, true), /todas las sedes/i);
+  // Administración conserva sus textos.
+  assert.match(todo("inicio", true), /para administración, las cifras del mes/);
+  assert.match(todo("indicadores", true), /quién paga, todas las sedes/);
+});
+
 const C = await cargar("utils/configuracionInicial.ts");
 
 await prueba("la configuración inicial dice lo que falta y lo hecho", () => {

@@ -4232,7 +4232,7 @@ function AssignmentPanel({
               )}
               {notaError && <p className="p2-msj mal">{notaError}</p>}
               <p className="p2-msj">
-                Es la misma nota del contrato de Vender. Sin contrato, es la nota del espacio. Sólo la ven los administradores.
+                Es la misma nota del contrato que se escribe en Contratos. Sin contrato, es la nota del espacio. Sólo la ven los administradores.
               </p>
             </div>
           )}

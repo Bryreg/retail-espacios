@@ -854,7 +854,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
   const guardadaSinCambios = !sucio && datos?.distribucion?.estado === "confirmada" && !datos.distribucion.borrador;
   const motivoDeListo = !datos?.por_participacion ? "Esta cara se vende entera: no tiene marcas que ubicar."
     : !alDia ? "El plano tiene cambios sin guardar: esperá un momento."
-    : piezas.length === 0 ? "Esta cara no tiene marcas vendidas: vendelas en Vender."
+    : piezas.length === 0 ? "Esta cara no tiene marcas vendidas: vendelas en Contratos."
     : sinUbicar.length > 0 ? `Falta ubicar ${enLista(sinUbicar.map((p) => p.corto))}`
     : conProblema.length > 0 ? `Revisá ${enLista(conProblema.map((p) => p.corto))}: ${textoDelEstado(conProblema[0], nombreDe, conProblema[0].choca).toLowerCase()}`
     : errores.length > 0 || !enLosTopes ? "Hay piezas que el servidor no aceptaría: revisá la lista."

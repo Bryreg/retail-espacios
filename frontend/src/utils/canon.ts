@@ -88,3 +88,16 @@ export function canonDelMes(contratos: readonly ContratoDelMes[], cortes: readon
 export function hoyEnColombia(ahora: number = Date.now()): string {
   return new Date(ahora - 5 * 3_600_000).toISOString().slice(0, 10);
 }
+
+/** El DÍA en Colombia de lo que mande el servidor, en ISO. Una fecha pura
+ *  (`"2026-11-20"`) queda como vino; un instante (`"2026-11-21T02:30:00Z"`) se
+ *  pasa al día de Colombia: el 20, no el 21 que da cortarle los diez primeros
+ *  caracteres. Un instante sin zona es UTC (SQLite la pierde al leer, como
+ *  dice `plataforma_tendencia._iso_z`), nunca la hora local del navegador.
+ *  Si no se entiende, devuelve los diez primeros caracteres, como antes. */
+export function diaEnColombia(iso: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const conZona = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + "Z";
+  const ms = Date.parse(conZona);
+  return Number.isFinite(ms) ? hoyEnColombia(ms) : iso.slice(0, 10);
+}

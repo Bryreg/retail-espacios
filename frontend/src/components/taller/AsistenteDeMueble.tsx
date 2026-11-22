@@ -542,7 +542,7 @@ function PasoNombre({ form, familia, nueva, de, cambiar, numerosA, generales }: 
           )}
           {form.division && numerosA.length > 0 && (
             <p className="mm-ayuda" data-ayuda-numeradas>
-              En el dibujo, cada parte con el número que va a tener en Vender: {numerosA.join(", ")}. Nunca el mueble
+              En el dibujo, cada parte con el número que va a tener en Contratos: {numerosA.join(", ")}. Nunca el mueble
               entero y sus partes en las mismas fechas.
             </p>
           )}
@@ -580,7 +580,7 @@ function PasoNombre({ form, familia, nueva, de, cambiar, numerosA, generales }: 
           )}
           {(form.bahias.trim() || form.forro === "si") && numerosA.length > 0 && (
             <p className="mm-ayuda" data-ayuda-numeradas>
-              En el dibujo, cada pieza con el número que va a tener en Vender: {numerosA.join(", ")}.
+              En el dibujo, cada pieza con el número que va a tener en Contratos: {numerosA.join(", ")}.
             </p>
           )}
         </div>

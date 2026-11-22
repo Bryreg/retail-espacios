@@ -369,7 +369,7 @@ export function filasDeContratosDePlantilla(sede: string): unknown[][] {
     ["CONTRATOS — escribí uno por fila, debajo de los títulos. " +
      "Las instrucciones completas están en la pestaña «Cómo llenarla»."],
     ["Las fechas van DÍA PRIMERO (15/09/2026 es el 15 de septiembre) · " +
-     "El valor es POR MES · Sólo muebles que se venden ENTEROS (partes y porcentajes, en Vender) · " +
+     "El valor es POR MES · Sólo muebles que se venden ENTEROS (partes y porcentajes, en Contratos) · " +
      "Borrá las dos filas de EJEMPLO."],
     [],
     // «Valor al mes» (decisión del dueño, 2026-10-26): así se negocia en las
@@ -412,7 +412,7 @@ function filasDeInstrucciones(sede: string): unknown[][] {
     // Sólo enteros (decisión del dueño, 2026-10-26): lo que se vende por
     // partes o por porcentaje se dibuja y se vende en Vender.
     ["", "Sólo muebles que se venden ENTEROS. Las partes (la puerta 2, NEV-03-PU2;"],
-    ["", "el tramo 3, GON-05-TR3) y los porcentajes (GON-01-PC1) se venden en Vender."],
+    ["", "el tramo 3, GON-05-TR3) y los porcentajes (GON-01-PC1) se venden en Contratos."],
     ["Sede", `Escrita igual que en el sistema: ${tienda}.`],
     ["", "Una misma planilla puede tener filas de tiendas distintas:"],
     ["", "cada fila va a la suya, no a la que tengas abierta."],

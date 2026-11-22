@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CornerDownLeft, MapPin, Search, Zap } from "lucide-react";
-import { ACCIONES, buscarAcciones, buscarEnElGlosario, coincide, type Accion, type ContextoDeAccion } from "../../acciones";
+import { ACCIONES, buscarAcciones, buscarEnElGlosario, coincide, detalleDe, type Accion, type ContextoDeAccion } from "../../acciones";
 import { useFixtureStore, selectFixtures } from "../../store/fixtureStore";
 import { contractPhase, isDoubleGondola, isRentable } from "../../types/fixtures";
 import { nombreDeMueble } from "../../utils/nomenclatura";
@@ -124,7 +124,7 @@ export default function Buscador({ esAdmin, ctx, onCerrar }: { esAdmin: boolean;
               <li key={`${r.tipo}-${n}`} id={`buscador-${n}`} role="option" aria-selected={activo} className="buscador-fila"
                 onMouseEnter={() => setI(n)} onClick={() => abrir(r)} data-resultado={r.tipo}>
                 {r.tipo === "accion" ? (
-                  <><Zap {...ICONO} /><span className="t"><b>{r.a.texto}</b><small>{r.a.donde} · {r.a.detalle}</small></span></>
+                  <><Zap {...ICONO} /><span className="t"><b>{r.a.texto}</b><small>{r.a.donde} · {detalleDe(r.a, esAdmin)}</small></span></>
                 ) : r.tipo === "espacio" ? (
                   <><MapPin {...ICONO} /><span className="t"><b className="mono">{r.e.codigo}</b><small>{r.e.estado} → {r.e.accion}</small></span></>
                 ) : (

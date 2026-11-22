@@ -214,7 +214,14 @@ def estado_comercial(
         vigente, proximo = _vigente_y_proximo(vivos.get(space.id, ()), dia)
         lease = vigente or proximo
         reserva = reservas.get(space.id)
-        if lease is None and reserva is not None:
+        # La reserva manda si no corre un contrato hoy y arranca antes que el
+        # próximo firmado. Antes mandaba sólo sin ningún contrato vivo: PUN-08
+        # reservado del 20 nov al 19 feb con un contrato desde el 1 mar salía
+        # «Contratado» por el de marzo, sin la reserva ni cómo confirmarla
+        # (recorrido, 2026-11-22). Un contrato que corre hoy, o uno que arranca
+        # antes, sigue mandando.
+        if reserva is not None and vigente is None and (
+                proximo is None or reserva.desde < proximo.start_date):
             # Tomada. Quién, hasta cuándo y por cuánto, sólo para quien
             # administra: delante del proveedor (Vender) y del trabajador una
             # cara reservada se ve tomada, sin decir que es una reserva.
@@ -537,7 +544,7 @@ def historial_por_codigo(
 
 
 #: Lo que contesta `PATCH /spaces/{id}/status` a un «Reservado» a mano.
-RESERVA_SOLO_DESDE_VENDER = "Las reservas se hacen desde Vender, con proveedor y fecha."
+RESERVA_SOLO_DESDE_VENDER = "Las reservas se hacen desde Contratos, con proveedor y fecha."
 
 
 @router.patch("/{space_id}/status", response_model=SpaceOut)
@@ -557,7 +564,7 @@ def update_status(
     if es_participacion(partir_codigo(space.code).parte):
         raise HTTPException(
             status_code=409,
-            detail="Una participación no se marca a mano: su reserva provisional se hace en Vender («Reservar hasta…»).",
+            detail="Una participación no se marca a mano: su reserva provisional se hace en Contratos («Reservar hasta…»).",
         )
     # «Reservado» a mano tampoco, sobre ningún espacio (rediseño, PR 3,
     # decisión 1): era un apartado sin proveedor ni fecha que no se vencía
@@ -735,7 +742,7 @@ def create_lease(
         raise HTTPException(
             status_code=409,
             detail=(
-                f"«{space.code}» es una participación: se vende y se renueva en Vender."
+                f"«{space.code}» es una participación: se vende y se renueva en Contratos."
             ),
         )
     # Un mueble que se vende por partes se reconoce por su código COMPLETO: la

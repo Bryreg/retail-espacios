@@ -196,8 +196,14 @@ await prueba("confirmar una reserva dice a quiénes salió el aviso (2026-11-20)
   assert.match(fila, /await cancelarReserva\(r\.id\);\s*onCambio\(textoDeLaCancelacion\(cod\)\);/, "cancelar no dice nada");
   // La ficha del espacio lo muestra ella misma: la fila se va y la lista queda tapada.
   const vista = sinComentarios(leer("src/pages/DashboardView.tsx"));
-  assert.match(vista, /<FilaDeReserva r=\{reservaViva\} sede=\{sedeDelMapa\}\s*onCambio=\{\(aviso\) => \{ setHechoDeLaReserva\(aviso \?\? null\); onReservaCambio\(aviso\); \}\} \/>/,
-    "la ficha no dice qué pasó al confirmar o cancelar la reserva");
+  assert.match(vista, /<FilaDeReserva r=\{reservaViva\} sede=\{sedeDelMapa\}\s*onCambio=\{\(aviso\) => \{\s*setHechoDeLaReserva\(aviso \?\? null\);\s*setVueltasDeLaReserva\(\(n\) => n \+ 1\);\s*onReservaCambio\(aviso\);\s*\}\} \/>/,
+    "la ficha no dice qué pasó al confirmar o cancelar la reserva, o no vuelve a leer la línea de tiempo");
+  // Y la línea de tiempo se vuelve a leer (2026-11-22): seguía «Disponible hoy»
+  // con la barra vacía hasta reabrir la ficha.
+  assert.match(vista, /<LineaDeTiempo codigo=\{[^}]+\} esAdmin=\{isAdmin\} onVerTodos=\{onVerHistorial\}\s*recarga=\{vueltasDeLaReserva\}/,
+    "la línea de tiempo de la ficha no se vuelve a leer al confirmar o cancelar la reserva");
+  assert.match(sinComentarios(leer("src/components/Ficha/LineaDeTiempo.tsx")), /\}, \[codigo, recarga\]\);/,
+    "la línea de tiempo lee el historial una sola vez por código");
   assert.ok(vista.includes("data-aviso-de-la-reserva"));
 });
 

@@ -305,7 +305,7 @@ export default function ParticipacionesDeLaCara({
               </button>
             )}
             {onVender && queda > 0 && (
-              <button type="button" className="btn-s" onClick={() => onVender(queda)} title="Abre Vender con esta cara y lo que queda en el periodo">
+              <button type="button" className="btn-s" onClick={() => onVender(queda)} title="Abre Contratos con esta cara y lo que queda en el periodo">
                 <FilePenLine {...ICONO} /> Vender el {pct(queda)}
               </button>
             )}

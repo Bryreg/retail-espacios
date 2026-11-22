@@ -63,6 +63,43 @@ test("admin: el buscador sigue llevando a vender el espacio", async ({ page, req
   await expect(page).toHaveURL(/\/contratos$/);
 });
 
+test("worker: el buscador no le dice ni le encuentra el canon en las funciones", async ({ page, request }) => {
+  const worker = await entrar(request, "worker");
+  await sesionEnElNavegador(page, worker);
+  await page.addInitScript(() => localStorage.setItem("recabra-pendientes-del-dia", new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date())));
+  await page.goto("/");
+  await expect(page.locator("main")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("Control+k");
+  const campo = page.getByRole("combobox", { name: "Buscar" });
+  const lista = page.locator(".buscador-lista");
+
+  // Antes: «Resumen de Indicadores · Indicadores · Ocupación, canon y montajes contra la meta.»
+  await campo.fill("indicadores");
+  const fila = page.getByRole("option", { name: /^Resumen de Indicadores/ });
+  await expect(fila).toContainText("Indicadores · Ocupación y montajes contra la meta.");
+  await expect(lista).not.toContainText(/canon|tarifa|cifras del mes/i);
+  // «canon» no le encuentra ninguna función (ni el término: es de plata).
+  await campo.fill("canon");
+  await expect(lista).toContainText("No encontré nada con «canon».");
+  await expect(lista.getByRole("option")).toHaveCount(0);
+  // El Inicio, sin «las cifras del mes».
+  await campo.fill("inicio");
+  await expect(page.getByRole("option", { name: /^Inicio/ })).toContainText("Hoy en la sede: lo que vence y lo que se monta.");
+});
+
+test("admin: el buscador sigue diciendo el canon en Indicadores", async ({ page, request }) => {
+  const admin = await entrar(request, "admin");
+  await sesionEnElNavegador(page, admin);
+  await page.addInitScript(() => localStorage.setItem("recabra-pendientes-del-dia", new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date())));
+  await page.goto("/");
+  await expect(page.locator("main")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Buscar" }).fill("canon");
+  await expect(page.getByRole("option", { name: /^Resumen de Indicadores/ })).toContainText("Ocupación, canon y montajes contra la meta.");
+});
+
 test("menú de la cuenta: toda la fila «Tema claro u oscuro» cambia el tema", async ({ page, request }) => {
   const worker = await entrar(request, "worker");
   await sesionEnElNavegador(page, worker);

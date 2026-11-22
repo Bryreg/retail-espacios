@@ -302,12 +302,12 @@ def _frase_participacion(codigo: str) -> str:
     """La frase de una fila con el código de una participación de cara
     (``GON-01-PC1``): existe, pero no se vende por acá."""
     return (f"«{codigo}» es una participación (un % de la cara). {SOLO_ENTEROS}: los porcentajes se "
-            "venden en Vender.")
+            "venden en Contratos.")
 
 
 def _frase_parte(codigo: str) -> str:
     """Una parte física (``NEV-03-PU2``, ``GON-05-TR3``, ``CAJ-04-BI1``)."""
-    return f"«{codigo}» es una parte. {SOLO_ENTEROS}: las partes se venden en Vender."
+    return f"«{codigo}» es una parte. {SOLO_ENTEROS}: las partes se venden en Contratos."
 
 
 def _bloqueo(db: Session, caras_pc: set[str], sede: str, codigo: str, desde: date, hasta: date,

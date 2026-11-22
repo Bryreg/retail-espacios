@@ -453,7 +453,7 @@ def test_la_tarifa_se_compara_mes_contra_mes(client, admin):
 
 
 def test_la_planilla_es_solo_para_muebles_que_se_venden_enteros(client, admin):
-    """Las partes (una puerta, un tramo) y los porcentajes se venden en Vender,
+    """Las partes (una puerta, un tramo) y los porcentajes se venden en Contratos,
     que los dibuja y sabe cuánto queda de cada cara."""
     from tests import test_participaciones as tp
 
@@ -465,8 +465,8 @@ def test_la_planilla_es_solo_para_muebles_que_se_venden_enteros(client, admin):
     v = {f["fila"]: f for f in _validar(client, admin, filas).json()["filas"]}
     assert v[2]["estado"] == "error" and v[2]["mensajes"][0] == (
         "«NAVE-NEV-03-PU2» es una parte. La planilla es sólo para muebles que se venden enteros: "
-        "las partes se venden en Vender."), v[2]
-    assert v[3]["estado"] == "error" and "los porcentajes se venden en Vender" in v[3]["mensajes"][0], v[3]
+        "las partes se venden en Contratos."), v[2]
+    assert v[3]["estado"] == "error" and "los porcentajes se venden en Contratos" in v[3]["mensajes"][0], v[3]
     assert v[4]["estado"] == "ok", v[4]["mensajes"]
     r = _confirmar(client, admin, filas).json()
     assert (r["creados"], r["omitidos"]) == (1, 2), r

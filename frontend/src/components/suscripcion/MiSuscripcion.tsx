@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { describeError } from "../../api/client";
+import { diaEnColombia } from "../../utils/canon";
 import { fechaCorta } from "../../utils/propuesta";
 import {
   getMiSuscripcion,
@@ -32,10 +33,12 @@ const ESTADO_TXT: Record<EstadoDeCuenta, string> = {
 };
 
 /** `"2026-11-15"` → «15 nov 2026», como el resto de la app (`fechaCorta`).
- *  Decía «15-nov-2026», la forma de los correos de cobro, que se quedan así. */
+ *  Decía «15-nov-2026», la forma de los correos de cobro, que se quedan así.
+ *  Un instante (los «Cambios de estado») sale con el día de Colombia: uno de
+ *  las 9:30 p. m. del 20 viaja `…-21T02:30Z` y decía «21 nov 2026». */
 function fecha(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return fechaCorta(iso.slice(0, 10));
+  return fechaCorta(diaEnColombia(iso));
 }
 
 /** `$ 1.234.567`: pesos enteros, punto de miles. */

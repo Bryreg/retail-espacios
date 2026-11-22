@@ -68,10 +68,27 @@ export function claveDeBorrador(item: { code: string; desde: string }): string {
   return `${item.code}|${item.desde}`;
 }
 
+/** Se avisa en la ventana cada vez que se guarda o se borra un reporte: la
+ *  lista de Montajes marca las filas con uno sin mandar y lo saca al mandarlo
+ *  o descartarlo. */
+export const CAMBIARON_LOS_BORRADORES = "recabra-borradores-de-montaje";
+
+function avisarQueCambiaron(): void {
+  try { window.dispatchEvent(new Event(CAMBIARON_LOS_BORRADORES)); } catch { /* sin ventana */ }
+}
+
 /** Guarda el reporte. Devuelve si quedó guardado (sin IndexedDB, no). */
 export async function guardarBorrador(clave: string, b: BorradorDeMontaje): Promise<boolean> {
   const r = await conAlmacen("readwrite", (a) => a.put(b, clave));
+  avisarQueCambiaron();
   return r !== null;
+}
+
+/** Las claves (`claveDeBorrador`) de todos los reportes guardados en este
+ *  equipo. Sin IndexedDB, ninguna. */
+export async function clavesDeBorradores(): Promise<Set<string>> {
+  const r = await conAlmacen<IDBValidKey[]>("readonly", (a) => a.getAllKeys());
+  return new Set((r ?? []).filter((k): k is string => typeof k === "string"));
 }
 
 export async function leerBorrador(clave: string): Promise<BorradorDeMontaje | null> {
@@ -81,6 +98,7 @@ export async function leerBorrador(clave: string): Promise<BorradorDeMontaje | n
 
 export async function borrarBorrador(clave: string): Promise<void> {
   await conAlmacen("readwrite", (a) => a.delete(clave));
+  avisarQueCambiaron();
 }
 
 /** Un error de red (no llegó respuesta del servidor), a diferencia de un

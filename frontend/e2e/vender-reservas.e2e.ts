@@ -51,6 +51,37 @@ test("renovar: los mismos meses, terminando la víspera del mismo día del mes",
   await expect(page.locator("[data-pie-fijo]")).toContainText("6 meses");
 });
 
+test("renovar con la planometría heredada: «Contrato guardado» no la pide y el aviso de montaje no espera", async ({ page, request }) => {
+  const admin = await entrar(request, "admin");
+  const sede = sedeUnica("RPL");
+  await plano(request, admin, sede, [gondola(sede, "GON-01", 3)]);
+  await venderEntera(request, admin, sede, `${sede}-GON-01`, {
+    proveedor: "Limpio Hogar", valor: 3_600_000, desde: iso(primerDia(-5)), hasta: iso(ultimoDia(0)),
+  });
+  const leaseId = (await comercial(request, admin))[`${sede}-GON-01`]?.leaseId;
+  expect(leaseId).toBeTruthy();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const subida = await request.post(`/api/leases/${leaseId}/planometria`, {
+    headers: conSesion(admin), multipart: { file: { name: "planometria.png", mimeType: "image/png", buffer: png } },
+  });
+  expect(subida.status(), await subida.text()).toBe(201);
+  await sesionEnElNavegador(page, admin, sede);
+
+  await page.goto("/indicadores");
+  await page.getByRole("button", { name: "Ver ficha" }).first().click();
+  await page.getByRole("button", { name: /^Renovar con Limpio Hogar/ }).click();
+  await page.getByRole("button", { name: "Guardar contrato" }).click();
+  const pasos = page.locator("[data-que-pasa-ahora]");
+  await expect(pasos).toBeVisible();
+  // Ya tiene la planometría (la del contrato anterior): no se pide cargarla, y
+  // el paso del montaje no dice «cuando el espacio tenga su planometría».
+  await expect(page.locator("[data-planometria-en-supervisar]")).toHaveCount(0);
+  // Sin correo en la prueba, el aviso no sale y lo dice (con correo:
+  // «Enviado a quien monta…», `probar-montajes`).
+  await expect(pasos).toContainText("Aviso de montaje No salió: el correo no está configurado. La planometría ya está: vino del contrato anterior.");
+  await expect(pasos).not.toContainText("cuando el espacio tenga su planometría");
+});
+
 test("el precio: la tarifa arranca «al mes» y el total es por todo el plazo", async ({ page, request }) => {
   const admin = await entrar(request, "admin");
   const sede = sedeUnica("TAR");
@@ -143,6 +174,11 @@ test("la ficha del espacio dice qué pasó al confirmar la reserva", async ({ pa
   await expect(aviso).toContainText("GON-01·A pasó a contrato.");
   await expect(aviso).toContainText(/Salió el aviso|No salió ningún (aviso|correo)/);
   await expect.poll(async () => (await comercial(request, admin))[`${sede}-GON-01`]?.leaseId ?? null).not.toBeNull();
+  // La línea de tiempo se vuelve a leer: ya es el contrato, sin reabrir la
+  // ficha (seguía «Disponible hoy» con la barra vacía).
+  const linea = page.locator("[data-linea-de-tiempo] .linea-libre");
+  await expect(linea).toContainText("Ocupado hasta el");
+  await expect(page.locator("[data-linea-de-tiempo] .barra.vigente")).toHaveCount(1);
 });
 
 test("la ficha del espacio dice qué pasó al cancelar la reserva", async ({ page, request }) => {
@@ -158,6 +194,31 @@ test("la ficha del espacio dice qué pasó al cancelar la reserva", async ({ pag
   await expect(page.locator("[data-aviso-de-la-reserva]"))
     .toHaveText("Se canceló la reserva de GON-01·A: esas fechas quedan libres. No salió ningún correo.");
   await expect.poll(async () => (await comercial(request, admin))[`${sede}-GON-01`]?.status ?? "libre").toBe("libre");
+  await expect(page.locator("[data-linea-de-tiempo] .linea-libre")).toHaveText("Disponible hoy");
+});
+
+test("una reserva que corre antes de un contrato posterior se ve en la ficha, con Confirmar y Cancelar", async ({ page, request }) => {
+  const admin = await entrar(request, "admin");
+  const sede = sedeUnica("RAN");
+  await plano(request, admin, sede, [gondola(sede, "GON-01", 3)]);
+  // La reserva de hoy a 60 días y, después, un contrato que arranca a los 70
+  // (PUN-08 del recorrido: 20 nov – 19 feb y un contrato desde el 1 mar).
+  await reservar(request, admin, sede, `${sede}-GON-01`, "Lácteos Andinos");
+  await venderEntera(request, admin, sede, `${sede}-GON-01`, {
+    proveedor: "Aseo Total", valor: 900_000, desde: isoDentroDe(70), hasta: isoDentroDe(200),
+  });
+  await sesionEnElNavegador(page, admin, sede);
+
+  // La fila de Contratos va «Reservado», no «Contratado» por el de después.
+  await page.goto("/indicadores");
+  await page.getByRole("tab", { name: "Contratos" }).click();
+  const fila = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "GON-01·A", exact: true }) }).first();
+  await expect(fila).toContainText("Reservado");
+  await fila.click();
+  const reserva = page.locator("[data-reserva]");
+  await expect(reserva.getByRole("button", { name: "Confirmar", exact: true })).toBeVisible();
+  await expect(reserva.getByRole("button", { name: "Cancelar", exact: true })).toBeVisible();
+  await expect(page.locator("[data-linea-de-tiempo] .linea-libre")).toContainText("Reservado hasta el");
 });
 
 test("un contrato ya renovado no sale en «Por vencer» ni ofrece «Renovar» otra vez", async ({ page, request }) => {

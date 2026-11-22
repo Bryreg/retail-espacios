@@ -341,7 +341,7 @@ def motivo_para_no_vender_parte(fixture: dict, partido: CodigoPartido) -> tuple[
     if por_participacion(fixture):
         if parte is None:
             return POR_PARTICIPACION, (
-                f"«{corto}» se vende por participación: el porcentaje se vende en Vender "
+                f"«{corto}» se vende por participación: el porcentaje se vende en Contratos "
                 "(podés darle el 100 %)."
             )
         if not es_participacion(parte):

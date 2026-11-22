@@ -235,8 +235,11 @@ export default function Montaje() {
             {textoDelReporte(reportado)}
             {reportado.reportado_por ? ` Lo reportó ${reportado.reportado_por}.` : ""}
           </div>
+          {/* `recien` se queda: es el reporte al que vuelve «Volver». Antes se
+              borraba y, con `espacio.ultimo` todavía vacío (es de cuando se
+              abrió la página), el formulario quedaba sin «Volver». */}
           <button
-            onClick={() => { setCorrigiendo(true); setRecien(null); }}
+            onClick={() => setCorrigiendo(true)}
             style={{
               marginTop: 12, background: "none", border: "none", padding: 0,
               color: "var(--accent-700)", fontWeight: 600, fontSize: 13.5,
