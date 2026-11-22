@@ -179,7 +179,7 @@ export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCe
               </button>
             </div>
           </div>
-        ) : montado && onRegistrarDeNuevo ? (
+        ) : montado && onRegistrarDeNuevo && v?.resultado !== "no_coincide" ? (
           <div className="vm-pie"><button type="button" className="vm-btn" onClick={onRegistrarDeNuevo}>Registrar de nuevo</button></div>
         ) : null}
       </div>

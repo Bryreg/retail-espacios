@@ -134,7 +134,7 @@ test("sin conexión: «en este equipo», la barra lo dice sola y al volver sale 
 
   // Vuelve la red: el reporte sale solo y la lista confirma con el código.
   await context.setOffline(false);
-  await expect(page.getByRole("status").filter({ hasText: "Listo:" })).toHaveText(/Listo: GON-01 quedó reportado como montado\./);
+  await expect(page.getByRole("status").filter({ hasText: "Listo:" })).toHaveText(/Listo: GON-01·A quedó reportado como montado\./);
   await expect(page.locator('[data-montaje="contrato"]').first()).toHaveAttribute("data-estado", "sin_verificar");
   await expect(barra).not.toHaveAccessibleName(/^Sin conexión/);
   await expect.poll(async () => {
@@ -178,7 +178,7 @@ test("la fila dice que hay un reporte sin mandar en este equipo, y deja de decir
   // La fila abre el formulario con lo guardado arriba; al mandarlo, la marca se va.
   await fila.getByRole("button", { name: "Mandar el reporte" }).click();
   await page.locator("[data-reporte-guardado]").getByRole("button", { name: "Mandar ahora" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Listo:" })).toHaveText(/Listo: GON-01 quedó reportado como montado\./);
+  await expect(page.getByRole("status").filter({ hasText: "Listo:" })).toHaveText(/Listo: GON-01·A quedó reportado como montado\./);
   await expect(fila).toHaveAttribute("data-estado", "sin_verificar");
   await expect(fila).not.toHaveAttribute("data-sin-mandar", /.*/);
   await expect(page.getByText("Reporte sin mandar en este equipo")).toHaveCount(0);
@@ -198,7 +198,7 @@ test("«No pude» desde Montajes: la lista confirma que quedó el motivo", async
   await page.getByRole("button", { name: /No llegó el producto/ }).click();
   await page.getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Listo:" }))
-    .toHaveText(/Listo: GON-01 quedó reportado como no montado, con el motivo\./);
+    .toHaveText(/Listo: GON-01·A quedó reportado como no montado, con el motivo\./);
   await expect(page.locator('[data-montaje="contrato"]').first()).toHaveAttribute("data-estado", "no_realizado");
 });
 
@@ -269,4 +269,65 @@ test("«Pendientes» lleva el mismo número en Montajes que en el Inicio, entran
   await expect(cuenta).toHaveText(enElInicio);
   await page.reload();
   await expect(cuenta).toHaveText(enElInicio);
+});
+
+/** Un JPEG mínimo que el servidor acepta (`montaje.e2e.ts` arma uno de verdad). */
+const JPEG_MINIMO = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
+
+test("un «no coincide» va a «Hay que corregir»: no se esconde en «Verificado» y la tabla lo dice", async ({ page, request }) => {
+  const admin = await entrar(request, "admin");
+  const sede = sedeUnica("NCO");
+  await plano(request, admin, sede, [gondola(sede, "GON-01", 3)]);
+  await venderEntera(request, admin, sede, `${sede}-GON-01`, { proveedor: "Aseo Total", valor: 900_000 });
+  const r = await request.post("/api/mounts/", {
+    headers: conSesion(admin),
+    multipart: { space_code: `${sede}-GON-01`, estado: "montado", sede, foto: { name: "m.jpg", mimeType: "image/jpeg", buffer: JPEG_MINIMO } },
+  });
+  expect(r.status(), await r.text()).toBe(201);
+  const v = await request.post(`/api/mounts/${(await r.json()).id}/verificar`, { headers: conSesion(admin), data: { resultado: "no_coincide", nota: "Falta el cabezote" } });
+  expect(v.status(), await v.text()).toBe(200);
+
+  const worker = await entrar(request, "worker");
+  await sesionEnElNavegador(page, worker, sede);
+  await page.goto("/montajes");
+  await expect(page.locator('[data-filtro="corregir"] .mono')).toHaveText("1");
+  await expect(page.locator('[data-filtro="verificado"] .mono')).toHaveText("0");
+  await expect(page.locator(".mj-sub")).toContainText("1 para corregir");
+  const fila = page.locator('[data-montaje="contrato"]');
+  await expect(fila).toContainText("No coincide: hay que corregir");
+  await fila.getByRole("button", { name: "Ver qué corregir" }).click();
+  await expect(page.locator("[data-corregir-montaje]")).toContainText("Falta el cabezote");
+  await expect(page.getByRole("button", { name: "Registrar de nuevo" })).toBeVisible();
+
+  // Indicadores › Contratos: «No coincide», no «Montado» en verde.
+  await page.goto("/indicadores");
+  await page.getByRole("tab", { name: /Contratos/ }).click();
+  await expect(page.getByRole("row", { name: /GON-01/ }).first()).toContainText("No coincide");
+});
+
+test("la guía por enlace: después de avisar queda hecho, con «Corregir el aviso»", async ({ browser, request }) => {
+  const admin = await entrar(request, "admin");
+  const sede = sedeUnica("GAV");
+  await plano(request, admin, sede, [interno(sede, "INT-01", 2)]);
+  const version = await publicarPlanograma(request, admin, sede, `f-${sede}-INT-01`);
+  const e = await request.post("/api/planogramas/guia/enlace", { headers: conSesion(admin), data: { version_id: version } });
+  expect(e.status(), await e.text()).toBe(200);
+  const url = new URL((await e.json()).url);
+  const contexto = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-CO", isMobile: true, hasTouch: true });
+  const page = await contexto.newPage();
+  await page.goto(`${url.pathname}${url.search}`);
+  await expect(page.locator("[data-hoja-de-guia]")).toBeVisible();
+  // La casilla de cada número, para el pulgar.
+  const casilla = page.getByRole("checkbox", { name: "Listo" }).first();
+  const caja = await casilla.boundingBox();
+  expect(Math.min(caja!.width, caja!.height)).toBeGreaterThanOrEqual(44);
+  await page.locator("[data-avisar]").click();
+  const hecho = page.locator("[data-ya-avisaste]");
+  await expect(hecho).toContainText("Ya avisaste que quedó montada");
+  await expect(hecho).toContainText(/hoy \d{1,2}:\d{2} [ap]\. m\./);
+  // Antes el botón seguía y cada toque mandaba otro aviso.
+  await expect(page.locator("[data-avisar]")).toHaveCount(0);
+  await page.locator("[data-corregir-aviso]").click();
+  await expect(page.locator("[data-avisar]")).toBeVisible();
+  await contexto.close();
 });

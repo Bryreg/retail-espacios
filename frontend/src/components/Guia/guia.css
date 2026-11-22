@@ -29,7 +29,7 @@
 .guia-capa { position: fixed; inset: 0; z-index: 1000; background: #fff; display: flex; flex-direction: column; color: var(--tinta); }
 .guia-capa-barra { display: flex; align-items: center; gap: 10px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); border-bottom: 1px solid #DDDEDE; }
 .guia-capa-barra b { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.guia-capa-cuerpo { --alto-min-cara: min(68vh, 620px); flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+.guia-capa-cuerpo { --alto-min-cara: clamp(240px, 46vh, 560px); flex: 1; min-height: 0; overflow: auto; padding: 12px; }
 .guia-num { font-family: var(--f-mono, monospace); font-weight: 800; fill: #fff; }
 .guia-nom { font-weight: 700; fill: var(--tinta); paint-order: stroke; stroke: #fff; }
 .guia-est { font-family: var(--f-mono, monospace); font-weight: 800; fill: var(--tinta); }

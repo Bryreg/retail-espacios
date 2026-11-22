@@ -8,7 +8,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, gondola, gondolaPorParticipacion, plano, sedeUnica, sesionEnElNavegador, venderEntera } from "./sembrar";
+import { enlaceDeMontaje, entrar, gondola, gondolaPorParticipacion, plano, sedeUnica, sesionEnElNavegador, venderEntera } from "./sembrar";
 
 async function revisar(page: Page, donde: string) {
   const r = await new AxeBuilder({ page }).analyze();
@@ -62,5 +62,26 @@ for (const tema of ["claro", "oscuro"] as const) {
     await page.getByRole("button", { name: /^Pendientes/ }).click();
     await expect(page.getByRole("dialog", { name: "Pendientes" })).toBeVisible();
     await revisar(page, `Pendientes (${tema})`);
+  });
+}
+
+for (const tema of ["claro", "oscuro"] as const) {
+  test(`axe · enlace de montaje en el celular (${tema})`, async ({ browser, request }) => {
+    const admin = await entrar(request, "admin");
+    const sede = sedeUnica("AXM");
+    await plano(request, admin, sede, [gondola(sede, "GON-01", 3), gondola(sede, "GON-02", 7)]);
+    const venta = await venderEntera(request, admin, sede, `${sede}-GON-01`, { proveedor: "Lácteos del Valle", valor: 1_200_000 });
+    const contexto = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-CO", isMobile: true, hasTouch: true });
+    const page = await contexto.newPage();
+    await page.emulateMedia({ colorScheme: tema === "oscuro" ? "dark" : "light", reducedMotion: "reduce" });
+    if (tema === "oscuro") await page.addInitScript(() => localStorage.setItem("recabra-tema", "oscuro"));
+    await page.goto(enlaceDeMontaje(`${sede}-GON-01`, admin.cliente, venta.contratos[0].lease_id));
+    await expect(page.getByRole("button", { name: "Lo monté" })).toBeVisible();
+    await page.getByRole("button", { name: "Lo monté" }).click();
+    await page.waitForLoadState("networkidle");
+    await revisar(page, `enlace de montaje, «Lo monté» elegido (${tema})`);
+    await page.getByRole("button", { name: "No pude" }).click();
+    await revisar(page, `enlace de montaje, «No pude» elegido (${tema})`);
+    await contexto.close();
   });
 }

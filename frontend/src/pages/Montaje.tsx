@@ -323,7 +323,7 @@ const TARJETA: React.CSSProperties = {
 const BOTON: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", gap: 6,
   marginTop: 14, padding: "10px 16px", minHeight: 44, borderRadius: "var(--r-lg)",
-  background: "var(--accent)", color: "#fff", border: "none",
+  background: "var(--accent)", color: "var(--accent-ink)", border: "none",
   fontSize: 14.5, fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
 };
 
