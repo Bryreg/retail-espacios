@@ -182,7 +182,11 @@
 .supervisar-hoja {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  grid-auto-rows: var(--alto-plano);
+  /* Lo mismo que el plano de Vender (`--alto-plano`) y, si la ventana da para
+     más, hasta abajo: Indicadores › Plano no tiene «Cuándo se libera» debajo, y
+     a 1920 y 2560 la tarjeta y «Para revisar» dejaban 200–300 px vacíos
+     (2026-11-22). El marco: la barra del período, las pestañas y el relleno. */
+  grid-auto-rows: max(var(--alto-plano), calc(var(--alto-area, calc(100dvh / var(--escala, 1) - 52px)) - var(--marco-indicadores, 132px)));
   gap: 10px;
 }
 /* Por debajo de 1000 px, una sola columna con «Para revisar» primero (el
@@ -930,7 +934,7 @@ html[data-tema="oscuro"] .vender {
 }
 .vender .tabla th + th, .vender .tabla td + td { padding-left: 12px; }
 .vender .tabla .der2 { text-align: right; }
-.vender .tabla .cif { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.vender .tabla .cif { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vender .tabla tfoot td {
   border-bottom: 0;
   border-top: var(--hair) solid var(--line-strong);
@@ -1224,7 +1228,7 @@ html[data-tema="oscuro"] .vender {
 .cubre-linea svg { flex: none; width: 13px; height: 13px; }
 .cubre-linea span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* El total sin nada elegido: tenue, no una barra negra (blanca en oscuro). */
-.vender .total .n.n-vacio { color: var(--ink-4); font-weight: 600; }
+.vender .total .n.n-vacio { color: var(--ink-4); font-weight: 600; font-size: var(--t-md); }
 /* La frase del contrato se puede tocar para leerla entera. */
 .frase-contrato[role="button"] { cursor: pointer; }
 .frase-contrato[role="button"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--r-sm); }

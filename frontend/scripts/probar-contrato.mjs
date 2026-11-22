@@ -303,6 +303,14 @@ prueba("una respuesta vieja no pisa a una nueva", () => {
     assert.equal(M.totalDeMensual(650_000, "2026-10-19", "2026-11-30"), 910_000);
     assert.equal(M.textoDeMeses(1), "1 mes");
     assert.equal(M.textoDeMeses(1.4), "1,4 meses");
+    // «tarifa al mes × 1 mes y 1 día = $ 620.000»: la cuenta se puede hacer
+    // (decía «× 1,03 meses», y 600.000 × 1,03 = 618.000; 2026-11-22).
+    assert.equal(M.textoDelPlazo(M.meses("2026-11-22", "2026-12-22")), "1 mes y 1 día");
+    assert.equal(M.textoDelPlazo(3), "3 meses");
+    assert.equal(M.textoDelPlazo(1), "1 mes");
+    assert.equal(M.textoDelPlazo(20 / 30), "20 días");
+    assert.equal(M.textoDelPlazo(2 + 15 / 30), "2 meses y 15 días");
+    assert.equal(M.textoDelPlazo(29.9999 / 30), "1 mes");
     assert.match(codigoContrato, /import \{ meses, sumarDias, sumarMeses, textoDeMeses \} from "\.\.\/\.\.\/utils\/meses";/,
       "el contrato cuenta los meses por su cuenta");
     // Ni un `/ 30` en el contrato: los días sueltos ÷ 30 viven sólo en meses.ts.

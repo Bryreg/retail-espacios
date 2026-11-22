@@ -351,7 +351,8 @@ export default function FormularioMontaje({
           {item.marca && <>{item.marca} · </>}{item.label}
         </div>
         <div style={{ fontSize: 12.5, color: "var(--ink-3)", marginTop: 6 }}>
-          Del {fecha(item.desde)} al {fecha(item.hasta)}
+          {/* Con el año: en las dos puntas si cruza de año («Del 22 nov 2026 al 31 ene 2027»). */}
+          Del {fecha(item.desde)}{item.desde.slice(0, 4) !== item.hasta.slice(0, 4) ? ` ${item.desde.slice(0, 4)}` : ""} al {fecha(item.hasta)} {item.hasta.slice(0, 4)}
         </div>
       </div>
 

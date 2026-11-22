@@ -333,7 +333,7 @@ await prueba("Historial: el código corto, y lo cancelado dura hasta que dejó d
     { lease_id: 1, espacio: "CENTRO-PUN-08", proveedor: "Limpio Hogar", marca: null, ...noCorrio },
     { lease_id: 2, espacio: "CENTRO-PUN-07", proveedor: "Galletas Sol", marca: null, ...corrio },
   ], false, "CENTRO");
-  assert.deepEqual(x.slice(1).map((f) => [f[0], f[5], f[7]]), [["PUN-08", null, "no llegó a correr"], ["PUN-07", 2, "corrió hasta el 31/10/2026"]]);
+  assert.deepEqual(x.slice(1).map((f) => [f[0], f[5], f[7]]), [["PUN-08", null, "no llegó a correr"], ["PUN-07", 2, "corrió hasta el 31 oct 2026"]]);
   const t = sinComentarios(leer("components", "Indicadores", "Historial.tsx"));
   assert.ok(t.includes("{codigoCorto(f.espacio, sede)}</button>"), "la tabla volvió a la sede adelante");
 });

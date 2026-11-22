@@ -387,7 +387,8 @@ prueba("Supervisar es una hoja con las columnas y el alto de fila de Vender", ()
   assert.deepEqual(columnasDe(".supervisar-hoja"), ["minmax(0, 3fr) minmax(0, 2fr)", "minmax(0, 1fr)"], "la hoja de Supervisar cambia de columnas en otro lado");
   assert.match(css, /@media \(max-width: 1100px\) \{[\s\S]*?\.vender-hoja \{\s*grid-template-columns: 1fr;/, "Vender ya no se apila a 1100");
   assert.match(css, /@media \(max-width: 1000px\) \{\s*\.supervisar-hoja \{ grid-template-columns: minmax\(0, 1fr\); \}/, "Supervisar ya no se apila a 1000");
-  assert.match(supervisar, /grid-auto-rows:\s*var\(--alto-plano\)/, "las filas de Supervisar no miden lo que el plano de Vender");
+  // Por lo menos lo que el plano de Vender; con ventana alta, hasta abajo (2026-11-22).
+  assert.match(supervisar, /grid-auto-rows:\s*max\(var\(--alto-plano\),\s*calc\(var\(--alto-area,/, "las filas de Supervisar no miden lo que el plano de Vender");
   // (Rediseño, PR 2: era `--alto-plano: max(448px, (100dvh − 132px) × 550/804)`
   // en `:root`, una aproximación del marco que el verificador midió distinta de
   // la fila de Vender a 1440×900, 1100×900 y 1440×760. Ahora la fila 1 de
@@ -498,7 +499,11 @@ prueba("pasar por un renglón de «Para revisar» señala su mueble en el plano 
   assert.match(iso, /el\.style\.left = `\$\{\(\(caja\.left \+ caja\.right\) \/ 2\)\.toFixed\(1\)\}px`;\s*el\.style\.top = `\$\{\(caja\.top - 2\)\.toFixed\(1\)\}px`;\s*el\.dataset\.sobre = "rotulo";\s*return;/, "el punto del señalado no se apoya arriba del rótulo");
   // Lo que se guarda de `acomodar` pasa por el lienzo, y nadie le resta el
   // lienzo de ahora a una caja guardada.
-  assert.match(iso, /const alLienzo = \(b: Caja\): Caja => \(\{\s*left: b\.left - lz\.left, top: b\.top - lz\.top, right: b\.right - lz\.left, bottom: b\.bottom - lz\.top,\s*\}\);/, "las cajas no se pasan al lienzo");
+  // En px de CSS: dividido por la escala de la página (`c.z`, 2026-11-22).
+  assert.match(iso, /const x0 = lz\.left, y0 = lz\.top;\s*const alLienzo = \(b: Caja\): Caja => \(\{\s*left: \(b\.left - x0\) \/ c\.z, top: \(b\.top - y0\) \/ c\.z, right: \(b\.right - x0\) \/ c\.z, bottom: \(b\.bottom - y0\) \/ c\.z,\s*\}\);/, "las cajas no se pasan al lienzo");
+  // La escena no se escala dos veces con la página (a 2560 abría acercada).
+  assert.match(iso, /const z = ancho > 0 \? r\.width \/ ancho : 1;/, "el encuadre no mide la escala de la página");
+  assert.match(iso, /scale\(\$\{\(c\.k \/ c\.z\)\.toFixed\(4\)\}\)/, "el transform se escribe en px de pantalla");
   assert.match(iso, /cajasDeRotulo\.current\.set\(p\.clave, alLienzo\(puesto\.b\)\);/, "la caja del rótulo se guarda en pantalla");
   assert.match(iso, /cajasDePin\.current\.set\(k, alLienzo\(elegido\)\);/, "la caja del punto se guarda en pantalla");
   assert.equal((iso.match(/cajasDe(?:Rotulo|Pin)\.current\.set\(/g) ?? []).length, 2, "otra caja se guarda sin pasar por el lienzo");

@@ -488,7 +488,7 @@ export default function Analisis({ datos, manejo }: { datos: DatosDelAnalisis; m
           <span className="d">{datos.ocupacion.ocupadas} de {datos.ocupacion.total} caras · meta {datos.ocupacion.meta} %</span>
           {contraLaMeta(datos.ocupacion.pct, datos.ocupacion.meta) === "ok"
             ? <Estado tono="bien">En la meta</Estado>
-            : <Estado tono="aviso">{datos.ocupacion.meta - datos.ocupacion.pct} pp bajo la meta</Estado>}
+            : <Estado tono="aviso">{datos.ocupacion.meta - datos.ocupacion.pct} {datos.ocupacion.meta - datos.ocupacion.pct === 1 ? "punto" : "puntos"} bajo la meta</Estado>}
           <button type="button" className="mo-link" onClick={() => ir("capacidad")}>Ver capacidad por vender ›</button>
         </div>
         <div className="an-kpi">

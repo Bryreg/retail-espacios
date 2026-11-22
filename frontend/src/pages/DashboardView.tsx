@@ -121,7 +121,7 @@ import {
   aCsv, bajarCsv, canonContraTarifa, diasHasta, montajesDelMes, montajesPorResolver, venceEn, variacion,
   type EstadoDeMontaje,
 } from "../utils/indicadores";
-import { estadoDelPlanograma, leTocaMontar } from "../utils/montajes";
+import { estadoDelPlanograma, leTocaMontar, queHacerSegunElMotivo } from "../utils/montajes";
 import { getMetas, getSerieDeCanon, metaDeLaSede, type Metas, type SerieDeCanon } from "../api/indicadores";
 import type { OcupacionOut, TerminoOut } from "../api/participaciones";
 import { espacioDeLaCara, leerCara } from "../api/participaciones";
@@ -1516,7 +1516,16 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
     const [ox, oy, oz] = sc.base.mira;
     const T = cam.current.T;
     const [mx, my] = proyectar(sc.e, ox + T[0], oy + T[1], oz + T[2]);
-    return { r, k, mx, my, e: sc.e };
+    // La escala de la página (`escala.ts`: 0,9375 en un portátil, 1,48 a
+    // 2560): `getBoundingClientRect` y el puntero hablan en píxeles de
+    // pantalla, el `transform` del SVG y el `left` de lo que flota, en px de
+    // CSS, que la página después escala. `k` es de pantalla (el deschoque y
+    // el puntero); lo que se ESCRIBE se divide por `z`. Sin esto la sede se
+    // escalaba dos veces: a 2560 abría acercada y dejaba afuera NEV-01 y las
+    // puntas del fondo (2026-11-22).
+    const ancho = svgRef.current?.clientWidth || 0;
+    const z = ancho > 0 ? r.width / ancho : 1;
+    return { r, k, mx, my, e: sc.e, z: Number.isFinite(z) && z > 0 ? z : 1 };
   }, []);
   type Encuadre = NonNullable<ReturnType<typeof encuadre>>;
 
@@ -1541,10 +1550,11 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
     const g = escenaRef.current;
     const c = encuadre();
     if (!g || !c) return;
-    g.style.setProperty("--lbl", `${(LBL / c.k).toFixed(4)}px`);
+    // El rótulo escala con la página, como el resto del texto.
+    g.style.setProperty("--lbl", `${((LBL * c.z) / c.k).toFixed(4)}px`);
     g.setAttribute(
       "transform",
-      `translate(${(c.r.width / 2 - c.k * c.mx).toFixed(2)},${(c.r.height / 2 - c.k * c.my).toFixed(2)}) scale(${c.k.toFixed(4)})`,
+      `translate(${((c.r.width / 2 - c.k * c.mx) / c.z).toFixed(2)},${((c.r.height / 2 - c.k * c.my) / c.z).toFixed(2)}) scale(${(c.k / c.z).toFixed(4)})`,
     );
   }, [encuadre]);
 
@@ -1592,9 +1602,11 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
     const lz = wrapRef.current?.getBoundingClientRect();
     const sc = escenaActual.current;
     if (!c || !lz || !sc) return;
-    // De la pantalla al lienzo: TODO lo que se guarda pasa por acá.
+    // De la pantalla al lienzo: TODO lo que se guarda pasa por acá. En px de
+    // CSS (lo que se escribe en `left`/`top`), no de pantalla: `/ c.z`.
+    const x0 = lz.left, y0 = lz.top;
     const alLienzo = (b: Caja): Caja => ({
-      left: b.left - lz.left, top: b.top - lz.top, right: b.right - lz.left, bottom: b.bottom - lz.top,
+      left: (b.left - x0) / c.z, top: (b.top - y0) / c.z, right: (b.right - x0) / c.z, bottom: (b.bottom - y0) / c.z,
     });
     const d = DESVIO * sc.unidad;
     const fijos: Caja[] = [];
@@ -1658,7 +1670,7 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
     // deja su punto sobre el techo (el ancla), o corrido donde no tape nada.
     const puntos: Caja[] = [];
     for (const [k, pin] of pinRefs.current) {
-      const r = Math.max(pin.offsetWidth || 16, pin.offsetHeight || 16) / 2;
+      const r = (Math.max(pin.offsetWidth || 16, pin.offsetHeight || 16) / 2) * c.z;
       const caja = (x: number, y: number): Caja => ({ left: x - r, top: y - r, right: x + r, bottom: y + r });
       const sep = r + AIRE_TXT + 1;
       const candidatos: Caja[] = [];
@@ -1794,8 +1806,8 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
     const [x, y] = aPantalla(a[0], a[1], c);
     const fuera = x < lz.left || x > lz.right || y < lz.top || y > lz.bottom;
     el.style.display = fuera ? "none" : "";
-    el.style.left = `${(x - lz.left).toFixed(1)}px`;
-    el.style.top = `${(y - lz.top).toFixed(1)}px`;
+    el.style.left = `${((x - lz.left) / c.z).toFixed(1)}px`;
+    el.style.top = `${((y - lz.top) / c.z).toFixed(1)}px`;
     el.dataset.sobre = "ancla";
   }, [aPantalla, encuadre]);
   useEffect(() => {
@@ -2152,16 +2164,19 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
     if (gesto.current?.movido) return;
     const rect = wrapRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setTip({ x: e.clientX - rect.left, y: e.clientY - rect.top, title, sub });
+    // En px de CSS (la página puede estar escalada, ver `encuadre`).
+    const z = rect.width / (wrapRef.current?.offsetWidth || rect.width) || 1;
+    setTip({ x: (e.clientX - rect.left) / z, y: (e.clientY - rect.top) / z, title, sub });
   };
 
   const porId = new Map(scene.prisms.map((p) => [p.f.id, p]));
 
   const elegir = (f: UnifiedFixture, e: React.MouseEvent, cara: "A" | "B") => {
     const rect = wrapRef.current?.getBoundingClientRect();
+    const z = rect ? rect.width / (wrapRef.current?.offsetWidth || rect.width) || 1 : 1;
     onSelect(
       f,
-      rect ? { x: e.clientX - rect.left, y: e.clientY - rect.top, w: rect.width, h: rect.height } : undefined,
+      rect ? { x: (e.clientX - rect.left) / z, y: (e.clientY - rect.top) / z, w: rect.width / z, h: rect.height / z } : undefined,
       cara,
     );
   };
@@ -2520,7 +2535,10 @@ function MapLegend({
             : "Mostrar un punto sobre cada mueble con algo para revisar"}
         >
           <Pin {...ICONO_TARJETA} />
-          Para revisar
+          {/* Cuenta MUEBLES (un punto por mueble), no avisos: al lado del
+              globo de Pendientes («24») decía «Para revisar 12» sin decir de
+              qué (2026-11-22). */}
+          {chinchetas === 1 ? "Mueble con pendientes" : "Muebles con pendientes"}
           <b>{chinchetas}</b>
         </button>
       )}
@@ -2691,11 +2709,15 @@ function SupplierLine({ entry, size = 34 }: { entry: FaceEntry; size?: number })
 /** Light-theme day chip — replaces the dark drawer's daysChip(). */
 function daysPill(days: number | null): { text: string; color: string; bg: string } | null {
   if (days === null) return null;
+  // En palabras («Vence en 8 días», no «8d»).
+  const d = (n: number) => `${n} día${n === 1 ? "" : "s"}`;
   if (days < 0)
-    return { text: `Vencido hace ${Math.abs(days)}d`, color: "var(--danger)", bg: "var(--danger-100)" };
+    return { text: `Vencido hace ${d(Math.abs(days))}`, color: "var(--danger)", bg: "var(--danger-100)" };
+  if (days === 0)
+    return { text: "Vence hoy", color: "var(--warning)", bg: "var(--warning-100)" };
   if (days <= 30)
-    return { text: `Vence en ${days}d`, color: "var(--warning)", bg: "var(--warning-100)" };
-  return { text: `${days}d restantes`, color: "var(--success)", bg: "var(--success-100)" };
+    return { text: `Vence en ${d(days)}`, color: "var(--warning)", bg: "var(--warning-100)" };
+  return { text: `${d(days)} por delante`, color: "var(--success)", bg: "var(--success-100)" };
 }
 
 function PeriodBox({ entry }: { entry: FaceEntry }) {
@@ -3077,8 +3099,13 @@ function FixturePopover({
  */
 function PartesDeLaCara({
   fixture, face, isAdmin, onVender, onRenovar, onCancelado, onEditar, onEditarProximo, cobroDe, planometriaAparte,
-  onPlanometriaCargada,
+  onPlanometriaCargada, montajeDelCodigo, onIrAMontajes,
 }: {
+  /** El último reporte de montaje del contrato de una parte (código completo
+   *  y desde): si no se pudo montar, su tarjeta lo dice con el motivo. */
+  montajeDelCodigo?: (codigo: string, desde: string) => MountConfirmation | undefined;
+  /** «Resolver en Montajes» de esa parte. */
+  onIrAMontajes?: (codigo: string) => void;
   fixture: UnifiedFixture;
   face: "A" | "B";
   isAdmin: boolean;
@@ -3157,6 +3184,27 @@ function PartesDeLaCara({
                   </div>
                 );
               })()}
+              {/* No se pudo montar: el motivo y qué hacer, con el camino a
+                  Montajes (abrir la ficha desde «No se pudo montar» mostraba
+                  la ficha general, sin nada de eso; 2026-11-22). */}
+              {conContrato && (() => {
+                const codigoCompleto = fullSpaceCode(fixture.sede || sede, e.code);
+                const r = montajeDelCodigo?.(codigoCompleto, e.startDate);
+                if (!r || r.estado !== "no_montado") return null;
+                return (
+                  <div data-no-se-pudo-montar={codigoVisible(e)}
+                    style={{ display: "flex", flexDirection: "column", gap: 4, padding: "6px 8px", borderRadius: "var(--r-md)",
+                      background: "var(--ocupado-suave)", border: "1px solid var(--ocupado-borde)", fontSize: 11.5, color: "var(--ink-1)", lineHeight: 1.45 }}>
+                    <span><b>No se pudo montar</b>{r.motivo ? `: ${MOTIVO_LABEL[r.motivo as MountMotivo]}` : ""}{r.nota ? ` · ${r.nota}` : ""}</span>
+                    <span style={{ color: "var(--ink-2)" }}>{queHacerSegunElMotivo(r.motivo, isAdmin)}</span>
+                    {onIrAMontajes && (
+                      <button type="button" onClick={() => onIrAMontajes(codigoCompleto)} style={{ ...botonDeParte(false), alignSelf: "flex-start" }} data-resolver-en-montajes>
+                        Resolver en Montajes
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
               {/* La planometría de esa parte: un entrepaño vendido tiene la
                   suya (cada contrato la suya). La ficha de una punta vendida
                   por entrepaños no la mostraba si se abría normal, sólo
@@ -3228,7 +3276,7 @@ function botonDeParte(lleno: boolean): React.CSSProperties {
 function FixtureDetailCard({
   fixture, isAdmin, face, onFace, onBack, onNegociar, onRenovar, onCancelado, onOpenFile, onVerHistorial,
   onNegociarParte, onRenovarParte, onEditar, onEditarParticipacion, onEditarProximo, avisoDeEdicion,
-  unidad = "mes", montajeDe, montajeDelCodigo, cobroDe, reservaDe, onReservaCambio,
+  unidad = "mes", montajeDe, montajeDelCodigo, cobroDe, reservaDe, onReservaCambio, onIrAMontajes,
   planometriaPedida, onPlanometriaCargada, onVenderLoQueQueda, dondeEsta, navegacion,
 }: {
   /** «Dónde está» (2026-10-28): el plano chiquito con el mueble marcado,
@@ -3246,6 +3294,8 @@ function FixtureDetailCard({
   montajeDe?: (entry: FaceEntry) => MountConfirmation | undefined;
   /** El montaje de un contrato por su código completo (las participaciones). */
   montajeDelCodigo?: (codigo: string, desde: string) => MountConfirmation | undefined;
+  /** Ir a Montajes con esa fila marcada (una parte que no se pudo montar). */
+  onIrAMontajes?: (codigo: string) => void;
   /** El cobro por % de las ventas de un contrato, por su código completo. */
   cobroDe?: (codigo: string) => CobroPorVentas | undefined;
   /** La reserva viva de ese espacio (código completo), para «Reservado hasta
@@ -3566,6 +3616,22 @@ function FixtureDetailCard({
                 <MontajeChip entry={entry} reporte={montajeDe?.(entry)} />
               </div>
             )}
+            {/* No se pudo montar: el motivo y qué hacer, a la vista (estaba
+                sólo en el `title` de la pastilla). */}
+            {!entry.reservaHasta && (() => {
+              const r = montajeDe?.(entry);
+              if (!r || r.estado !== "no_montado") return null;
+              return (
+                <p data-no-se-pudo-montar={codigoVisible(entry)} style={{ margin: 0, fontSize: "var(--t-xs)", lineHeight: 1.45, color: "var(--ink-2)" }}>
+                  <b style={{ color: "var(--ocupado-txt)" }}>No se pudo montar</b>
+                  {r.motivo ? `: ${MOTIVO_LABEL[r.motivo as MountMotivo]}` : ""}{r.nota ? ` · ${r.nota}` : ""}. {queHacerSegunElMotivo(r.motivo, isAdmin)}
+                  {onIrAMontajes && (
+                    <>{" "}<button type="button" onClick={() => onIrAMontajes(fullSpaceCode(fixture.sede, entry.code))} data-resolver-en-montajes
+                      style={{ border: 0, background: "none", padding: 0, font: "inherit", fontWeight: 600, color: "var(--ink-1)", textDecoration: "underline", textUnderlineOffset: 2, cursor: "pointer" }}>Resolver en Montajes</button></>
+                  )}
+                </p>
+              );
+            })()}
             {entry.observation && (
               <div>
                 <div style={{ fontSize: "var(--t-3xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--ink-3)", marginBottom: 5 }}>
@@ -3598,6 +3664,8 @@ function FixtureDetailCard({
             face={entry.face}
             isAdmin={isAdmin}
             cobroDe={cobroDe}
+            montajeDelCodigo={montajeDelCodigo}
+            onIrAMontajes={onIrAMontajes}
             planometriaAparte={pedidaAparte?.codigo ?? null}
             onPlanometriaCargada={onPlanometriaCargada}
             onVender={onNegociarParte}
@@ -4475,7 +4543,10 @@ function SpacesTable({
   const anchos = useMemo(() => {
     const familia = typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "";
     const fuente = `400 12.5px ${familia || "sans-serif"}`;
-    const tipos = rows.map((e) => tipoDelMueble(e.fixture, nombresPropios));
+    // Lo que dice la celda: el tipo y, de una parte, «· Entrepaño 2 de 6»
+    // (se medía sólo el tipo y toda fila de una parte salía cortada con «…»).
+    const tipos = rows.map((e) => tipoDelMueble(e.fixture, nombresPropios)
+      + (e.parte ? ` · ${textoDeParte(e.parte, cantidadDe(e.fixture, e.parte.clase))}` : ""));
     const nombres = rows.map((e) => (displayStatus(e) === "free" && e.supplierName
       ? `último: ${e.supplierName}` : e.supplierName));
     // El ESTADO: la pastilla más larga («Por participación», «Vendido en
@@ -4485,7 +4556,7 @@ function SpacesTable({
     const pastilla = `600 11.5px ${familia || "sans-serif"}`;
     const palabras = [VENDIDO_EN_PARTE, palabraDeLaCara("parcial"), palabraDeLaCara("tomado"),
       ...Object.values(pinDe()).map((x) => x.palabra)];
-    const conReserva = rows.filter((e) => e.reservaHasta).map((e) => ` hasta ${diaCorto(e.reservaHasta!)}`);
+    const conReserva = rows.filter((e) => e.reservaHasta).map((e) => ` · caduca ${diaCorto(e.reservaHasta!)}`);
     const estadoMinimo = anchoDeTexto(palabras, pastilla) + 20 + 18;
     const estado = Math.max(
       estadoMinimo,
@@ -4508,7 +4579,7 @@ function SpacesTable({
       : 104;
     return {
       codigo,
-      tipo: Math.round(Math.min(200, Math.max(110, anchoDeTexto(tipos, fuente) + 24))),
+      tipo: Math.round(Math.min(260, Math.max(110, anchoDeTexto(tipos, fuente) + 24))),
       proveedor: Math.round(Math.min(340, Math.max(150, anchoDeTexto(nombres, fuente) + 24))),
       estado: Math.round(Math.min(230, Math.max(100, estado))),
       estadoMinimo: Math.round(Math.min(180, Math.max(100, estadoMinimo))),
@@ -4584,7 +4655,7 @@ function SpacesTable({
                   width: c.ancho,
                   padding: "0 8px 5px",
                   textAlign: c.derecha ? "right" : "left",
-                  fontFamily: "var(--font-mono)", fontSize: 9.5, fontWeight: 600,
+                  fontFamily: "var(--font-mono)", fontSize: "var(--t-3xs)", fontWeight: 600, // 9,5 px ×0,9375 = 8,9 px en un portátil: el cuerpo de la escala, no un número
                   color: "var(--ink-3)",
                   textTransform: "uppercase", letterSpacing: "0.1em",
                   borderBottom: "1px solid var(--line-strong)",
@@ -4679,13 +4750,27 @@ function SpacesTable({
                       : entry.supplierName
                     : vacio}
                 </td>
-                <td style={celda} title={entry.reservaHasta ? `Reservado hasta ${diaCorto(entry.reservaHasta)}` : undefined}>
-                  {/* El estado en pastilla (rediseño, PR 2): la palabra adentro. */}
-                  <span className={`pill ${claseDelEstado}`} title={enParteLaCara ? VENDIDO_EN_PARTE : pin.palabra}>
-                    {enParteLaCara ? VENDIDO_EN_PARTE : pin.palabra}
-                  </span>
-                  {entry.reservaHasta && (
-                    <span style={{ color: "var(--ink-3)" }}> hasta {diaCorto(entry.reservaHasta)}</span>
+                <td style={celda} title={entry.reservaHasta ? `Reservado: si no se confirma, caduca el ${diaCorto(entry.reservaHasta)}` : undefined}>
+                  {/* «Libres» lista lo libre EN EL PERIODO: una cara firmada o
+                      reservada que empieza después lo está, y decía sólo
+                      «Contratado» o «Reservado» (PUN-09). Dice las dos cosas. */}
+                  {filter === "free" && !libre && !enParteLaCara && entry.startDate && entry.startDate > toISODate(new Date()) ? (
+                    <>
+                      <span className="pill libre" title={`Libre hasta el ${diaCorto(entry.startDate)}`}>Libre</span>
+                      <span style={{ color: "var(--ink-3)" }}> · {pin.palabra.toLowerCase()} desde el {diaCorto(entry.startDate)}</span>
+                    </>
+                  ) : (
+                    <>
+                      {/* El estado en pastilla (rediseño, PR 2): la palabra adentro. */}
+                      <span className={`pill ${claseDelEstado}`} title={enParteLaCara ? VENDIDO_EN_PARTE : pin.palabra}>
+                        {enParteLaCara ? VENDIDO_EN_PARTE : pin.palabra}
+                      </span>
+                      {/* La reserva: hasta cuándo se sostiene sin confirmar (decía
+                          «hasta 22 nov» y se leía como el fin del contrato). */}
+                      {entry.reservaHasta && (
+                        <span style={{ color: "var(--ink-3)" }}> · caduca {diaCorto(entry.reservaHasta)}</span>
+                      )}
+                    </>
                   )}
                 </td>
                 <td style={celda}>
@@ -6558,6 +6643,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     () => new Set([...montaje.sinMontar, ...montaje.viejos, ...montaje.proximos].map((e) => claveDeFila(e))),
     [montaje.sinMontar, montaje.viejos, montaje.proximos],
   );
+  /** «Contratado sin montar» de Pendientes, SIN los contratos que esperan su
+   *  planometría: ésos ya están en «Falta planometría» (Hoy) y no se pueden
+   *  montar sin ella. Un contrato nuevo salía dos veces, casi igual, en dos
+   *  grupos (2026-11-22). La cuenta y la lista leen esto mismo. */
+  const sinMontarAvisable = useMemo(() => {
+    const esperan = new Set(faltaPlanometria.filas.map((f) => f.espacio.toUpperCase()));
+    return montaje.sinMontar.filter((e) => !esperan.has(fullSpaceCode(e.fixture.sede || sede, e.code).toUpperCase()));
+  }, [montaje.sinMontar, faltaPlanometria.filas, sede]);
 
   /** Las temporadas comerciales que pisan el periodo, para el fondo del riel. */
   const temporadasDelPeriodo = useMemo(() => {
@@ -6652,7 +6745,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       a.push({ seccion: "falta_planometria", clave: `pl:${f.lease_id}`, dias: f.dias_para_empezar, fixtureId: m?.fixture.id, cara: m?.cara, codigo: codigoDelEspacio(f.espacio) });
     }
     for (const e of montaje.noMontado) a.push({ seccion: "no_se_pudo_montar", clave: `nm-${claveDeFila(e)}`, ...de(e) });
-    for (const e of montaje.sinMontar) a.push({ seccion: "sin_montar", clave: `sm-${claveDeFila(e)}`, ...de(e) });
+    for (const e of sinMontarAvisable) a.push({ seccion: "sin_montar", clave: `sm-${claveDeFila(e)}`, ...de(e) });
     for (const e of montaje.viejos) a.push({ seccion: "montajes_viejos", clave: `mv-${claveDeFila(e)}`, ...de(e) });
     for (const r of reservasSinConfirmar.vivas) {
       const m = muebleDelEspacio(r.espacio);
@@ -6669,7 +6762,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     }
     return a;
   }, [kpis, fantasmas, isAdmin, cortesSinCargar.pendientes, cortesSinCargar.cargados, revisionPc.secciones,
-    faltaPlanometria.filas, montaje, reservasSinConfirmar.vivas, importacion, muebleDelEspacio, codigoDelEspacio, planogramasPorRevisar.filas,
+    faltaPlanometria.filas, montaje, sinMontarAvisable, reservasSinConfirmar.vivas, importacion, muebleDelEspacio, codigoDelEspacio, planogramasPorRevisar.filas,
     precioSinForma.unoSiHay]);
 
   /** Cuántos avisos tiene cada grupo, y la pastilla roja: la suma de los tres. */
@@ -7546,10 +7639,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                 onCargar={cargarPlanometria}
               />
             )}
-            {isAdmin && montaje.sinMontar.length > 0 && (
+            {isAdmin && sinMontarAvisable.length > 0 && (
               <div>
-                <AtencionSection label="Contratado sin montar" monto={montaje.sinMontar.length} />
-                {montaje.sinMontar.map((entry) => (
+                <AtencionSection label="Contratado sin montar" monto={sinMontarAvisable.length} />
+                {sinMontarAvisable.map((entry) => (
                   <AtencionRow
                     key={`sm-${claveDeFila(entry)}`}
                     aviso={`sm-${claveDeFila(entry)}`}
@@ -7881,6 +7974,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       unidad={unidad}
       montajeDe={montajeDe}
       montajeDelCodigo={montajeDelCodigo}
+      onIrAMontajes={onIrAMontajes ? (codigo) => onIrAMontajes(codigo) : undefined}
       cobroDe={isAdmin ? cobroDeCodigo : undefined}
       reservaDe={isAdmin ? reservaDeCodigo : undefined}
       onReservaCambio={(aviso) => {
@@ -8617,6 +8711,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                   nombre: tableroB.principal.nombre, espacios: tableroB.principal.espacios, alMes: tableroB.principal.alMes,
                   pct: isAdmin && canonDelMes ? Math.round(((tableroB.principal.alMes ?? 0) / canonDelMes) * 100) : null,
                 } : null,
+                reservadas: kpis.unidades.filter((u) => u.estado === "reserved").length,
               }}
               manejo={{
                 onFicha: tableroB.abrirFicha,

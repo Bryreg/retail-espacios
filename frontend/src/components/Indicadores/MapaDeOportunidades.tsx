@@ -58,6 +58,10 @@ export interface DatosDelMapa {
   /** El cliente principal: el que más paga (administración) o el que más
    *  espacios tiene. */
   cliente: { nombre: string; espacios: number; alMes: number | null; pct: number | null } | null;
+  /** Caras sin contrato hoy pero reservadas (para hoy o para más adelante):
+   *  no cuentan en «Caras sin contrato», y el plano las pinta libres si la
+   *  reserva empieza después. Se dice, para que 4 y 5 no parezcan un error. */
+  reservadas?: number;
 }
 
 export interface ManejoDelMapa {
@@ -152,7 +156,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
     {
       capa: "vence", titulo: plata ? "Ingreso por vencer · 30 días" : "Contratos por vencer · 30 días", ancla: "Por vencer",
       valor: plata ? pesos(datos.vence30.alMes ?? 0) : String(datos.vence30.contratos),
-      detalle: <>{datos.vence30.contratos} contrato{datos.vence30.contratos === 1 ? "" : "s"} · en 90 días: {plata ? `${pesos(datos.vence90.alMes ?? 0)} (${datos.vence90.contratos})` : datos.vence90.contratos}</>,
+      detalle: <>{datos.vence30.contratos} contrato{datos.vence30.contratos === 1 ? "" : "s"} · en 90 días, {datos.vence90.contratos} contrato{datos.vence90.contratos === 1 ? "" : "s"}{plata ? ` por ${pesos(datos.vence90.alMes ?? 0)} al mes` : ""}</>,
       estado: datos.vence30.contratos > 0 ? { tono: "critico", texto: "Sin renovar" } : datos.vence90.contratos > 0 ? { tono: "aviso", texto: "Vencen en 90 días" } : { tono: "bien", texto: "Nada por vencer" },
     },
     {
@@ -175,7 +179,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
     {
       capa: "vacias", titulo: "Caras sin contrato", ancla: "Libres",
       valor: String(vacias.length),
-      detalle: plata ? `${pesos(suma(vacias.map((e) => e.tarifa)))} al mes a tarifa` : `de ${comerciales.length} caras`,
+      detalle: `${plata ? `${pesos(suma(vacias.map((e) => e.tarifa)))} al mes a tarifa` : `de ${comerciales.length} caras`}${datos.reservadas ? ` · sin contar ${datos.reservadas === 1 ? "1 reservada" : `${datos.reservadas} reservadas`}` : ""}`,
       estado: faltanParaMeta > 0 ? { tono: "aviso", texto: `Meta ${datos.ocupacion.meta} %: faltan ${faltanParaMeta}` } : { tono: "bien", texto: `En la meta de ${datos.ocupacion.meta} %` },
     },
     {

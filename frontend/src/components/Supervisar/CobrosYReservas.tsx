@@ -80,6 +80,9 @@ function porcentaje(n: number): string {
 const fila: React.CSSProperties = {
   display: "flex", flexDirection: "column", gap: 6, padding: "8px 6px",
   borderTop: "1px solid var(--line-soft)",
+  // `.fila-r` centra (es una rejilla): acá cada renglón va a todo el ancho,
+  // desde la izquierda (el código y el proveedor salían centrados).
+  alignItems: "stretch",
 };
 const renglon: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: 9, minWidth: 0,
@@ -240,9 +243,10 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
         </div>
       ) : (
         <form
-          style={{ ...renglon, justifyContent: "flex-end" }}
+          style={{ ...renglon, justifyContent: "flex-start" }}
           onSubmit={(e) => { e.preventDefault(); void guardar(); }}
         >
+          <span style={{ color: "var(--ink-3)", flexShrink: 0 }}>Vendido</span>
           <label style={{
             display: "inline-flex", alignItems: "center", gap: 4, height: 28, padding: "0 8px",
             border: "1px solid var(--brd-control)", borderRadius: "var(--r-md)", background: "var(--surface)",
@@ -251,7 +255,7 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
             <span aria-hidden style={{ color: "var(--ink-3)" }}>$</span>
             <input
               inputMode="numeric"
-              placeholder="vendido"
+              placeholder="0"
               aria-label={`Lo vendido en ${cod}, ${cuando}`}
               value={ventas === null ? "" : ventas.toLocaleString("es-CO")}
               onChange={(e) => setCifras(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 15))}
@@ -263,7 +267,7 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
             />
           </label>
           {/* Lo que se cobra, mientras se escribe: «→ $ 360.000». */}
-          <b style={{ ...cifra, fontWeight: 700, minWidth: "11ch", textAlign: "right" }} data-monto-previo>
+          <b style={{ ...cifra, fontWeight: 700, minWidth: "11ch", textAlign: "right", marginLeft: "auto" }} data-monto-previo>
             {ventas !== null ? `→ ${money(montoDeVentas(ventas, corte.porcentaje))}` : ""}
           </b>
           <button

@@ -543,7 +543,9 @@ export function useContrato({
         parte: partes.length === 1 && tipo !== "partes" ? partes[0] : null,
         /** «Puerta 2 de 3», «2 de 5 entrepaños». */
         textoParte: tipo === "pieza" && parteRef ? textoDeParte(parteRef, cantidadDe(fixture, parteRef.clase))
-          : tipo === "partes" && clase ? `${partes.length} de ${n ?? "?"} ${claseDe(clase)?.plural ?? clase}`
+          // «en este contrato»: «0 de 5 entrepaños» se leía como «nada
+          // vendido» mientras el plano decía «2 de 5 vendidos».
+          : tipo === "partes" && clase ? `${partes.length} de ${n ?? "?"} ${claseDe(clase)?.plural ?? clase} en este contrato`
           : tipo === "pc" ? textoAlTocarEnVender(queda ? { dispo: "parcial", quedaPb: queda.quedaPb } : null, true)
           : null,
         /** `GON-60·A`, `PUN-02 · EN1, EN2`, `CAJ-04·BI1`: como se lee. */
