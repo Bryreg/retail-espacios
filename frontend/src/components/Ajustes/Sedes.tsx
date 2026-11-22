@@ -84,7 +84,10 @@ export default function SedesDeAjustes() {
                   onKeyDown={(e) => { if (e.key === "Enter") void renombrar(s); if (e.key === "Escape") { e.stopPropagation(); setEditando(null); } }}
                   onBlur={() => void renombrar(s)} />
               ) : (
-                <span className="aj-sede"><b className="mono">{s}</b>{s === activa && <small> · la de ahora</small>}
+                <span className="aj-sede">
+                  {/* «· la de ahora» en el mismo renglón que el nombre: suelto
+                      caía en una línea propia (columna flex). */}
+                  <span><b className="mono">{s}</b>{s === activa && <small className="aj-actual"> · la de ahora</small>}</span>
                   <small>{muebles} {muebles === 1 ? "mueble" : "muebles"} · {contratables} que se venden</small></span>
               )}
               <span className="aj-fila-acc">

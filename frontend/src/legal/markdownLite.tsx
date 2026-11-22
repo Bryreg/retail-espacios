@@ -12,12 +12,20 @@
  * No es un parser de markdown general — no sabe de imágenes, enlaces,
  * código en bloque ni HTML embebido. Si el documento legal empieza a usar
  * algo de eso, este archivo es el que hay que ampliar.
+ *
+ * 2026-11-22: cursivas (`*así*`; la política las usa y se veían los
+ * asteriscos: «\*fantasma\*», «rol \*owner\*») y un `id` estable en cada
+ * título, para que un enlace a una sección salte ahí (`/politica-datos#derechos`
+ * desde la portada no saltaba a ninguna parte).
  */
 import type { ReactNode } from "react";
 
-// ─── Inline: negrita y código ────────────────────────────────────────────
+// ─── Inline: negrita, código y cursiva ───────────────────────────────────
 
-const PATRON_INLINE = /\*\*(.+?)\*\*|`(.+?)`/;
+/* La cursiva es un asterisco suelto pegado a la palabra (`*así*`, no `* así *`):
+   va después de la negrita en la alternancia, así que `**así**` sigue siendo
+   negrita. */
+const PATRON_INLINE = /\*\*(.+?)\*\*|`(.+?)`|\*([^*\s](?:[^*]*?[^*\s])?)\*/;
 
 function inline(texto: string, key: string): ReactNode[] {
   const partes: ReactNode[] = [];
@@ -44,10 +52,27 @@ function inline(texto: string, key: string): ReactNode[] {
           {m[2]}
         </code>
       );
+    } else if (m[3] !== undefined) {
+      partes.push(<em key={`${key}-i${i++}`}>{inline(m[3], `${key}-i${i}`)}</em>);
     }
     restante = restante.slice(m.index + m[0].length);
   }
   return partes;
+}
+
+// ─── Anclas de los títulos ────────────────────────────────────────────────
+
+/** El `id` de un título: el texto sin marcas, sin tildes, en minúsculas y con
+ *  guiones. «## 7. Derechos del titular y cómo se ejercen» →
+ *  `7-derechos-del-titular-y-como-se-ejercen`. Depende sólo del texto, así que
+ *  un enlace guardado sigue andando mientras el título no cambie. */
+export function anclaDelTitulo(texto: string): string {
+  return texto
+    .replace(/[*`]/g, "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 // ─── Tablas ───────────────────────────────────────────────────────────────
@@ -142,7 +167,7 @@ function Lista({ lineas, k }: { lineas: string[]; k: string }) {
 
 // ─── Bloques ──────────────────────────────────────────────────────────────
 
-function Bloque({ texto, k }: { texto: string; k: string }) {
+function Bloque({ texto, k, alias }: { texto: string; k: string; alias?: Record<string, string> }) {
   const lineas = texto.split("\n");
   const primera = lineas[0].trim();
 
@@ -161,7 +186,16 @@ function Bloque({ texto, k }: { texto: string; k: string }) {
       4: { fontSize: 13.5, fontWeight: 700, margin: "14px 0 6px", color: "var(--ink-2)" },
     };
     const Tag = (`h${Math.min(nivel, 4)}` as unknown) as keyof JSX.IntrinsicElements;
-    return <Tag key={k} style={estilos[nivel] ?? estilos[4]}>{contenido}</Tag>;
+    const id = anclaDelTitulo(encabezado[2]);
+    // Otros nombres para el mismo título (`#derechos` → la sección 7): un
+    // `<span>` con ese id al principio, así el título conserva el suyo.
+    const otros = Object.entries(alias ?? {}).filter(([, destino]) => destino === id).map(([nombre]) => nombre);
+    return (
+      <Tag key={k} id={id || undefined} style={{ ...(estilos[nivel] ?? estilos[4]), scrollMarginTop: 16 }}>
+        {otros.map((nombre) => <span key={nombre} id={nombre} style={{ scrollMarginTop: 16 }} />)}
+        {contenido}
+      </Tag>
+    );
   }
 
   if (primera.startsWith(">")) {
@@ -198,8 +232,9 @@ function Bloque({ texto, k }: { texto: string; k: string }) {
 }
 
 /** Renderiza un documento markdown "liso" (ver el docstring de arriba) como
- *  una lista de nodos React, uno por bloque separado por línea en blanco. */
-export function renderMarkdownLite(md: string): ReactNode {
+ *  una lista de nodos React, uno por bloque separado por línea en blanco.
+ *  `alias`: anclas de más, `{ nombre: idDelTitulo }`. */
+export function renderMarkdownLite(md: string, alias?: Record<string, string>): ReactNode {
   const bloques = md
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
@@ -208,7 +243,7 @@ export function renderMarkdownLite(md: string): ReactNode {
   return (
     <>
       {bloques.map((b, i) => (
-        <Bloque key={i} texto={b} k={`b${i}`} />
+        <Bloque key={i} texto={b} k={`b${i}`} alias={alias} />
       ))}
     </>
   );

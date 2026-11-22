@@ -30,8 +30,10 @@ import { useLayoutEffect, type CSSProperties } from "react";
  *     anfitriones llevan `zoom: calc(1 / var(--escala))` y quedan a 1:1;
  *   · los clics sobre SVG (plano 2D) se resuelven bien solos (`getScreenCTM`).
  *
- * Sólo se aplica mientras el tablero está montado: la landing, el ingreso, la
- * consola de plataforma y las pantallas por enlace (montaje, guía) no se tocan.
+ * Se aplica mientras el tablero está montado, y desde el 2026-11-22 también en
+ * el ingreso (`/login`) y en las páginas de la política y los términos (éstas,
+ * sólo para agrandar). La landing, la consola de plataforma y las pantallas por
+ * enlace (montaje, guía) no se tocan.
  */
 export const BASE_ANCHO = 1440;
 export const BASE_ALTO = 900;
@@ -58,12 +60,18 @@ export const SIN_ESCALA = "calc(1 / var(--escala, 1))";
  *  hasta millones de px, y el mueble «se iba» (el dueño, 2026-10-28). */
 export const ANFITRION_SIN_ESCALA: CSSProperties = { position: "absolute", inset: 0, zoom: SIN_ESCALA };
 
-export function useEscalaDeLaApp(): void {
+/** `soloAgrandar`: las páginas públicas de lectura (la política, los términos)
+ *  crecen en un monitor grande pero no se achican en un portátil: la letra de
+ *  un documento ya está en su tamaño de lectura. El ingreso usa la escala
+ *  entera, como el tablero (2026-11-22: a 2560 × 1329 era una tarjeta de 348 px
+ *  con letra de 11–12 px). */
+export function useEscalaDeLaApp({ soloAgrandar = false }: { soloAgrandar?: boolean } = {}): void {
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const raiz = document.documentElement;
     const aplicar = () => {
-      const f = factorDeEscala(window.innerWidth, window.innerHeight);
+      const crudo = factorDeEscala(window.innerWidth, window.innerHeight);
+      const f = soloAgrandar ? Math.max(1, crudo) : crudo;
       raiz.style.setProperty("--escala", String(f));
       raiz.dataset.escala = String(f);
       document.body.style.setProperty("zoom", String(f));
@@ -76,5 +84,5 @@ export function useEscalaDeLaApp(): void {
       delete raiz.dataset.escala;
       document.body.style.removeProperty("zoom");
     };
-  }, []);
+  }, [soloAgrandar]);
 }

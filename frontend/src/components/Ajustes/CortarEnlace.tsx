@@ -34,7 +34,7 @@ export default function CortarEnlace() {
         <label style={{ flex: "1 1 260px", display: "flex" }}>
           <span className="sr-only">Enlace a cortar</span>
           <input className="aj-campo" style={{ flex: 1 }} value={enlace} onChange={(e) => setEnlace(e.target.value)}
-            placeholder="Pegá el enlace (…?montar=… o …?guia=…)" />
+            placeholder="Pegá acá el enlace del correo de montaje o de la guía" />
         </label>
         <button type="button" className="aj-btn" onClick={() => void cortar()} disabled={haciendo || !enlace.trim()}>
           {haciendo ? "Cortando…" : "Cortar el enlace"}

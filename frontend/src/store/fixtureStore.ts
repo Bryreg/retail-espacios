@@ -176,8 +176,12 @@ function currentRole(): string | null {
 /** Sede names are identifiers: they key the server snapshot and prefix every
  *  space code ("SEDE-CODE"). Normalising here stops "Terron" and "TERRON" from
  *  becoming two separate rows that each workstation sees differently. */
+/** El nombre de una sede como se guarda: mayúsculas y un solo espacio entre
+ *  palabras («norte  nueva» → «NORTE NUEVA», no `NORTE  NUEVA`, auditoría
+ *  2026-11-22). Toda comparación pasa por acá, así que una sede vieja con dos
+ *  espacios se sigue encontrando. */
 export function normalizeSede(name: string): string {
-  return name.trim().toUpperCase();
+  return name.trim().replace(/\s+/g, " ").toUpperCase();
 }
 
 // ─── Settings (sede list + catalog labels) ────────────────────────────────────

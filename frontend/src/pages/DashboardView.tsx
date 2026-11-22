@@ -2978,7 +2978,7 @@ function FixturePopover({
             style={{
               width: "100%", height: 34, borderRadius: "var(--r-md)", border: "none",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-              background: "var(--accent)", color: "#fff",
+              background: "var(--accent)", color: "var(--accent-ink)",
               fontSize: 12.5, fontWeight: 700, fontFamily: "inherit", cursor: "pointer",
             }}
           >
@@ -2994,7 +2994,7 @@ function FixturePopover({
               display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
               border: onRenovar ? "1px solid var(--line)" : "none",
               background: onRenovar ? "var(--surface-2)" : "var(--accent)",
-              color: onRenovar ? "var(--ink-2)" : "#fff",
+              color: onRenovar ? "var(--ink-2)" : "var(--accent-ink)",
               fontSize: 12.5, fontWeight: 700, fontFamily: "inherit", cursor: "pointer",
             }}
           >
@@ -3193,7 +3193,7 @@ function botonDeParte(lleno: boolean): React.CSSProperties {
     display: "inline-flex", alignItems: "center", gap: 5,
     border: lleno ? "none" : "1px solid var(--line)",
     background: lleno ? "var(--accent)" : "var(--surface-2)",
-    color: lleno ? "#fff" : "var(--ink-2)",
+    color: lleno ? "var(--accent-ink)" : "var(--ink-2)",
     fontSize: 12, fontWeight: 700, fontFamily: "inherit", cursor: "pointer",
   };
 }
@@ -3698,7 +3698,7 @@ function AvisoSinMueble({ espacios, onCerrar }: { espacios: string[]; onCerrar: 
           onClick={onCerrar}
           style={{
             width: "100%", height: 34, borderRadius: "var(--r-md)", border: "none",
-            background: "var(--accent)", color: "#fff",
+            background: "var(--accent)", color: "var(--accent-ink)",
             fontSize: 13, fontWeight: 700, fontFamily: "inherit", cursor: "pointer",
           }}
         >
@@ -3922,7 +3922,7 @@ function ImportarDelPlano({
           style={{
             width: "calc(100% - 12px)", margin: "8px 6px 0", height: 32,
             borderRadius: "var(--r-md)", border: "none",
-            background: "var(--accent)", color: "#fff",
+            background: "var(--accent)", color: "var(--accent-ink)",
             fontSize: 12.5, fontWeight: 700, fontFamily: "inherit",
             cursor: aplicando ? "wait" : "pointer",
           }}
@@ -4821,7 +4821,7 @@ function EmptyDashboard({
             display: "inline-flex", alignItems: "center", gap: 6,
             height: 36, padding: "0 16px",
             borderRadius: "var(--r-md)",
-            background: "var(--accent)", color: "#fff",
+            background: "var(--accent)", color: "var(--accent-ink)",
             border: "none", cursor: "pointer",
             fontSize: 12, fontWeight: 500, fontFamily: "inherit",
             boxShadow: "var(--shadow-sm)",
@@ -6631,8 +6631,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   /** Al primer ingreso del día, si hay algo con fecha límite hoy, la bandeja
    *  se abre sola (rediseño UX 2026-10). Se recuerda por quien mira, en este
    *  navegador: es una comodidad, no un dato. */
+  // Con el aviso de la política (o de los términos) puesto, la bandeja espera:
+  // se abría encima y quedaban dos capas (auditoría 2026-11-22). Al cerrarlo,
+  // este efecto vuelve a correr y la abre.
+  const avisoLegalPuesto = useAuthStore((s) => s.pedirConsentimiento || !!s.pedirTerminos);
   useEffect(() => {
-    if (soloLaCuenta || !inicio || cuentasDeRevision.hoy === 0) return;
+    if (soloLaCuenta || !inicio || cuentasDeRevision.hoy === 0 || avisoLegalPuesto) return;
     const hoyIso = toISODate(new Date());
     const LLAVE = "recabra-pendientes-del-dia";
     try {
@@ -6640,7 +6644,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       window.localStorage.setItem(LLAVE, hoyIso);
     } catch { return; /* sin almacenamiento no se abre sola: mejor eso que abrirla siempre */ }
     useArmazon.getState().abrirBandeja("hoy");
-  }, [soloLaCuenta, inicio, cuentasDeRevision.hoy]);
+  }, [soloLaCuenta, inicio, cuentasDeRevision.hoy, avisoLegalPuesto]);
 
   /** La serie de canon por mes (`GET /dashboard/serie`, sólo administración):
    *  la curva de 12 meses y «Todas las sedes» de Indicadores, y el canon del

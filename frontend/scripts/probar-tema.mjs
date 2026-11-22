@@ -742,4 +742,22 @@ for (const m of ["claro", "oscuro"]) {
   });
 }
 
+prueba("sobre el acento va su tinta (`--accent-ink`), nunca un blanco fijo: en oscuro el acento es claro (2026-11-22)", () => {
+  // «Invitar» y «Diseñar plano» quedaban blanco sobre gris claro en oscuro.
+  // `Montaje.tsx` (el enlace de montaje) queda afuera de esta tanda: lo está
+  // rehaciendo el frente C, y su línea `background: var(--accent), color: #fff`
+  // se cambia ahí.
+  const AFUERA = new Set([join("src", "pages", "Montaje.tsx")]);
+  const malos = [];
+  for (const f of archivos("src", [".tsx"])) {
+    if (esLanding(f) || AFUERA.has(f)) continue;
+    const lineas = sinComentarios(leer(f)).split("\n");
+    lineas.forEach((l, i) => {
+      const cerca = lineas.slice(Math.max(0, i - 2), i + 3).join(" ");
+      if (/color:\s*(?:[^,]*\?\s*)?"#fff"/.test(l) && /background:[^,]*"var\(--accent\)"/.test(cerca)) malos.push(`${f}:${i + 1}`);
+    });
+  }
+  assert.deepEqual(malos, []);
+});
+
 console.log(`\n${hechas} pruebas del tema`);
