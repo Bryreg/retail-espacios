@@ -360,7 +360,7 @@ function FilaDeNombre({ familia, guardado, onGuardar }: {
       <input
         id={id}
         data-familia={familia.clave}
-        className="aj-nombre-propio"
+        className="aj-con-ejemplo"
         type="text"
         value={borrador}
         maxLength={LARGO_DEL_NOMBRE_PROPIO}

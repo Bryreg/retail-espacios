@@ -408,9 +408,9 @@ html[data-tema="oscuro"] {
   border-top: 1px solid rgb(var(--line-rgb));
 }
 
-/* Ajustes › Nombres: el nombre de RECABRA va de ejemplo, en cursiva y tenue;
+/* Ajustes › Nombres y Metas: lo heredado va de ejemplo, en cursiva y tenue;
    en oscuro se confundía con un nombre ya escrito. */
-.aj-nombre-propio::placeholder { color: rgb(var(--ink-4-rgb) / 0.85); font-style: italic; opacity: 1; }
+.aj-con-ejemplo::placeholder { color: rgb(var(--ink-4-rgb) / 0.85); font-style: italic; opacity: 1; }
 
 /* El tinte de estado de las cajas del plano 2D (`STATUS_FILL`). */
 :root { --alfa-tinte: 0.16; }
