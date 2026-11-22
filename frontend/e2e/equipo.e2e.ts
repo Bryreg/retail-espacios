@@ -204,7 +204,11 @@ test("reporte de transparencia: el día de la aceptación es el de Colombia y lo
         fuente: "derivado de ocupacion_pct", finalidad: "asesoria", endpoints: ["detalle"], tratamiento: "relacion" },
     ],
     valores: [], spread_actual: null,
-    accesos: { total: 1, lineas: [{ fecha: "2026-11-20", operador: "op@recabra.example", accion: "detalle", periodo: "galerias:2026-11" }] },
+    accesos: { total: 3, lineas: [
+      { fecha: "2026-11-20", operador: "op@recabra.example", accion: "detalle", periodo: "galerias:2026-11" },
+      { fecha: "2026-11-19", operador: "op@recabra.example", accion: "clientes", periodo: "2026-11" },
+      { fecha: "2026-11-18", operador: "op@recabra.example", accion: "tendencia", periodo: "__consolidado__:2026-06..2026-11" },
+    ] },
     derechos,
   } }));
   await page.goto("/reporte-plataforma");
@@ -224,6 +228,16 @@ test("reporte de transparencia: el día de la aceptación es el de Colombia y lo
   }
   await expect(cabecera).not.toContainText("galerias");
   await expect(page.locator(".reporte-tabla tbody td").nth(3)).toHaveText("2026-11");
+  // 3. Qué hizo, en palabras: no el nombre de la pantalla de la consola («Listado de clientes»).
+  const accesos = page.locator("section").filter({ hasText: "3. Quién lo consultó" });
+  const filas = accesos.locator("tbody tr");
+  await expect(filas.nth(0).locator("td").nth(2)).toHaveText("Vio el detalle de tus espacios y contratos");
+  await expect(filas.nth(1).locator("td").nth(2)).toHaveText("Vio la lista de supermercados");
+  await expect(filas.nth(2).locator("td").nth(2)).toHaveText("Vio la evolución mes a mes");
+  await expect(filas.nth(2).locator("td").nth(3)).toHaveText("todos los supermercados · 2026-06..2026-11");
+  for (const jerga of ["Listado de clientes", "Detalle de espacios y contratos", "Consulta de", "__consolidado__"]) {
+    await expect(accesos).not.toContainText(jerga);
+  }
   const tusDerechos = page.locator("section").filter({ hasText: "4. Tus derechos" });
   await expect(tusDerechos).toContainText("Ajustes › Cuenta › Tus datos");
   await expect(tusDerechos).not.toContainText("/api/");

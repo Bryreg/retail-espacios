@@ -1712,3 +1712,49 @@ def test_t64_el_reporte_no_deja_ver_cuantos_clientes_tiene_la_plataforma(client,
             assert prohibida not in claves, prohibida
     for ruta, valor in _numeros(cuerpo):
         assert valor != CANON_A + CANON_B, ruta
+
+
+# Recorrido de los manuales (2026-11-22): la parte 1 del reporte, la que lee la
+# dueña, todavía hablaba como la consola —«Spread sobre la tarifa…», «Cohorte de
+# adopción… fundación self-service», «membresía», «clientes legibles», «del
+# cliente»—. La fuente sigue nombrando la tabla (la Política, §5.3 c, lo pide);
+# lo que se mira acá es el texto en palabras: nombre, definición y lo que la
+# fuente agrega entre paréntesis o en prosa.
+_JERGA = re.compile(
+    r"\b(clientes?|operador|snapshots?|self-service|cohortes?|membres[ií]as?|spread|legibles?|saneado|saneo)\b",
+    re.IGNORECASE,
+)
+# Los nombres de tabla que `FUENTES_EN_PALABRAS` (ReportePlataforma.tsx) traduce
+# en la pantalla: son el dato técnico de la fuente, no texto para leer.
+_TABLAS = re.compile(
+    r"usuarios\.ultimo_login|suppliers\.name|layout_snapshots|space_leases|suppliers|membresias"
+    r"|estados_cliente|snapshot_metricas|app_config|fundaciones, clientes|derivado de"
+)
+
+
+def test_t65_el_catalogo_se_lee_en_palabras_del_supermercado():
+    """Vector: un catálogo exacto pero ilegible. La política pide, por dato, su
+    nombre, su definición o fórmula, su fuente, su finalidad y su tratamiento;
+    si la dueña no entiende lo que lee, el reporte declara sin informar."""
+    from app.plataforma_reporte import CATALOGO
+
+    claves = {c["clave"] for c in CATALOGO}
+    for item in CATALOGO:
+        for campo in ("nombre", "definicion", "fuente", "finalidad", "tratamiento"):
+            assert str(item[campo]).strip(), f"{item['clave']}: {campo} vacío"
+        for campo in ("nombre", "definicion"):
+            assert not _JERGA.search(item[campo]), f"{item['clave']}.{campo}: {item[campo]!r}"
+        prosa = _TABLAS.sub("", item["fuente"])
+        for clave in claves:
+            prosa = re.sub(rf"\b{re.escape(clave)}\b", "", prosa)
+        assert not _JERGA.search(prosa), f"{item['clave']}.fuente: {item['fuente']!r}"
+
+    por_clave = {c["clave"]: c for c in CATALOGO}
+    # Los nombres que la pantalla mostraba con jerga, ahora en palabras.
+    assert por_clave["spread_pct"]["nombre"] == "Diferencia con la tarifa de referencia"
+    assert por_clave["cohorte"]["nombre"] == "Mes de alta"
+    # La fórmula sigue entera: el texto cambió, la cuenta no.
+    assert "(suma del canon de esos contratos ÷ suma de sus tarifas − 1) × 100" in por_clave["spread_pct"]["definicion"]
+    assert "ocupadas ÷ comercializables × 100" in por_clave["ocupacion_pct"]["definicion"]
+    for estado in ("«sin cuentas»", "«nueva»", "«activa»", "«fantasma»", "«dormida»"):
+        assert estado in por_clave["clasificacion"]["definicion"], estado

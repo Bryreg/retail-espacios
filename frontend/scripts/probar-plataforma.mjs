@@ -478,6 +478,14 @@ else mal(`${escrituras.length} escrituras fuera del cajón operativo`, escritura
   if (acciones.size >= 15 && sinNombre.length === 0)
     ok(`las ${acciones.size} acciones que llegan al reporte de transparencia tienen nombre en la pantalla`);
   else mal("acciones del reporte sin nombre en ReportePlataforma.tsx (la dueña lee el código crudo)", sinNombre.join(", ") || `sólo ${acciones.size} acciones leídas`);
+
+  // Y lo dicen en palabras de la dueña: qué hizo la persona de RECABRA, no el
+  // nombre de la pantalla de la consola («Listado de clientes»).
+  const textos = etiquetas ? [...etiquetas[1].matchAll(/^\s*[a-z_]+:\s*"([^"]*)"/gm)].map((m) => m[1]) : [];
+  const jerga = textos.filter((t) => /\b(clientes?|operador|consulta de|listado|snapshot|self-service|cohorte|membres[ií]a|spread)\b/i.test(t));
+  if (textos.length >= 15 && jerga.length === 0)
+    ok(`las ${textos.length} acciones del reporte se dicen en palabras («${textos[0]}»), sin la jerga de la consola`);
+  else mal("acciones del reporte con la jerga de la consola", jerga.join(" · ") || `sólo ${textos.length} etiquetas leídas`);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

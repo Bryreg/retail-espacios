@@ -87,7 +87,7 @@ DERECHOS = {
 
 # Texto FIJO para cuando `spread_actual` no se pudo calcular -- nunca el
 # mensaje del driver (mismo espíritu que `ERROR_BASE_ILEGIBLE`).
-ERROR_SPREAD_ACTUAL = "No se pudo calcular el spread del mes en curso."
+ERROR_SPREAD_ACTUAL = "No se pudo calcular la diferencia con la tarifa de referencia del mes en curso."
 
 # Reexportadas por conveniencia del router y de los tests -- son las MISMAS
 # excepciones de `plataforma_tendencia`, no una copia: un `meses` fuera de
@@ -144,7 +144,7 @@ CATALOGO = [
     {
         "clave": "sedes_con_plano",
         "nombre": "Sedes con plano",
-        "definicion": "Cuántas sedes del cliente tienen un plano guardado en la plataforma.",
+        "definicion": "Cuántas sedes de tu supermercado tienen un plano guardado en RECABRA.",
         "fuente": "layout_snapshots",
         "finalidad": "salud_cartera",
         "endpoints": ["metricas", "tendencia"],
@@ -153,7 +153,7 @@ CATALOGO = [
     {
         "clave": "espacios_comercializables",
         "nombre": "Espacios comercializables",
-        "definicion": "Cuántas caras de mueble están marcadas como vendibles en los planos vigentes del cliente.",
+        "definicion": "Cuántas caras de mueble están marcadas para vender en los planos vigentes de tu supermercado.",
         "fuente": "layout_snapshots",
         "finalidad": "salud_cartera",
         "endpoints": ["metricas", "tendencia"],
@@ -188,8 +188,8 @@ CATALOGO = [
     },
     {
         "clave": "top_proveedores",
-        "nombre": "Top de proveedores",
-        "definicion": "Los proveedores con más contratos activos del período (hasta 5), con el nombre saneado (correos y teléfonos enmascarados) y su conteo de contratos.",
+        "nombre": "Proveedores con más contratos",
+        "definicion": "Los proveedores con más contratos activos del período (hasta 5), cada uno con su nombre (con los correos y teléfonos tapados) y cuántos contratos tiene.",
         "fuente": "space_leases, suppliers",
         "finalidad": "asesoria",
         "endpoints": ["metricas", "tendencia"],
@@ -197,8 +197,8 @@ CATALOGO = [
     },
     {
         "clave": "usuarios_con_cuenta",
-        "nombre": "Usuarios con cuenta",
-        "definicion": "Cantidad de personas con una membresía activa en la cuenta del cliente.",
+        "nombre": "Personas con acceso",
+        "definicion": "Cuántas personas tienen hoy acceso a la cuenta de tu supermercado.",
         "fuente": "membresias",
         "finalidad": "cobranza",
         "endpoints": ["metricas", "tendencia", "adopcion"],
@@ -207,7 +207,7 @@ CATALOGO = [
     {
         "clave": "ultimo_acceso",
         "nombre": "Último acceso",
-        "definicion": "Fecha (sin hora) del ingreso más reciente de cualquier persona con membresía activa en el cliente.",
+        "definicion": "Fecha (sin hora) del ingreso más reciente de cualquiera de las personas con acceso a tu supermercado.",
         "fuente": "usuarios.ultimo_login, membresias",
         "finalidad": "cobranza",
         "endpoints": ["metricas"],
@@ -216,7 +216,7 @@ CATALOGO = [
     {
         "clave": "estado_cuenta",
         "nombre": "Estado de cuenta",
-        "definicion": "El estado comercial de la cuenta (activo, en gracia, sólo lectura o suspendido) que fijó RECABRA, y el motivo que RECABRA escribió al cambiarlo: no es un dato que se toma del cliente.",
+        "definicion": "El estado de la cuenta de tu supermercado con RECABRA (al día, pago pendiente, sólo lectura o suspendida), que fija RECABRA, y el motivo que RECABRA escribió al cambiarlo: no es un dato que se toma de tu supermercado.",
         "fuente": "estados_cliente",
         "finalidad": "cobranza",
         "endpoints": ["metricas", "adopcion"],
@@ -224,8 +224,8 @@ CATALOGO = [
     },
     {
         "clave": "spread_pct",
-        "nombre": "Spread sobre la tarifa de referencia",
-        "definicion": "Diferencia porcentual entre el canon efectivamente cobrado y la tarifa de referencia del espacio, en los contratos del período con tarifa aplicable ((Σ canon con tarifa ÷ Σ tarifa − 1) × 100). La tarifa de referencia nunca sale, sólo esta relación.",
+        "nombre": "Diferencia con la tarifa de referencia",
+        "definicion": "Cuánto más (o menos) cobra tu supermercado, en porcentaje, frente a la tarifa de referencia de cada espacio, contando sólo los contratos del período cuyo espacio tiene tarifa: (suma del canon de esos contratos ÷ suma de sus tarifas − 1) × 100. La tarifa de referencia nunca sale: sólo esta diferencia.",
         "fuente": "space_leases, app_config (tarifa de referencia)",
         "finalidad": "salud_cartera",
         "endpoints": ["metricas"],
@@ -234,7 +234,7 @@ CATALOGO = [
     {
         "clave": "tarifa_configurada",
         "nombre": "Tarifa de referencia configurada",
-        "definicion": "Si el cliente tiene alguna tarifa de referencia cargada (nunca cuál, sólo si existe).",
+        "definicion": "Si tu supermercado tiene cargada alguna tarifa de referencia (sólo si existe, nunca cuál es).",
         "fuente": "app_config (tarifa de referencia)",
         "finalidad": "salud_cartera",
         "endpoints": ["metricas"],
@@ -251,8 +251,8 @@ CATALOGO = [
     },
     {
         "clave": "cohorte",
-        "nombre": "Cohorte de adopción",
-        "definicion": "Mes de alta del cliente (la fundación self-service más antigua, o la fecha de creación del registro si no hay fundación), usado para agrupar la adopción.",
+        "nombre": "Mes de alta",
+        "definicion": "El mes en que tu supermercado se dio de alta en RECABRA: el día en que el dueño lo registró por su cuenta (el primero, si hubo más de uno) o, si ya estaba en RECABRA antes de que existiera ese registro, el día en que RECABRA lo cargó. Sirve para agrupar a los supermercados por mes de alta y ver cómo empiezan a usar RECABRA.",
         "fuente": "fundaciones, clientes",
         "finalidad": "asesoria",
         "endpoints": ["adopcion"],
@@ -260,8 +260,8 @@ CATALOGO = [
     },
     {
         "clave": "clasificacion",
-        "nombre": "Clasificación de adopción",
-        "definicion": "Categoría del cliente en el período (nueva, activa, fantasma, dormida o sin cuentas), según cuentas con membresía, accesos recientes y contratos activos.",
+        "nombre": "Cómo se está usando RECABRA",
+        "definicion": "En qué situación está tu supermercado en el período, mirada en este orden: «sin cuentas» (nadie tiene acceso), «nueva» (se dio de alta hace menos de 30 días), «activa» (alguien entró en los últimos 30 días), «fantasma» (tiene contratos activos pero nadie entró en 30 días o más) o «dormida» (sin contratos activos y nadie entró en 30 días o más).",
         "fuente": "membresias, usuarios.ultimo_login, space_leases",
         "finalidad": "asesoria",
         "endpoints": ["adopcion"],
@@ -269,8 +269,8 @@ CATALOGO = [
     },
     {
         "clave": "usuarios_activos_30d",
-        "nombre": "Usuarios activos en 30 días",
-        "definicion": "Cantidad de personas con membresía activa que ingresaron en los últimos 30 días.",
+        "nombre": "Personas que entraron en 30 días",
+        "definicion": "Cuántas de las personas con acceso a tu supermercado entraron en los últimos 30 días.",
         "fuente": "membresias, usuarios.ultimo_login",
         "finalidad": "asesoria",
         "endpoints": ["adopcion"],
@@ -279,7 +279,7 @@ CATALOGO = [
     {
         "clave": "dias_sin_acceso",
         "nombre": "Días sin acceso",
-        "definicion": "Días transcurridos desde el último ingreso de cualquier persona con membresía activa (sin dato si nunca entró nadie).",
+        "definicion": "Días que pasaron desde el último ingreso de cualquiera de las personas con acceso a tu supermercado (sin dato si nunca entró nadie).",
         "fuente": "usuarios.ultimo_login, membresias",
         "finalidad": "asesoria",
         "endpoints": ["adopcion"],
@@ -288,7 +288,7 @@ CATALOGO = [
     {
         "clave": "con_contratos_activos",
         "nombre": "Tiene contratos activos",
-        "definicion": "Si el cliente tiene al menos un contrato activo en el período en curso.",
+        "definicion": "Si tu supermercado tiene al menos un contrato activo en el período en curso.",
         "fuente": "space_leases",
         "finalidad": "asesoria",
         "endpoints": ["adopcion"],
@@ -310,7 +310,7 @@ CATALOGO = [
         "clave": "contratos_activos",
         "nombre": "Contratos activos del mes",
         "definicion": "Cantidad de contratos vigentes en el mes, guardada en el resumen del mes: con ella se calcula el Canon promedio mensual.",
-        "fuente": "snapshot_metricas (contratos vigentes de la base del cliente, capturados al armar la fila del mes)",
+        "fuente": "snapshot_metricas (los contratos vigentes de tu supermercado, contados al guardar el resumen del mes)",
         "finalidad": "asesoria",
         "endpoints": ["reporte"],
         "tratamiento": "conteo",
@@ -326,7 +326,7 @@ CATALOGO = [
     },
     {
         "clave": "origen",
-        "nombre": "Origen de la fila del mes",
+        "nombre": "Cuándo se tomó el resumen del mes",
         "definicion": "Si el resumen del mes se tomó en vivo («vista») o al cierre del mes («cierre»).",
         "fuente": "snapshot_metricas",
         "finalidad": "salud_cartera",
@@ -370,7 +370,7 @@ CATALOGO = [
     {
         "clave": "contrato_proveedor",
         "nombre": "Proveedor del contrato vigente",
-        "definicion": "El nombre comercial del proveedor que ocupa el espacio, saneado (los correos y teléfonos incrustados se enmascaran antes de mostrarse). Nunca sus datos de contacto ni sus notas.",
+        "definicion": "El nombre comercial del proveedor que ocupa el espacio, con los correos y teléfonos que tenga escritos tapados antes de mostrarse. Nunca sus datos de contacto ni sus notas.",
         "fuente": "suppliers.name",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
@@ -379,7 +379,7 @@ CATALOGO = [
     {
         "clave": "contrato_marca",
         "nombre": "Marca del contrato vigente",
-        "definicion": "La marca que se exhibe en el espacio según el contrato vigente, con el mismo saneo que el nombre del proveedor.",
+        "definicion": "La marca que se exhibe en el espacio según el contrato vigente, con los correos y teléfonos tapados igual que en el nombre del proveedor.",
         "fuente": "space_leases",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
@@ -406,7 +406,7 @@ CATALOGO = [
     {
         "clave": "resumen_por_tipo",
         "nombre": "Resumen por tipo de espacio",
-        "definicion": "Por cada tipo de espacio del cliente: cuántos hay, cuántos ocupados y cuántos libres, y el canon promedio, mínimo y máximo de los contratos vigentes de ese tipo, más si hay una tarifa de referencia configurada para ese tipo (sí o no: nunca el valor de la tarifa).",
+        "definicion": "Por cada tipo de espacio de tu supermercado: cuántos hay, cuántos ocupados y cuántos libres, y el canon promedio, mínimo y máximo de los contratos vigentes de ese tipo, más si hay una tarifa de referencia configurada para ese tipo (sí o no: nunca el valor de la tarifa).",
         "fuente": "space_leases, layout_snapshots, app_config (sólo el sí/no de la tarifa)",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
@@ -414,8 +414,8 @@ CATALOGO = [
     },
     {
         "clave": "proveedores_del_cliente",
-        "nombre": "Proveedores del cliente",
-        "definicion": "Por cada proveedor con contratos vigentes en el cliente, con el nombre saneado: cuántos espacios ocupa, de qué tipos y en qué sedes, su canon total y promedio, qué parte de los contratos vigentes del cliente representa, desde cuándo está y cuántos contratos le vencen en 60 días.",
+        "nombre": "Tus proveedores",
+        "definicion": "Por cada proveedor con contratos vigentes en tu supermercado, con su nombre (con los correos y teléfonos tapados): cuántos espacios ocupa, de qué tipos y en qué sedes, su canon total y promedio, qué parte de los contratos vigentes de tu supermercado representa, desde cuándo está y cuántos contratos le vencen en 60 días.",
         "fuente": "space_leases, suppliers",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
@@ -424,7 +424,7 @@ CATALOGO = [
     {
         "clave": "movimientos",
         "nombre": "Movimientos de los últimos 12 meses",
-        "definicion": "Mes a mes, los contratos que empezaron y los que terminaron o se cancelaron, con el proveedor (saneado), el espacio, el tipo, el canon, la fecha y el motivo de cancelación si lo hubo.",
+        "definicion": "Mes a mes, los contratos que empezaron y los que terminaron o se cancelaron, con el proveedor (con los correos y teléfonos tapados), el espacio, el tipo, el canon, la fecha y el motivo de cancelación si lo hubo.",
         "fuente": "space_leases (y las cancelaciones registradas)",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
@@ -432,9 +432,9 @@ CATALOGO = [
     },
     {
         "clave": "benchmark_plataforma",
-        "nombre": "Promedio de la plataforma por tipo de espacio",
-        "definicion": "UN solo número por tipo de espacio: el canon promedio de los contratos vigentes de ese tipo en todos los clientes legibles. Sin desglose, sin sedes y sin el nombre de ningún otro supermercado: se usa sólo para sugerir un precio cuando el cliente no cobra nada de ese tipo.",
-        "fuente": "space_leases de todos los clientes legibles (un promedio por tipo)",
+        "nombre": "Promedio de RECABRA por tipo de espacio",
+        "definicion": "UN solo número por tipo de espacio: el canon promedio de los contratos vigentes de ese tipo en todos los supermercados de RECABRA cuyos datos se pudieron leer. Sin desglose, sin sedes y sin el nombre de ningún otro supermercado: se usa sólo para sugerirte un precio cuando tu supermercado no cobra nada de ese tipo.",
+        "fuente": "space_leases de todos los supermercados de RECABRA cuyos datos se pudieron leer (un promedio por tipo)",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
         "tratamiento": "relacion",
@@ -442,7 +442,7 @@ CATALOGO = [
     {
         "clave": "oportunidades",
         "nombre": "Oportunidades de venta de espacio",
-        "definicion": "Por cada espacio libre o que se libera: el precio sugerido (el canon promedio que ESE cliente cobra por ese tipo o, si no cobra ninguno, el promedio de la plataforma) y hasta 3 proveedores candidatos, que son siempre proveedores del MISMO cliente, con el canon que ya pagan.",
+        "definicion": "Por cada espacio libre o que se libera: el precio sugerido (el canon promedio que TU supermercado cobra por ese tipo o, si no cobra ninguno, el promedio de RECABRA) y hasta 3 proveedores candidatos, que son siempre proveedores de TU supermercado, con el canon que ya pagan.",
         "fuente": "derivado de espacio_estado, resumen_por_tipo, proveedores_del_cliente y benchmark_plataforma",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
@@ -451,8 +451,8 @@ CATALOGO = [
     {
         "clave": "recomendaciones",
         "nombre": "Recomendaciones de asesoría",
-        "definicion": "La lista priorizada de qué proponerle al cliente (espacio libre, contrato por vencer, precio bajo la tarifa, concentración de un proveedor, sede subutilizada, tipos sin tarifa o arranque), con el canon mensual en juego y una explicación en palabras que GENERA EL SISTEMA a partir de esos mismos datos: no es una nota de nadie y no lleva datos de contacto ni personas.",
-        "fuente": "derivado de las entradas anteriores del detalle (texto generado por el sistema)",
+        "definicion": "La lista, en orden de importancia, de qué proponerte (espacio libre, contrato por vencer, precio bajo la tarifa, concentración de un proveedor, sede subutilizada, tipos sin tarifa o arranque), con el canon mensual en juego y una explicación en palabras que ARMA RECABRA SOLO a partir de esos mismos datos: no es una nota de nadie y no lleva datos de contacto ni personas.",
+        "fuente": "derivado de las entradas anteriores del detalle (texto armado por RECABRA)",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
         "tratamiento": "relacion",
