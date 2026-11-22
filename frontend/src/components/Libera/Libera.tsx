@@ -137,10 +137,15 @@ export default function Libera({
     const el = cajaRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const medir = () => {
+      // En px de CSS, no de pantalla: con la página escalada (`escala.ts`,
+      // 0,9375 a 1,48) `getBoundingClientRect` da la caja ya escalada, y el
+      // viewBox salía de ese tamaño: a 2560 la letra quedaba diminuta (÷1,48)
+      // y a 1536 crecía y «BLACK FRIDAY» pisaba «NAVIDAD» (2026-11-22).
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {
-        setCaja((c) => (Math.abs(c.w - r.width) < 1 && Math.abs(c.h - r.height) < 1
-          ? c : { w: r.width, h: r.height }));
+      const z = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;
+      const w = r.width / (z || 1), h = r.height / (z || 1);
+      if (w > 0 && h > 0) {
+        setCaja((c) => (Math.abs(c.w - w) < 1 && Math.abs(c.h - h) < 1 ? c : { w, h }));
       }
     };
     medir();

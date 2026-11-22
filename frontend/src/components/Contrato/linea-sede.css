@@ -12,7 +12,7 @@
 .lsede-clave .m.contrato { background: var(--ocupado-suave); border: 1px solid var(--ocupado-borde); }
 .lsede-clave .m.reserva { background: transparent; border: 1px dashed var(--ocupado-borde); }
 .lsede-clave .m.banda { background: rgb(var(--signal-rgb) / 0.12); border: 1px solid rgb(var(--signal-rgb) / 0.4); }
-.lsede-cab, .lsede-fila { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; padding: 0 2px; }
+.lsede-cab, .lsede-fila { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px; align-items: center; padding: 0 2px; }
 .lsede-cab .escala { position: relative; height: 16px; font-size: 10.5px; color: var(--ink-3); }
 .lsede-cab .escala span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .lsede-cab .escala span.hoy { transform: none; font-weight: 700; color: var(--ink-1); }
@@ -36,6 +36,10 @@
 .lsede-fila .b.contrato { background: var(--ocupado-suave); border: 1px solid var(--ocupado-borde); color: var(--ocupado-txt); }
 .lsede-fila .b.reserva { background: var(--surface); border: 1px dashed var(--ocupado-borde); color: var(--ink-2); }
 .lsede-fila .b .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Una barra angosta no dice «Contr…»: no dice nada (el color y el `title`
+   alcanzan), 2026-11-22. */
+.lsede-fila .b { container-type: inline-size; }
+@container (max-width: 78px) { .lsede-fila .b .t { display: none; } }
 .lsede-hueco {
   grid-column: 1 / -1;
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;

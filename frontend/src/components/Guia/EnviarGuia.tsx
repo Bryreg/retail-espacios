@@ -63,7 +63,7 @@ export default function EnviarGuia({ versionId, titulo, onCerrar, onEnviada }: {
   const Fila = ({ c, quien }: { c: string; quien: string }) => (
     <label className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-sm">
       <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--ink-1-rgb))]" checked={marcados.has(c)} onChange={() => alternar(c)} />
-      <span className="min-w-0 flex-1 break-all">{c}</span><span className="text-xs text-ink-3">{quien}</span>
+      <span className="min-w-0 flex-1 break-words">{c}</span><span className="shrink-0 whitespace-nowrap text-xs text-ink-3">{quien}</span>
     </label>
   );
 

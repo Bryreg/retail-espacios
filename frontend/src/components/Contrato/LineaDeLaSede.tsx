@@ -15,9 +15,13 @@ import "./linea-sede.css";
  * /spaces/linea`). Quién tiene cada espacio está en su ficha, en Indicadores.
  */
 
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** «1 dic 2026»: el formato corto de la app (decía «01/12/2026»). */
 function corta(iso: string): string {
   const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${y}`;
+  const mes = MESES[Number(m) - 1];
+  return mes ? `${Number(d)} ${mes} ${y}` : iso;
 }
 function hoyIso(): string {
   const d = new Date();

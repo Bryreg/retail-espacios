@@ -108,12 +108,17 @@ export function CaraDeLaGuia({ guia, destinos, repisas }: { guia: Guia; destinos
       {repisas.filter((v) => v > b.v0 + 0.005 && v < b.v1 - 0.005).map((v, i) => (
         <rect key={i} x={b.u0 * W} y={(1 - v) * H - k * 0.004} width={(b.u1 - b.u0) * W} height={k * 0.008} fill="#0A1014" opacity={0.75} />
       ))}
-      {niveles.map(([a, z], i) => (
-        <g key={`n${i}`} data-estante={i + 1}>
-          <circle cx={-mI * 0.5} cy={(1 - (a + z) / 2) * H} r={fs * 0.8} fill="#fff" stroke="#0A1014" strokeWidth={k * 0.003} />
-          <text x={-mI * 0.5} y={(1 - (a + z) / 2) * H} textAnchor="middle" dominantBaseline="central" className="guia-est" style={{ fontSize: fs * 0.85 }}>{i + 1}</text>
-        </g>
-      ))}
+      {niveles.map(([a, z], i) => {
+        // El círculo no es más alto que su estante: en una cara larga y baja
+        // (11,6 m × 1,5 m) se encimaban los cinco a la izquierda (2026-11-22).
+        const r = Math.min(fs * 0.8, Math.max(0, (z - a) * H * 0.46));
+        return (
+          <g key={`n${i}`} data-estante={i + 1}>
+            <circle cx={-mI * 0.5} cy={(1 - (a + z) / 2) * H} r={r} fill="#fff" stroke="#0A1014" strokeWidth={k * 0.003} />
+            <text x={-mI * 0.5} y={(1 - (a + z) / 2) * H} textAnchor="middle" dominantBaseline="central" className="guia-est" style={{ fontSize: r * 1.06 }}>{i + 1}</text>
+          </g>
+        );
+      })}
       <line x1={0} x2={W} y1={H + mB * 0.35} y2={H + mB * 0.35} stroke="#0A1014" strokeWidth={k * 0.003} />
       {marcas.map((c, i) => (
         <g key={c}>

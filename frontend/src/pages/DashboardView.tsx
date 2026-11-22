@@ -3171,9 +3171,11 @@ function PartesDeLaCara({
               {conContrato && (() => {
                 const cobro = isAdmin ? cobroDe?.(fullSpaceCode(fixture.sede || sede, e.code)) : undefined;
                 return (
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--ink-2)" }}>
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.supplierName}</span>
-                    <span style={{ fontFamily: "var(--font-mono)", color: "var(--ink-3)" }}>{formatRange(e.startDate, e.endDate)}</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: "2px 8px", flexWrap: "wrap", fontSize: 11.5, color: "var(--ink-2)" }}>
+                    {/* El nombre entero: con el período y la plata al lado se
+                        cortaba en «Caf…» en la ficha angosta; baja de renglón. */}
+                    <span style={{ minWidth: 0 }}>{e.supplierName}</span>
+                    <span style={{ fontFamily: "var(--font-mono)", color: "var(--ink-3)", whiteSpace: "nowrap" }}>{formatRange(e.startDate, e.endDate)}</span>
                     {/* La plata: el monto o, si se cobra por ventas, el %
                         (decía nada: PUN-03·EN2 no tenía precio). */}
                     {isAdmin && (cobro || e.negotiatedValue > 0) && (
@@ -4602,7 +4604,7 @@ function SpacesTable({
     { etiqueta: "Tipo", ancho: anchos.tipo, minimo: Math.min(anchos.tipo, 88), cede: 2 },
     { etiqueta: "Proveedor", ancho: anchos.proveedor, minimo: Math.min(anchos.proveedor, 120), cede: 1 },
     { etiqueta: "Estado", ancho: anchos.estado, minimo: anchos.estadoMinimo, cede: 3 },
-    { etiqueta: "Montaje", ancho: 96, minimo: 96 },
+    { etiqueta: "Montaje", ancho: 108, minimo: 108 }, // «No se pudo» entero (96 lo cortaba)
     { etiqueta: "Desde", ancho: anchos.desde, minimo: anchos.desde },
     { etiqueta: "Hasta", ancho: anchos.hasta, minimo: anchos.hasta },
     { etiqueta: "Días", ancho: 56, minimo: 56, derecha: true },
@@ -4737,7 +4739,9 @@ function SpacesTable({
                     dejaba la columna sin contestar de qué clase de espacio se
                     trata —que es lo que se compara entre filas—. El nombre
                     completo queda al pasar por encima. */}
-                <td style={celda} title={conNombrePropio(entry.fixture, nombresPropios, entry.fixture.label) || undefined}>
+                <td style={celda} title={[conNombrePropio(entry.fixture, nombresPropios, entry.fixture.label),
+                  entry.parte ? `${tipoDelMueble(entry.fixture, nombresPropios)} · ${textoDeParte(entry.parte, cantidadDe(entry.fixture, entry.parte.clase))}` : ""]
+                  .filter(Boolean).join(" — ") || undefined}>
                   {tipoDelMueble(entry.fixture, nombresPropios)}
                   {/* Vender por partes: «· Puerta 2 de 3». */}
                   {entry.parte ? ` · ${textoDeParte(entry.parte, cantidadDe(entry.fixture, entry.parte.clase))}` : ""}
