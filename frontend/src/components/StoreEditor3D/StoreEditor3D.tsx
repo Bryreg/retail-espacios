@@ -6446,7 +6446,7 @@ function CommercialPanel({
               </p>
             )}
             <p className="mt-1 text-[10px] leading-snug text-dark-ink-3" data-slot-solo-lectura>
-              Lo que se vende de este mueble va con contrato, en Vender. Acá se ve lo que quedó de antes.
+              Lo que se vende de este mueble va con contrato, en Contratos. Acá se ve lo que quedó de antes.
             </p>
             {pisaConContrato.length > 0 && (
               <p className="mt-1 text-[10px] leading-snug text-warning" data-slot-pisa-parte>
@@ -6487,7 +6487,7 @@ function CommercialPanel({
                     {pasando ? "Pasando…" : "Pasar a contrato"}
                   </button>
                   <p className="text-[10px] leading-snug text-dark-ink-3">
-                    Crea el contrato con este proveedor, estas fechas y este valor al mes —con las mismas revisiones que Vender— y deja la repisa libre.
+                    Crea el contrato con este proveedor, estas fechas y este valor al mes —con las mismas revisiones que Contratos— y deja la repisa libre.
                   </p>
                 </>
               ) : (

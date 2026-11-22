@@ -1,4 +1,5 @@
 import type { MountConfirmation } from "../api/mounts";
+import type { AvisosContrato } from "../types";
 
 /**
  * Qué reporte de montaje es el de un contrato (2026-10-05).
@@ -89,4 +90,61 @@ export const PREFIJO_FOTO_DE_MONTAJE = "montaje--";
  *  contrato. No lo es: se ve en Montajes y en el registro del montaje. */
 export function archivosDelContrato<T extends { filename: string }>(archivos: readonly T[]): T[] {
   return archivos.filter((a) => !(a.filename || "").startsWith(PREFIJO_FOTO_DE_MONTAJE));
+}
+
+/** La planometría y el aviso de montaje de un contrato recién guardado, como
+ *  los dice «Contrato guardado» (2026-11-22).
+ *
+ *  Una renovación de cara entera o de parte hereda la planometría del contrato
+ *  al que sigue (`montajes_pendientes.heredar_planometria`) y su aviso de
+ *  montaje sale al guardar: ese contrato no está en `montaje_pendiente`. La
+ *  pantalla listaba «Montaje» entre los avisos que salieron y, debajo, seguía
+ *  diciendo «La planometría se carga en Indicadores…» y «Aviso de montaje ·
+ *  Sale a quien monta cuando el espacio tenga su planometría…» sin marcar.
+ *
+ *  `null`: el servidor no dijo qué espera (sin `avisos` o sin
+ *  `montaje_pendiente`), y se dice lo de siempre. Si no, `planometria`:
+ *  «todos» la tienen (nada espera), «algunos» (salió el aviso y algo espera) o
+ *  «ninguno»; `aviso`: el texto del paso «Aviso de montaje» y si ya pasó. */
+export interface MontajeAlGuardar {
+  planometria: "todos" | "algunos" | "ninguno";
+  /** El paso «Aviso de montaje» de «Qué pasa ahora». */
+  aviso: { hecho: boolean; texto: string };
+  /** La nota de dónde se carga la planometría; `null`: no hay nada que cargar. */
+  nota: string | null;
+}
+
+export const NOTA_DE_LA_PLANOMETRIA = "La planometría se carga en Indicadores, en la ficha del espacio.";
+export const AVISO_DE_MONTAJE_QUE_ESPERA =
+  "Sale a quien monta cuando el espacio tenga su planometría (se carga en la ficha del espacio).";
+
+export function montajeAlGuardar(avisos: AvisosContrato | null | undefined): MontajeAlGuardar | null {
+  if (!avisos || !Array.isArray(avisos.montaje_pendiente)) return null;
+  const espera = avisos.montaje_pendiente.length > 0;
+  const salio = avisos.smtp_listo && avisos.montaje.length > 0;
+  if (!espera) {
+    return {
+      planometria: "todos",
+      nota: null,
+      aviso: salio
+        ? { hecho: true, texto: "Enviado a quien monta: la planometría vino del contrato anterior." }
+        : {
+          hecho: false,
+          texto: !avisos.smtp_listo
+            ? "No salió: el correo no está configurado. La planometría ya está: vino del contrato anterior."
+            : "No salió: no hay mercaderista cargado para esta sede. La planometría ya está: vino del contrato anterior.",
+        },
+    };
+  }
+  if (salio) {
+    return {
+      planometria: "algunos",
+      nota: "Lo renovado ya tiene la planometría del contrato anterior; la de lo demás se carga en Indicadores, en la ficha del espacio.",
+      aviso: {
+        hecho: true,
+        texto: "Enviado a quien monta por lo que ya tiene planometría; lo demás sale cuando tenga la suya (se carga en la ficha del espacio).",
+      },
+    };
+  }
+  return { planometria: "ninguno", nota: NOTA_DE_LA_PLANOMETRIA, aviso: { hecho: false, texto: AVISO_DE_MONTAJE_QUE_ESPERA } };
 }

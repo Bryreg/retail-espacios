@@ -589,7 +589,7 @@ prueba("las tres pestañas tienen cada sección del panel de antes (una por secc
   const docs = tramo(panelB, "data-nota-del-espacio", "</div>");
   assert.match(docs, /maxLength=\{LARGO_DE_LA_NOTA\}/);
   assert.match(docs, /\{nota\.length\}\/\{LARGO_DE_LA_NOTA\}/);
-  assert.match(docs, /Es la misma nota del contrato de Vender\. Sin contrato, es la nota del espacio\. Sólo la ven los administradores\./);
+  assert.match(docs, /Es la misma nota del contrato que se escribe en Contratos\. Sin contrato, es la nota del espacio\. Sólo la ven los administradores\./);
   assert.match(panelB, /\{rentable && isAdmin && \(\s*<div className="p2-nota-c" data-nota-del-espacio>/, "la nota se le muestra al trabajador");
   assert.match(panelB, /const r = await guardarNotaDelEspacio\(id, nota\);/);
   assert.doesNotMatch(panelB, /observation: e\.target\.value|updateFace\(/, "la nota vuelve a escribirse en el layout (que la descarta)");

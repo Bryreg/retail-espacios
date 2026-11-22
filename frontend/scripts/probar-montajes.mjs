@@ -335,4 +335,34 @@ prueba("«Archivos del contrato» no lista las fotos de montaje (2026-11-20)", (
   assert.match(fuente("src", "pages", "DashboardView.tsx"), /setFiles\(archivosDelContrato\(fl\)\);/, "la ficha lista las fotos de montaje como archivos del contrato");
 });
 
+prueba("«Contrato guardado»: una renovación que heredó la planometría dice que el aviso de montaje salió (2026-11-22)", () => {
+  const base = { smtp_listo: true, comercial: ["c@x"], montaje: [], proveedor: ["p@x"] };
+  // Heredó: nada espera y el aviso de montaje salió al guardar.
+  const heredo = M.montajeAlGuardar({ ...base, montaje: ["m@x"], montaje_pendiente: [] });
+  assert.equal(heredo.planometria, "todos");
+  assert.equal(heredo.nota, null, "pide cargar una planometría que ya tiene");
+  assert.deepEqual(heredo.aviso, { hecho: true, texto: "Enviado a quien monta: la planometría vino del contrato anterior." });
+  // Heredó, pero el aviso no salió: no se marca, y se dice por qué.
+  assert.deepEqual(M.montajeAlGuardar({ ...base, montaje_pendiente: [] }).aviso, {
+    hecho: false, texto: "No salió: no hay mercaderista cargado para esta sede. La planometría ya está: vino del contrato anterior." });
+  assert.deepEqual(M.montajeAlGuardar({ ...base, smtp_listo: false, comercial: [], proveedor: [], montaje_pendiente: [] }).aviso, {
+    hecho: false, texto: "No salió: el correo no está configurado. La planometría ya está: vino del contrato anterior." });
+  // Una parte heredó y otra espera.
+  const algunos = M.montajeAlGuardar({ ...base, montaje: ["m@x"], montaje_pendiente: [7] });
+  assert.equal(algunos.planometria, "algunos");
+  assert.equal(algunos.aviso.hecho, true);
+  assert.match(algunos.nota, /la de lo demás se carga en Indicadores, en la ficha del espacio\.$/);
+  // Lo de siempre: espera su planometría.
+  const espera = M.montajeAlGuardar({ ...base, montaje_pendiente: [7] });
+  assert.deepEqual(espera, { planometria: "ninguno", nota: M.NOTA_DE_LA_PLANOMETRIA,
+    aviso: { hecho: false, texto: M.AVISO_DE_MONTAJE_QUE_ESPERA } });
+  // Sin saber qué espera, no se afirma nada.
+  assert.equal(M.montajeAlGuardar(undefined), null);
+  assert.equal(M.montajeAlGuardar(base), null);
+  // «Qué pasa ahora» y la nota salen de acá, no de una frase fija.
+  const mv = fuente("src", "components", "Contrato", "ModoVender.tsx");
+  assert.match(mv, /\{ hecho: montaje\.hecho, titulo: "Aviso de montaje", texto: montaje\.texto \}/, "el paso del montaje sigue fijo");
+  assert.match(mv, /data-planometria-en-supervisar>\{notaDeLaPlanometria\}<\/p>/, "la nota de la planometría sigue fija");
+});
+
 console.log(`\n${hechas} pruebas`);

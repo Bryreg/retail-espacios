@@ -142,7 +142,7 @@ export function PrecioSinForma({ filas, titulo, onCambio }: {
       setAviso({
         texto: modo === "ventas" && cobro
           ? `Listo: ${cual} ${n === 1 ? "se cobra" : "se cobran"} el ${textoDePorcentaje(cobro.porcentaje)} % de las ventas, corte ${CORTE[cobro.corte]}. `
-            + `El valor quedó en $ 0, como en Vender, y lo vendido en cada corte se carga en «Ventas por cargar». No se mandó ningún correo.`
+            + `El valor quedó en $ 0, como en Contratos, y lo vendido en cada corte se carga en «Ventas por cargar». No se mandó ningún correo.`
           : modo === "mensual"
           ? `Listo: ${cual} ${n === 1 ? "pasó" : "pasaron"} a «al mes». El total es ahora el valor × sus meses. No se mandó ningún correo.`
           : `Listo: ${cual} ${n === 1 ? "quedó" : "quedaron"} como total, sin cambiar el valor.`,
@@ -202,7 +202,7 @@ export function PrecioSinForma({ filas, titulo, onCambio }: {
       {filas.length > 0 && (
         <>
           <p style={{ margin: "2px 18px 8px", fontSize: "var(--t-2xs)", color: "var(--ink-3)", lineHeight: 1.45 }}>
-            Se cargaron antes de Vender y hoy se leen como el total del contrato. Si el valor es el de cada mes, el total pasa a
+            Se cargaron antes de que existiera Contratos y hoy se leen como el total del contrato. Si el valor es el de cada mes, el total pasa a
             ser el valor × los meses. Si se cobra por un % de las ventas, elegí «Por % de ventas». No se manda ningún correo.
           </p>
           <div style={{ margin: "0 10px 6px", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>

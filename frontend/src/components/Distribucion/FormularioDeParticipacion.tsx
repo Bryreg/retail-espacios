@@ -446,7 +446,7 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
           </div>
         ) : (
           <p className="text-[11px] text-ink-3">
-            Proveedor, marca{modo === "renovar" ? " y porcentaje" : ""} no cambian: otro proveedor, otra marca u otro porcentaje se venden en Vender.
+            Proveedor, marca{modo === "renovar" ? " y porcentaje" : ""} no cambian: otro proveedor, otra marca u otro porcentaje se venden en Contratos.
           </p>
         )}
         {proveedorNuevo && (
@@ -471,7 +471,7 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
               <p className="mt-1 text-[10px]" style={{ color: ROJO }}>Escribí un porcentaje entre 0,01 y 100.</p>
             )}
             {modo === "renovar" && (
-              <p className="mt-1 text-[10px] text-ink-3">Para otro porcentaje, vendelo en Vender.</p>
+              <p className="mt-1 text-[10px] text-ink-3">Para otro porcentaje, vendelo en Contratos.</p>
             )}
           </div>
         </div>

@@ -269,6 +269,35 @@ def test_al_trabajador_una_reserva_le_llega_reservada_y_nada_mas(client, admin, 
 
 
 @RELOJ
+def test_la_reserva_que_corre_antes_de_un_contrato_posterior_es_la_que_se_ve(client, admin, worker):
+    """PUN-08 del recorrido (2026-11-22): reservada del 20 nov al 19 feb y con
+    un contrato desde el 1 mar. El mapa comercial mandaba el contrato de marzo
+    («Contratado», «Disponible hoy») y la reserva no se veía en ninguna parte
+    de la ficha, ni con qué confirmarla. Manda la que llega primero."""
+    tp._plano(client, admin)
+    _reservar(client, admin, _entera("GON-02", 777_000))  # 1 – 30 nov, caduca el 25 oct
+    _vender(client, admin, _pedido(_entera("GON-02"), desde=D(2026, 12, 1), hasta=D(2026, 12, 31),
+                                   proveedor="Competidor SA"))
+    suyo = client.get("/api/spaces/comercial", params={"sede": "NAVE"}, headers=admin).json()["NAVE-GON-02"]
+    assert (suyo["reservado"], suyo["reservaHasta"], suyo["supplierName"], suyo["startDate"], suyo["leaseId"]) == (
+        True, "2026-10-25", "Lácteos del Valle", "2026-11-01", None)
+    ajeno = client.get("/api/spaces/comercial", params={"sede": "NAVE"}, headers=worker).json()["NAVE-GON-02"]
+    assert ajeno["reservado"] is True and ajeno["supplierName"] == "" and ajeno["reservaHasta"] is None
+
+
+@RELOJ
+def test_un_contrato_que_arranca_antes_que_la_reserva_sigue_mandando(client, admin):
+    tp._plano(client, admin)
+    _vender(client, admin, _pedido(_entera("GON-02"), proveedor="Competidor SA"))  # 1 – 30 nov
+    _vender(client, admin, _pedido(_entera("GON-02", 777_000), tipo="reserva", caduca=D(2026, 10, 25),
+                                   desde=D(2026, 12, 1), hasta=D(2026, 12, 31)))
+    suyo = client.get("/api/spaces/comercial", params={"sede": "NAVE"}, headers=admin).json()["NAVE-GON-02"]
+    assert (suyo["reservado"], suyo["reservaHasta"], suyo["supplierName"], suyo["startDate"]) == (
+        False, None, "Competidor SA", "2026-11-01")
+    assert suyo["leaseId"]
+
+
+@RELOJ
 def test_el_plano_no_saca_de_circulacion_algo_reservado(client, admin):
     tp._plano(client, admin)
     _reservar(client, admin, _entera("GON-02"))
