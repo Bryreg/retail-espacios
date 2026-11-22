@@ -272,7 +272,11 @@ export interface LineaBitacora {
   titulo: string;
   entidad?: string | null;
   entidad_id?: string | null;
+  /** Como se anotó: lo leen por programa Equipo y «Descargar mis datos». */
   detalle?: string | null;
+  /** El detalle para leer en la pantalla (lo arma el servidor al leer):
+   *  código corto («GON-01·B·PC1»), fechas cortas, sin números internos. */
+  texto?: string | null;
 }
 
 export const getBitacora = (params?: { limite?: number; accion?: string }): Promise<LineaBitacora[]> =>

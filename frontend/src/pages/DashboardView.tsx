@@ -61,7 +61,7 @@ import type {
 } from "../types/fixtures";
 import SeasonPicker, { describeRange, hoyComoRango, type DateRange } from "../components/SeasonPicker/SeasonPicker";
 import Libera from "../components/Libera/Libera";
-import { claveDePrecio, diaCorto, fechaCorta, money } from "../components/Contrato/Contrato";
+import { claveDePrecio, diaCorto, fechaCorta, money, rangoCorto } from "../components/Contrato/Contrato";
 import type { ResumenContrato } from "../components/Contrato/Contrato";
 import Planometria from "../components/Contrato/Planometria";
 import CancelarContrato from "../components/Contrato/CancelarContrato";
@@ -121,7 +121,7 @@ import {
   aCsv, bajarCsv, canonContraTarifa, diasHasta, montajesDelMes, montajesPorResolver, venceEn, variacion,
   type EstadoDeMontaje,
 } from "../utils/indicadores";
-import { estadoDelPlanograma } from "../utils/montajes";
+import { estadoDelPlanograma, leTocaMontar } from "../utils/montajes";
 import { getMetas, getSerieDeCanon, metaDeLaSede, type Metas, type SerieDeCanon } from "../api/indicadores";
 import type { OcupacionOut, TerminoOut } from "../api/participaciones";
 import { espacioDeLaCara, leerCara } from "../api/participaciones";
@@ -195,7 +195,7 @@ import { useUnidadDePlata } from "../components/Supervisar/useUnidadDePlata";
 // corre también con Vender abierto, así que vive en `utils/meses`, no en la
 // plata de Supervisar.
 import { bajoLaTarifa, renovacionDe } from "../utils/meses";
-import { canonDelMes as calcularCanonDelMes, hoyEnColombia } from "../utils/canon";
+import { hoyEnColombia } from "../utils/canon";
 import {
   DIAS_SIN_MONTAR_EN_ROJO, SECCION_DE_PARTICIPACIONES, avisoPorClave, contarPorGrupo, cuentaDelBadge,
   deParticipacionesEn, diasDelRenglon, grupoDelAviso, grupoParaAbrir, puntosDelPlano, tituloDeSeccion,
@@ -4142,8 +4142,9 @@ function MontajeChip({
   const nada = <span className="punto" style={{ "--c": "var(--ink-4)" } as React.CSSProperties}>—</span>;
   if (!aplica && !reporte) return nada;
   const estado = estadoMontaje(reporte);
-  // Firmado pero sin arrancar y sin reporte: no le toca todavía.
-  if (estado === "pendiente" && fase !== "vigente") return nada;
+  // Firmado y sin reporte: le toca si empieza en 7 días o menos (la regla de
+  // Montajes, `leTocaMontar`); si empieza después, todavía no.
+  if (estado === "pendiente" && fase !== "vigente" && !leTocaMontar(entry.startDate, hoyEnColombia())) return nada;
   // Punto y palabra (hoja de piezas): verde montado, rojo no se pudo, gris
   // lo que todavía nadie reportó.
   const pinta =
@@ -6304,6 +6305,13 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     /** Los que arrancaron hace más de la ventana y nunca se reportaron: antes
      *  una nota que no contaba; ahora una sección de «Corregir». */
     const viejos: (FaceEntry & { dias: number })[] = [];
+    /** Firmados que empiezan en 7 días o menos, sin reporte: ya están «Sin
+     *  montar» para la regla de Montajes (`leTocaMontar`). Pendientes no los
+     *  lista acá (los avisa por la planometría o la zona que falte). */
+    const proximos: (FaceEntry & { dias: number })[] = [];
+    /** Montados que nadie verificó todavía. */
+    const sinVerificar: (FaceEntry & { reporte: MountConfirmation })[] = [];
+    const hoyDelNegocio = hoyEnColombia();
     filas.forEach((entry) => {
       const fase = contractPhase(entry);
       // Lo vencido ya no se monta y lo libre no tiene qué montar.
@@ -6313,10 +6321,16 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         noMontado.push({ ...entry, reporte });
         return;
       }
-      if (reporte) return; // montado
-      // Solo lo que YA arrancó: un contrato que empieza en tres semanas no
-      // está sin montar, está esperando.
-      if (fase !== "vigente") return;
+      if (reporte) { // montado
+        if (!reporte.verificacion) sinVerificar.push({ ...entry, reporte });
+        return;
+      }
+      // Lo que no arrancó: en 7 días o menos ya está sin montar (la regla de
+      // Montajes); un contrato que empieza en tres semanas está esperando.
+      if (fase !== "vigente") {
+        if (leTocaMontar(entry.startDate, hoyDelNegocio)) proximos.push({ ...entry, dias: 0 });
+        return;
+      }
       const dias = Math.max(0, -daysUntil(entry.startDate));
       // Un contrato que arrancó hace meses y sigue corriendo se montó hace
       // meses: lo que falta es el reporte, no la exhibición. Nadie va a ir a
@@ -6333,7 +6347,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       (b.reporte.confirmado_en ?? "").localeCompare(a.reporte.confirmado_en ?? ""));
     sinMontar.sort((a, b) => b.dias - a.dias);
     viejos.sort((a, b) => b.dias - a.dias);
-    return { noMontado, sinMontar, viejos };
+    proximos.sort((a, b) => a.startDate.localeCompare(b.startDate));
+    return { noMontado, sinMontar, viejos, proximos, sinVerificar };
   }, [montajeDe]);
   // Con las partes vendidas: una puerta se monta como cualquier espacio.
   const montaje = useMemo(() => clasificarMontajes(fixtures.flatMap(espaciosDelMueble)), [clasificarMontajes, fixtures, espaciosDelMueble]);
@@ -6351,12 +6366,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  contratos, con las participaciones, y los planogramas— sin la ventana de
    *  30 días de Pendientes: lo viejo sin reporte también está «Sin montar». */
   const porResolver = useMemo(() => montajesPorResolver([
-    ...montajeDeTodo.noMontado.map(() => ({ estado: "no_realizado" as const, empezo: true })),
-    ...[...montajeDeTodo.sinMontar, ...montajeDeTodo.viejos].map(() => ({ estado: "sin_montar" as const, empezo: true })),
+    ...montajeDeTodo.noMontado.map((e) => ({ estado: "no_realizado" as const, desde: e.startDate })),
+    ...[...montajeDeTodo.sinMontar, ...montajeDeTodo.viejos, ...montajeDeTodo.proximos].map((e) => ({ estado: "sin_montar" as const, desde: e.startDate })),
     // Todo lo que Montajes lista (`deMontajes`), no sólo lo que se revisa:
     // el trabajador monta también los planogramas que publica administración.
-    ...planogramasPorRevisar.deMontajes.map((c) => ({ estado: estadoDelPlanograma(c.estado), empezo: c.dias_que_rige >= 0 })),
-  ]), [montajeDeTodo, planogramasPorRevisar.deMontajes]);
+    ...planogramasPorRevisar.deMontajes.map((c) => ({ estado: estadoDelPlanograma(c.estado), desde: c.rige_desde })),
+  ], hoyEnColombia()), [montajeDeTodo, planogramasPorRevisar.deMontajes]);
 
 
   // ─── Lo que la franja de Supervisar necesita saber ──────────────────────
@@ -6456,7 +6471,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
 
   const plata = useMemo(() => {
     if (!isAdmin) return null;
-    const hoyIso = toISODate(new Date());
+    // El día de Colombia, como el «Canon del mes» del Inicio (`canonDelMes`):
+    // en «Al mes», el total de acá y aquél son el mismo número.
+    const hoyIso = hoyEnColombia();
     const en = (x: FaceEntry) => enLaUnidad(x.negotiatedValue, x.startDate, x.endDate, unidad);
     // Los que se cobran por ventas y corren hoy: lo cargado en sus cortes.
     const porVentas = cortesSinCargar.cobros.filter((c) => c.desde <= hoyIso && hoyIso <= c.hasta);
@@ -6506,8 +6523,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  viejo también está sin montar—. Con sólo los de 30 días el chip decía
    *  «Sin montar 1» sobre una tabla con dos filas «Sin montar». */
   const sinMontarSet = useMemo(
-    () => new Set([...montaje.sinMontar, ...montaje.viejos].map((e) => claveDeFila(e))),
-    [montaje.sinMontar, montaje.viejos],
+    () => new Set([...montaje.sinMontar, ...montaje.viejos, ...montaje.proximos].map((e) => claveDeFila(e))),
+    [montaje.sinMontar, montaje.viejos, montaje.proximos],
   );
 
   /** Las temporadas comerciales que pisan el periodo, para el fondo del riel. */
@@ -6533,6 +6550,15 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const f = fixtures.find((x) => (x.code || "").trim().toUpperCase() === p.base);
     return f ? { fixture: f, cara: p.cara } : null;
   }, [fixtures, sede]);
+  /** El código de un espacio de la sede como se lee («PUN-03·EN2»,
+   *  «GON-02·A·PC1»), por su código completo. */
+  const codigoDelEspacio = useCallback((espacio: string): string => {
+    const pre = `${sede.toUpperCase()}-`;
+    const corto = espacio.toUpperCase().startsWith(pre) ? espacio.slice(pre.length) : espacio;
+    const p = partirCodigo(corto);
+    const f = fixtures.find((x) => (x.code || "").trim().toUpperCase() === p.base);
+    return f ? codigoVisibleDe(f.code, p.cara, isDoubleGondola(f), p.parte) : codigoVisibleDe(p.base, p.cara, p.cara === "B", p.parte);
+  }, [fixtures, sede]);
 
   /** Las reservas de espacio que caducan hoy (Hoy) y las demás (30 días). */
   const reservasPorGrupo = useMemo(() => {
@@ -6556,7 +6582,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
 
   const avisos = useMemo((): Aviso[] => {
     const a: Aviso[] = [];
-    const de = (e: FaceEntry) => ({ fixtureId: e.fixture.id, cara: e.face });
+    const de = (e: FaceEntry) => ({ fixtureId: e.fixture.id, cara: e.face, codigo: codigoVisible(e) });
     // Para todos (el trabajador ve estas, sin plata).
     for (const e of kpis.expired) a.push({ seccion: "vencidos", clave: `v-${claveDeFila(e)}`, ...de(e) });
     for (const e of kpis.expiring) a.push({ seccion: "por_vencer", clave: `pv-${claveDeFila(e)}`, ...de(e) });
@@ -6578,7 +6604,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       const k = `${c.lease_id}|${c.periodo_desde}`;
       if (k in cortesSinCargar.cargados) continue;
       const m = muebleDelEspacio(c.espacio);
-      a.push({ seccion: "ventas_por_cargar", clave: `corte:${k}`, fixtureId: m?.fixture.id, cara: m?.cara });
+      a.push({ seccion: "ventas_por_cargar", clave: `corte:${k}`, fixtureId: m?.fixture.id, cara: m?.cara,
+        codigo: codigoDelEspacio(c.espacio), detalle: rangoCorto(c.periodo_desde, c.periodo_hasta) });
     }
     for (const sec of revisionPc.secciones) {
       for (const it of sec.items) {
@@ -6590,14 +6617,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     }
     for (const f of faltaPlanometria.filas) {
       const m = muebleDelEspacio(f.espacio);
-      a.push({ seccion: "falta_planometria", clave: `pl:${f.lease_id}`, dias: f.dias_para_empezar, fixtureId: m?.fixture.id, cara: m?.cara });
+      a.push({ seccion: "falta_planometria", clave: `pl:${f.lease_id}`, dias: f.dias_para_empezar, fixtureId: m?.fixture.id, cara: m?.cara, codigo: codigoDelEspacio(f.espacio) });
     }
     for (const e of montaje.noMontado) a.push({ seccion: "no_se_pudo_montar", clave: `nm-${claveDeFila(e)}`, ...de(e) });
     for (const e of montaje.sinMontar) a.push({ seccion: "sin_montar", clave: `sm-${claveDeFila(e)}`, ...de(e) });
     for (const e of montaje.viejos) a.push({ seccion: "montajes_viejos", clave: `mv-${claveDeFila(e)}`, ...de(e) });
     for (const r of reservasSinConfirmar.vivas) {
       const m = muebleDelEspacio(r.espacio);
-      a.push({ seccion: "reservas", clave: `res:${r.id}`, dias: daysUntil(r.caduca), fixtureId: m?.fixture.id, cara: m?.cara });
+      a.push({ seccion: "reservas", clave: `res:${r.id}`, dias: daysUntil(r.caduca), fixtureId: m?.fixture.id, cara: m?.cara, codigo: codigoDelEspacio(r.espacio) });
     }
     for (const e of kpis.belowReference) a.push({ seccion: "bajo_tarifa", clave: `bt-${claveDeFila(e)}`, ...de(e) });
     // Los contratos de antes sin forma de precio: UNA tarea, aunque sean muchos.
@@ -6610,7 +6637,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     }
     return a;
   }, [kpis, fantasmas, isAdmin, cortesSinCargar.pendientes, cortesSinCargar.cargados, revisionPc.secciones,
-    faltaPlanometria.filas, montaje, reservasSinConfirmar.vivas, importacion, muebleDelEspacio, planogramasPorRevisar.filas,
+    faltaPlanometria.filas, montaje, reservasSinConfirmar.vivas, importacion, muebleDelEspacio, codigoDelEspacio, planogramasPorRevisar.filas,
     precioSinForma.unoSiHay]);
 
   /** Cuántos avisos tiene cada grupo, y la pastilla roja: la suma de los tres. */
@@ -6653,28 +6680,26 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     return () => { vivo = false; };
   }, [isAdmin, enIndicadores, inicio]);
 
-  /** El canon del mes de Inicio, del Mapa y de Análisis: UNA definición, la
-   *  del servidor (auditoría P1-16): lo devengado en el mes, cada contrato por
-   *  los días del mes que corre, al peso (`utils/canon.ts`, gemela de
-   *  `services/canon.py`). Con la serie a mano, sobre los contratos y cortes con
-   *  que el servidor sacó la de «Todas las sedes» (`del_mes`): las dos cifras
-   *  son la misma. Mientras llega, con lo que el navegador ya tiene (lo vigente
-   *  y lo firmado que arranca este mes, y los cortes cargados). El mes es el
-   *  de Colombia —el `hoy` del servidor—, nunca el del navegador (P3-8). */
+  /** El canon del mes de Inicio, del Mapa, de Análisis, de «Quién paga» y de
+   *  «Todas las sedes»: UNA cuenta (decisión del dueño, 2026-11-22). Es el
+   *  VALOR AL MES de lo que corre hoy —cada contrato vigente, su total
+   *  repartido en sus meses (`alMesDe`), más lo cargado de los que cobran por
+   *  % de las ventas, repartido igual—: el número que suma Indicadores ›
+   *  Contratos › Vigentes hoy («Suma al mes de los N contratos vigentes hoy»)
+   *  fila por fila. Antes el Inicio prorrateaba por los días del mes
+   *  (`utils/canon.ts`, que sigue siendo la cuenta de la CURVA de 12 meses, lo
+   *  devengado en cada mes) y decía otra cifra que la lista que abre. El día es
+   *  el de Colombia (P3-8). */
   const canonDelMes = useMemo(() => {
     if (!isAdmin) return null;
-    const mes = (serie?.hoy ?? hoyEnColombia()).slice(0, 7);
-    if (serie?.del_mes) {
-      const suyo = serie.del_mes[sede.trim().toUpperCase()];
-      return suyo ? calcularCanonDelMes(suyo.contratos, suyo.cortes, mes) : 0;
+    const hoyIso = hoyEnColombia();
+    let total = 0;
+    for (const x of kpis.vigentes) total += enLaUnidad(x.negotiatedValue, x.startDate, x.endDate, "mes");
+    for (const c of cortesSinCargar.cobros) {
+      if (c.desde <= hoyIso && hoyIso <= c.hasta) total += enLaUnidad(c.cobrado, c.desde, c.hasta, "mes");
     }
-    const contratos = kpis.todas
-      .filter((t) => (t.fase === "vigente" || t.fase === "pendiente") && t.entry.negotiatedValue > 0
-        && t.entry.startDate.slice(0, 7) <= mes && mes <= t.entry.endDate.slice(0, 7))
-      .map((t) => ({ valor: t.entry.negotiatedValue, desde: t.entry.startDate, hasta: t.entry.endDate }));
-    const cortes = cortesSinCargar.cobros.flatMap((c) => c.cortes.map((k) => ({ monto: k.monto, desde: k.periodo_desde, hasta: k.periodo_hasta })));
-    return calcularCanonDelMes(contratos, cortes, mes);
-  }, [isAdmin, serie, sede, kpis.todas, cortesSinCargar.cobros]);
+    return Math.round(total);
+  }, [isAdmin, kpis.vigentes, cortesSinCargar.cobros]);
 
   /** Los puntos del plano («aire y pines»): uno por mueble con algo en «Para
    *  revisar», del color de su grupo más urgente (`puntosDelPlano`, que sale
@@ -7838,11 +7863,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     .map((a) => {
       const f = a.fixtureId ? fixtures.find((x) => x.id === a.fixtureId) ?? null : null;
       const cara = a.cara ?? "A";
-      const codigo = f ? (isDoubleGondola(f) ? `${f.code}·${cara}` : f.code) : null;
+      const codigo = a.codigo ?? (f ? (isDoubleGondola(f) ? `${f.code}·${cara}` : f.code) : null);
       const d = a.dias;
-      const cuando = d === undefined || d === null ? null
+      const cuando = a.detalle ?? (d === undefined || d === null ? null
         : d < 0 ? `hace ${-d} día${d === -1 ? "" : "s"}`
-        : d === 0 ? "hoy" : `en ${d} día${d === 1 ? "" : "s"}`;
+        : d === 0 ? "hoy" : `en ${d} día${d === 1 ? "" : "s"}`);
       const abrirBandeja = () => useArmazon.getState().abrirBandeja("hoy");
       const enLaBandeja: Partial<Record<Aviso["seccion"], string>> = {
         ventas_por_cargar: "Cargar", reservas: "Confirmar", falta_planometria: "Adjuntar",
@@ -7957,11 +7982,22 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     for (const e of [...montajeDeTodo.sinMontar, ...montajeDeTodo.viejos]) {
       anotar(claveDe(e), {
         estado: "sin_montar",
-        detalle: `${codigoDelMontaje(e)} · arrancó hace ${e.dias} día${e.dias === 1 ? "" : "s"}`,
+        detalle: `${codigoDelMontaje(e)} · ${e.dias === 0 ? "arrancó hoy" : `arrancó hace ${e.dias} día${e.dias === 1 ? "" : "s"}`}`,
         abrir: () => revisar(e.fixture, e.face),
       });
     }
+    // Lo que empieza en 7 días o menos sin reporte: también «Sin montar» en
+    // Montajes. Y lo montado sin verificar, como su filtro.
+    for (const e of montajeDeTodo.proximos) {
+      anotar(claveDe(e), { estado: "sin_montar", detalle: `${codigoDelMontaje(e)} · empieza el ${diaCorto(e.startDate)}`, abrir: () => revisar(e.fixture, e.face) });
+    }
+    for (const e of montajeDeTodo.sinVerificar) {
+      anotar(claveDe(e), { estado: "por_verificar", detalle: `${codigoDelMontaje(e)} · montado, sin verificar`, abrir: () => revisar(e.fixture, e.face) });
+    }
     for (const c of planogramasPorRevisar.filas) {
+      // Un planograma sin montar que rige más adelante está en «Más adelante»
+      // de Montajes: no está pendiente.
+      if (c.estado === "sin_montar" && !leTocaMontar(c.rige_desde, hoyEnColombia())) continue;
       const estado: EstadoDeMontajeEnElMapa = c.estado === "no_se_pudo" ? "no_realizado" : c.estado === "no_coincide" ? "no_coincide"
         : c.estado === "por_revisar" ? "por_verificar" : c.aviso ? "sin_montar" : "guia";
       anotar(`${c.fixture_id}-${c.cara}`, {
@@ -8206,7 +8242,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const v = ser ? variacion(ser) : null;
     if (s === sede) {
       return {
-        sede: s, canonHoy: isAdmin ? (ser ? ser[ser.length - 1] : canonDelMes) : null,
+        // El canon de hoy es el del Inicio (al mes de lo vigente); la serie
+        // sigue siendo lo devengado mes a mes.
+        sede: s, canonHoy: isAdmin ? canonDelMes : null,
         serie: isAdmin && ser ? ser.slice(-12) : null, variacion: isAdmin ? v?.pct ?? null : null,
         ocupacion: { pct: kpis.occPct, ocupadas: kpis.occupied, total: kpis.total },
         canonTarifa: ct?.pct ?? null,
@@ -8224,7 +8262,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     }))) : null;
     const vS = venceEn(filas.map((x) => ({ codigo: x.code, hasta: x.endDate, alMes: alMesDe(x), renovado: !!x.siguienteFirmado })), hoyIso, 90);
     return {
-      sede: s, canonHoy: isAdmin && ser ? ser[ser.length - 1] : null,
+      sede: s, canonHoy: isAdmin ? Math.round(filas.filter((x) => x.negotiatedValue > 0).reduce((t, x) => t + alMesDe(x), 0)) : null,
       serie: isAdmin && ser ? ser.slice(-12) : null, variacion: isAdmin ? v?.pct ?? null : null,
       ocupacion: { pct: caras.length ? Math.round((ocupadas / caras.length) * 100) : 0, ocupadas, total: caras.length },
       canonTarifa: ctS?.pct ?? null, sinRenovar90: isAdmin ? vS.sinRenovar : null, meta: m,
@@ -8236,7 +8274,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const ocup = filasDeSedes.reduce((t, f) => t + f.ocupacion.ocupadas, 0);
     const tot = filasDeSedes.reduce((t, f) => t + f.ocupacion.total, 0);
     return {
-      sede: "Todas", canonHoy: isAdmin && suma ? suma[suma.length - 1] : null,
+      sede: "Todas", canonHoy: isAdmin ? filasDeSedes.reduce((t, f) => t + (f.canonHoy ?? 0), 0) : null,
       serie: isAdmin && suma ? suma.slice(-12) : null, variacion: isAdmin && suma ? variacion(suma).pct : null,
       ocupacion: { pct: tot ? Math.round((ocup / tot) * 100) : 0, ocupadas: ocup, total: tot },
       canonTarifa: null,

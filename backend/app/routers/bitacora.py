@@ -11,8 +11,10 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.database import get_db
-from app.models.models import AuditEntry
+from app.models.models import AuditEntry, Space
 from app.services.bitacora import ACCIONES, RETIRADAS
+from app.services.bitacora_legible import Codigos, texto_legible
+from app.services.layout_lookup import PlanoIndexado
 
 router = APIRouter(prefix="/bitacora", tags=["bitacora"], dependencies=[Depends(require_admin)])
 
@@ -31,6 +33,11 @@ class LineaBitacora(BaseModel):
     entidad: Optional[str] = None
     entidad_id: Optional[str] = None
     detalle: Optional[str] = None
+    # El detalle como lo lee una persona (`services/bitacora_legible.py`):
+    # código corto, fechas cortas, sin números internos, plurales de verdad.
+    # `detalle` sigue tal cual se anotó (lo leen por programa Equipo y
+    # «Descargar mis datos»).
+    texto: Optional[str] = None
 
 
 def _utc(t: datetime) -> datetime:
@@ -55,11 +62,16 @@ def listar(
     if accion:
         q = q.filter(AuditEntry.accion == accion)
     filas = q.order_by(AuditEntry.at.desc(), AuditEntry.id.desc()).limit(limite).all()
+    # Las sedes: las de los planos y las de los espacios (una sede sin plano
+    # todavía, o un código de antes de que se dibujara).
+    codigos = (Codigos(PlanoIndexado(db), [s for (s,) in db.query(Space.sede).distinct() if s])
+               if any(f.detalle for f in filas) else None)
     return [
         LineaBitacora(
             id=f.id, at=_utc(f.at), rol=f.rol, ip=f.ip, accion=f.accion,
             titulo=ACCIONES.get(f.accion, f.accion),
             entidad=f.entidad, entidad_id=f.entidad_id, detalle=f.detalle,
+            texto=texto_legible(f.detalle, codigos),
         )
         for f in filas
     ]

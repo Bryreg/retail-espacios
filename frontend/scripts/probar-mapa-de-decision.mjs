@@ -246,20 +246,23 @@ await prueba("montajes por resolver: la regla de los filtros de Montajes, sin ve
   // Lo que Montajes lista en CENTRO para el trabajador: PUN-03-EN2 (desde el
   // 1 sep, sin reporte), GON-02-PC1 (1 oct), PUN-03-EN1 (hoy), PUN-02-EN2 (no
   // se pudo) y el resto montado: «Sin montar 3» + «No realizado 1».
+  const hoy = "2026-11-22";
   const c = I.montajesPorResolver([
-    { estado: "sin_montar", empezo: true }, { estado: "falta_zona", empezo: true }, { estado: "aviso_enviado", empezo: true },
-    { estado: "no_realizado", empezo: true }, { estado: "coincide", empezo: true }, { estado: "sin_verificar", empezo: true },
-    { estado: "no_coincide", empezo: true },
-  ]);
+    { estado: "sin_montar", desde: "2026-09-01" }, { estado: "falta_zona", desde: "2026-10-01" }, { estado: "aviso_enviado", desde: "2026-11-22" },
+    { estado: "no_realizado", desde: "2026-10-01" }, { estado: "coincide", desde: "2026-09-01" }, { estado: "sin_verificar", desde: "2026-09-01" },
+    { estado: "no_coincide", desde: "2026-09-01" },
+  ], hoy);
   assert.deepEqual(c, { sinMontar: 3, noRealizado: 1, total: 4 });
-  // Lo que todavía no empieza está en «Sin montar» de Montajes, pero no atrasado.
-  assert.deepEqual(I.montajesPorResolver([{ estado: "aviso_enviado", empezo: false }]), { sinMontar: 0, noRealizado: 0, total: 0 });
+  // Lo que empieza en 7 días o menos ya está «Sin montar» (en Montajes y acá);
+  // lo que empieza después está en «Más adelante», no por resolver.
+  assert.deepEqual(I.montajesPorResolver([{ estado: "aviso_enviado", desde: "2026-11-29" }], hoy), { sinMontar: 1, noRealizado: 0, total: 1 });
+  assert.deepEqual(I.montajesPorResolver([{ estado: "aviso_enviado", desde: "2026-12-01" }], hoy), { sinMontar: 0, noRealizado: 0, total: 0 });
   const v = sinComentarios(leer("pages", "DashboardView.tsx"));
   assert.match(v, /montajesPorResolver: porResolver,/, "el Inicio volvió a contar a mano");
-  assert.match(v, /\.\.\.\[\.\.\.montajeDeTodo\.sinMontar, \.\.\.montajeDeTodo\.viejos\]\.map/, "el Inicio dejó afuera lo viejo sin reporte");
+  assert.match(v, /\.\.\.\[\.\.\.montajeDeTodo\.sinMontar, \.\.\.montajeDeTodo\.viejos, \.\.\.montajeDeTodo\.proximos\]\.map/, "el Inicio dejó afuera lo viejo sin reporte o lo que empieza en 7 días");
   // Todo lo que Montajes lista (`todas=1`), no sólo lo que se revisa: al
   // trabajador le faltaban los planogramas que publica administración.
-  assert.match(v, /planogramasPorRevisar\.deMontajes\.map\(\(c\) => \(\{ estado: estadoDelPlanograma\(c\.estado\), empezo: c\.dias_que_rige >= 0 \}\)\)/,
+  assert.match(v, /planogramasPorRevisar\.deMontajes\.map\(\(c\) => \(\{ estado: estadoDelPlanograma\(c\.estado\), desde: c\.rige_desde \}\)\)/,
     "el Inicio cuenta sólo los planogramas que se revisan");
   const sup = sinComentarios(leer("api", "supervision.ts"));
   assert.match(sup, /export const leerSupervision = [\s\S]{0,300}params: \{ sede, todas: 1 \}/, "el Inicio pide sin todas=1");
@@ -270,10 +273,10 @@ await prueba("montajes por resolver: la regla de los filtros de Montajes, sin ve
 
 await prueba("el chip «Sin montar» de Contratos cuenta las filas que dicen «Sin montar» (decía 1 con dos filas)", () => {
   const v = sinComentarios(leer("pages", "DashboardView.tsx"));
-  assert.match(v, /new Set\(\[\.\.\.montaje\.sinMontar, \.\.\.montaje\.viejos\]\.map\(\(e\) => claveDeFila\(e\)\)\)/);
+  assert.match(v, /new Set\(\[\.\.\.montaje\.sinMontar, \.\.\.montaje\.viejos, \.\.\.montaje\.proximos\]\.map\(\(e\) => claveDeFila\(e\)\)\)/);
   assert.match(v, /\{ id: "sin_montar", label: "Sin montar", n: cuantas\("sin_montar"\) \}/, "la cuenta del chip no es la de sus filas");
   // La columna dice «Sin montar» de todo lo que corre sin reporte, sin ventana.
-  assert.match(v, /if \(estado === "pendiente" && fase !== "vigente"\) return nada;/);
+  assert.match(v, /if \(estado === "pendiente" && fase !== "vigente" && !leTocaMontar\(entry\.startDate, hoyEnColombia\(\)\)\) return nada;/);
 });
 
 await prueba("el mapa cuenta caras y lo dice; lo del mes dice que es del mes", () => {

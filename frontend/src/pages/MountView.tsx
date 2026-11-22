@@ -11,7 +11,7 @@ import VerificarMontaje from "../components/Montaje/VerificarMontaje";
 import RevisarMontaje from "../components/Supervision/RevisarMontaje";
 import VerGuia from "../components/Guia/VerGuia";
 import {
-  FILTROS_DE_MONTAJES, TEXTO_DEL_ESTADO, cuentaPorFiltro, estadoDelContrato, estadoDelPlanograma, filtroDe, tomadoPorReserva,
+  FILTROS_DE_MONTAJES, TEXTO_DEL_ESTADO, cuentaDeLasFilas, estadoDelContrato, estadoDelPlanograma, filtroDe, filtroDeLaFila, diaDeHoy, tomadoPorReserva,
   type EstadoDeMontaje, type FiltroDeMontajes,
 } from "../utils/montajes";
 import type { EstadoPorEspacio } from "../utils/estadoComercial";
@@ -357,8 +357,12 @@ export default function MountView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [espacios, planogramas, avisos, isAdmin, sedesALaVista]);
 
-  const cuenta = useMemo(() => cuentaPorFiltro(filas.map((f) => f.estado)), [filas]);
-  const visibles = filtro === "todos" ? filas : filas.filter((f) => filtroDe(f.estado) === filtro);
+  /** Las cuentas de los filtros, con LA regla de qué cuenta (`utils/montajes.ts`):
+   *  lo sin montar que empieza en más de 7 días va a «Más adelante». La misma
+   *  del Inicio, del mapa de Indicadores y del chip de Contratos. */
+  const hoy = diaDeHoy();
+  const cuenta = useMemo(() => cuentaDeLasFilas(filas, hoy), [filas, hoy]);
+  const visibles = filtro === "todos" ? filas : filas.filter((f) => filtroDeLaFila(f.estado, f.desde, hoy) === filtro);
 
   // Enlace del correo: abrir directamente ese espacio.
   const [yaConfirmado, setYaConfirmado] = useState<MountConfirmation | null>(null);
@@ -549,7 +553,7 @@ export default function MountView({
       )}
 
       <div className="mj-filtros" role="group" aria-label="Filtrar montajes" data-filtros-montajes>
-        {FILTROS_DE_MONTAJES.map((x) => (
+        {FILTROS_DE_MONTAJES.filter((x) => x.id !== "mas_adelante" || cuenta.mas_adelante > 0 || filtro === x.id).map((x) => (
           <button key={x.id} type="button" aria-pressed={filtro === x.id} onClick={() => setFiltro(x.id)} data-filtro={x.id}>
             {x.texto} <span className="mono">{cuenta[x.id]}</span>
           </button>

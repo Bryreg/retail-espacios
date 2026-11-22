@@ -71,10 +71,33 @@ await prueba("cada estado va a un filtro y las cuentas suman «Todos»", () => {
   assert.equal(todos.length, 8);
   const filtros = new Set(M.FILTROS_DE_MONTAJES.map((f) => f.id));
   for (const e of todos) assert.ok(filtros.has(M.filtroDe(e)), e);
-  assert.deepEqual(M.FILTROS_DE_MONTAJES.map((f) => f.texto), ["Todos", "Sin montar", "Montado, sin verificar", "No realizado", "Verificado"]);
+  assert.deepEqual(M.FILTROS_DE_MONTAJES.map((f) => f.texto), ["Todos", "Sin montar", "Montado, sin verificar", "No realizado", "Verificado", "Más adelante"]);
   const c = M.cuentaPorFiltro(todos);
-  assert.deepEqual(c, { todos: 8, sin_montar: 4, sin_verificar: 1, no_realizado: 1, verificado: 2 });
+  assert.deepEqual(c, { todos: 8, sin_montar: 4, sin_verificar: 1, no_realizado: 1, verificado: 2, mas_adelante: 0 });
   assert.equal(c.sin_montar + c.sin_verificar + c.no_realizado + c.verificado, c.todos);
+});
+
+await prueba("UNA regla de qué cuenta: lo sin montar que empieza en más de 7 días va a «Más adelante» (2026-11-22)", () => {
+  const hoy = "2026-11-22";
+  assert.equal(M.DIAS_ANTES_DE_EMPEZAR, 7);
+  assert.equal(M.leTocaMontar("2026-09-01", hoy), true, "lo que ya corre");
+  assert.equal(M.leTocaMontar("2026-11-29", hoy), true, "lo que empieza en 7 días");
+  assert.equal(M.leTocaMontar("2026-11-30", hoy), false, "lo que empieza en 8 días");
+  assert.equal(M.leTocaMontar("", hoy), true);
+  // El 1 dic (9 días): Montajes lo lista en «Más adelante», el Inicio no lo cuenta.
+  assert.equal(M.filtroDeLaFila("falta_planometria", "2026-12-01", hoy), "mas_adelante");
+  assert.equal(M.filtroDeLaFila("sin_verificar", "2026-12-01", hoy), "sin_verificar", "lo montado no depende de la fecha");
+  const filas = [
+    { estado: "sin_montar", desde: "2026-09-01" }, { estado: "aviso_enviado", desde: "2026-11-25" },
+    { estado: "falta_planometria", desde: "2026-12-01" }, { estado: "no_realizado", desde: "2026-10-01" },
+    { estado: "sin_verificar", desde: "2026-09-01" },
+  ];
+  const c = M.cuentaDeLasFilas(filas, hoy);
+  assert.deepEqual(c, { todos: 5, sin_montar: 2, sin_verificar: 1, no_realizado: 1, verificado: 0, mas_adelante: 1 });
+  assert.equal(c.sin_montar + c.sin_verificar + c.no_realizado + c.verificado + c.mas_adelante, c.todos);
+  const v = sinComentarios(leer("pages/MountView.tsx"));
+  assert.match(v, /cuentaDeLasFilas\(filas, hoy\)/, "Montajes cuenta los filtros por su lado");
+  assert.match(v, /filtroDeLaFila\(f\.estado, f\.desde, hoy\) === filtro/, "el filtro no sigue a su cuenta");
 });
 
 await prueba("qué hacer con un no realizado, según el motivo", () => {

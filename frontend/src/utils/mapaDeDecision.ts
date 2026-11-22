@@ -22,7 +22,7 @@ export const TEXTO_DEL_MONTAJE: Record<EstadoDeMontajeEnElMapa, string> = {
   no_coincide: "no coincide",
   sin_montar: "sin montar",
   guia: "guía sin enviar",
-  por_verificar: "por verificar",
+  por_verificar: "sin verificar",
 };
 
 /** Lo que el mapa sabe de UNA cara. La plata es `null` para quien no la ve. */

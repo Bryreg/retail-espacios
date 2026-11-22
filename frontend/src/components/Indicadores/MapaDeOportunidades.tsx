@@ -159,12 +159,15 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
       // Cuenta CARAS (una vez cada una, con su estado más urgente) y suma lo
       // que hay que verificar: no es la cuenta de «Montajes por resolver» del
       // Inicio (contratos y planogramas, uno por uno), y el rótulo lo dice.
-      capa: "montaje", titulo: NOMBRE_DE_LA_CAPA.montaje, ancla: "Sin montar",
+      // Las palabras de los filtros de Montajes (`utils/montajes.ts`): la guía
+      // sin enviar es un planograma sin montar.
+      capa: "montaje", titulo: NOMBRE_DE_LA_CAPA.montaje, ancla: "Montaje pendiente",
       valor: String(montajes.length),
       detalle: montajes.length === 0 ? "nada pendiente"
-        : ([["sin_montar", "sin montar", "sin montar"], ["no_realizado", "no realizado", "no realizados"], ["no_coincide", "no coincide", "no coinciden"],
-          ["guia", "guía sin enviar", "guías sin enviar"], ["por_verificar", "por verificar", "por verificar"]] as const)
-          .filter(([k]) => cuentaMontaje(k) > 0).map(([k, uno, varios]) => `${cuentaMontaje(k)} ${cuentaMontaje(k) === 1 ? uno : varios}`).join(" · "),
+        : ([[["sin_montar", "guia"], "sin montar", "sin montar"], [["no_realizado"], "no realizado", "no realizados"], [["no_coincide"], "no coincide", "no coinciden"],
+          [["por_verificar"], "montada sin verificar", "montadas sin verificar"]] as const)
+          .map(([ks, uno, varios]) => [ks.reduce((t, k) => t + cuentaMontaje(k), 0), uno, varios] as const)
+          .filter(([n]) => n > 0).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`).join(" · "),
       estado: cuentaMontaje("no_realizado") > 0 ? { tono: "critico", texto: plata ? "Requieren gestión" : "Avisale a quien administra" } : montajes.length > 0 ? { tono: "aviso", texto: "Por resolver" } : { tono: "bien", texto: "Al día" },
     },
   ];
@@ -232,7 +235,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
         const lista = [...montajes].sort((a, b) => orden.indexOf(a.montaje!) - orden.indexOf(b.montaje!));
         return {
           titulo: `${NOMBRE_DE_LA_CAPA.montaje} · ${lista.length}`,
-          sub: "Contratos que ya corren sin montar, montajes que no se pudieron hacer y planogramas por verificar.",
+          sub: "Una fila por cara: sin montar (ya corre o empieza en 7 días o menos), no realizado, montada sin verificar o verificada que no coincide. Montajes los lista uno por uno.",
           items: lista.map((e) => ({
             clave: e.clave, codigo: e.codigo,
             sub: `${TEXTO_DEL_MONTAJE[e.montaje!].replace(/^./, (c) => c.toUpperCase())}${e.montajeDetalle ? ` · ${e.montajeDetalle}` : ""}`,

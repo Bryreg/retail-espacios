@@ -177,19 +177,16 @@ export function diaCorto(iso: string): string {
   return d ? `${d.getDate()} ${MESES[d.getMonth()]}` : iso;
 }
 
-/** «1 – 30 nov», «26 dic – 15 ene». */
+/** «1 – 30 nov 2026», «22 nov – 21 dic 2026», y si cruza de año, con el año
+ *  en las dos puntas: «26 dic 2026 – 15 ene 2027» (decía «26 dic – 15 ene» y
+ *  «Contrato guardado … 22 nov – 21 feb» no decía de qué año era el final). */
 export function rangoCorto(desde: string, hasta: string): string {
   const a = parseISODate(desde), b = parseISODate(hasta);
   if (!a || !b) return `${desde} – ${hasta}`;
-  // Un plazo de un año o más lleva los años: «26 oct – 26 oct» se leía como
-  // un día (lo mostró la línea de tiempo de la sede, que contrata el hueco
-  // entero).
-  if (b.getTime() - a.getTime() >= 330 * 86_400_000) {
-    return `${diaCorto(desde)} ${a.getFullYear()} – ${diaCorto(hasta)} ${b.getFullYear()}`;
-  }
-  return a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
-    ? `${a.getDate()} – ${b.getDate()} ${MESES[b.getMonth()]}`
-    : `${diaCorto(desde)} – ${diaCorto(hasta)}`;
+  if (a.getFullYear() !== b.getFullYear()) return `${fechaCorta(desde)} – ${fechaCorta(hasta)}`;
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()} – ${b.getDate()} ${MESES[b.getMonth()]} ${b.getFullYear()}`
+    : `${diaCorto(desde)} – ${fechaCorta(hasta)}`;
 }
 
 function iso(d: Date): string {

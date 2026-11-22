@@ -74,14 +74,26 @@ prueba("Suscripción › «Cambios de estado» usa el día de Colombia, no los d
   assert.match(pantalla, /fecha\(c\.en\)/, "los cambios de estado no usan fecha()");
 });
 
-prueba("Inicio saca el canon del mes con ESTA cuenta, sin la fecha del navegador", () => {
+prueba("El «Canon del mes» del Inicio es el valor AL MES de lo vigente hoy, la suma de «Vigentes hoy» (decisión del dueño, 2026-11-22)", () => {
   const tablero = leer("src", "pages", "DashboardView.tsx");
   const i = tablero.indexOf("const canonDelMes = useMemo(");
   assert.ok(i > 0, "no se encontró el canon del mes de Inicio");
   const cuerpo = tablero.slice(i, tablero.indexOf("}, [", i));
-  assert.match(cuerpo, /calcularCanonDelMes\(/, "Inicio no usa la gemela (utils/canon.ts)");
-  assert.doesNotMatch(cuerpo, /enLaUnidad\(/, "Inicio vuelve a sumar «al mes» por su lado");
-  assert.doesNotMatch(cuerpo, /new Date\(\)/, "Inicio usa la fecha del navegador");
+  // Lo vigente al mes, más lo cargado de lo que se cobra por % de las ventas:
+  // lo mismo que suma la tabla de Indicadores › Contratos › Vigentes hoy.
+  assert.match(cuerpo, /kpis\.vigentes/, "no suma los contratos vigentes hoy");
+  assert.match(cuerpo, /enLaUnidad\(x\.negotiatedValue, x\.startDate, x\.endDate, "mes"\)/, "no suma el valor al mes de cada contrato");
+  assert.match(cuerpo, /cortesSinCargar\.cobros/, "deja afuera lo que se cobra por % de las ventas");
+  assert.doesNotMatch(cuerpo, /calcularCanonDelMes\(/, "vuelve a prorratear por días (eso es la curva de 12 meses)");
+  assert.match(cuerpo, /hoyEnColombia\(\)/, "no usa el día de Colombia");
+  assert.doesNotMatch(cuerpo, /new Date\(\)/, "usa la fecha del navegador");
+  // «Quién paga» (y su %) sale del mismo total y del mismo día.
+  const p = tablero.indexOf("const plata = useMemo(");
+  const plata = tablero.slice(p, tablero.indexOf("}, [", p));
+  assert.match(plata, /const hoyIso = hoyEnColombia\(\);/, "«Quién paga» mira otro día que el Inicio");
+  assert.match(plata, /for \(const x of kpis\.vigentes\) canon \+= en\(x\);/, "«Quién paga» suma otra cosa");
+  // El Mapa: el % del cliente principal contra el mismo canon.
+  assert.match(tablero, /pct: isAdmin && canonDelMes \? Math\.round\(\(\(tableroB\.principal\.alMes \?\? 0\) \/ canonDelMes\) \* 100\)/);
 });
 
 console.log(`\n${hechas} pruebas del canon del mes`);

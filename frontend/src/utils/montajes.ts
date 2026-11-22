@@ -19,7 +19,7 @@ export type EstadoDeMontaje =
   | "no_coincide";
 
 /** Los filtros de arriba de la lista. */
-export type FiltroDeMontajes = "todos" | "sin_montar" | "sin_verificar" | "no_realizado" | "verificado";
+export type FiltroDeMontajes = "todos" | "sin_montar" | "sin_verificar" | "no_realizado" | "verificado" | "mas_adelante";
 
 export const FILTROS_DE_MONTAJES: readonly { id: FiltroDeMontajes; texto: string }[] = [
   { id: "todos", texto: "Todos" },
@@ -27,7 +27,61 @@ export const FILTROS_DE_MONTAJES: readonly { id: FiltroDeMontajes; texto: string
   { id: "sin_verificar", texto: "Montado, sin verificar" },
   { id: "no_realizado", texto: "No realizado" },
   { id: "verificado", texto: "Verificado" },
+  { id: "mas_adelante", texto: "Más adelante" },
 ];
+
+/**
+ * LA regla de qué montaje cuenta (2026-11-22). Una sola, para el Inicio
+ * («Montajes por resolver»), los filtros de Montajes, el mapa de Indicadores
+ * («Caras con montaje pendiente») y el chip «Sin montar» de Indicadores ›
+ * Contratos:
+ *
+ * · **Sin montar**: un contrato o un planograma sin reporte que ya corre o
+ *   empieza en {@link DIAS_ANTES_DE_EMPEZAR} días o menos (los días en que
+ *   Pendientes ya avisa «empieza en 7 días o menos»). Incluye lo que espera la
+ *   planometría o la zona, lo que tiene el aviso mandado y el planograma cuya
+ *   guía nadie mandó («guía sin enviar»).
+ * · **Más adelante**: lo mismo, pero empieza después: hay que montarlo, todavía
+ *   no está pendiente y no se cuenta en ningún lado como «sin montar».
+ * · **Montado, sin verificar**: se reportó montado y nadie lo comparó.
+ * · **No realizado**: se reportó que no se pudo montar.
+ * · **Verificado**: alguien lo comparó (coincide o no coincide).
+ *
+ * «Por resolver» es Sin montar + No realizado.
+ */
+export const DIAS_ANTES_DE_EMPEZAR = 7;
+
+/** El «hoy» de esa regla: el día de Colombia (UTC−5 fijo), la misma cuenta de
+ *  `hoyEnColombia` de `utils/canon.ts` (acá no se importa: Montajes no toca
+ *  ningún módulo de plata, lo vigila `probar-lista-montajes`). */
+export function diaDeHoy(ahora: number = Date.now()): string {
+  return new Date(ahora - 5 * 3_600_000).toISOString().slice(0, 10);
+}
+
+function numeroDeDia(iso: string): number {
+  return Math.floor(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86_400_000);
+}
+
+/** ¿Ya le toca montarlo? Ya empezó o empieza en 7 días o menos. Fechas ISO
+ *  (`hoy`, el día de Colombia). Sin fecha de inicio, sí. */
+export function leTocaMontar(desde: string | null | undefined, hoy: string): boolean {
+  if (!desde || !/^\d{4}-\d{2}-\d{2}/.test(desde) || !/^\d{4}-\d{2}-\d{2}/.test(hoy)) return true;
+  return numeroDeDia(desde) - numeroDeDia(hoy) <= DIAS_ANTES_DE_EMPEZAR;
+}
+
+/** El filtro de una FILA: el de su estado, salvo lo que está sin montar y
+ *  empieza más adelante (`leTocaMontar`). */
+export function filtroDeLaFila(estado: EstadoDeMontaje, desde: string | null | undefined, hoy: string): Exclude<FiltroDeMontajes, "todos"> {
+  const f = filtroDe(estado);
+  return f === "sin_montar" && !leTocaMontar(desde, hoy) ? "mas_adelante" : f;
+}
+
+/** Cuántas filas hay en cada filtro, con la regla de arriba. */
+export function cuentaDeLasFilas(filas: readonly { estado: EstadoDeMontaje; desde?: string | null }[], hoy: string): Record<FiltroDeMontajes, number> {
+  const c: Record<FiltroDeMontajes, number> = { todos: filas.length, sin_montar: 0, sin_verificar: 0, no_realizado: 0, verificado: 0, mas_adelante: 0 };
+  for (const f of filas) c[filtroDeLaFila(f.estado, f.desde, hoy)]++;
+  return c;
+}
 
 export const TEXTO_DEL_ESTADO: Record<EstadoDeMontaje, string> = {
   falta_planometria: "Sin montar · falta planometría",
@@ -93,9 +147,10 @@ export function estadoDelPlanograma(
   return e === "por_revisar" ? "sin_verificar" : e === "no_se_pudo" ? "no_realizado" : e;
 }
 
-/** Cuántas filas hay en cada filtro (para la cuenta de cada botón). */
+/** Cuántas filas hay en cada filtro, sin mirar las fechas (todo lo sin
+ *  reporte, en «Sin montar»). La pantalla usa `cuentaDeLasFilas`. */
 export function cuentaPorFiltro(estados: readonly EstadoDeMontaje[]): Record<FiltroDeMontajes, number> {
-  const c: Record<FiltroDeMontajes, number> = { todos: estados.length, sin_montar: 0, sin_verificar: 0, no_realizado: 0, verificado: 0 };
+  const c: Record<FiltroDeMontajes, number> = { todos: estados.length, sin_montar: 0, sin_verificar: 0, no_realizado: 0, verificado: 0, mas_adelante: 0 };
   for (const e of estados) c[filtroDe(e)]++;
   return c;
 }
