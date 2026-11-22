@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Ellipsis, Pin, PinOff } from "lucide-react";
-import { ACCIONES, MAXIMO_FIJADAS, accionesDeMas, alternarFijada, type ContextoDeAccion } from "../../acciones";
+import { ACCIONES, MAXIMO_FIJADAS, accionesDeMas, alternarFijada, detalleDe, type ContextoDeAccion } from "../../acciones";
 import type { Modulo } from "../../modulos";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -46,7 +46,7 @@ export default function Mas({ modulo, esAdmin, quien, ctx }: { modulo: Modulo; e
   return (
     <>
       {visibles.map((a) => (
-        <button key={a.id} type="button" className="btn-fijada" data-fijada={a.id} title={a.detalle} onClick={() => a.hacer(ctx)}>
+        <button key={a.id} type="button" className="btn-fijada" data-fijada={a.id} title={detalleDe(a, esAdmin)} onClick={() => a.hacer(ctx)}>
           <Pin {...ICONO} /><span className="txt">{a.texto}</span>
         </button>
       ))}
@@ -64,7 +64,7 @@ export default function Mas({ modulo, esAdmin, quien, ctx }: { modulo: Modulo; e
                 return (
                   <div key={a.id} className="mas-fila">
                     <button type="button" role="menuitem" className="mas-accion" onClick={() => { setAbierto(false); a.hacer(ctx); }}>
-                      <b>{a.texto}</b><small>{a.detalle}</small>
+                      <b>{a.texto}</b><small>{detalleDe(a, esAdmin)}</small>
                     </button>
                     <button type="button" className="mas-pin" aria-pressed={fija} disabled={lleno} onClick={() => fijar(a.id)}
                       title={fija ? "Quitar de la barra" : lleno ? `Ya hay ${MAXIMO_FIJADAS} fijadas: quitá una` : "Fijar en la barra"}

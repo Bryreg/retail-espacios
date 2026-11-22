@@ -12,8 +12,10 @@
  *   también entrando directo a `/montajes`.
  * · «Montajes por resolver» del Inicio cuenta lo que lista Montajes, también
  *   los planogramas que el trabajador sólo mira.
- * · La ayuda «?» no le define «Canon», y un «no realizado» le dice que avise
- *   a quien administra (reclamarle al proveedor es de administración).
+ * · La ayuda «?» no le define «Canon» ni le nombra lo que sólo ve
+ *   administración (las cifras del mes, «Quién paga»), y un «no realizado» le
+ *   dice que avise a quien administra (reclamarle al proveedor es de
+ *   administración).
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { conSesion, entrar, gondola, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, venderEntera, type Sesion } from "./sembrar";
@@ -179,6 +181,22 @@ test("al trabajador: la ayuda del Inicio sin «Canon» y el «no realizado» le 
   await expect(ayuda.locator("dt", { hasText: "Ocupación" })).toBeVisible();
   await expect(ayuda).not.toContainText("Canon");
   await expect(ayuda).not.toContainText("Lo que paga el proveedor");
+  // Ni lo que sólo ve administración (antes: «…y, para administración, las cifras del mes.»).
+  await expect(ayuda.locator(".ayuda-que")).toHaveText("Lo de hoy en la sede: lo que vence, lo que se monta y las reservas que caducan.");
+  await page.keyboard.press("Escape");
+
+  // La de Indicadores nombra sólo sus pestañas: ni «quién paga» ni, con una
+  // sola sede, «todas las sedes» (antes las nombraba siempre).
+  await page.goto("/indicadores");
+  const pestanas = page.getByRole("tablist", { name: "Indicadores" });
+  await expect(pestanas.getByRole("tab", { name: "Historial" })).toBeVisible();
+  await expect(pestanas.getByRole("tab", { name: "Quién paga" })).toHaveCount(0);
+  const variasSedes = (await pestanas.getByRole("tab", { name: "Todas las sedes" }).count()) > 0;
+  await page.locator("[data-abrir-ayuda]").click();
+  const deIndicadores = page.locator('[data-ayuda="indicadores"]');
+  await expect(deIndicadores.locator(".ayuda-pasos")).toContainText(
+    `Las pestañas abren el plano, la tabla, el historial, ${variasSedes ? "todas las sedes, " : ""}el detalle y el diccionario.`);
+  await expect(deIndicadores).not.toContainText(/quién paga|canon/i);
   await page.keyboard.press("Escape");
 
   // «Ver registro» de un no realizado: reclamar es de administración.
