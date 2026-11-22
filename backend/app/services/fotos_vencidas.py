@@ -108,7 +108,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Iterable, Optional
 
-from app.fechas import ZONA_DEL_NEGOCIO, hoy as hoy_en_colombia
+from app.fechas import ZONA_DEL_NEGOCIO, fecha_corta, hoy as hoy_en_colombia
 from app.routers.montaje import _se_confirma_desde
 from app.routers.mounts import MOUNT_FILE_PREFIX
 from app.routers.planograms import KIND as KIND_PLANOMETRIA
@@ -272,7 +272,7 @@ class Plan:
             f"{_cuantas(len(self.fotos), 'foto de montaje', 'fotos de montaje')} · "
             f"{_cuantas(len(self.planometrias), 'planometría', 'planometrías')} · "
             f"{_mb(self.bytes)} MB liberados para lo que se suba · "
-            f"contratos terminados hasta el {(self.hoy - timedelta(days=DIAS_DE_GRACIA + 1)).isoformat()}"
+            f"contratos terminados hasta el {fecha_corta(self.hoy - timedelta(days=DIAS_DE_GRACIA + 1))}"
         )
 
     def resumen(self) -> str:

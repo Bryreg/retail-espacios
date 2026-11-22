@@ -464,7 +464,7 @@ def test_la_linea_de_la_bitacora(fv):
                 bytes_fotos=3 * 1024 * 1024, bytes_planometrias=512 * 1024)
     assert p.detalle() == (
         "2 fotos de montaje · 1 planometría · 3,5 MB liberados para lo que se suba · "
-        "contratos terminados hasta el 2026-10-31"
+        "contratos terminados hasta el 31 oct 2026"
     )
     uno = fv.Plan(hoy=d("2026-11-06"), fotos=[1], planometrias=[], bytes_fotos=100)
     assert uno.detalle().startswith("1 foto de montaje · 0 planometrías · 0,0 MB")

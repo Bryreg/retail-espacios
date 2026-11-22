@@ -1271,6 +1271,26 @@ def mi_suscripcion(slug: str, *, hoy: date | None = None) -> dict:
         reg.close()
 
 
+# Un NIT colombiano: el número (con o sin puntos) y, si va, el dígito de
+# verificación después de un guion. «900.123.456-7», «900123456», «1234567».
+_NIT = re.compile(r"\d{5,12}(-\d)?")
+
+
+def _obligatorios_de_la_duena(limpio: dict) -> None:
+    """Lo que la dueña no puede dejar vacío ni mal escrito (2026-11-22): una
+    «Razón social» vacía se guardaba con «Datos de facturación guardados…» y
+    las cuentas de cobro salían sin a nombre de quién. El NIT, con forma de
+    NIT. El dígito de verificación no se recalcula: RECABRA lo revisa al
+    emitir."""
+    if not limpio.get("razon_social"):
+        raise DatoInvalido("Falta la razón social: es a nombre de quién salen las cuentas de cobro.")
+    nit = limpio.get("nit")
+    if not nit:
+        raise DatoInvalido("Falta el NIT.")
+    if not _NIT.fullmatch(re.sub(r"[.\s]", "", nit)):
+        raise DatoInvalido("El NIT va con números, y si lleva dígito de verificación, después de un guion: 900.123.456-7.")
+
+
 def actualizar_facturacion(slug: str, datos: dict, actor: str) -> dict:
     """La dueña corrige sus datos de facturación: razón social, NIT, correo de
     facturación y municipio. Nada más de la suscripción —el precio, el plazo y
@@ -1291,6 +1311,7 @@ def actualizar_facturacion(slug: str, datos: dict, actor: str) -> dict:
                 "Este supermercado no tiene una suscripción registrada en RECABRA: "
                 "no hay datos de facturación que guardar."
             )
+        _obligatorios_de_la_duena(limpio)
         for campo, valor in limpio.items():
             setattr(sus, campo, valor)
         sus.actualizado_por = actor

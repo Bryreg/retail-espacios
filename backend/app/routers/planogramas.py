@@ -35,7 +35,7 @@ from app.services import montajes_pendientes
 from app.services.contacts import recipients_for
 from app.services.mailer import app_base_url, clean_recipients, correo_configurado, html_shell, send_mail_to_bg
 from app.services.cola_de_correos import encolar_correo
-from app.services.bitacora import anotar
+from app.services.bitacora import anotar, plural
 from app.services.ciclo_participaciones import actor_de
 
 router = APIRouter(prefix="/planogramas", tags=["planogramas"])
@@ -170,7 +170,7 @@ def guardar_borrador(
     cara, _pl = servicio.guardar_borrador(db, e, actor_de(request, rol), rol)
     if not cuerpo.automatico:
         anotar(db, request, rol, "planograma.borrador", entidad="planograma", entidad_id=cara.codigo,
-               detalle=f"{len(cuerpo.piezas)} pieza(s)")
+               detalle=plural(len(cuerpo.piezas), "pieza", "piezas"))
     db.commit()
     return servicio.bloque(db, cara, rol)
 
@@ -326,7 +326,7 @@ def enviar_la_guia(
     asunto, html = _correo_de_la_guia(db, cuerpo.version_id, cliente)
     encolar_correo(background_tasks, db, send_mail_to_bg, correos, asunto, html)
     anotar(db, request, rol, "guia.enviada", entidad="planograma", entidad_id=nombre,
-           detalle=f"Versión {v.numero} a {len(correos)} correo(s)")
+           detalle=f"Versión {v.numero} a {plural(len(correos), 'correo', 'correos')}")
     db.commit()
     return {"enviados": correos}
 
