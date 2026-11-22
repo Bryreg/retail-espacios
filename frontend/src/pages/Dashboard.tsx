@@ -923,14 +923,14 @@ function BitacoraSection() {
                 </div>
                 {/* Entero, no cortado con «…»: desde el 2026-11-21 las líneas de
                     Equipo dicen a quién y qué cambió, y eso es lo que se lee. */}
-                {l.detalle && (
+                {(l.texto ?? l.detalle) && (
                   <div
                     style={{
                       fontSize: 12, color: "var(--ink-2)", marginTop: 1,
                       overflowWrap: "anywhere",
                     }}
                   >
-                    {l.detalle}
+                    {l.texto ?? l.detalle}
                   </div>
                 )}
                 <div
