@@ -174,3 +174,30 @@ test("por enlace: una corrección que quedó sin mandar se ofrece apenas se vuel
   }, { timeout: 20_000 }).toBe("montado");
   await contexto.close();
 });
+
+test("por enlace: «Corregir lo que acabo de reportar» tiene «Volver» al reporte recién mandado", async ({ browser, request }) => {
+  const admin = await entrar(request, "admin");
+  const sede = sedeUnica("VOL");
+  await plano(request, admin, sede, [gondola(sede, "GON-01", 3)]);
+  const venta = await venderEntera(request, admin, sede, `${sede}-GON-01`, { proveedor: "Lácteos del Valle", valor: 900_000 });
+  const contexto = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-CO" });
+  const page = await contexto.newPage();
+  // Un espacio sin reportar: al abrir, el formulario sin «Volver» (no hay a dónde).
+  await page.goto(enlaceDeMontaje(`${sede}-GON-01`, admin.cliente, venta.contratos[0].lease_id));
+  await expect(page.getByRole("button", { name: "No pude" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Volver" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "No pude" }).click();
+  await page.getByRole("button", { name: /No llegó el producto/ }).click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByText("Listo, quedó reportado")).toBeVisible();
+
+  // Antes (#123) el formulario de la corrección salía sin «Volver»: el reporte
+  // recién mandado se borraba y el de la carga de la página estaba vacío.
+  await page.getByRole("button", { name: "Corregir lo que acabo de reportar" }).click();
+  await expect(page.getByRole("button", { name: "Lo monté" })).toBeVisible();
+  await page.getByRole("button", { name: "Volver" }).click();
+  await expect(page.getByText("Listo, quedó reportado")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Corregir lo que acabo de reportar" })).toBeVisible();
+  await contexto.close();
+});
