@@ -331,7 +331,9 @@ export function FilaDeReserva({ r, sede, onCambio }: {
   onCambio: (aviso?: string | null) => void;
 }) {
   const [enCurso, setEnCurso] = useState<"confirmar" | "cancelar" | null>(null);
-  const [preguntando, setPreguntando] = useState(false);
+  /** Qué se está preguntando antes de hacerlo: confirmar también (la vuelve
+   *  contrato y manda los correos: con un clic era fácil, 2026-11-22). */
+  const [preguntando, setPreguntando] = useState<"confirmar" | "cancelar" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cod = useCodigoVisible(sede)(r.espacio);
   const hoy = HOY();
@@ -364,7 +366,9 @@ export function FilaDeReserva({ r, sede, onCambio }: {
       <div style={renglon}>
         <span style={codigo}>{cod}</span>
         <span style={quien}>{r.proveedor ?? "—"}{r.marca ? ` · ${r.marca}` : ""}</span>
-        {r.valor !== null && r.valor > 0 && <span style={cifra}>{money(r.valor)}</span>}
+        {/* El total del plazo, dicho: junto a «Valor al mes» de la ficha
+            se leía como otro precio al mes. */}
+        {r.valor !== null && r.valor > 0 && <span style={cifra}>{money(r.valor)} en total</span>}
         <Mira />
       </div>
       <div style={renglon}>
@@ -375,13 +379,25 @@ export function FilaDeReserva({ r, sede, onCambio }: {
             {caduca}
           </span>
         </span>
-        {preguntando ? (
+        {preguntando === "cancelar" ? (
           <>
             <span style={{ flexShrink: 0, color: "var(--ink-1)" }}>¿Cancelarla?</span>
             <button type="button" style={boton} disabled={!!enCurso} onClick={() => void hacer("cancelar")}>
               <X {...ICONO} /> {enCurso === "cancelar" ? "Cancelando…" : "Sí, cancelar"}
             </button>
-            <button type="button" style={{ ...boton, borderColor: "var(--line)" }} disabled={!!enCurso} onClick={() => setPreguntando(false)}>
+            <button type="button" style={{ ...boton, borderColor: "var(--line)" }} disabled={!!enCurso} onClick={() => setPreguntando(null)}>
+              No
+            </button>
+          </>
+        ) : preguntando === "confirmar" ? (
+          <>
+            <span style={{ flexShrink: 1, minWidth: 0, color: "var(--ink-1)" }} data-pregunta-confirmar>
+              ¿Pasarla a contrato? Salen los correos del contrato.
+            </span>
+            <button type="button" style={boton} disabled={!!enCurso} onClick={() => void hacer("confirmar")}>
+              <Check {...ICONO} /> {enCurso === "confirmar" ? "Confirmando…" : "Sí, confirmar"}
+            </button>
+            <button type="button" style={{ ...boton, borderColor: "var(--line)" }} disabled={!!enCurso} onClick={() => setPreguntando(null)}>
               No
             </button>
           </>
@@ -392,7 +408,7 @@ export function FilaDeReserva({ r, sede, onCambio }: {
               style={boton}
               disabled={!!enCurso}
               title="Pasa a contrato con el precio que se guardó al reservar"
-              onClick={() => void hacer("confirmar")}
+              onClick={() => setPreguntando("confirmar")}
             >
               <Check {...ICONO} /> {enCurso === "confirmar" ? "Confirmando…" : "Confirmar"}
             </button>
@@ -400,7 +416,7 @@ export function FilaDeReserva({ r, sede, onCambio }: {
               type="button"
               style={{ ...boton, borderColor: "var(--line)", color: "var(--ink-2)" }}
               disabled={!!enCurso}
-              onClick={() => setPreguntando(true)}
+              onClick={() => setPreguntando("cancelar")}
             >
               <X {...ICONO} /> Cancelar
             </button>

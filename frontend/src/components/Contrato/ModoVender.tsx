@@ -676,8 +676,19 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
             contrato que ya tiene su planometría no tiene nada que cargar. Una
             reserva tampoco: la planometría se cuelga del contrato, al
             confirmarla (§8). */}
+        {/* Con el camino a un toque (2026-11-22): decía dónde, sin llevar. */}
         {!reserva && (!editado || (!editado.reemplazo && !editado.conPlanometria)) && notaDeLaPlanometria && (
-          <p className="nota-guardado" data-planometria-en-supervisar>{notaDeLaPlanometria}</p>
+          <p className="nota-guardado" data-planometria-en-supervisar>
+            {notaDeLaPlanometria}
+            {onVerFicha && !editado && (
+              <>
+                {" "}
+                <button type="button" className="enlace" onClick={onVerFicha} data-cargar-planometria>
+                  Abrir la ficha para cargarla
+                </button>
+              </>
+            )}
+          </p>
         )}
         {!reserva && !editado && <QuePasaAhora datos={datos} />}
         {/* En tinta y no en amarillo, y no es un descuido: el amarillo dice

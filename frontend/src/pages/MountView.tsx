@@ -124,7 +124,9 @@ export default function MountView({
   initialCode?: string | null;
   /** «Resumen de montajes»: lleva a Indicadores. */
   onDone?: () => void;
-  /** «Adjuntar planometría» / «Ubicar la zona»: abre Pendientes en esa fila. */
+  /** «Adjuntar planometría» / «Ubicar la zona»: hace eso (la ficha con la
+   *  planometría de ese contrato, «Distribuir la cara»), con la vuelta a
+   *  Montajes. */
   onAbrirPendientes?: (d: DesdeMontaje) => void;
   /** Se volvió de Pendientes: la fila de ese contrato (`SEDE-CODIGO`) a la vista. */
   resaltar?: string | null;
@@ -468,7 +470,10 @@ export default function MountView({
       const estado = f.estado;
       return {
         texto: estado === "falta_planometria" ? "Adjuntar planometría" : "Ubicar la zona",
-        hacer: () => onAbrirPendientes({ codigo: f.pendiente?.code ?? f.codigo, corto: f.codigo, estado, quien: f.quien }),
+        hacer: () => onAbrirPendientes({
+          codigo: f.pendiente?.code ?? f.codigo, corto: f.codigo, estado, quien: f.quien,
+          leaseId: avisos?.get((f.pendiente?.code ?? "").toUpperCase())?.lease_id ?? null,
+        }),
       };
     }
     if (filtroDe(f.estado) === "sin_montar" && f.pendiente) return { texto: "Registrar montaje", hacer: () => setAbierto(f.pendiente!) };

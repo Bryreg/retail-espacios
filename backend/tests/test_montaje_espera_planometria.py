@@ -367,7 +367,7 @@ def test_otro_proveedor_o_un_hueco_no_heredan(client, admin, monkeypatch):
     for r in (otro, hueco):
         (lid,) = [c["lease_id"] for c in r["contratos"]]
         assert r["avisos"]["montaje_pendiente"] == [lid]
-        assert client.get(f"/api/leases/{lid}/planometria", headers=admin).status_code == 404
+        assert client.get(f"/api/leases/{lid}/planometria", headers=admin).json() is None
 
 
 @RELOJ

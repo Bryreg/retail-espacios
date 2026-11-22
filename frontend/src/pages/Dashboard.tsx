@@ -20,7 +20,7 @@ import type { ReactNode } from "react";
 import { LimiteDeError } from "../components/ErrorDeApp";
 import { MenuLateral, BarraDeAbajo } from "../components/Armazon/MenuDeModulos";
 import { NOMBRE_DE, RUTA_DE, moduloDeRuta, puedeAbrir, vueltaAlCambiar, type Modulo, type VueltaDelPlano } from "../modulos";
-import { useArmazon, type TemaDeAjustes } from "../store/armazonStore";
+import { useArmazon, type DesdeMontaje, type TemaDeAjustes } from "../store/armazonStore";
 import type { ContextoDeAccion } from "../acciones";
 import Mas from "../components/Armazon/Mas";
 // Lo que se abre a pedido (Ctrl K, la ayuda, Tarifas, Temporadas y las
@@ -1737,6 +1737,38 @@ export default function Dashboard() {
     useArmazon.getState().yaVolvio();
     navigate(volverA);
   }, [volverA, navigate]);
+  /** «Adjuntar planometría» / «Ubicar la zona» de Montajes HACEN eso
+   *  (2026-11-22): antes llevaban a Pendientes, de ahí a «Cargar planometría»
+   *  y de ahí a la ficha (tres saltos). La planometría abre la ficha del
+   *  espacio en Indicadores › Plano con la de ese contrato arriba
+   *  (`planometriaPedida`, la atiende DashboardView); la zona abre «Distribuir
+   *  la cara». La barra «Volver a Montajes» acompaña en los dos. Sin el
+   *  contrato o el mueble, Pendientes en esa fila, como antes. */
+  const resolverDesdeMontaje = useCallback((d: DesdeMontaje) => {
+    const st = useFixtureStore.getState();
+    if (d.estado === "falta_zona") {
+      // La zona es de una participación (`…-PC1`): su cara. Sin `utils/partes`
+      // (esto va en el pedazo de entrada): la cara B termina en «-B».
+      const pre = `${(st.sede || "").trim().toUpperCase()}-`;
+      const sinPc = d.codigo.toUpperCase().replace(/-PC\d+$/, "");
+      const corto = sinPc.startsWith(pre) ? sinPc.slice(pre.length) : sinPc;
+      const cara: "A" | "B" = corto.endsWith("-B") ? "B" : "A";
+      const base = cara === "B" ? corto.slice(0, -2) : corto;
+      const f = (st.fixturesBySede[st.sede] ?? []).find((x) => (x.code || "").trim().toUpperCase() === base);
+      if (f) {
+        useArmazon.getState().resolverDesdeMontaje(d);
+        st.pedirEnfoque3D(f.id, cara, { distribucion: {} });
+        return;
+      }
+    }
+    if (d.estado === "falta_planometria" && typeof d.leaseId === "number") {
+      useArmazon.getState().resolverDesdeMontaje({ ...d, planometriaPedida: true });
+      ir("indicadores");
+      return;
+    }
+    ir("inicio");
+    useArmazon.getState().abrirDesdeMontaje(d);
+  }, [ir]);
   /** Al volver, la fila de ese contrato marcada en Montajes. */
   const [montajeResaltado, setMontajeResaltado] = useState<string | null>(null);
   useEffect(() => {
@@ -2004,7 +2036,7 @@ export default function Dashboard() {
               </Suspense>
             ) : efectivo === "montajes" ? (
               <MountView initialCode={mountCode} onDone={() => ir("indicadores")} resaltar={montajeResaltado}
-                onAbrirPendientes={isAdmin ? (d) => { ir("inicio"); useArmazon.getState().abrirDesdeMontaje(d); } : undefined} />
+                onAbrirPendientes={isAdmin ? (d) => resolverDesdeMontaje(d) : undefined} />
             ) : (
               <FloorPlan2D />
             )}

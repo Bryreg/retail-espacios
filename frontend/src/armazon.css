@@ -343,6 +343,8 @@
   justify-content: flex-end;
   background: rgb(var(--ink-1-rgb) / 0.22);
 }
+/* Escondido sin cerrarse (`oculto`): la bandeja mientras se ve la guía. */
+.cajon-fondo[hidden] { display: none; }
 .cajon {
   display: flex;
   flex-direction: column;

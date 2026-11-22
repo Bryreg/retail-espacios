@@ -414,8 +414,11 @@ def test_un_choque_en_vender_se_dice_tomado_sin_decir_contrato_ni_reserva(client
     for prohibido in ("contrato", "reserv", "Postobón", "vendid", "2026-11"):
         assert prohibido not in todo, (prohibido, todo)
     # La vista previa (?validar=1) dice lo mismo.
-    previa = _vender(client, admin, _pedido(_entera("GON-02")), codigo=409, validar=True)
-    assert previa["detail"]["filas"][0]["mensaje"] == "«GON-02» está tomado del 1 nov al 30 nov: ajustá las fechas."
+    # Es una respuesta (200, ``ok: false``), no un error: Contratos la pide
+    # mientras se arma el contrato y cada 409 quedaba en la consola.
+    previa = _vender(client, admin, _pedido(_entera("GON-02")), validar=True)
+    assert previa["ok"] is False
+    assert previa["filas"][0]["mensaje"] == "«GON-02» está tomado del 1 nov al 30 nov: ajustá las fechas."
     # La planilla de administración no cambia.
     fila = tp._planilla(client, admin, "GON-02")["filas"][0]
     assert any("ya tiene un contrato" in m for m in fila["mensajes"]), fila

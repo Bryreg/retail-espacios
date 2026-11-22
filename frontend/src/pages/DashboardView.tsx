@@ -3076,15 +3076,23 @@ function FixturePopover({
  * cambia nada a la nevera cuando se vende una puerta.
  */
 function PartesDeLaCara({
-  fixture, face, isAdmin, onVender, onRenovar, onCancelado, onEditar, onEditarProximo,
+  fixture, face, isAdmin, onVender, onRenovar, onCancelado, onEditar, onEditarProximo, cobroDe, planometriaAparte,
+  onPlanometriaCargada,
 }: {
   fixture: UnifiedFixture;
   face: "A" | "B";
   isAdmin: boolean;
+  /** El cobro por % de las ventas de una parte (código completo): su tarjeta
+   *  dice «5 % de las ventas» donde las otras dicen el monto. */
+  cobroDe?: (codigo: string) => CobroPorVentas | undefined;
+  /** El código completo de la planometría que la ficha ya muestra arriba
+   *  («Cargar planometría»): esa parte no la repite. */
+  planometriaAparte?: string | null;
+  onPlanometriaCargada?: () => void;
   /** Abrir Vender con esa parte. */
   onVender?: (parte: string) => void;
   onRenovar?: (e: FaceEntry) => void;
-  onCancelado?: () => void;
+  onCancelado?: (aviso?: string) => void;
   /** «Editar contrato» de una parte con contrato (su `leaseId`, del mapa
    *  crudo: sólo le llega a quien administra). */
   onEditar?: (e: FaceEntry) => void;
@@ -3133,16 +3141,32 @@ function PartesDeLaCara({
                 <span style={{ fontSize: 11, color: "var(--ink-3)" }}>{e.parte ? textoDeParte(e.parte, cantidadDe(fixture, e.parte.clase)) : ""}</span>
                 <span style={{ marginLeft: "auto" }}><StatusPill fixture={fixture} face={e} /></span>
               </div>
-              {conContrato && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--ink-2)" }}>
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.supplierName}</span>
-                  <span style={{ fontFamily: "var(--font-mono)", color: "var(--ink-3)" }}>{formatRange(e.startDate, e.endDate)}</span>
-                  {isAdmin && e.negotiatedValue > 0 && (
-                    <span style={{ marginLeft: "auto", fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--success)" }}>
-                      {formatCOP(e.negotiatedValue)}
-                    </span>
-                  )}
-                </div>
+              {conContrato && (() => {
+                const cobro = isAdmin ? cobroDe?.(fullSpaceCode(fixture.sede || sede, e.code)) : undefined;
+                return (
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: "var(--ink-2)" }}>
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.supplierName}</span>
+                    <span style={{ fontFamily: "var(--font-mono)", color: "var(--ink-3)" }}>{formatRange(e.startDate, e.endDate)}</span>
+                    {/* La plata: el monto o, si se cobra por ventas, el %
+                        (decía nada: PUN-03·EN2 no tenía precio). */}
+                    {isAdmin && (cobro || e.negotiatedValue > 0) && (
+                      <span style={{ marginLeft: "auto", fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--success)", whiteSpace: "nowrap" }}>
+                        {cobro ? textoDelCobro(cobro.porcentaje) : formatCOP(e.negotiatedValue)}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+              {/* La planometría de esa parte: un entrepaño vendido tiene la
+                  suya (cada contrato la suya). La ficha de una punta vendida
+                  por entrepaños no la mostraba si se abría normal, sólo
+                  llegando por «Cargar planometría» (2026-11-22). */}
+              {isAdmin && conContrato && planometriaAparte?.toUpperCase() !== fullSpaceCode(fixture.sede || sede, e.code).toUpperCase() && (
+                <Planometria
+                  spaceCode={fullSpaceCode(fixture.sede || sede, e.code)}
+                  isAdmin={isAdmin}
+                  onCargada={onPlanometriaCargada}
+                />
               )}
               {isAdmin && (
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -3175,6 +3199,7 @@ function PartesDeLaCara({
                 <CancelarContrato
                   key={e.code}
                   spaceCode={fullSpaceCode(fixture.sede || sede, e.code)}
+                  nombre={codigoVisible(e)}
                   segunElPlano={conContrato}
                   onCancelado={onCancelado}
                 />
@@ -3260,7 +3285,7 @@ function FixtureDetailCard({
   onRenovar?: () => void;
   /** El contrato se canceló en la base. No lleva parche: el mapa se pinta
    *  desde ahí, así que alcanza con volver a leer. */
-  onCancelado?: () => void;
+  onCancelado?: (aviso?: string) => void;
   onOpenFile: (f: SpaceFileMeta) => void;
 }) {
   const rentable = isRentable(fixture);
@@ -3572,6 +3597,9 @@ function FixtureDetailCard({
             fixture={fixture}
             face={entry.face}
             isAdmin={isAdmin}
+            cobroDe={cobroDe}
+            planometriaAparte={pedidaAparte?.codigo ?? null}
+            onPlanometriaCargada={onPlanometriaCargada}
             onVender={onNegociarParte}
             onRenovar={onRenovarParte}
             onCancelado={onCancelado}
@@ -3636,6 +3664,7 @@ function FixtureDetailCard({
           <CancelarContrato
             key={entry.code}
             spaceCode={fullSpaceCode(fixture.sede, entry.code)}
+            nombre={codigoVisible(entry)}
             segunElPlano={hasContract}
             onCancelado={onCancelado}
           />
@@ -3960,7 +3989,7 @@ function FantasmaRow({
   isAdmin: boolean;
   abierto: boolean;
   onAbrir: () => void;
-  onCancelado: () => void;
+  onCancelado: (aviso?: string) => void;
 }) {
   const [hover, setHover] = useState(false);
   return (
@@ -5058,6 +5087,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   const [revisarMontajeDe, setRevisarMontajeDe] = useState<number | null>(null);
   const [guiaParaMandar, setGuiaParaMandar] = useState<number | null>(null);
   const [avisoDeSupervision, setAvisoDeSupervision] = useState<string | null>(null);
+  /** «Se canceló el contrato de … en …»: arriba de Indicadores, donde se
+   *  canceló (la ficha se cierra). */
+  const [avisoDeCancelacion, setAvisoDeCancelacion] = useState<string | null>(null);
   /** «Plata: Al mes | Total», recordado por quien mira (rediseño, PR 2). */
   const [unidad, setUnidad] = useUnidadDePlata();
   /** El orden de «Quién paga el canon». */
@@ -6801,6 +6833,23 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     setPlanometriaPedida({ codigo: f.espacio.toUpperCase(), leaseId: f.lease_id, rotulo });
   };
 
+  /** «Adjuntar planometría» de Montajes (2026-11-22): la ficha del espacio en
+   *  Indicadores › Plano con la planometría de ESE contrato arriba, sin pasar
+   *  por Pendientes. La barra «Volver a Montajes» la pone el armazón. Espera a
+   *  que el mueble esté (el primer pull) y se suelta enseguida. */
+  useEffect(() => {
+    const d = desdeMontaje;
+    if (soloLaCuenta || !isAdmin || !d?.planometriaPedida || typeof d.leaseId !== "number") return;
+    const m = muebleDelEspacio(d.codigo);
+    if (!m) return;
+    useArmazon.getState().soltarPlanometriaDelMontaje();
+    setModo("supervisar");
+    setPestanaInd("plano");
+    revisar(m.fixture, m.cara);
+    setPlanometriaPedida({ codigo: d.codigo.toUpperCase(), leaseId: d.leaseId, rotulo: codigoDelEspacio(d.codigo) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desdeMontaje, muebleDelEspacio, isAdmin, soloLaCuenta]);
+
   /** Las caras vendidas en parte en el periodo (con partes vendidas o por
    *  participación con algo comprometido; NO una vendida entera que empieza o
    *  termina adentro): la pestaña de la tabla y su pastilla. La misma cuenta
@@ -7819,11 +7868,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       onRenovar={isAdmin && entradaDetalle && renovable(entradaDetalle)
         ? () => renovar(entradaDetalle)
         : undefined}
-      onCancelado={() => {
+      onCancelado={(aviso) => {
         // Igual que al guardar: la fila ya no está en la base y el
-        // mapa se vuelve a leer de ahí. No hay copia que limpiar.
+        // mapa se vuelve a leer de ahí. No hay copia que limpiar. La
+        // ficha se cierra: lo que pasó queda dicho arriba (antes no
+        // quedaba nada a la vista).
         void refrescarComercial();
         closeDetail();
+        if (aviso) setAvisoDeCancelacion(aviso);
       }}
       onOpenFile={setViewerFile}
       unidad={unidad}
@@ -8537,6 +8589,15 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
               </button>
             ))}
           </nav>
+          {avisoDeCancelacion && (
+            <div role="status" className="ind-aviso" data-aviso-de-cancelacion>
+              <CircleCheck size={16} strokeWidth={1.75} aria-hidden />
+              <span>{avisoDeCancelacion}</span>
+              <button type="button" className="btn-s" aria-label="Cerrar el aviso" onClick={() => setAvisoDeCancelacion(null)}>
+                <X size={16} strokeWidth={1.75} aria-hidden />
+              </button>
+            </div>
+          )}
 
           {pestanaInd === "mapa" && tableroB && (
             <Suspense fallback={<Bajando que="el mapa de oportunidades" />}>
@@ -8861,9 +8922,13 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         <Cajon
           etiqueta="Pendientes"
           titulo="Pendientes"
-          sub={`${attentionCount} para revisar en ${sede} · pasá el mouse por una fila y se señala en el plano de Indicadores`}
+          sub={`${attentionCount} para revisar en ${sede}${!inicio && enIndicadores && pestanaInd === "plano" ? " · pasá el mouse por una fila y se señala en el plano" : ""}`}
           /* La cierra quien mira: si se vino del Plano o de Montajes, vuelve ahí. */
           onCerrar={() => useArmazon.getState().cerrarPendientes()}
+          /* «Mandar la guía» y «Revisar» de un planograma: la guía o la
+             revisión van solas (la bandeja quedaba encima de la guía y tapaba
+             «Copiar…»); al cerrarlas, la bandeja vuelve como estaba. */
+          oculto={guiaParaMandar !== null || revisarMontajeDe !== null}
         >
           <div className="sup bandeja">
             {/* Abierta desde el Plano o Montajes: la bandeja vive en el Inicio

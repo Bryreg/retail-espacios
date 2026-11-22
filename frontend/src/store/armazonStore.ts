@@ -28,6 +28,12 @@ export interface DesdeMontaje {
   estado: "falta_zona" | "falta_planometria";
   /** Proveedor · marca. */
   quien: string;
+  /** El contrato que espera la planometría (`lease_id` de los avisos). */
+  leaseId?: number | null;
+  /** «Adjuntar planometría» de Montajes hace la acción (2026-11-22): la
+   *  pantalla comercial abre la ficha con la planometría de ese contrato y lo
+   *  pone en `false` (que no se repita al volver a Indicadores). */
+  planometriaPedida?: boolean;
 }
 
 /** De qué pantalla de afuera de lo comercial se abrió Pendientes: su nombre
@@ -76,6 +82,11 @@ interface EstadoDelArmazon {
   setBorradorDeVenta: (t: string | null) => void;
   desdeMontaje: DesdeMontaje | null;
   abrirDesdeMontaje: (d: DesdeMontaje) => void;
+  /** Lo mismo, sin abrir Pendientes: la acción va directo (la planometría en
+   *  la ficha, la zona en «Distribuir la cara») y la barra de arriba lleva de
+   *  vuelta a Montajes. */
+  resolverDesdeMontaje: (d: DesdeMontaje) => void;
+  soltarPlanometriaDelMontaje: () => void;
   olvidarMontaje: () => void;
   /** El buscador de funciones (Ctrl K) y la ayuda «?» de la pantalla. */
   buscador: boolean;
@@ -118,6 +129,9 @@ export const useArmazon = create<EstadoDelArmazon>()((set, get) => ({
   setBorradorDeVenta: (t) => set((s) => (s.borradorDeVenta === t ? s : { borradorDeVenta: t })),
   desdeMontaje: null,
   abrirDesdeMontaje: (d) => set({ desdeMontaje: d, bandejaAbierta: true, grupoPedido: null }),
+  resolverDesdeMontaje: (d) => set({ desdeMontaje: d, bandejaAbierta: false, grupoPedido: null }),
+  soltarPlanometriaDelMontaje: () => set((s) => (s.desdeMontaje?.planometriaPedida
+    ? { desdeMontaje: { ...s.desdeMontaje, planometriaPedida: false } } : s)),
   olvidarMontaje: () => set({ desdeMontaje: null }),
   buscador: false,
   setBuscador: (v) => set({ buscador: v, tecleadoAlAbrir: "" }),
