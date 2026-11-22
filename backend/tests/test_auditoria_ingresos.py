@@ -19,9 +19,11 @@ import ast
 import base64
 import json
 import os
+import re
 import subprocess
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import jwt
@@ -544,9 +546,12 @@ def test_ingresos_11_el_enlace_de_montaje_no_cruza_de_cliente_ni_sobrevive_venci
 
 
 def test_ingresos_12_sin_columnas_nuevas_en_tablas_preexistentes(client):
-    """SIN MIGRACIONES: `create_all()` crea tablas, nunca columnas. Se compara
-    por AST el `backend/app/models/` de 6dd2f4c (cierre de Fase 3/4 temprana)
-    contra HEAD: ninguna tabla que ya existía puede haber ganado una columna."""
+    """`create_all()` crea tablas, nunca columnas. Se compara por AST el
+    `backend/app/models/` de 6dd2f4c (cierre de Fase 3/4 temprana) contra HEAD:
+    una tabla que ya existía sólo puede haber ganado una columna si una migración
+    de `migraciones/versions/` la agrega a ESA tabla (`op.add_column` o
+    `agregar_columna_si_falta`), la regla «sólo aditivo, con Alembic» desde el
+    2026-10-30 (la misma de `test_t22`). Sin migración, en producción no existe."""
     raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     if not os.path.isdir(os.path.join(raiz, ".git")):
         pytest.skip("no es un checkout de git")
@@ -591,11 +596,22 @@ def test_ingresos_12_sin_columnas_nuevas_en_tablas_preexistentes(client):
             nuevo.update(_columnas(f.read()))
 
     assert viejo, "no se pudo leer el modelo viejo: el test no probaría nada"
+    migraciones = "\n".join(
+        p.read_text(encoding="utf-8")
+        for p in Path(raiz, "backend", "migraciones", "versions").glob("*.py")
+    )
+
+    def la_agrega_una_migracion(tabla: str, columna: str) -> bool:
+        patron = (rf"(?:add_column|agregar_columna_si_falta)\(\s*['\"]{re.escape(tabla)}['\"]\s*,\s*"
+                  rf"sa\.Column\(\s*['\"]{re.escape(columna)}['\"]")
+        return re.search(patron, migraciones) is not None
+
     crecidas = {
-        tabla: sorted(nuevo[tabla] - cols)
+        tabla: sorted(c for c in nuevo[tabla] - cols if not la_agrega_una_migracion(tabla, c))
         for tabla, cols in viejo.items()
-        if tabla in nuevo and nuevo[tabla] - cols
+        if tabla in nuevo
     }
+    crecidas = {t: c for t, c in crecidas.items() if c}
     assert not crecidas, (
         "tablas preexistentes con columnas nuevas — en producción NO existen: "
         f"{crecidas}"
