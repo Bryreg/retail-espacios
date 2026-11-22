@@ -32,6 +32,9 @@ export interface Accion {
   texto: string;
   /** Para qué sirve, en una línea. */
   detalle: string;
+  /** Lo que lee quien no administra, si `detalle` habla de plata (el canon,
+   *  las cifras del mes): el buscador tampoco lo encuentra por esas palabras. */
+  detalleSinPlata?: string;
   /** Dónde vive (el grupo del mapa de funciones). */
   donde: "Inicio" | "Contratos" | "Indicadores" | "Montajes" | "Plano de la sede" | "Ajustes" | "Ayuda";
   /** Cómo más le dice la gente: el buscador también las mira. */
@@ -61,8 +64,10 @@ export const ACCIONES: readonly Accion[] = [
     sinonimos: ["pendiente", "revisar", "para revisar", "alertas", "vencidos", "inconsistencias"], admin: false,
     hacer: (c) => c.abrirPendientes(null) },
   { id: "inicio", texto: "Inicio", detalle: "Hoy en la sede: lo que vence, lo que se monta y las cifras del mes.", donde: "Inicio",
+    detalleSinPlata: "Hoy en la sede: lo que vence y lo que se monta.",
     sinonimos: ["hoy", "principal", "tablero"], admin: false, hacer: (c) => c.ir("inicio") },
   { id: "indicadores", texto: "Resumen de Indicadores", detalle: "Ocupación, canon y montajes contra la meta.", donde: "Indicadores",
+    detalleSinPlata: "Ocupación y montajes contra la meta.",
     sinonimos: ["kpi", "resumen", "metricas", "ocupacion", "reporte", "supervisar"], admin: false, hacer: (c) => c.ir("indicadores") },
   { id: "diccionario", texto: "Diccionario de métricas", detalle: "La fórmula, el periodo, la comparación y la meta de cada cifra.", donde: "Indicadores",
     sinonimos: ["glosario", "definiciones", "formula", "como se calcula"], admin: false, mas: ["indicadores"],
@@ -131,9 +136,16 @@ export function coincide(busqueda: string, ...textos: readonly string[]): boolea
   return q.every((w) => palabras.some((p) => p.startsWith(w)) || juntos.includes(w));
 }
 
-/** Las acciones que encuentra una búsqueda, para un rol. */
+/** Para qué sirve una acción, como lo lee ese rol: sin plata para quien no
+ *  administra (antes Ctrl K le decía «Ocupación, canon y montajes…»). */
+export function detalleDe(a: Accion, esAdmin: boolean): string {
+  return esAdmin ? a.detalle : (a.detalleSinPlata ?? a.detalle);
+}
+
+/** Las acciones que encuentra una búsqueda, para un rol. Se busca en el
+ *  detalle que ese rol lee: «canon» no le encuentra nada al trabajador. */
 export function buscarAcciones(busqueda: string, esAdmin: boolean): Accion[] {
-  return ACCIONES.filter((a) => (esAdmin || !a.admin) && coincide(busqueda, a.texto, a.detalle, ...a.sinonimos));
+  return ACCIONES.filter((a) => (esAdmin || !a.admin) && coincide(busqueda, a.texto, detalleDe(a, esAdmin), ...a.sinonimos));
 }
 
 /** Lo de «Más» de un módulo, para un rol. */
@@ -184,15 +196,25 @@ export function terminosDeLaPantalla(modulo: Modulo, esAdmin: boolean): typeof G
 
 /** Qué hace cada pantalla: la ayuda «?». */
 export const AYUDA_DE_LA_PANTALLA: Record<Modulo, { titulo: string; que: string; pasos: readonly string[];
-  /** Lo que lee quien no administra, si `que` habla de plata. */
-  queSinPlata?: string }> = {
+  /** Lo que lee quien no administra, si `que` habla de plata o de lo que
+   *  sólo ve administración. */
+  queSinPlata?: string;
+  /** Los pasos de quien no administra, si los de administración nombran lo
+   *  que no ve. `variasSedes`: la sede tiene hermanas (pestaña «Todas las sedes»). */
+  pasosSinPlata?: (variasSedes: boolean) => readonly string[] }> = {
   inicio: { titulo: "Inicio", que: "Lo de hoy en la sede: lo que vence, lo que se monta, las reservas que caducan y, para administración, las cifras del mes.",
+    queSinPlata: "Lo de hoy en la sede: lo que vence, lo que se monta y las reservas que caducan.",
     pasos: ["Tocá una fila para abrir la ficha del espacio.", "«Pendientes», arriba, junta todo lo que hay que resolver."] },
   contratos: { titulo: "Contratos", que: "Vender un espacio: primero las fechas, después el espacio en el plano o en la línea de tiempo, y el contrato se lee como una frase antes de guardarlo.",
     pasos: ["Elegí para qué fechas.", "Tocá un espacio disponible (en verde) en el plano o un hueco en la línea de tiempo.", "Completá proveedor, vigencia y canon, y guardá."] },
   indicadores: { titulo: "Indicadores", que: "Cómo va la sede contra su meta: ocupación, canon, lo que vence y los montajes. Cada cifra tiene su «?» con la fórmula.",
     queSinPlata: "Cómo va la sede contra su meta: ocupación, lo que vence y los montajes. Cada cifra tiene su «?» con la fórmula.",
-    pasos: ["Resumen: las tarjetas con su lectura.", "Las pestañas abren el plano, la tabla, quién paga, todas las sedes, el detalle y el diccionario.", "Cada tabla se baja en CSV."] },
+    pasos: ["Resumen: las tarjetas con su lectura.", "Las pestañas abren el plano, la tabla, quién paga, todas las sedes, el detalle y el diccionario.", "Cada tabla se baja en CSV."],
+    // Quien no administra no tiene «Quién paga» ni «Participaciones»; «Todas
+    // las sedes» sólo si hay más de una (las pestañas de `DashboardView`).
+    pasosSinPlata: (variasSedes) => ["Resumen: las tarjetas con su lectura.",
+      `Las pestañas abren el plano, la tabla, el historial, ${variasSedes ? "todas las sedes, " : ""}el detalle y el diccionario.`,
+      "Cada tabla se baja en CSV."] },
   montajes: { titulo: "Montajes", que: "Que lo contratado y lo planificado esté en la tienda como se pidió: contratos y planogramas en una sola lista, con su estado.",
     pasos: ["Filtrá por estado.", "Registrá un montaje con su foto.", "Administración verifica: la planometría al lado de la foto."] },
   plano: { titulo: "Plano de la sede", que: "Donde se arma el supermercado: los muebles a escala. Editar para colocar y mover; Mirar para recorrerlo.",
@@ -204,3 +226,10 @@ export const AYUDA_DE_LA_PANTALLA: Record<Modulo, { titulo: string; que: string;
   caras: { titulo: "Caras", que: "Todas las caras de la sede en una lista: cuáles faltan repartir, cuáles tienen un borrador sin publicar, cuáles piden revisión y cuáles están listas, con cómo va su montaje.",
     pasos: ["Arriba, cuántas hay en cada estado; tocá uno para ver sólo esas.", "Arranca con los muebles que no se venden; «Lo libre» muestra lo que queda sin vender de los que sí.", "Cada fila tiene su botón: «Distribuir la cara», «Seguir y publicar», «Nueva versión» o «Revisar el montaje».", "Al salir de la cara, volvés a esta lista con el estado al día."] },
 };
+
+/** La ayuda «?» de una pantalla, como la lee ese rol. */
+export function ayudaDeLaPantalla(modulo: Modulo, esAdmin: boolean, variasSedes = false): { titulo: string; que: string; pasos: readonly string[] } {
+  const a = AYUDA_DE_LA_PANTALLA[modulo];
+  if (esAdmin) return { titulo: a.titulo, que: a.que, pasos: a.pasos };
+  return { titulo: a.titulo, que: a.queSinPlata ?? a.que, pasos: a.pasosSinPlata?.(variasSedes) ?? a.pasos };
+}

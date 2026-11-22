@@ -6,6 +6,7 @@ import type { VersionOut } from "../../api/planogramas";
 import { haceCuanto } from "../../utils/planograma";
 import { cuandoPaso, ESTADO_DE_MONTAJE } from "../../utils/supervision";
 import { BOTON, Dialogo, fechaLegible } from "../Distribucion/LeyendaDeParticipaciones";
+import { diaEnColombia } from "../../utils/canon";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -56,7 +57,7 @@ export default function Versiones({ versiones, hoy, onCerrar, onVer, onGuia, onM
               <button type="button" className={BOTON} onClick={() => onGuia(v.id)} data-guia-de-la-version={v.numero}><FileText {...ICONO} />Guía</button>
             </div>
             <span className="text-ink-3">
-              Publicada el {fechaLegible(v.publicada_en?.slice(0, 10), hoy)}{v.publicada_por ? ` por ${v.publicada_por}` : ""} · rige desde el {fechaLegible(v.rige_desde, hoy)}
+              Publicada el {fechaLegible((v.publicada_en ? diaEnColombia(v.publicada_en) : undefined), hoy)}{v.publicada_por ? ` por ${v.publicada_por}` : ""} · rige desde el {fechaLegible(v.rige_desde, hoy)}
               {v.hasta ? ` hasta el ${fechaLegible(v.hasta, hoy)}` : ""}
             </span>
             {v.montaje && v.montaje.estado !== "sin_registro" && (() => {

@@ -30,7 +30,7 @@ function pesos(n: number): string {
   return "$ " + Math.round(n).toLocaleString("es-CO");
 }
 
-export default function LineaDeTiempo({ codigo, esAdmin, onVerTodos, reserva }: {
+export default function LineaDeTiempo({ codigo, esAdmin, onVerTodos, reserva, recarga = 0 }: {
   /** El código completo de la cara (`CENTRO-GON-01`, `CENTRO-GON-01-B`). */
   codigo: string;
   esAdmin: boolean;
@@ -42,6 +42,11 @@ export default function LineaDeTiempo({ codigo, esAdmin, onVerTodos, reserva }: 
    *  hoy» con la barra libre. Se dice y se dibuja aparte, punteada en ámbar:
    *  todavía no es un contrato. */
   reserva?: ReservaDeLaLinea | null;
+  /** Sube cuando algo cambió la historia del espacio con la ficha abierta
+   *  (confirmar o cancelar la reserva, 2026-11-22): se vuelve a leer. Sin esto
+   *  la reserva confirmada seguía «Disponible hoy» con la barra vacía hasta
+   *  reabrir la ficha: el historial se leía una vez por código. */
+  recarga?: number;
 }) {
   const [filas, setFilas] = useState<ContratoDelHistorial[] | null>(null);
   const [error, setError] = useState(false);
@@ -53,7 +58,7 @@ export default function LineaDeTiempo({ codigo, esAdmin, onVerTodos, reserva }: 
       .then((r) => { if (vivo) setFilas(r.filter((f) => esDeLaCara(f.espacio, codigo))); })
       .catch(() => { if (vivo) setError(true); });
     return () => { vivo = false; };
-  }, [codigo]);
+  }, [codigo, recarga]);
 
   const hoy = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const fin = useMemo(() => new Date(hoy.getFullYear() + 1, hoy.getMonth(), hoy.getDate()), [hoy]);

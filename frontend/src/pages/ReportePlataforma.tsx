@@ -123,7 +123,6 @@ const FUENTES_EN_PALABRAS: readonly [RegExp, string][] = [
   [/snapshot_metricas/g, "el resumen de cada mes que guarda RECABRA"],
   [/app_config/g, "la configuración"],
   [/fundaciones, clientes/g, "la fecha de alta del supermercado"],
-  [/todos los clientes legibles/g, "todos los supermercados"],
   [/^derivado de /, "se calcula con "],
 ];
 
@@ -145,36 +144,38 @@ function fuenteEnPalabras(fuente: string, catalogo: CatalogoEntrada[]): string {
   return texto;
 }
 
-/** Acciones tal como las anota `_anotar_consulta` en la bitácora del
- *  registro -- un texto que no está en la lista taxativa se muestra tal
- *  cual llegó (nunca se inventa una etiqueta). */
+/** Qué hizo la persona de RECABRA, dicho en palabras (2026-11-22): decía el
+ *  nombre de la pantalla de la consola («Listado de clientes», «Consulta de
+ *  métricas»), que a la dueña no le dice qué pasó con sus datos. El JSON
+ *  conserva el código (`accion`). Un código que no está en la lista se muestra
+ *  tal cual llegó (nunca se inventa una etiqueta). */
 /* Una etiqueta por cada acción que `plataforma_reporte._accesos_del_cliente`
    deja llegar al reporte: sin ella, la dueña leía el código crudo
    («pago_manual»). `probar-plataforma.mjs` falla si el backend suma una
    acción y acá no tiene nombre. */
 const ACCION_LABEL: Record<string, string> = {
-  metricas: "Consulta de métricas",
-  tendencia: "Consulta de tendencia",
-  adopcion: "Consulta de adopción",
-  clientes: "Listado de clientes",
-  supresiones: "Solicitudes de supresión",
-  reporte: "Reporte de transparencia",
-  detalle: "Detalle de espacios y contratos",
-  renombre: "Cambio de nombre",
-  archivo: "Archivo del cliente",
-  reactivacion: "Reactivación del cliente",
-  borrado: "Borrado del cliente",
-  traspaso: "Traspaso a la base principal",
-  cobros: "Cartera de cobros",
-  cobranza: "Revisión de la cobranza automática",
-  suscripcion: "Registro de la suscripción",
-  factura: "Registro de una cuenta de cobro",
-  pago_manual: "Registro de un pago",
-  anulacion: "Anulación de una cuenta de cobro",
-  disputa: "Disputa de una cuenta de cobro",
-  titular_export: "Consulta de los datos de una persona",
-  titular_supresion: "Supresión de los datos de una persona",
-  titulares: "Lista de solicitudes de personas atendidas",
+  metricas: "Vio las cifras de todos los supermercados",
+  tendencia: "Vio la evolución mes a mes",
+  adopcion: "Vio cómo usan RECABRA los supermercados",
+  clientes: "Vio la lista de supermercados",
+  supresiones: "Vio los pedidos de supresión",
+  reporte: "Vio el reporte de transparencia de tu supermercado",
+  detalle: "Vio el detalle de tus espacios y contratos",
+  renombre: "Le cambió el nombre a tu supermercado",
+  archivo: "Archivó tu supermercado",
+  reactivacion: "Reactivó tu supermercado",
+  borrado: "Borró tu supermercado",
+  traspaso: "Pasó los datos de tu supermercado a la base principal",
+  cobros: "Vio los cobros de todos los supermercados",
+  cobranza: "Corrió la cobranza automática de todos los supermercados",
+  suscripcion: "Registró tu suscripción",
+  factura: "Registró una cuenta de cobro",
+  pago_manual: "Registró un pago",
+  anulacion: "Anuló una cuenta de cobro",
+  disputa: "Marcó o quitó una disputa en una cuenta de cobro",
+  titular_export: "Consultó los datos de una persona, a pedido de ella",
+  titular_supresion: "Suprimió los datos de una persona, a pedido de ella",
+  titulares: "Vio la lista de pedidos de datos personales atendidos",
 };
 const etiquetaAccion = (a: string): string => ACCION_LABEL[a] ?? a;
 
@@ -183,7 +184,7 @@ function textoSpread(s: SpreadActualReporte): string {
   if (s.spread_pct === null) return "Sin contratos con tarifa aplicable en el período.";
   const signo = s.spread_pct > 0 ? "+" : s.spread_pct < 0 ? "−" : "";
   const cifra = Math.abs(s.spread_pct).toFixed(1).replace(".", ",");
-  return `${signo}${cifra} % vs tarifa de referencia.`;
+  return `${signo}${cifra} % frente a la tarifa de referencia.`;
 }
 
 /** Mismo patrón que `descargarMiExport` (api/derechos.ts), pero sin `fetch`:
@@ -310,8 +311,8 @@ function SeccionValores({
               <th style={thNum}>Canon prom.</th>
               <th style={thNum}>Ocupación</th>
               <th style={thNum}>Caras</th>
-              <th style={thNum}>Usuarios</th>
-              <th style={th}>Top proveedores</th>
+              <th style={thNum}>Personas con acceso</th>
+              <th style={th}>Proveedores con más contratos</th>
             </tr>
           </thead>
           <tbody>
@@ -360,8 +361,12 @@ function SeccionValores({
 }
 
 /** «galerias:2026-11» → «2026-11»: el período sin el código interno del
- *  supermercado (es el suyo: el reporte es de él). Otro prefijo queda. */
+ *  supermercado (es el suyo: el reporte es de él). La evolución de todos
+ *  juntos (`__consolidado__`, `plataforma_tendencia.CONSOLIDADO_SLUG`) lo dice
+ *  en palabras. Otro prefijo queda. */
+const CONSOLIDADO = "__consolidado__";
 function sinElCodigo(periodo: string, slug: string): string {
+  if (periodo.startsWith(`${CONSOLIDADO}:`)) return `todos los supermercados · ${periodo.slice(CONSOLIDADO.length + 1)}`;
   return periodo.startsWith(`${slug}:`) ? periodo.slice(slug.length + 1) : periodo;
 }
 

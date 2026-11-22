@@ -3153,14 +3153,14 @@ function PartesDeLaCara({
                   )}
                   {onEditar && conContrato && typeof leaseId === "number" && (
                     <button onClick={() => onEditar({ ...e, leaseId })} style={botonDeParte(false)} data-editar-contrato={leaseId}
-                      title="Abre Vender con este contrato cargado; al guardar se reenvía a los correos">
+                      title="Abre Contratos con este contrato cargado; al guardar se reenvía a los correos">
                       <FilePenLine size={16} strokeWidth={1.75} aria-hidden /> Editar contrato
                     </button>
                   )}
                   {onEditarProximo && conContrato && typeof leaseId === "number" && typeof proximoLeaseId === "number" && (
                     <button onClick={() => onEditarProximo({ ...e, leaseId, proximoLeaseId }, proximoLeaseId)} style={botonDeParte(false)}
                       data-editar-contrato={proximoLeaseId} data-editar-proximo
-                      title="Abre Vender con el contrato que arranca después de éste; al guardar se reenvía a los correos">
+                      title="Abre Contratos con el contrato que arranca después de éste; al guardar se reenvía a los correos">
                       <FilePenLine size={16} strokeWidth={1.75} aria-hidden /> Editar el próximo
                     </button>
                   )}
@@ -3314,6 +3314,10 @@ function FixtureDetailCard({
    *  quiénes salió el aviso (recorrido de los manuales, 2026-11-21). */
   const [hechoDeLaReserva, setHechoDeLaReserva] = useState<string | null>(null);
   useEffect(() => { setHechoDeLaReserva(null); }, [codigoDeLaCara]);
+  /** Cuántas veces se confirmó o canceló una reserva con la ficha abierta: la
+   *  línea de tiempo se vuelve a leer (`recarga`), que ya tiene el contrato
+   *  nuevo o las fechas libres. */
+  const [vueltasDeLaReserva, setVueltasDeLaReserva] = useState(0);
   const cobroDeLaCara = isAdmin && hasContract ? cobroDe?.(codigoDeLaCara) : undefined;
   /** La planometría pedida, si es de OTRO contrato que el de la cara (una
    *  parte o una participación): va arriba, aparte. */
@@ -3438,7 +3442,7 @@ function FixtureDetailCard({
             administra, y sólo con un contrato de verdad (no una reserva). */}
         {isAdmin && rentable && onEditar && hasContract && !entry.reservaHasta && typeof entry.leaseId === "number" && (
           <button type="button" className="btn-s" onClick={() => onEditar(entry)} data-editar-contrato={entry.leaseId}
-            title="Abre Vender con este contrato cargado; al guardar se reenvía a los correos">
+            title="Abre Contratos con este contrato cargado; al guardar se reenvía a los correos">
             <FilePenLine {...ICONO_TARJETA} />
             Editar contrato
           </button>
@@ -3449,7 +3453,7 @@ function FixtureDetailCard({
           && typeof entry.leaseId === "number" && typeof entry.proximoLeaseId === "number" && (
           <button type="button" className="btn-s" onClick={() => onEditarProximo(entry, entry.proximoLeaseId!)}
             data-editar-contrato={entry.proximoLeaseId} data-editar-proximo
-            title="Abre Vender con el contrato que arranca después del vigente; al guardar se reenvía a los correos">
+            title="Abre Contratos con el contrato que arranca después del vigente; al guardar se reenvía a los correos">
             <FilePenLine {...ICONO_TARJETA} />
             Editar el próximo contrato
           </button>
@@ -3514,7 +3518,11 @@ function FixtureDetailCard({
                 que se guardó al reservar. */}
             {isAdmin && reservaViva && onReservaCambio && (
               <FilaDeReserva r={reservaViva} sede={sedeDelMapa}
-                onCambio={(aviso) => { setHechoDeLaReserva(aviso ?? null); onReservaCambio(aviso); }} />
+                onCambio={(aviso) => {
+                  setHechoDeLaReserva(aviso ?? null);
+                  setVueltasDeLaReserva((n) => n + 1);
+                  onReservaCambio(aviso);
+                }} />
             )}
             {(entry.startDate || entry.endDate) && <PeriodBox entry={entry} />}
             {isAdmin && (entry.negotiatedValue > 0 || cobroDeLaCara) && (
@@ -3548,6 +3556,7 @@ function FixtureDetailCard({
             queda disponible y lo que ya terminó, del historial de la base. */}
         {rentable && (
           <LineaDeTiempo codigo={fullSpaceCode(fixture.sede, entry.code)} esAdmin={isAdmin} onVerTodos={onVerHistorial}
+            recarga={vueltasDeLaReserva}
             /* Una reserva viva no está en el historial (no es un contrato):
                va aparte, con su tramo (2026-11-20). */
             reserva={entry.reservado
@@ -3862,7 +3871,7 @@ function ImportarDelPlano({
             </div>
           ))}
           <p style={{ fontSize: 10.5, color: "var(--ink-3)", lineHeight: 1.45, margin: "6px 0 0" }}>
-            Abrí ese espacio y cargá el contrato desde Vender, con los datos que falten.
+            Abrí ese espacio y cargá el contrato desde Contratos, con los datos que falten.
           </p>
         </div>
       )}
@@ -5746,7 +5755,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   /** El botón de una fila de «Corregir» que tiene un contrato detrás. */
   const accionEditar = (entry: FaceEntry, seccion: string) => (isAdmin && typeof entry.leaseId === "number" ? [{
     texto: "Editar contrato", icono: <FilePenLine {...ICONO_TARJETA} />,
-    titulo: "Abre Vender con este contrato cargado; al guardar se reenvía a los correos",
+    titulo: "Abre Contratos con este contrato cargado; al guardar se reenvía a los correos",
     ocupado: abriendoEdicion === entry.leaseId,
     leaseId: entry.leaseId,
     onClick: () => editarFila(entry, { enFicha: false, seccion }),
@@ -7595,7 +7604,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                         },
                         {
                           texto: "Reservar de verdad", icono: <Hourglass {...ICONO_TARJETA} />,
-                          titulo: "Saca la marca a mano y abre Vender con este espacio, para reservarlo con proveedor y fecha",
+                          titulo: "Saca la marca a mano y abre Contratos con este espacio, para reservarlo con proveedor y fecha",
                           ocupado: liberando === codigo,
                           onClick: () => void liberarReservadoAMano(entry, () => negociar(entry.fixture, entry.face)),
                         },

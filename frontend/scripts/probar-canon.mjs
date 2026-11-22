@@ -50,6 +50,30 @@ prueba("«hoy» es el de Colombia: a las 8 p. m. del 31 en Bogotá sigue siendo 
   assert.equal(C.hoyEnColombia(Date.UTC(2026, 10, 1, 5, 0)), "2026-11-01");
 });
 
+prueba("un instante se muestra con el día de Colombia; una fecha pura queda como vino", () => {
+  // 21:30 del 20 de noviembre en Bogotá = 02:30 del 21 en UTC.
+  assert.equal(C.diaEnColombia("2026-11-21T02:30:00Z"), "2026-11-20");
+  assert.equal(C.diaEnColombia("2026-11-21T02:30:00+00:00"), "2026-11-20");
+  assert.equal(C.diaEnColombia("2026-11-21T02:30:00.123456+00:00"), "2026-11-20");
+  // SQLite devuelve el instante sin zona: es UTC, no la hora del navegador.
+  assert.equal(C.diaEnColombia("2026-11-21T02:30:00"), "2026-11-20");
+  assert.equal(C.diaEnColombia("2026-11-21T02:30:00.5"), "2026-11-20");
+  assert.equal(C.diaEnColombia("2026-11-20T21:30:00-05:00"), "2026-11-20");
+  assert.equal(C.diaEnColombia("2026-11-21T05:00:00Z"), "2026-11-21");
+  assert.equal(C.diaEnColombia("2026-11-21"), "2026-11-21");
+  assert.equal(C.diaEnColombia("cualquier cosa"), "cualquier ");
+});
+
+prueba("Suscripción › «Cambios de estado» usa el día de Colombia, no los diez primeros caracteres", () => {
+  const pantalla = leer("src", "components", "suscripcion", "MiSuscripcion.tsx");
+  const i = pantalla.indexOf("function fecha(");
+  assert.ok(i > 0, "no se encontró fecha() en MiSuscripcion.tsx");
+  const cuerpo = pantalla.slice(i, pantalla.indexOf("\n}", i));
+  assert.match(cuerpo, /diaEnColombia\(/, "fecha() no pasa el instante al día de Colombia");
+  assert.doesNotMatch(cuerpo, /slice\(0,\s*10\)/, "fecha() vuelve a cortar el ISO (da el día UTC)");
+  assert.match(pantalla, /fecha\(c\.en\)/, "los cambios de estado no usan fecha()");
+});
+
 prueba("Inicio saca el canon del mes con ESTA cuenta, sin la fecha del navegador", () => {
   const tablero = leer("src", "pages", "DashboardView.tsx");
   const i = tablero.indexOf("const canonDelMes = useMemo(");

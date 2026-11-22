@@ -1,7 +1,15 @@
 # RECABRA — estado del proyecto
 
 Documento de referencia para retomar el trabajo sin tener que reconstruir el contexto.
-Última actualización: 2026-11-21: **segunda tanda de arreglos del recorrido** — Contratos lleva el
+Última actualización: 2026-11-22: **tercera tanda de arreglos del recorrido** — «Contrato guardado»
+no pide la planometría heredada; la ficha refresca «Los próximos 12 meses» al confirmar o cancelar una
+reserva y muestra la reserva que corre antes de un contrato posterior; «Contratos» en vez de «Vender»
+en los textos y los mensajes del servidor; el enlace de montaje recupera «Volver»; la fila de Montajes
+avisa el reporte sin mandar; el trabajador no ve «canon» en el buscador ni en la ayuda; los instantes
+se muestran con el día de Colombia; el reporte de transparencia sin jerga. Ver *Tercera tanda de
+arreglos del recorrido (2026-11-22)*.
+
+Antes, el 2026-11-21: **segunda tanda de arreglos del recorrido** — Contratos lleva el
 número de Pendientes; lo ya renovado deja de estar «Por vencer» y la renovación hereda la
 planometría; confirmar o cancelar una reserva desde la ficha lo dice; el Inicio del trabajador cuenta
 los montajes de Montajes; el enlace de montaje ofrece al abrir el reporte sin mandar; la bitácora de
@@ -1783,6 +1791,50 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Tercera tanda de arreglos del recorrido (2026-11-22)
+
+Lo que quedaba al recapturar los manuales sobre la app con #123. Cada cosa con su prueba.
+
+**Renovación con planometría heredada, al guardar.** «Contrato guardado» no pide cargarla y marca
+«Aviso de montaje» como hecho («la planometría vino del contrato anterior»). Sale de
+`avisos.montaje_pendiente` (`montajeAlGuardar`, `utils/montajeDelContrato.ts`). Pruebas:
+`probar-montajes`, `e2e/vender-reservas.e2e.ts`.
+
+**Reservas en la ficha.** Confirmarla o cancelarla vuelve a leer «Los próximos 12 meses» (`recarga` de
+`LineaDeTiempo`) sin reabrir la ficha. `GET /spaces/comercial` manda la reserva cuando no hay contrato
+que corra hoy y arranca antes del próximo firmado: la fila sale «Reservado» y la ficha trae Confirmar
+y Cancelar (`test_reservas_de_espacio.py`, E2E).
+
+**«Contratos», no «Vender».** Donde un texto nombra la pantalla dice «en Contratos» (el verbo «vender»
+queda): la planilla, las participaciones, el 3D, el plano y los mensajes del servidor (`bulk_leases`,
+`spaces`, `layout`, `reservas`, `editar_contrato`, `importar_del_plano`, `layout_lookup`).
+
+**Enlace de montaje.** «Corregir lo que acabo de reportar» conserva el reporte recién mandado
+(`recien`): su formulario tiene «Volver» a «Listo, quedó reportado» (#123 lo había perdido). E2E:
+`montaje.e2e.ts`.
+
+**Montajes avisa el reporte sin mandar.** La fila de un espacio con reporte guardado en el equipo
+(`clavesDeBorradores`, evento `CAMBIARON_LOS_BORRADORES` en `utils/borradorDeMontaje.ts`) dice
+«Reporte sin mandar en este equipo» (`data-sin-mandar`) y su botón «Mandar el reporte» abre el
+formulario con «Mandar ahora» / «Descartar». Los dos roles.
+
+**Textos del trabajador.** Las acciones tienen `detalleSinPlata` (`detalleDe` alimenta el buscador, la
+búsqueda y «Más»: «canon» no le encuentra nada). La ayuda «?» sale de
+`ayudaDeLaPantalla(modulo, esAdmin, variasSedes)`: el Inicio sin «las cifras del mes» e Indicadores
+sólo con sus pestañas («Todas las sedes» si hay más de una). Regla: una acción sin `admin` cuyo
+`detalle` hable de plata lleva `detalleSinPlata` (lo vigila `probar-ajustes`).
+
+**Instantes con el día de Colombia.** `diaEnColombia()` (`utils/canon.ts`) deja una fecha pura como
+vino y pasa un instante, con o sin zona (sin zona = UTC, como lo devuelve SQLite), al día de Colombia.
+Lo usan Suscripción («Cambios de estado»), «Publicada el» de los planogramas, titulares y la consola
+de plataforma; antes cortaban el ISO y de 19:00 a 24:00 mostraban el día siguiente.
+
+**Reporte de transparencia sin jerga.** Los nombres y definiciones del `CATALOGO` dicen «tu
+supermercado», «RECABRA» y «personas con acceso» («Diferencia con la tarifa de referencia», «Mes de
+alta»), con las mismas fórmulas, claves y fuente técnica. La parte 3 dice qué hizo la persona de
+RECABRA («Vio la lista de supermercados»); el JSON conserva el código. Lo vigilan `test_t65`,
+`probar-plataforma.mjs` y `equipo.e2e.ts`.
 
 ### Segunda tanda de arreglos del recorrido (2026-11-21)
 

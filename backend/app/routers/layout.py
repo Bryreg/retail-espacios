@@ -476,7 +476,7 @@ def slots_en_participacion(previas: list, nuevas: list) -> list[str]:
                     or ("negotiatedValue" in x and a.get("negotiatedValue") != x.get("negotiatedValue"))):
                 frases.append(
                     f"«{normalizar(f.get('code'))}» se vende por participación: lo vendido va con contrato desde "
-                    "Vender, no como espacio interno."
+                    "Contratos, no como espacio interno."
                 )
                 break
     return sorted(frases)
@@ -528,7 +528,7 @@ def slots_vendidos_en_el_plano(previas: list, nuevas: list) -> list[str]:
             if a is None or any(k in x and (a.get(k) or None) != (x.get(k) or None) for k in claves):
                 frases.append(
                     f"«{normalizar(f.get('code'))}»: lo comercial de una repisa es de sólo lectura. Lo que se "
-                    "vende va con contrato, en Vender; una repisa que ya estaba vendida se pasa a contrato "
+                    "vende va con contrato, en Contratos; una repisa que ya estaba vendida se pasa a contrato "
                     "desde su panel."
                 )
                 break
@@ -1455,7 +1455,7 @@ def repisa_a_contrato(
     if desde is None or hasta is None or hasta < desde:
         raise HTTPException(status_code=409, detail=(
             "A la repisa le faltan las fechas (o están al revés): así no es un contrato. Liberala y vendé "
-            "lo suyo en Vender."))
+            "lo suyo en Contratos."))
     try:
         al_mes = al_peso(float(repisa.get("negotiatedValue") or 0))
     except (TypeError, ValueError):

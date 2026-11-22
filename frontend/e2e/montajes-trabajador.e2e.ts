@@ -8,12 +8,16 @@
  * · Sin conexión, el formulario dice «en este equipo» y la barra de arriba
  *   dice «Sin conexión» sin tocarla; al volver, el reporte sale solo y la
  *   lista dice «Listo: … quedó reportado como montado.».
+ * · Un reporte que quedó guardado en el equipo se ve en su fila («Reporte sin
+ *   mandar en este equipo»), que abre el formulario para mandarlo.
  * · La pastilla roja de «Pendientes» es la misma en Montajes que en el Inicio,
  *   también entrando directo a `/montajes`.
  * · «Montajes por resolver» del Inicio cuenta lo que lista Montajes, también
  *   los planogramas que el trabajador sólo mira.
- * · La ayuda «?» no le define «Canon», y un «no realizado» le dice que avise
- *   a quien administra (reclamarle al proveedor es de administración).
+ * · La ayuda «?» no le define «Canon» ni le nombra lo que sólo ve
+ *   administración (las cifras del mes, «Quién paga»), y un «no realizado» le
+ *   dice que avise a quien administra (reclamarle al proveedor es de
+ *   administración).
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { conSesion, entrar, gondola, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, venderEntera, type Sesion } from "./sembrar";
@@ -140,6 +144,46 @@ test("sin conexión: «en este equipo», la barra lo dice sola y al volver sale 
   }).toBe("montado");
 });
 
+test("la fila dice que hay un reporte sin mandar en este equipo, y deja de decirlo al mandarlo", async ({ page, context, request }) => {
+  const admin = await entrar(request, "admin");
+  const sede = sedeUnica("SMA");
+  await plano(request, admin, sede, [gondola(sede, "GON-01", 3), gondola(sede, "GON-02", 7)]);
+  await venderEntera(request, admin, sede, `${sede}-GON-01`, { proveedor: "Aseo Total", valor: 900_000 });
+  await venderEntera(request, admin, sede, `${sede}-GON-02`, { proveedor: "Café Montaña", valor: 900_000 });
+  const worker = await entrar(request, "worker");
+  await sesionEnElNavegador(page, worker, sede);
+
+  await page.goto("/montajes");
+  const fila = page.locator('[data-montaje="contrato"]', { hasText: "Aseo Total" });
+  const otra = page.locator('[data-montaje="contrato"]', { hasText: "Café Montaña" });
+  await expect(fila).toBeVisible();
+  await expect(fila).not.toContainText("Reporte sin mandar en este equipo");
+  await fila.getByRole("button", { name: "Registrar montaje" }).click();
+  await page.getByRole("button", { name: "Lo monté" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "montaje.jpg", mimeType: "image/jpeg", buffer: await foto(page) });
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByText("Sin conexión: tu reporte quedó guardado en este equipo.")).toBeVisible();
+
+  // De vuelta en la lista (antes: la fila no decía nada hasta abrir el formulario).
+  await page.getByRole("button", { name: "Volver" }).click();
+  await expect(fila).toHaveAttribute("data-sin-mandar", "true");
+  await expect(fila.getByText("Reporte sin mandar en este equipo")).toBeVisible();
+  await expect(otra).not.toHaveAttribute("data-sin-mandar", /.*/);
+  // También después de recargar: lo guardado está en el equipo, no en la pantalla.
+  await context.setOffline(false);
+  await page.reload();
+  await expect(fila.getByText("Reporte sin mandar en este equipo")).toBeVisible();
+
+  // La fila abre el formulario con lo guardado arriba; al mandarlo, la marca se va.
+  await fila.getByRole("button", { name: "Mandar el reporte" }).click();
+  await page.locator("[data-reporte-guardado]").getByRole("button", { name: "Mandar ahora" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Listo:" })).toHaveText(/Listo: GON-01 quedó reportado como montado\./);
+  await expect(fila).toHaveAttribute("data-estado", "sin_verificar");
+  await expect(fila).not.toHaveAttribute("data-sin-mandar", /.*/);
+  await expect(page.getByText("Reporte sin mandar en este equipo")).toHaveCount(0);
+});
+
 test("«No pude» desde Montajes: la lista confirma que quedó el motivo", async ({ page, request }) => {
   const admin = await entrar(request, "admin");
   const sede = sedeUnica("NOP");
@@ -179,6 +223,22 @@ test("al trabajador: la ayuda del Inicio sin «Canon» y el «no realizado» le 
   await expect(ayuda.locator("dt", { hasText: "Ocupación" })).toBeVisible();
   await expect(ayuda).not.toContainText("Canon");
   await expect(ayuda).not.toContainText("Lo que paga el proveedor");
+  // Ni lo que sólo ve administración (antes: «…y, para administración, las cifras del mes.»).
+  await expect(ayuda.locator(".ayuda-que")).toHaveText("Lo de hoy en la sede: lo que vence, lo que se monta y las reservas que caducan.");
+  await page.keyboard.press("Escape");
+
+  // La de Indicadores nombra sólo sus pestañas: ni «quién paga» ni, con una
+  // sola sede, «todas las sedes» (antes las nombraba siempre).
+  await page.goto("/indicadores");
+  const pestanas = page.getByRole("tablist", { name: "Indicadores" });
+  await expect(pestanas.getByRole("tab", { name: "Historial" })).toBeVisible();
+  await expect(pestanas.getByRole("tab", { name: "Quién paga" })).toHaveCount(0);
+  const variasSedes = (await pestanas.getByRole("tab", { name: "Todas las sedes" }).count()) > 0;
+  await page.locator("[data-abrir-ayuda]").click();
+  const deIndicadores = page.locator('[data-ayuda="indicadores"]');
+  await expect(deIndicadores.locator(".ayuda-pasos")).toContainText(
+    `Las pestañas abren el plano, la tabla, el historial, ${variasSedes ? "todas las sedes, " : ""}el detalle y el diccionario.`);
+  await expect(deIndicadores).not.toContainText(/quién paga|canon/i);
   await page.keyboard.press("Escape");
 
   // «Ver registro» de un no realizado: reclamar es de administración.

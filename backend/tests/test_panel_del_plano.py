@@ -16,7 +16,7 @@ from datetime import timedelta
 from app.fechas import hoy as hoy_en_colombia  # el «hoy» del negocio: Colombia
 
 HOY = hoy_en_colombia()
-FRASE = "Las reservas se hacen desde Vender, con proveedor y fecha."
+FRASE = "Las reservas se hacen desde Contratos, con proveedor y fecha."
 
 
 def _mueble(code, sede="NAVE"):

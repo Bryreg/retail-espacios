@@ -512,7 +512,7 @@ prueba("sin «Reservado» a mano (decisión 1): el panel ofrece Disponible y Man
   assert.ok(!/<option value="maintenance">|<select value=\{fix\.status\}/.test(ed), "el panel del 3D volvió a ofrecer un estado a mano");
   // Y el servidor lo rechaza con la frase que lleva a Vender (`tests/test_panel_del_plano.py`).
   const srv = readFileSync(join(raizFe, "..", "backend", "app", "routers", "spaces.py"), "utf8");
-  assert.match(srv, /RESERVA_SOLO_DESDE_VENDER = "Las reservas se hacen desde Vender, con proveedor y fecha\."/);
+  assert.match(srv, /RESERVA_SOLO_DESDE_VENDER = "Las reservas se hacen desde Contratos, con proveedor y fecha\."/);
   assert.match(srv, /if payload\.status == SpaceStatus\.reserved:\s*raise HTTPException\(status_code=409, detail=RESERVA_SOLO_DESDE_VENDER\)/);
 });
 
@@ -589,7 +589,7 @@ prueba("las tres pestañas tienen cada sección del panel de antes (una por secc
   const docs = tramo(panelB, "data-nota-del-espacio", "</div>");
   assert.match(docs, /maxLength=\{LARGO_DE_LA_NOTA\}/);
   assert.match(docs, /\{nota\.length\}\/\{LARGO_DE_LA_NOTA\}/);
-  assert.match(docs, /Es la misma nota del contrato de Vender\. Sin contrato, es la nota del espacio\. Sólo la ven los administradores\./);
+  assert.match(docs, /Es la misma nota del contrato que se escribe en Contratos\. Sin contrato, es la nota del espacio\. Sólo la ven los administradores\./);
   assert.match(panelB, /\{rentable && isAdmin && \(\s*<div className="p2-nota-c" data-nota-del-espacio>/, "la nota se le muestra al trabajador");
   assert.match(panelB, /const r = await guardarNotaDelEspacio\(id, nota\);/);
   assert.doesNotMatch(panelB, /observation: e\.target\.value|updateFace\(/, "la nota vuelve a escribirse en el layout (que la descarta)");

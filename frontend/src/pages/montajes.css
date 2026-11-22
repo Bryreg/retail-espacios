@@ -54,6 +54,11 @@
 .mj-punto.no_realizado { background: var(--ocupado); }
 .mj-punto.verificado { background: var(--libre); }
 .mj-punto.verificado.mal { background: var(--ocupado); }
+/* Un reporte guardado en este equipo que todavía no llegó (sin conexión). */
+.mj-fila small.mj-sin-mandar {
+  display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 99px;
+  border: 1px solid var(--warning); background: var(--warning-50); color: var(--ink-1); font-weight: 600;
+}
 .mj-accion { text-align: right; }
 .mj-btn {
   display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px;

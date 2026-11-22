@@ -1163,7 +1163,7 @@ await prueba("lo que dicen el panel y el diálogo: por qué el botón espera, el
   assert.equal(CO.motivoParaNoCopiar({ ...listo, versionVieja: true }), "Traé lo nuevo antes de copiar.");
   assert.equal(CO.motivoParaNoCopiar({ ...listo, guardando: true }), "Esperá a que termine de guardar.");
   assert.equal(CO.motivoParaNoCopiar({ ...listo, vivas: 0 }),
-    "Esta cara no tiene marcas vendidas: vendelas en Vender y después copiá.");
+    "Esta cara no tiene marcas vendidas: vendelas en Contratos y después copiá.");
   assert.equal(CO.motivoParaNoCopiar({ ...listo, conSuperficie: false }), "Esta cara no tiene una cara para ubicar piezas.");
   assert.equal(CO.encabezadoDeLaCopia({ sede: "NAVE", codigo: "GON-02", cara: "A" }),
     "Las piezas se copian como borrador a NAVE · GON-02 · cara A. No se copia ningún contrato ni reserva: cada pieza va a una "

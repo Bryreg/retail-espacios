@@ -22,6 +22,7 @@ import {
   type ConstanciaDeTitular,
   type TitularPedido,
 } from "../../api/legal";
+import { diaEnColombia } from "../../utils/canon";
 
 const SIN_DATO = "—";
 
@@ -182,7 +183,7 @@ export function PanelTitulares() {
                   <td>{c.referencia ?? SIN_DATO}</td>
                   <td className="mut">
                     {c.atendido_por}
-                    {c.atendido_en ? ` · ${c.atendido_en.slice(0, 10)}` : ""}
+                    {c.atendido_en ? ` · ${diaEnColombia(c.atendido_en)}` : ""}
                   </td>
                 </tr>
               ))}

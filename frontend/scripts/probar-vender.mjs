@@ -1549,8 +1549,12 @@ console.log("\nvender · el contrato del rediseño (todo o nada)");
     assert.match(contratoTs, /tipo,\s*caduca: tipo === "reserva" \? caduca \|\| null : null,\s*cobro: conVentas && !relleno \? cobro :/,
       "la reserva no manda su cobro (el % de las ventas y el corte)");
     // Lo guardado dice, una vez y sin alarma, dónde se carga la planometría.
-    assert.match(modoCodigo, /data-planometria-en-supervisar>La planometría se carga en Indicadores, en la ficha del espacio\.<\/p>/,
+    // (Salvo que ya la tenga: una renovación la hereda, `montajeAlGuardar`.)
+    assert.match(modoCodigo, /data-planometria-en-supervisar>\{notaDeLaPlanometria\}<\/p>/,
       "lo guardado no dice dónde se carga la planometría");
+    assert.match(codigo("src/utils/montajeDelContrato.ts"),
+      /NOTA_DE_LA_PLANOMETRIA = "La planometría se carga en Indicadores, en la ficha del espacio\.";/,
+      "la nota de la planometría cambió");
     assert.doesNotMatch(contratoTs, /avisoPlanometria|subirPlanometria/, "el guardado de Vender sigue subiendo la planometría");
     assert.equal((modoCodigo.match(/className="btn-principal"/g) || []).length, 1, "ModoVender pinta más de un botón principal");
     assert.match(modoCodigo, /<Hourglass \{\.\.\.ICONO\} \/> Reservar hasta…/, "falta «Reservar hasta…»");
