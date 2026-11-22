@@ -298,7 +298,9 @@ prueba("«Suscripción» en Configuración tiene el filtro de la copia de seguri
   };
   const filtro = /if \(rolCliente && rolCliente !== "owner"\) return null;/;
   assert.ok(filtro.test(seccion("CopiaSection")), "la copia de seguridad perdió su filtro");
-  assert.ok(filtro.test(seccion("SuscripcionSection")), "«Suscripción» no tiene el filtro de la dueña");
+  // Más estricto que la copia (que sólo pide al tocar): «Suscripción» lee al
+  // abrirse, y sin rol (la clave compartida) se ganaba un 403 en cada visita.
+  assert.ok(/if \(rolCliente !== "owner"\) return null;/.test(seccion("SuscripcionSection")), "«Suscripción» no tiene el filtro de la dueña");
   assert.ok(/<SuscripcionSection /.test(dashboard), "«Suscripción» no está montada en Configuración");
 });
 

@@ -8,6 +8,7 @@ import { useFixtureStore } from "../store/fixtureStore";
 import { usePlanograma } from "../store/planogramaStore";
 import { comoEstaLaCara, contarCaras, filtrarCaras, sinLugarHoy, type FiltroDeCaras } from "../utils/planograma";
 import { fechaCorta } from "../utils/propuesta";
+import { conNombrePropio, familiaDe, rotuloDeRecabra } from "../catalogo/nombresPropios";
 import "../caras.css";
 
 /**
@@ -48,6 +49,7 @@ const FILTROS: { f: FiltroDeCaras; texto: string }[] = [
 export default function CarasDeLaSede() {
   const sede = useFixtureStore((s) => s.sede);
   const isAdmin = useAuthStore(selectIsAdmin);
+  const nombresPropios = useFixtureStore((s) => s.catalogLabels);
   const abierta = usePlanograma((s) => s.abierta);
   const [caras, setCaras] = useState<CaraDeLaSede[] | null>(null);
   const [puede, setPuede] = useState(false);
@@ -145,7 +147,11 @@ export default function CarasDeLaSede() {
                   // Vendida entera: lo libre no existe hasta que termine. Ni
                   // «Sin repartir» ni «Distribuir la cara».
                   const vendida = sinLugarHoy(c) ? c.vendida_hasta! : null;
-                  const nombre = c.nombre && c.nombre.toUpperCase() !== c.codigo.replace(/-B$/, "").toUpperCase() ? c.nombre : null;
+                  // El nombre de la familia como lo dicen acá (o el de RECABRA),
+                  // no el `label` guardado: el plano 2D lo reescribe al guardar
+                  // y la fila decía «Góndola de la casa» y después «Góndola Doble».
+                  const familia = c.tipo ? { type: c.tipo, gondolaType: c.tipo === "gondola" ? (c.caras === 2 ? "double" : "wall") : null } : null;
+                  const nombre = familia ? conNombrePropio(familia, nombresPropios, rotuloDeRecabra(familiaDe(familia))) : null;
                   return (
                     <li key={`${c.fixture_id}:${c.cara}`} className="cs-fila" data-cara-de-la-lista={c.codigo} data-estado={vendida ? "vendida" : como.estado}>
                       <div className="cs-cara">

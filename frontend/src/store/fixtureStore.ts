@@ -869,7 +869,15 @@ export const useFixtureStore = create<FixtureStore>()(
             syncMessage: conflictCount ? state.syncMessage : null,
           };
         });
-        scheduleSettingsSave();
+        // El servidor ya sacó el nombre de la lista compartida en el MISMO
+        // borrado (y movió su fecha): mandar la lista acá iba con la fecha de
+        // antes y se ganaba un 409 que se arreglaba solo (pulido 2026-11-22).
+        // Se adopta la fecha nueva; sin red, se manda como antes.
+        if (canWrite()) {
+          void fetchLayoutSettings()
+            .then((fresh) => set({ settingsRev: fresh.updated_at ?? null }))
+            .catch(() => scheduleSettingsSave());
+        }
         return { ok: true };
       },
 

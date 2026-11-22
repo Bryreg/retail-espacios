@@ -101,5 +101,32 @@ await prueba("Caras y la ficha abren el MISMO editor para una cara por porcentaj
   assert.match(bloque, /Vendida entera hasta el/);
 });
 
+const N = await cargar("utils/nomenclatura.ts");
+const PR = await cargar("utils/propuesta.ts");
+
+await prueba("plano: el código entra midiendo el texto, derecho o a lo largo de una góndola", () => {
+  // Una punta encuadrada a 1280 × 650 (≈ 46 × 24 px): entra derecho, chico.
+  const punta = N.rotuloQueEntra("PUN-01", 46, 24);
+  assert.ok(punta && !punta.girado && punta.fs >= 9, JSON.stringify(punta));
+  // Una góndola de costado (≈ 44 × 190 px): girada, a 11 px.
+  const gon = N.rotuloQueEntra("GON-01", 30, 190);
+  assert.ok(gon && gon.girado && gon.fs === 11, JSON.stringify(gon));
+  // Una caja grande: derecho a 11 px.
+  assert.deepEqual(N.rotuloQueEntra("GON-12", 300, 40), { fs: 11, girado: false });
+  // Una cajita: no entra (queda el ícono).
+  assert.equal(N.rotuloQueEntra("PUN-01", 20, 12), null);
+  const fp = sinComentarios(leer("components/FloorPlan2D/FloorPlan2D.tsx"));
+  assert.doesNotMatch(fp, /pw \* zoom > 46/);
+  assert.match(fp, /SEDES_ENCUADRADAS/);
+  assert.doesNotMatch(fp, /innerWidth >= 640\) return;\s*\n\s*if \(items\.length === 0 \|\| encuadrada/);
+});
+
+await prueba("fechas: el período se lee corto y lleva el año en las dos puntas si cruza de año", () => {
+  assert.equal(PR.rangoCorto("2026-06-01", "2026-11-30"), "1 jun – 30 nov 2026");
+  assert.equal(PR.rangoCorto("2026-12-01", "2027-02-28"), "1 dic 2026 – 28 feb 2027");
+  const fp = sinComentarios(leer("components/FloorPlan2D/FloorPlan2D.tsx"));
+  assert.doesNotMatch(fp, /\{face\.startDate\} → \{face\.endDate\}/);
+});
+
 console.log(`\n${n} pruebas · ${fallas ? `${fallas} FALLA(N)` : "pulido del plano"}`);
 process.exit(fallas ? 1 : 0);

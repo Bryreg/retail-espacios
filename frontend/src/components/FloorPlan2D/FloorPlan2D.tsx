@@ -111,10 +111,12 @@ const STATUS_COLORS: Record<SpaceStatus, string> = {
   maintenance: "var(--resto)",
 };
 
+// El tinte va con `--alfa-tinte` (0,16 en claro; más en oscuro, `index.css`):
+// sobre el fondo oscuro los tres estados al 16 % casi no se distinguían.
 const STATUS_FILL: Record<SpaceStatus, string> = {
-  free:        "rgb(var(--libre-rgb) / 0.16)",
-  occupied:    "rgb(var(--ocupado-rgb) / 0.16)",
-  reserved:    "rgb(var(--entra-rgb) / 0.16)",
+  free:        "rgb(var(--libre-rgb) / var(--alfa-tinte, 0.16))",
+  occupied:    "rgb(var(--ocupado-rgb) / var(--alfa-tinte, 0.16))",
+  reserved:    "rgb(var(--entra-rgb) / var(--alfa-tinte, 0.16))",
   maintenance: "rgb(var(--resto-rgb) / 0.14)",
 };
 
@@ -172,6 +174,9 @@ function matchesStatusFilter(item: PlacedItem2D, filter: StatusFilter2D, marcas?
   if (!isRentable(item)) return false;
   if (filter === "partial") return !!marcas?.parcial;
   if (filter === "reserved") return !!marcas?.reservado || item.status === "reserved" || item.faceB?.status === "reserved";
+  // «Libres» es lo que está libre ENTERO: lo vendido en parte tiene su propio
+  // filtro. Antes los dos lo contaban (9 + 5 + 6 + 1 > 16, sin decirlo).
+  if (filter === "free" && marcas?.parcial) return false;
   const faces: { status: SpaceStatus; endDate: string }[] = [
     { status: item.status, endDate: item.endDate },
   ];
@@ -196,6 +201,9 @@ function matchesQuery(item: PlacedItem2D, normalizedQuery: string, nombres: Nomb
     item.code,
     item.label,
     conNombrePropio(item, nombres, ""),
+    // El nombre de su ficha («Punta corta de pasillo»): es el que se le puso
+    // en Mis muebles, y el asistente promete que el buscador lo encuentra.
+    item.nace?.modelo ? (modeloPorId(item.nace.modelo)?.nombre ?? "") : "",
     // El nombre VIEJO. Ya no se dibuja, pero el cartel de la góndola puede
     // seguir diciéndolo: buscar por él tiene que llevar igual al mueble. Y
     // tiene que seguir sirviendo DESPUÉS de renumerar, que es justo cuando la
@@ -3869,7 +3877,7 @@ function AssignmentPanel({
                 autoFocus
               />
             ) : (
-              <h3 data-codigo-del-mueble title={activeCode}>{nombreDeMueble(item)}{activeFace === "B" && isDouble ? "-B" : ""}</h3>
+              <h3 data-codigo-del-mueble title={activeCode}>{nombreDeMueble(item)}{activeFace === "B" && isDouble && rentable ? "-B" : ""}</h3>
             )}
             {editMode && !editandoNombre && (
               <button type="button" className="p2-icobtn chico" title="Cambiar el código" aria-label="Cambiar el código"
@@ -4082,7 +4090,9 @@ function AssignmentPanel({
               piezas de la caja (sus bahías de impulso) y de la columna (su
               forro), que no se venden enteras. El mismo componente que el
               Editor 3D (`components/PartesDelMueble.tsx`), con sus guardas. */}
-          {vendePorPartes(item.type) && (
+          {/* Un mueble que no se vende no dice cómo se vende («Entera… Contratos
+              ofrece…» en una góndola de la casa). */}
+          {vendePorPartes(item.type) && rentable && (
             <FilaDelPanel k="Cómo" titulo="Cómo se vende" campo="como" bloque>
               <PartesDelMueble id={item.id} puedeEditar={editMode && isAdmin} sinTitulo enElTema />
             </FilaDelPanel>
@@ -4252,6 +4262,16 @@ function AssignmentPanel({
                   <GeometriaDelMueble id={item.id} puedeEditar={editMode && isAdmin} enElTema antesDelAlto={anchoYFondo} />
                 ) : anchoYFondo && (
                   <div className="p2-tri dos" data-medidas-en-fila>{anchoYFondo}</div>
+                )}
+                {/* Avisa, no frena: PUN-01 vendida entera pasaba de 1,6 a 0,5 m
+                    sin una palabra. El alto y los entrepaños ya preguntan
+                    («Cambiar igual», `GeometriaDelMueble`). */}
+                {editMode && rentable && (item.status !== "free" || (isDouble && item.faceB && item.faceB.status !== "free")
+                  || vendidas.length > 0 || (dispoPc !== null && dispoPc.dispo !== "libre")) && (
+                  <p className="p2-msj ojo" data-medidas-con-contrato>
+                    Este mueble tiene algo vendido o reservado: el proveedor firmó por un mueble con estas medidas.
+                    Si las cambiás, avisale y revisá su planometría.
+                  </p>
                 )}
               </FilaDelPanel>
             );

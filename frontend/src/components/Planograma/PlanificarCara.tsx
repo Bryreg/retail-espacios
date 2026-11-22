@@ -589,7 +589,10 @@ function Pantalla() {
 
           {/* 3 · La cara y las piezas */}
           {datos && cara && (
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            // Una cara muy larga y baja (una góndola de 11,6 × 1,8 m) al lado
+            // de la lista era una tira de 90 px con espacio vacío abajo: va
+            // arriba, a todo el ancho, y la lista debajo.
+            <div className={`grid gap-5 ${cara.ancho / Math.max(cara.alto, 0.01) > 4 ? "" : "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"}`} data-cara-larga={cara.ancho / Math.max(cara.alto, 0.01) > 4 || undefined}>
               <div className="flex min-w-0 flex-col items-center gap-2">
                 <div ref={caraRef} className="w-full scroll-mt-4">
                   <CaraDelPlanograma cara={cara} piezas={piezas} puedeEditar={puedeEditar} libre={libre}

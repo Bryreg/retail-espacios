@@ -503,7 +503,8 @@ prueba("la ficha del plano 2D: estado por ocupación y «Contratado» por partic
   assert.match(plano, /porParticipacion=\{esPorParticipacion\(selectedItem\.id\)\}/);
   assert.match(panel, /const dispoPc = esPc \? \(dispoDeCara\?\.\(activeFace\) \?\? null\) : null;/);
   assert.match(panel, /const estadoVisto: SpaceStatus = estadoParaPintar\(face\.status, dispoPc\);/);
-  assert.match(panel, /const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: rotuloPorOcupacion\(face\.status, dispoPc\) \?\? STATUS_LABELS\[face\.status\];/);
+  // «Parcial» se lee «Vendido en parte», como la pastilla (pulido 2026-11-22).
+  assert.match(panel, /const porOcupacion = rotuloPorOcupacion\(face\.status, dispoPc\);\s*const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: \(porOcupacion === PALABRA_POR_OCUPACION\.parcial \? "Vendido en parte" : porOcupacion\) \?\? STATUS_LABELS\[face\.status\];/);
   // La pastilla: el color y la palabra por ocupación.
   assert.match(panel, /\.\.\.\(rentable \? STATUS_BADGE_STYLE\[esReserva \? "reserved" : estadoVisto\] : NON_RENTABLE_BADGE_STYLE\)/, "la pastilla no usa el color por ocupación");
   assert.match(panel, /\{rentable \? rotuloVisto : NON_RENTABLE_LABEL\}/, "la pastilla dice «Disponible» sobre una cara por participación");

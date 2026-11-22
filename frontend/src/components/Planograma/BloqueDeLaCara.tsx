@@ -56,12 +56,12 @@ export default function BloqueDeLaCara({
   const abrir = (c: "A" | "B") => void usePlanograma.getState().abrir({ sede, fixtureId, cara: c });
   const oscuro = variante === "oscuro";
   const boton = oscuro
-    ? "inline-flex items-center gap-1.5 rounded border border-accent/60 bg-accent/10 px-2 py-1.5 text-[11px] font-semibold text-dark-ink-1 hover:bg-accent/20 disabled:opacity-50"
+    ? "inline-flex items-center gap-1.5 rounded border border-accent/60 bg-accent/10 px-2 py-1.5 text-[12px] font-semibold text-dark-ink-1 hover:bg-accent/20 disabled:opacity-50"
     : "p2-btn";
   const botonSec = oscuro
-    ? "inline-flex items-center gap-1.5 rounded border border-dark-line-2 px-2 py-1.5 text-[11px] font-semibold text-dark-ink-2 hover:text-dark-ink-1"
+    ? "inline-flex items-center gap-1.5 rounded border border-dark-line-2 px-2 py-1.5 text-[12px] font-semibold text-dark-ink-2 hover:text-dark-ink-1"
     : "p2-btn";
-  const texto = oscuro ? "text-[10px] leading-snug text-dark-ink-3" : "p2-msj";
+  const texto = oscuro ? "text-[12px] leading-snug text-dark-ink-2" : "p2-msj";
 
   if (porParticipacion) {
     return (

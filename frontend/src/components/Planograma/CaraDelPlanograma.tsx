@@ -129,7 +129,11 @@ export default function CaraDelPlanograma({ cara, piezas, puedeEditar, libre, fa
     ro.observe(svg);
     return () => ro.disconnect();
   }, [W, H]);
-  const px = (n: number) => n / escala;
+  // `getScreenCTM` mide en píxeles de la pantalla, con la escala de la app ya
+  // aplicada; los rótulos van en px de la app, como el resto del texto: a
+  // 2560 × 1329 (escala 1,48) quedaban en 12 px reales al lado de letra de 18.
+  const escalaDeLaApp = typeof document !== "undefined" ? (parseFloat(document.documentElement.dataset.escala ?? "") || 1) : 1;
+  const px = (n: number) => (n * escalaDeLaApp) / escala;
 
   const [cursor, setCursor] = useState<Punto | null>(null);
   /** Por dónde se pegó el punto que se apunta (las guías punteadas). */

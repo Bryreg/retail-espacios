@@ -360,6 +360,7 @@ function FilaDeNombre({ familia, guardado, onGuardar }: {
       <input
         id={id}
         data-familia={familia.clave}
+        className="aj-nombre-propio"
         type="text"
         value={borrador}
         maxLength={LARGO_DEL_NOMBRE_PROPIO}
@@ -956,7 +957,10 @@ function SuscripcionSection({ enfocar }: { enfocar: boolean }) {
     if (enfocar) ancla.current?.scrollIntoView({ block: "start" });
   }, [enfocar]);
 
-  if (rolCliente && rolCliente !== "owner") return null;
+  // Sólo con la membresía de dueña escrita: la sesión de la clave compartida
+  // (sin rol) pedía `/clientes/mi-suscripcion` y se ganaba un 403 en cada
+  // visita a Ajustes › Cuenta. El servidor la exige (`require_owner`).
+  if (rolCliente !== "owner") return null;
 
   return (
     <div ref={ancla} style={{ padding: "16px 18px", borderTop: "1px solid var(--line-soft)" }}>
@@ -1465,8 +1469,10 @@ function SelectorDeSede() {
       </select>
       {/* Cuál de cuántas y cuántos muebles tiene: el selector lista TODAS las
           sedes, tengan plano o no. */}
-      <span className="cuantos">
-        {sedes.includes(sede) && <>{sedes.indexOf(sede) + 1} de {sedes.length}{" · "}</>}
+      {/* Con una sola sede, «1 de 1» no dice nada y cortaba el resto a 1280
+          px («1 de 1 · 16 …»): va sólo cuando hay para elegir. */}
+      <span className="cuantos" title={`${sedes.includes(sede) ? `Sede ${sedes.indexOf(sede) + 1} de ${sedes.length} · ` : ""}${muebles} mueble${muebles === 1 ? "" : "s"}`}>
+        {sedes.includes(sede) && sedes.length > 1 && <>{sedes.indexOf(sede) + 1} de {sedes.length}{" · "}</>}
         {muebles} mueble{muebles === 1 ? "" : "s"}
       </span>
       {pedida && borrador && (
