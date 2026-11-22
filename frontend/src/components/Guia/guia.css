@@ -17,6 +17,19 @@
 .guia-nota { margin: 8px 0 0; color: var(--tinta-2); font-size: 13px; }
 .guia-dos { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .guia-cara { width: 100%; height: auto; display: block; max-height: 520px; }
+.guia-dos.ancha { grid-template-columns: minmax(0, 1fr); }
+/* En pantalla, la cara tiene un alto mínimo: si es ancha, se desliza de
+   costado (2026-11-22; una góndola de 11 m era una tira de 50 px). */
+.guia-cara-marco { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 6px; }
+.guia-cara-marco .guia-cara, .guia-capa-cuerpo .guia-cara { min-width: calc(var(--aspecto-cara, 1) * var(--alto-min-cara, 200px)); max-height: none; }
+.guia-cara-acciones { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; color: var(--tinta-2); }
+.guia-cara-acciones .guia-btn { margin-left: auto; }
+.guia-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--tinta); border-radius: 10px;
+  background: #fff; color: var(--tinta); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.guia-capa { position: fixed; inset: 0; z-index: 1000; background: #fff; display: flex; flex-direction: column; color: var(--tinta); }
+.guia-capa-barra { display: flex; align-items: center; gap: 10px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); border-bottom: 1px solid #DDDEDE; }
+.guia-capa-barra b { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guia-capa-cuerpo { --alto-min-cara: min(68vh, 620px); flex: 1; min-height: 0; overflow: auto; padding: 12px; }
 .guia-num { font-family: var(--f-mono, monospace); font-weight: 800; fill: #fff; }
 .guia-nom { font-weight: 700; fill: var(--tinta); paint-order: stroke; stroke: #fff; }
 .guia-est { font-family: var(--f-mono, monospace); font-weight: 800; fill: var(--tinta); }
@@ -30,7 +43,10 @@
 .guia-donde, .guia-como { font-size: 13.5px; } .guia-como { color: #24323A; font-size: 13px; }
 .guia-donde svg, .guia-como svg { display: inline-block; vertical-align: -2px; margin-right: 6px; }
 .guia-check { width: 24px; height: 24px; border: 2px solid var(--tinta); border-radius: 6px; display: inline-grid; place-items: center; flex-shrink: 0; background: #fff; color: #fff; padding: 0; }
-button.guia-check { cursor: pointer; width: 28px; height: 28px; }
+/* El cuadro se toca en un área de 44 × 44 (era de 28): el margen negativo
+   la deja en el lugar del cuadro de la hoja impresa. */
+.guia-toque { width: 44px; height: 44px; margin: -9px; padding: 0; border: 0; background: none; display: inline-grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+.guia-toque .guia-check { width: 28px; height: 28px; }
 .guia-check.on { background: var(--tinta); }
 .guia-fin li { display: flex; gap: 10px; align-items: center; }
 .guia-firma { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; font-size: 13px; }
@@ -60,5 +76,7 @@ button.guia-check { cursor: pointer; width: 28px; height: 28px; }
   html.imprimiendo-guia [data-guia-capa] { position: static !important; overflow: visible !important; height: auto !important; inset: auto !important; }
   html.imprimiendo-guia [data-hoja-de-guia] { position: absolute; left: 0; top: 0; max-width: none; border: 0; border-radius: 0; padding: 0; font-size: 12.5px; gap: 12px; }
   html.imprimiendo-guia [data-hoja-de-guia] .guia-dos { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
-  html.imprimiendo-guia [data-hoja-de-guia] .guia-cara { max-height: 125mm; }
+  html.imprimiendo-guia [data-hoja-de-guia] .guia-dos.ancha { grid-template-columns: minmax(0, 1fr); }
+  html.imprimiendo-guia [data-hoja-de-guia] .guia-cara { max-height: 125mm; min-width: 0 !important; }
+  .guia-solo-pantalla { display: none !important; }
 }

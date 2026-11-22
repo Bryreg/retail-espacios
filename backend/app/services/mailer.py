@@ -156,6 +156,49 @@ def html_shell(title: str, rows: list[tuple[str, str]], footer: str = "") -> str
     )
 
 
+def boton_de_correo(url: str, texto: str) -> str:
+    """Un botón ancho y alto para tocar con el pulgar (``url`` ya escapada por
+    quien llama; ``texto`` se escapa acá). Es un ``<a>``: los clientes de
+    correo no ejecutan nada, y un enlace de texto de 13 px no se acierta con
+    guantes."""
+    return (
+        f'<a href="{url}" style="display:block;margin:10px 0 0;padding:14px 16px;background:#1570EF;'
+        'color:#ffffff;border-radius:10px;text-align:center;font-size:16px;font-weight:700;'
+        f'line-height:1.25;text-decoration:none;">{escape(texto)}</a>'
+    )
+
+
+def html_de_montaje(title: str, espacios: list[tuple[str, str, str]], footer: str = "",
+                    intro: str = "", boton: str = "Ver dónde queda y confirmar") -> str:
+    """El correo de quien monta, para el celular (2026-11-22): UNA columna,
+    un bloque por espacio y un botón grande por enlace.
+
+    Con ``html_shell`` era una tabla de dos columnas: a 360 px el código y el
+    texto quedaban apretados y el enlace era una línea de texto de 13 px. Cada
+    espacio es ``(titulo, detalle, url)``: el título y el detalle son HTML ya
+    escapado; la URL, ya armada (``&`` incluido, como la escribe quien llama).
+    """
+    bloques = "".join(
+        '<div style="margin:0 0 12px;padding:14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;">'
+        f'<div style="font-family:Menlo,Consolas,monospace;font-size:16px;font-weight:700;color:#111827;">{titulo}</div>'
+        f'<div style="margin-top:4px;font-size:14px;line-height:1.45;color:#374151;">{detalle}</div>'
+        f"{boton_de_correo(url, boton)}"
+        "</div>"
+        for titulo, detalle, url in espacios
+    )
+    return (
+        '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;'
+        'padding:20px 16px;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;">'
+        f'<h2 style="margin:0 0 12px;font-size:19px;line-height:1.3;color:#111827;">{escape(title)}</h2>'
+        + (f'<p style="margin:0 0 12px;font-size:14px;color:#374151;">{intro}</p>' if intro else "")
+        + bloques
+        + (f'<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#374151;">{footer}</p>' if footer else "")
+        + '<p style="margin:24px 0 0;font-size:11px;color:#9ca3af;">'
+        "Mensaje automático del sistema de gestión de espacios — RECABRA.</p>"
+        "</div>"
+    )
+
+
 # ─── Sending ──────────────────────────────────────────────────────────────────
 
 def destino_para_log(recipients: list[str]) -> str:

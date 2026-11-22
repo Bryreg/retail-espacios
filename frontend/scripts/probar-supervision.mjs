@@ -58,7 +58,9 @@ const tupla = (py, nombre) => {
 };
 
 const HOY = "2026-10-24";
-const instante = (y, m, d, h, mi) => new Date(y, m - 1, d, h, mi).toISOString();
+// La hora de Colombia (UTC−5), como la escribe el servidor: la pantalla la dice
+// con el día y la hora de Colombia, no del navegador (2026-11-22).
+const instante = (y, m, d, h, mi) => new Date(Date.UTC(y, m - 1, d, h + 5, mi)).toISOString();
 const cara = (estado, extra = {}) => ({
   version_id: 7, numero: 2, fixture_id: "f-GON-12", cara: "A", codigo: "GON-12", nombre: "GON-12 · cara A",
   estado, rige_desde: HOY, dias_que_rige: 0, aviso: null, revision: null, fotos_nuevas: 0, ...extra,
@@ -101,10 +103,10 @@ await prueba("la línea de cada cara en «Para revisar» y su pastilla", () => {
   assert.equal(SU.lineaParaRevisar(cara("sin_montar", { rige_desde: "2026-10-21", dias_que_rige: 3 }), HOY), "rige desde el 21 oct · nadie avisó");
   assert.equal(SU.pastillaParaRevisar(cara("sin_montar", { dias_que_rige: 3 })), "3d");
   const aviso = { id: 1, estado: "montada", motivo: null, motivo_legible: null, nota: null, por_enlace: true, por: null, en: instante(2026, 10, 24, 9, 40) };
-  assert.equal(SU.lineaParaRevisar(cara("por_revisar", { aviso, fotos_nuevas: 2 }), HOY), "avisó que quedó montada · hoy 9:40 · con 2 fotos");
-  assert.equal(SU.lineaParaRevisar(cara("por_revisar", { aviso, fotos_nuevas: 0 }), HOY), "avisó que quedó montada · hoy 9:40 · sin foto");
+  assert.equal(SU.lineaParaRevisar(cara("por_revisar", { aviso, fotos_nuevas: 2 }), HOY), "avisó que quedó montada · hoy 9:40 a. m. · con 2 fotos");
+  assert.equal(SU.lineaParaRevisar(cara("por_revisar", { aviso, fotos_nuevas: 0 }), HOY), "avisó que quedó montada · hoy 9:40 a. m. · sin foto");
   const noPudo = { ...aviso, estado: "no_se_pudo", motivo: "sin_producto", motivo_legible: "No llegó el producto", nota: "Halloween", en: instante(2026, 10, 23, 18, 5) };
-  assert.equal(SU.lineaParaRevisar(cara("no_se_pudo", { aviso: noPudo }), HOY), "No llegó el producto · Halloween · ayer 18:05");
+  assert.equal(SU.lineaParaRevisar(cara("no_se_pudo", { aviso: noPudo }), HOY), "No llegó el producto · Halloween · ayer 6:05 p. m.");
   const revision = { id: 3, montaje_id: 1, resultado: "no_coincide", numeros: [2, 3], otra_cosa: false, nota: null, en_la_tienda: false,
     guia_reenviada: true, por: "ana@super.co", en: instante(2026, 10, 21, 11, 0) };
   assert.equal(SU.lineaParaRevisar(cara("no_coincide", { revision }), HOY), "el 2 y el 3 quedaron mal · guía reenviada 21 oct");

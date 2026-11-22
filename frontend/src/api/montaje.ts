@@ -128,6 +128,9 @@ export const reportar = (input: ReporteInput): Promise<MountConfirmation> => {
     .then((r) => r.data);
 };
 
+/** El token del enlace (para `porQueNoEntra`, `utils/enlaceDeMontaje.ts`). */
+export const tokenDelEnlace = (): string => TOKEN;
+
 /** La planometría del propio espacio. Va por query param porque ni un `<img>`
  *  ni un `<iframe>` mandan la cabecera Authorization. */
 export const planometriaUrl = (): string =>

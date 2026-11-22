@@ -38,7 +38,7 @@ from app.services import reglas_participacion as reglas
 from app.services.contacts import recipients_for
 from app.services.editar_contrato import Editado, cambios
 from app.services.layout_lookup import describe_location
-from app.services.mailer import app_base_url, html_shell
+from app.services.mailer import app_base_url, html_de_montaje
 from app.services.cola_de_correos import encolar_correo
 from app.services.montajes_pendientes import ids_pendientes
 
@@ -161,25 +161,26 @@ def avisar_edicion(db: Session, background_tasks: BackgroundTasks, cliente: Clie
     if who["montaje"] and listo and a_montar:
         encolados.montaje.extend(who["montaje"])
         asunto = f"Contrato modificado — {codigo} · {sede or 'sede'}"
-        rows: list[tuple[str, str]] = []
+        # Un bloque por espacio con un botón grande, como el aviso de montaje
+        # (`mailer.html_de_montaje`): a 360 px la tabla de dos columnas quedaba
+        # apretada y el enlace era una línea de texto.
+        espacios: list[tuple[str, str, str]] = []
         for d in a_montar:
             fila = fila_para_montar(db, db.get(SpaceLease, d.lease_id))
             donde = describe_location(db, fila.codigo or "", fila.sede or sede)
             # El código como lo escribe la app («PUN-03 · EN1»), no con guion.
-            rows += [
-                ("Espacio", escape(d.rotulo) + (f" · {escape(donde)}" if donde else "")),
-                ("Proveedor · marca", f"{escape(fila.proveedor or '')}{f' · {escape(fila.marca)}' if fila.marca else ''}"),
-                ("Fechas", f"{escape(reglas._fecha_corta(d.desde))} → {escape(reglas._fecha_corta(d.hasta))}"),
-                ("", f'<a href="{bl._enlace_de_montaje(fila, cliente)}" style="color:#0369A1;font-weight:600;">'
-                     "Abrir el montaje</a>"),
-            ]
+            espacios.append((
+                escape(d.rotulo),
+                (f"Dónde queda: {escape(donde)}<br>" if donde else "")
+                + f"{escape(fila.proveedor or '')}{f' · {escape(fila.marca)}' if fila.marca else ''}<br>"
+                + f"{escape(reglas._fecha_corta(d.desde))} → {escape(reglas._fecha_corta(d.hasta))}",
+                bl._enlace_de_montaje(fila, cliente),
+            ))
         pie = (f'Quien tenga cuenta en RECABRA también lo ve en <a href="{app_base_url()}/" '
                'style="color:#0369A1;">Montajes</a>.<br><br><span style="color:#94A3B8;font-size:12px;">'
                "Los enlaces son personales: no los reenvíes.</span>")
-        cuerpo = html_shell(asunto, rows)
-        # La tabla de `html_shell` (sin su carcasa: va en la de `_correo`).
-        tabla = cuerpo[cuerpo.index("<table"):cuerpo.index("</table>") + len("</table>")]
         encolar_correo(
             background_tasks, db, bl.send_mail_to_bg, who["montaje"], asunto,
-            _correo(asunto, "Cambió el contrato de un espacio que montás. Sin precios.", tabla, pie))
+            html_de_montaje(asunto, espacios, pie, intro="Cambió el contrato de un espacio que montás. Sin precios.",
+                            boton="Abrir el montaje"))
     return encolados
