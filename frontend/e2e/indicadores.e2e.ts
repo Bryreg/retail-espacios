@@ -68,7 +68,7 @@ test("Inicio, Indicadores y la ficha: las cuentas de montaje, los clientes, la p
   await page.goto("/");
   const tarjeta = page.locator('[data-cifra-inicio="Montajes por resolver"]');
   await expect(tarjeta.locator(".valor")).toHaveText("4");
-  await expect(tarjeta).toContainText("3 sin montar · 1 no realizado");
+  await expect(tarjeta).toContainText("3 sin montar · 1 no se pudo montar");
   // Por vencer: el trabajador no «actúa», avisa.
   const vence = page.locator('[data-cifra-inicio="Por vencer (30 días)"]');
   await expect(vence).toContainText("Avisale a quien administra");

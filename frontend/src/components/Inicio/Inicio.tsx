@@ -182,11 +182,11 @@ export default function Inicio({
         <Tarjeta
           icono={<Hammer {...ICONO} />}
           rotulo="Montajes por resolver"
-          definicion="Contratos y planogramas que ya empezaron y nadie reportó montados (Montajes › Sin montar, sin lo que todavía no empieza), más los que no se pudieron montar (Montajes › No realizado)."
+          definicion="Contratos y planogramas que ya empezaron y nadie reportó montados (Montajes › Sin montar, sin lo que todavía no empieza), más los que no se pudieron montar (Montajes › No se pudo)."
           valor={String(cifras.montajesPorResolver.total)}
           nota={cifras.montajesPorResolver.total > 0 ? [
             cifras.montajesPorResolver.sinMontar > 0 && `${cifras.montajesPorResolver.sinMontar} sin montar`,
-            cifras.montajesPorResolver.noRealizado > 0 && `${cifras.montajesPorResolver.noRealizado} no realizado${cifras.montajesPorResolver.noRealizado === 1 ? "" : "s"}`,
+            cifras.montajesPorResolver.noRealizado > 0 && `${cifras.montajesPorResolver.noRealizado} ${cifras.montajesPorResolver.noRealizado === 1 ? "no se pudo montar" : "no se pudieron montar"}`,
           ].filter(Boolean).join(" · ") : undefined}
           accion={{ texto: "Ver montajes", onClick: onVerMontajes }}
         />
