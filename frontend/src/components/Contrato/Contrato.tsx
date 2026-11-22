@@ -130,6 +130,9 @@ export interface ArgsContrato {
   sede: string;
   /** El periodo elegido arriba. Es de donde salen las fechas por defecto. */
   rango: DateRange | null;
+  /** Las fechas del contrato cambiaron (y están en orden): «¿Para qué
+   *  fechas?» —lo que colorea el plano— pasa a ser ese período. */
+  onFechas?: (desde: string, hasta: string) => void;
   /** Con qué abre el formulario cuando se llega por «Renovar».
    *
    *  Renovar no es hacer un contrato en blanco sobre el mismo mueble: es el
@@ -188,6 +191,8 @@ export function rangoCorto(desde: string, hasta: string): string {
     ? `${a.getDate()} – ${b.getDate()} ${MESES[b.getMonth()]} ${b.getFullYear()}`
     : `${diaCorto(desde)} – ${fechaCorta(hasta)}`;
 }
+
+const ISO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 function iso(d: Date): string {
   const m = `${d.getMonth() + 1}`.padStart(2, "0");
@@ -291,7 +296,7 @@ export type TipoDeLinea = "entera" | "partes" | "pieza" | "pc";
 
 export function useContrato({
   espacios, sede, rango, semilla, ocupacionDe: ocupacionCruda, onQuitar, onCambiarCara, onCambiarParte, onGuardado,
-  planoPendiente,
+  planoPendiente, onFechas,
 }: ArgsContrato) {
   const fixtures = useFixtureStore(selectFixtures);
   const referenceRates = useFixtureStore((s) => s.referenceRates);
@@ -333,17 +338,33 @@ export function useContrato({
   // el contrato vigente, por el mismo largo— y no el periodo de la barra.
   const [desde, setDesdeCrudo] = useState(semilla?.desde || iso(inicial.from));
   const [hasta, setHastaCrudo] = useState(semilla?.hasta || iso(inicial.to));
-  /** «¿Para qué fechas?» (rediseño UX 2026-10, etapa 4) es la primera línea de
-   *  Contratos: mientras nadie toque las fechas del contrato, siguen a las de
-   *  arriba. Tocadas una vez, son del contrato. */
-  const fechasTocadas = useRef(!!semilla?.desde);
-  const setDesde = useCallback((v: string) => { fechasTocadas.current = true; setDesdeCrudo(v); }, []);
-  const setHasta = useCallback((v: string) => { fechasTocadas.current = true; setHastaCrudo(v); }, []);
+  /** «¿Para qué fechas?» y las fechas del contrato son UN período
+   *  (2026-11-22): el plano se colorea con lo de arriba, y antes quedaba en
+   *  22/11–22/12 mientras el contrato iba del 22 nov al 21 feb (o, al renovar,
+   *  del 1 dic al 31 may): podía decir «libre» para otro período. Cambiar uno
+   *  mueve el otro. Al abrir con fechas propias (renovar, editar, un hueco de
+   *  la línea de tiempo) mandan las del contrato: van arriba. Editando lo que
+   *  ya arrancó, el «Desde» no se mueve. */
+  const setDesde = useCallback((v: string) => { setDesdeCrudo(v); }, []);
+  const setHasta = useCallback((v: string) => { setHastaCrudo(v); }, []);
+  const conFechasPropias = useRef(!!semilla?.desde);
+  const avisarFechas = useRef(onFechas);
+  avisarFechas.current = onFechas;
   useEffect(() => {
-    if (fechasTocadas.current || !rango) return;
-    setDesdeCrudo(iso(rango.from));
-    setHastaCrudo(iso(rango.to));
+    if (!rango) return;
+    // La primera vez, con fechas propias, el contrato manda (abajo).
+    if (conFechasPropias.current) { conFechasPropias.current = false; return; }
+    const d = iso(rango.from), h = iso(rango.to);
+    if (!semilla?.edita?.arranco) setDesdeCrudo(d);
+    setHastaCrudo(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rango]);
+  useEffect(() => {
+    if (!ISO_FECHA.test(desde) || !ISO_FECHA.test(hasta) || desde > hasta) return;
+    if (rango && iso(rango.from) === desde && iso(rango.to) === hasta) return;
+    avisarFechas.current?.(desde, hasta);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desde, hasta]);
   const [proveedor, setProveedorCrudo] = useState(semilla?.proveedor ?? "");
   const [correo, setCorreo] = useState(semilla?.correo ?? "");
   /** Editando, cambiar de proveedor no arrastra el correo del anterior: el

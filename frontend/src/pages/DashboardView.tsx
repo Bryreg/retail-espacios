@@ -8473,6 +8473,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
             onResaltar={destacar}
             sede={sede}
             rango={mapRange}
+            onFechas={(d, h) => {
+              // «¿Para qué fechas?» sigue a las del contrato: el plano se
+              // colorea con el período que se está vendiendo.
+              const a = parseISODate(d), b = parseISODate(h);
+              if (a && b) setMapRange({ from: a, to: b });
+            }}
             cerrado={cerrado}
             onVerFicha={() => {
               const e = ultimoGuardado.current;

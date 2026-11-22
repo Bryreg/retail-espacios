@@ -1193,11 +1193,13 @@ html[data-tema="oscuro"] .vender {
 }
 .pie-contrato .total {
   display: grid;
+  /* La cifra va arriba a la derecha, junto al rótulo: así el pie mide un
+     renglón de cifra y no la cifra encima de todo lo demás. */
   /* El rótulo no se parte («Total / del / contrato»); lo que cubre se acomoda
      en lo que queda y, si son muchas temporadas, baja de renglón adentro de su
      columna en vez de salirse por la izquierda (2026-10-28). */
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto);
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 4px 12px;
   border-top: 0;
   margin: 0;
@@ -1207,11 +1209,25 @@ html[data-tema="oscuro"] .vender {
 /* La cifra y, a su izquierda, lo que cubre («Cubre Halloween»): en el mismo
    renglón, así el pie pegado abajo no pasa de unos 200 px. */
 .pie-contrato .total-der { display: flex; flex-direction: row-reverse; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 8px; min-width: 0; }
-.pie-contrato .total .rotulo { display: inline-flex; align-items: center; gap: 6px; }
+.pie-contrato .total .rotulo { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .pie-contrato .total .rotulo svg { color: var(--ink-3); flex: none; }
 .vender .total .n.n-ventas { font-size: var(--t-md); letter-spacing: 0; }
 .total-sub { margin: 0; font-size: var(--t-2xs); color: var(--ink-3); font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 .pie-contrato .cubre { margin-top: 0; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+/* Lo que cubre, en UN renglón debajo del plazo (2026-11-22): «Cubre Navidad,
+   Escolar y Semana Santa». Si no entra, se corta con «…» y el `title` lo dice
+   entero. */
+.cubre-linea {
+  margin: 0; display: flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: var(--t-2xs); font-weight: 600; color: var(--libre-txt);
+}
+.cubre-linea svg { flex: none; width: 13px; height: 13px; }
+.cubre-linea span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* El total sin nada elegido: tenue, no una barra negra (blanca en oscuro). */
+.vender .total .n.n-vacio { color: var(--ink-4); font-weight: 600; }
+/* La frase del contrato se puede tocar para leerla entera. */
+.frase-contrato[role="button"] { cursor: pointer; }
+.frase-contrato[role="button"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--r-sm); }
 /* Lo que falta, justo sobre el botón que todavía no se puede tocar. */
 .pie-contrato .falta {
   margin: 0; display: flex; align-items: flex-start; gap: 6px;
@@ -1561,6 +1577,12 @@ html[data-tema="oscuro"] .vender {
 @media (max-height: 880px) {
   .vp.contrato > .pie-contrato { bottom: -8px; }
   .pie-contrato { gap: 6px; padding-top: var(--s2); }
+  /* Portátiles (1280×650, 1366×657, 1536×730): la cifra en un cuerpo menos y
+     la frase en un renglón (se abre al tocarla). El pie pegado abajo ocupaba
+     la mitad del panel y quedaban ~170 px de formulario. */
+  .pie-contrato .total .n:not(.n-ventas) { font-size: var(--t-lg); }
+  .pie-contrato .frase-contrato { margin: 0; }
+  .pie-contrato .frase-contrato.plegada { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pie-contrato .btn-principal { padding: 8px; }
   .pie-contrato .btn-texto { min-height: 28px; }
   .bloque { padding: 10px 0 12px; }
@@ -1587,8 +1609,9 @@ html[data-tema="oscuro"] .vender {
 }
 .banda-edicion > svg { color: var(--ink-2); }
 .banda-edicion > div { display: grid; gap: 2px; min-width: 0; }
-.banda-edicion b { font-size: var(--t-sm); color: var(--ink-1); overflow-wrap: anywhere; }
-.banda-edicion span { font-size: var(--t-2xs); color: var(--ink-3); overflow-wrap: anywhere; }
+.banda-edicion b { font-size: var(--t-sm); color: var(--ink-1); overflow-wrap: break-word; }
+.banda-edicion b .cod { font: inherit; color: inherit; white-space: nowrap; }
+.banda-edicion > div > span { font-size: var(--t-2xs); color: var(--ink-3); overflow-wrap: anywhere; }
 @media (max-width: 520px) {
   .banda-edicion { grid-template-columns: 16px minmax(0, 1fr); }
   .banda-edicion > .btn-texto { grid-column: 1 / -1; justify-self: start; }
