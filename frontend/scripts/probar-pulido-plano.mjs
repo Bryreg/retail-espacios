@@ -74,5 +74,32 @@ await prueba("ningún campo de plata de Ajustes ni del plano es type=number", ()
   assert.match(campo, /inputMode="numeric"/);
 });
 
+const PG = await cargar("utils/planograma.ts");
+
+await prueba("Caras: una cara vendida entera no está «sin repartir» ni sale en «Lo libre»", () => {
+  const caras = [
+    { codigo: "PUN-01", comercializable: true, estado: "sin_repartir", vendida_hasta: "2026-11-30" },
+    { codigo: "PUN-03", comercializable: true, estado: "sin_repartir", vendida_hasta: null },
+    { codigo: "GON-12", comercializable: false, estado: "sin_repartir", vendida_hasta: null },
+    // Ya repartida antes de venderse: se sigue mostrando como está.
+    { codigo: "PUN-09", comercializable: true, estado: "lista", vendida_hasta: "2026-12-31" },
+  ];
+  assert.deepEqual(PG.filtrarCaras(caras, "lo_libre").map((c) => c.codigo), ["PUN-03", "PUN-09"]);
+  assert.deepEqual(PG.filtrarCaras(caras, "todas").map((c) => c.codigo), ["PUN-01", "PUN-03", "GON-12", "PUN-09"]);
+  assert.equal(PG.contarCaras(caras).sinRepartir, 2);
+  assert.equal(PG.sinLugarHoy(caras[0]), true);
+  assert.equal(PG.sinLugarHoy(caras[3]), false);
+});
+
+await prueba("Caras y la ficha abren el MISMO editor para una cara por porcentaje", () => {
+  const caras = sinComentarios(leer("pages/CarasDeLaSede.tsx"));
+  assert.match(caras, /useAbrirEnDistribucion\(\)/);
+  assert.match(caras, /c\.por_participacion && isAdmin \?/);
+  assert.match(caras, /!vendida && \(puede/);
+  const bloque = sinComentarios(leer("components/Planograma/BloqueDeLaCara.tsx"));
+  assert.match(bloque, /resumen\?\.vendidas/);
+  assert.match(bloque, /Vendida entera hasta el/);
+});
+
 console.log(`\n${n} pruebas · ${fallas ? `${fallas} FALLA(N)` : "pulido del plano"}`);
 process.exit(fallas ? 1 : 0);

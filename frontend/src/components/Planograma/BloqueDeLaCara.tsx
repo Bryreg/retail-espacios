@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { LayoutGrid, Percent, Shapes } from "lucide-react";
 import { usePlanograma } from "../../store/planogramaStore";
 import { comoEstaLaCara, type ComoEstaLaCara } from "../../utils/planograma";
+import { fechaCorta } from "../../utils/propuesta";
 
 /**
  * «La cara» (dibujo aprobado por el dueño, 2026-10-29): el mismo bloque en el
@@ -93,6 +94,23 @@ export default function BloqueDeLaCara({
         const como = comoEstaLaCara({ borrador: !!e?.borrador, vigente: e?.vigente ?? null, programada: e?.programada ?? null });
         const t = TONO_CLARO[como.tono];
         const sinNada = como.estado === "sin_repartir";
+        // Vendida entera hoy y sin nada repartido: no hay lo libre. Decía
+        // «Sin repartir · Todavía no dice qué va en cada parte» con «Distribuir
+        // la cara» en una punta vendida entera.
+        const vendida = sinNada ? resumen?.vendidas?.find((x) => x.fixture_id === fixtureId && x.cara === c) : undefined;
+        if (vendida) {
+          return (
+            <div key={c} data-cara-del-bloque={c} data-estado-de-la-cara="vendida"
+              className={oscuro ? "rounded-lg border border-dark-line-2 bg-dark-bg/60 p-2" : undefined}
+              style={oscuro ? undefined : { border: "1px solid rgb(var(--line-rgb))", background: "rgb(var(--surface-2-rgb))", borderRadius: 12, padding: 10, display: "grid", gap: 6 }}>
+              <p className={oscuro ? "flex items-center gap-1.5 text-[11px] font-semibold text-dark-ink-1" : undefined}
+                style={oscuro ? undefined : { margin: 0, display: "flex", alignItems: "center", gap: 6, fontSize: "var(--t-xs)", fontWeight: 700, color: "rgb(var(--ink-1-rgb))" }}>
+                <LayoutGrid {...ICONO} />{caras === 2 ? `Cara ${c} · ` : ""}Vendida entera hasta el {fechaCorta(vendida.hasta)}
+              </p>
+              <p className={texto} style={oscuro ? undefined : { margin: 0 }}>Lo vendido entero no se reparte. Cuando termine, acá se reparte lo que quede libre.</p>
+            </div>
+          );
+        }
         return (
           <div key={c} data-cara-del-bloque={c} data-estado-de-la-cara={como.estado}
             className={oscuro ? "rounded-lg border border-dark-line-2 bg-dark-bg/60 p-2" : undefined}
