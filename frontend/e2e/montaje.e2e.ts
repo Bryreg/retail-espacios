@@ -201,3 +201,45 @@ test("por enlace: «Corregir lo que acabo de reportar» tiene «Volver» al repo
   await expect(page.getByRole("button", { name: "Corregir lo que acabo de reportar" })).toBeVisible();
   await contexto.close();
 });
+
+test("admin: la fila de Montajes marca el reporte sin mandar y la marca se va al descartarlo", async ({ page, context, request }) => {
+  const admin = await entrar(request, "admin");
+  const sede = sedeUnica("SMD");
+  await plano(request, admin, sede, [gondola(sede, "GON-01", 3)]);
+  const venta = await venderEntera(request, admin, sede, `${sede}-GON-01`, { proveedor: "Aseo Total", valor: 900_000 });
+  await sesionEnElNavegador(page, admin, sede);
+  await page.goto("/montajes");
+  // Con su planometría: sin ella, administración lee «Adjuntar planometría».
+  const jpeg = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 48;
+    c.getContext("2d")!.fillRect(0, 0, 64, 48);
+    return c.toDataURL("image/jpeg", 0.9).split(",")[1];
+  });
+  const sub = await request.post(`/api/leases/${venta.contratos[0].lease_id}/planometria`, {
+    headers: conSesion(admin),
+    multipart: { file: { name: "planometria.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg, "base64") } },
+  });
+  expect(sub.status(), await sub.text()).toBe(201);
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+
+  const fila = page.locator('[data-montaje="contrato"]', { hasText: "Aseo Total" });
+  await fila.getByRole("button", { name: "Registrar montaje" }).click();
+  await page.getByRole("button", { name: "No pude" }).click();
+  await page.getByRole("button", { name: /No llegó el producto/ }).click();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByText("Sin conexión: tu reporte quedó guardado en este equipo.")).toBeVisible();
+  await page.getByRole("button", { name: "Volver" }).click();
+  await expect(fila.getByText("Reporte sin mandar en este equipo")).toBeVisible();
+  await context.setOffline(false);
+
+  await fila.getByRole("button", { name: "Mandar el reporte" }).click();
+  await page.locator("[data-reporte-guardado]").getByRole("button", { name: "Descartar" }).click();
+  await page.getByRole("button", { name: "Volver" }).click();
+  await expect(fila).toBeVisible();
+  await expect(fila).not.toHaveAttribute("data-sin-mandar", /.*/);
+  await expect(page.getByText("Reporte sin mandar en este equipo")).toHaveCount(0);
+  await expect(fila.getByRole("button", { name: "Registrar montaje" })).toBeVisible();
+});

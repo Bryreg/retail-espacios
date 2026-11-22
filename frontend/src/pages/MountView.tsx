@@ -24,6 +24,7 @@ import FormularioMontaje, {
 } from "../components/Montaje/FormularioMontaje";
 import type { UnifiedFixture } from "../types/fixtures";
 import { nombreDeMueble } from "../utils/nomenclatura";
+import { CAMBIARON_LOS_BORRADORES, claveDeBorrador, clavesDeBorradores } from "../utils/borradorDeMontaje";
 // El tipo de cada espacio, como le dicen acá («tope de góndola»): la lista y el
 // formulario del montaje.
 import { conNombrePropio } from "../catalogo/nombresPropios";
@@ -161,6 +162,18 @@ export default function MountView({
   /** Lo que dijo la última revisión de un planograma, o el «Listo» del
    *  montaje que se acaba de registrar. */
   const [hecho, setHecho] = useState<string | null>(null);
+  /** Los reportes guardados en este equipo que no llegaron (sin conexión, y
+   *  se volvió a la lista o se cerró la página), por `claveDeBorrador`. Antes
+   *  la fila no decía nada: el aviso salía sólo al abrir el formulario. Se
+   *  vuelve a leer cada vez que se guarda, se manda o se descarta uno. */
+  const [sinMandar, setSinMandar] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    let vivo = true;
+    const leer = () => { void clavesDeBorradores().then((c) => { if (vivo) setSinMandar(c); }); };
+    leer();
+    window.addEventListener(CAMBIARON_LOS_BORRADORES, leer);
+    return () => { vivo = false; window.removeEventListener(CAMBIARON_LOS_BORRADORES, leer); };
+  }, []);
 
   const sedesALaVista = useMemo(
     () => (todasLasSedes && sedes.length ? sedes : [activeSede]).filter(Boolean),
@@ -443,6 +456,10 @@ export default function MountView({
         ? { texto: f.estado === "sin_verificar" ? "Verificar montaje" : f.estado === "no_realizado" ? "Resolver" : f.estado === "sin_montar" ? "Ver la guía y revisar" : "Ver revisión", hacer: () => setRevisandoVersion(f.versionId!) }
         : null;
     }
+    // Con un reporte sin mandar en este equipo, la fila abre el formulario,
+    // que lo ofrece arriba («Mandar ahora» / «Descartar»). Va primero: lo
+    // guardado ya se hizo en la tienda, falte o no la planometría.
+    if (f.pendiente && sinMandar.has(claveDeBorrador(f.pendiente))) return { texto: "Mandar el reporte", hacer: () => setAbierto(f.pendiente!) };
     if ((f.estado === "falta_planometria" || f.estado === "falta_zona") && onAbrirPendientes) {
       const estado = f.estado;
       return {
@@ -550,9 +567,11 @@ export default function MountView({
           </li>
           {visibles.map((f) => {
             const a = accion(f);
+            const guardado = !!f.pendiente && sinMandar.has(claveDeBorrador(f.pendiente));
             return (
               <li key={f.clave} className="mj-fila" data-montaje={f.clase} data-estado={f.estado} data-urgente={f.pendiente?.urgente && filtroDe(f.estado) === "sin_montar" || undefined}
-                data-resaltada={(!!resaltar && (f.pendiente?.code ?? f.codigo) === resaltar) || undefined}>
+                data-resaltada={(!!resaltar && (f.pendiente?.code ?? f.codigo) === resaltar) || undefined}
+                data-sin-mandar={guardado || undefined}>
                 <span className="mj-cod">
                   <b className="mono">{f.codigo}</b>
                   {f.parte && <small className="mj-parte">{f.parte}</small>}
@@ -569,6 +588,7 @@ export default function MountView({
                   {TEXTO_DEL_ESTADO[f.estado]}
                   {f.reporte?.estado === "no_montado" && f.reporte.motivo && <small>{MOTIVO_LABEL[f.reporte.motivo as MountMotivo]}</small>}
                   {f.motivo && <small>{f.motivo}</small>}
+                  {guardado && <small className="mj-sin-mandar">Reporte sin mandar en este equipo</small>}
                 </span>
                 <span className="mj-accion">
                   {a && <button type="button" className="mj-btn" onClick={a.hacer}>{a.texto}</button>}
