@@ -605,9 +605,46 @@ CSP = "; ".join([
 ])
 
 
+#: Las rutas que abre un ENLACE con su token (el de montaje, el de la guía, la
+#: invitación). Misma URL para cualquier token: lo que cambia es la cabecera
+#: Authorization (o el token del camino), así que la respuesta no se guarda en
+#: ningún caché, tampoco la de un error.
+_RUTAS_POR_ENLACE = ("/api/montaje", "/api/guia", "/api/auth/invitacion")
+
+
+def _sin_cache(request, respuesta) -> None:
+    """Que ningún navegador reuse una respuesta de la API para otro token.
+
+    Hallazgo 2026-11-22 (bloqueante): ``GET /api/montaje/mi-espacio`` ponía
+    ``no-store`` en su ``response``, pero un 410 («Este contrato se canceló»)
+    sale de un ``HTTPException`` que arma OTRA respuesta, sin esa cabecera. Y
+    Chrome guarda un 410 sin ``Cache-Control`` para siempre (es «permanente»,
+    como un 301): después de abrir un enlace cancelado, todos los enlaces
+    válidos de ese navegador —misma URL, otro token— decían «se canceló».
+
+    Por eso va acá, en el borde, para TODA respuesta: un error de la API nunca
+    se guarda (``no-store`` si la ruta no dijo otra cosa), cada respuesta de la
+    API depende del token (``Vary: Authorization``), y en las rutas de un
+    enlace tampoco se guarda lo que salió bien, salvo que la ruta diga su caché
+    (la foto de la guía, ``private, max-age=300``, que se pide por su id).
+    """
+    ruta = request.url.path
+    if not ruta.startswith("/api/"):
+        return
+    cab = respuesta.headers
+    vary = [v.strip() for v in cab.get("Vary", "").split(",") if v.strip()]
+    if not any(v.lower() == "authorization" for v in vary):
+        cab["Vary"] = ", ".join([*vary, "Authorization"])
+    por_enlace = ruta.startswith(_RUTAS_POR_ENLACE)
+    if respuesta.status_code >= 300 or por_enlace:
+        if respuesta.status_code >= 300 or "cache-control" not in cab:
+            cab["Cache-Control"] = "no-store, max-age=0"
+
+
 @app.middleware("http")
 async def cabeceras_de_seguridad(request, call_next):
     respuesta = await call_next(request)
+    _sin_cache(request, respuesta)
     respuesta.headers["Content-Security-Policy"] = CSP
     respuesta.headers["X-Content-Type-Options"] = "nosniff"
     # Redundante con frame-ancestors, para navegadores que no la apliquen.

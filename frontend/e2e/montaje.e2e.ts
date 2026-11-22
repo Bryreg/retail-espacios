@@ -243,3 +243,26 @@ test("admin: la fila de Montajes marca el reporte sin mandar y la marca se va al
   await expect(page.getByText("Reporte sin mandar en este equipo")).toHaveCount(0);
   await expect(fila.getByRole("button", { name: "Registrar montaje" })).toBeVisible();
 });
+
+test("por enlace: un contrato cancelado no deja pegado su aviso en los enlaces que se abren después", async ({ browser, request }) => {
+  const admin = await entrar(request, "admin");
+  const sede = sedeUnica("CAC");
+  await plano(request, admin, sede, [gondola(sede, "GON-01", 3), gondola(sede, "GON-02", 7)]);
+  const venta = await venderEntera(request, admin, sede, `${sede}-GON-02`, { proveedor: "Aseo Total", valor: 900_000 });
+  const contexto = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-CO" });
+  const page = await contexto.newPage();
+
+  // Un enlace con un contrato que ya no es de ese espacio: 410.
+  await page.goto(enlaceDeMontaje(`${sede}-GON-01`, admin.cliente, 999_999));
+  await expect(page.getByText("Este contrato se canceló")).toBeVisible();
+
+  // Antes (2026-11-22) Chrome guardaba ese 410 para siempre, con la misma URL
+  // para todos los tokens, y cada enlace válido decía «se canceló».
+  await page.goto(enlaceDeMontaje(`${sede}-GON-02`, admin.cliente, venta.contratos[0].lease_id));
+  await expect(page.getByText("Aseo Total").first()).toBeVisible();
+  await expect(page.getByText("Este contrato se canceló")).toHaveCount(0);
+  const otra = await contexto.newPage();
+  await otra.goto(enlaceDeMontaje(`${sede}-GON-02`, admin.cliente, venta.contratos[0].lease_id));
+  await expect(otra.getByText("Aseo Total").first()).toBeVisible();
+  await contexto.close();
+});
