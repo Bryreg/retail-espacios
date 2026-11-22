@@ -141,14 +141,18 @@ prueba("un 402 NO cierra la sesión — sólo el 401 lo hace", () => {
   // El owner entra estando suspendido a propósito: es lo único que le queda
   // para ver el motivo y pagar. Si el 402 lo desloguea, se queda afuera del
   // único lugar donde puede resolverlo.
+  // Desde el 2026-11-22 el 401 pasa por `sesionCerradaSola()` (deja el motivo
+  // para el ingreso y va a /login): el único `logout()` vive ahí.
   const cuerpo = clientTs.slice(clientTs.indexOf("interceptors.response"));
-  const logouts = [...cuerpo.matchAll(/logout\(\)/g)].length;
-  assert.equal(logouts, 1, "el interceptor llama a logout() más de una vez");
-  const antes = cuerpo.slice(0, cuerpo.indexOf("logout()"));
+  const cierres = [...cuerpo.matchAll(/sesionCerradaSola\(\)|logout\(\)/g)].length;
+  assert.equal(cierres, 1, "el interceptor cierra la sesión más de una vez");
+  const antes = cuerpo.slice(0, cuerpo.indexOf("sesionCerradaSola()"));
   assert.ok(
     /status === 401/.test(antes),
-    "el único logout() del interceptor tiene que colgar del 401",
+    "el único cierre de sesión del interceptor tiene que colgar del 401",
   );
+  const funcion = clientTs.slice(clientTs.indexOf("function sesionCerradaSola"), clientTs.indexOf("interceptors.response"));
+  assert.equal([...funcion.matchAll(/logout\(\)/g)].length, 1, "sesionCerradaSola no cierra la sesión");
 });
 
 prueba("sin sesión no se marca ningún estado", () => {
@@ -242,12 +246,13 @@ prueba("la consulta en vivo: al montarse, cada pocos minutos, y escribe en el st
   assert.ok(ms >= 1 && ms <= 10, "cada «pocos minutos»: entre 1 y 10");
 });
 
-prueba("BloqueoCuenta y la franja consultan solas y tienen «Reintentar»", () => {
+prueba("BloqueoCuenta y la franja consultan solas y tienen «Volver a mirar el estado»", () => {
   for (const [nombre, src] of [["BloqueoCuenta", bloqueo], ["AvisoCuentaBanner", banner]]) {
     const codigo = sinComentarios(src);
     assert.ok(/useEstadoCuentaVivo\(\)/.test(codigo), `${nombre} no consulta el estado en vivo`);
-    assert.ok(/"Reintentar"/.test(codigo) && /onClick=\{\(\) => void revisar\(\)\}/.test(codigo),
-      `${nombre} no tiene «Reintentar»`);
+    // Decía «Reintentar», que sonaba a algo que falló (2026-11-22).
+    assert.ok(/"Volver a mirar el estado"/.test(codigo) && /onClick=\{\(\) => void revisar\(\)\}/.test(codigo),
+      `${nombre} no tiene «Volver a mirar el estado»`);
   }
 });
 

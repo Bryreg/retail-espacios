@@ -55,7 +55,9 @@ import {
   invitarUsuario,
   setMiembroActivo,
   setMiembroRol,
+  cancelarInvitacion,
   type ContactBook,
+  type InvitacionPendiente,
   type LineaBitacora,
   type Miembro,
   type UsuariosResponse,
@@ -68,6 +70,8 @@ import { useFixtureStore } from "../store/fixtureStore";
 import { usePlanograma } from "../store/planogramaStore";
 import { useModalAbierto, useTema } from "../tema";
 import { altoDeLaVentana, useEscalaDeLaApp } from "../escala";
+import { fechaCorta } from "../utils/propuesta";
+import { diaEnColombia } from "../utils/canon";
 import {
   LARGO_DEL_NOMBRE_PROPIO, familiasConNombre, nombrePropio, nombreParaGuardar,
   type FamiliaConNombre,
@@ -112,7 +116,7 @@ const sectionLabelStyle: React.CSSProperties = {
 };
 
 const fieldLabelStyle: React.CSSProperties = {
-  display: "block", fontSize: 11.5, fontWeight: 500,
+  display: "block", fontSize: 12, fontWeight: 500,
   color: "var(--ink-2)", marginBottom: 4,
 };
 
@@ -135,12 +139,15 @@ function ActionButton({
         display: "inline-flex", alignItems: "center", gap: 6,
         height: 32, padding: "0 14px",
         borderRadius: "var(--r-md)",
-        background: primary ? "var(--accent)" : "var(--surface)",
-        color: primary ? "#fff" : "var(--ink-2)",
-        border: primary ? "none" : "1px solid var(--line)",
+        // Deshabilitado, con colores propios y no con `opacity`: en oscuro el
+        // acento es claro y «Invitar» quedaba blanco sobre gris claro (1,12:1,
+        // auditoría 2026-11-22). La tinta del acento es `--accent-ink` (blanca
+        // en claro, la sala en oscuro), nunca un blanco fijo.
+        background: disabled ? "var(--surface-2)" : primary ? "var(--accent)" : "var(--surface)",
+        color: disabled ? "var(--ink-3)" : primary ? "var(--accent-ink)" : "var(--ink-2)",
+        border: disabled ? "1px solid var(--line)" : primary ? "1px solid transparent" : "1px solid var(--line)",
         cursor: disabled ? "default" : "pointer",
-        opacity: disabled ? 0.55 : 1,
-        fontSize: 12, fontWeight: 600, fontFamily: "inherit",
+        fontSize: 12.5, fontWeight: 600, fontFamily: "inherit",
         boxShadow: "var(--shadow-xs)",
         transition: "opacity .12s",
       }}
@@ -157,7 +164,7 @@ function FeedbackNote({ msg }: { msg: Feedback }) {
   return (
     <div
       style={{
-        marginTop: 8, fontSize: 11.5, fontWeight: 500,
+        marginTop: 8, fontSize: 12, fontWeight: 500,
         color: msg.ok ? "var(--success)" : "var(--danger)",
       }}
     >
@@ -424,6 +431,7 @@ function UsuariosSection() {
   // Qué fila está a mitad de un activar/desactivar, para deshabilitar sólo
   // ESE botón y no toda la sección mientras viaja el PATCH.
   const [cambiando, setCambiando] = useState<number | null>(null);
+  const [cancelando, setCancelando] = useState<number | null>(null);
 
   const cargar = () => {
     setCargando(true);
@@ -443,11 +451,23 @@ function UsuariosSection() {
   const invitar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invEmail.trim() || invitando) return;
+    const correo = invEmail.trim();
+    // Invitar como Dueño pide confirmación, como darle el rol desde la fila
+    // (auditoría 2026-11-22): antes salía de un clic, y una invitación de dueño
+    // a un correo equivocado quedaba viva 7 días.
+    if (invRol === "owner" && !confirm(
+      `¿Invitar a ${correo} como Dueño? Va a poder ver la suscripción, bajar la copia de seguridad, manejar a los otros dueños y pedir la supresión del supermercado.`
+    )) return;
+    // Si ya tiene una invitación pendiente, la nueva la reemplaza: el enlace
+    // del correo anterior deja de servir.
+    const previa = datos?.invitaciones.find((i) => i.email.toLowerCase() === correo.toLowerCase());
+    if (previa && !confirm(
+      `${correo} ya tiene una invitación pendiente como ${rolLabelUsuario(previa.rol).toLowerCase()}. La nueva, como ${rolLabelUsuario(invRol).toLowerCase()}, la reemplaza y el enlace del correo anterior deja de servir. ¿Seguir?`
+    )) return;
     setInvitando(true);
     setInvMsg(null);
     try {
-      const { correo_enviado } = await invitarUsuario({ email: invEmail.trim(), rol: invRol });
-      const correo = invEmail.trim();
+      const { correo_enviado } = await invitarUsuario({ email: correo, rol: invRol });
       const donde = clienteNombre ?? "este supermercado";
       const rol = rolLabelUsuario(invRol).toLowerCase();
       // El correo pasa por la cola (2026-11-21): «enviada» sólo si salió. Si
@@ -498,6 +518,24 @@ function UsuariosSection() {
     }
   };
 
+  /** «Cancelar invitación» (2026-11-22): el enlace del correo deja de servir.
+   *  A la invitación de un dueño la cancela sólo otro dueño (403 si no). */
+  const cancelar = async (inv: InvitacionPendiente) => {
+    if (!confirm(`¿Cancelar la invitación de ${inv.email}? El enlace que le llegó por correo deja de servir.`)) return;
+    setCancelando(inv.id);
+    setMsg(null);
+    try {
+      await cancelarInvitacion(inv.id);
+      setDatos((prev) => (prev ? { ...prev, invitaciones: prev.invitaciones.filter((x) => x.id !== inv.id) } : prev));
+      setMsg({ ok: true, text: `Listo: se canceló la invitación de ${inv.email}.` });
+    } catch (err) {
+      setMsg({ ok: false, text: describeError(err, "No se pudo cancelar la invitación.") });
+      cargar();
+    } finally {
+      setCancelando(null);
+    }
+  };
+
   const cambiarActivo = async (m: Miembro) => {
     // Desactivar le corta el acceso YA — a mitad de un turno de trabajo si
     // hace falta. Reactivar es reversible y no lo pide; apagar sí.
@@ -531,7 +569,7 @@ function UsuariosSection() {
   return (
     <div style={{ padding: "16px 18px", borderTop: "1px solid var(--line-soft)" }}>
       <div style={sectionLabelStyle}>Usuarios{clienteNombre ? ` de ${clienteNombre}` : ""}</div>
-      <p style={{ fontSize: 11.5, color: "var(--ink-2)", margin: "-4px 0 12px", lineHeight: 1.5 }}>
+      <p style={{ fontSize: 12, color: "var(--ink-2)", margin: "-4px 0 12px", lineHeight: 1.5 }}>
         Cuentas individuales con Google o correo, para {clienteNombre ?? "este supermercado"}. La
         persona tiene que entrar con el correo que escribas acá: si entra con otra cuenta, la
         invitación no la encuentra.
@@ -617,7 +655,7 @@ function UsuariosSection() {
                       {esYo && <span style={{ fontWeight: 500, color: "var(--ink-3)" }}> · vos</span>}
                     </div>
                     <div style={{
-                      fontSize: 11, color: "var(--ink-3)",
+                      fontSize: 12, color: "var(--ink-3)",
                       overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                     }}>
                       {m.email}{!puedoTocar && ` · ${rolLabelUsuario(m.rol)}`}
@@ -630,7 +668,7 @@ function UsuariosSection() {
                       onChange={(e) => cambiarRol(m, e.target.value as Miembro["rol"])}
                       disabled={cambiando === m.id}
                       aria-label={`Rol de ${m.nombre || m.email}`}
-                      style={{ ...inputStyle, width: "auto", height: 26, padding: "0 6px", fontSize: 11 }}
+                      style={{ ...inputStyle, width: "auto", height: 28, padding: "0 6px", fontSize: 12 }}
                     >
                       <option value="worker">Trabajador</option>
                       <option value="admin">Administrador</option>
@@ -638,20 +676,27 @@ function UsuariosSection() {
                       {soyDuenio && <option value="owner">Dueño</option>}
                     </select>
                   )}
-                  <div style={{ fontSize: 10.5, color: "var(--ink-4)", whiteSpace: "nowrap" }}>
-                    {m.ultimo_login ? haceCuanto(m.ultimo_login) : "nunca entró"}
+                  {/* El último ingreso, dicho como tal: decía «recién» suelto. Con
+                      ancho propio, para que los selectores queden en columna. */}
+                  <div
+                    style={{ fontSize: 12, color: "var(--ink-3)", whiteSpace: "nowrap", minWidth: 92, textAlign: "right" }}
+                    title={m.ultimo_login ? `Último ingreso: ${exacto(m.ultimo_login)}` : undefined}
+                  >
+                    {m.ultimo_login ? `Entró ${conArticulo(haceCuanto(m.ultimo_login))}` : "Nunca entró"}
                   </div>
                   {puedoTocar && (
                   <button
                     onClick={() => cambiarActivo(m)}
                     disabled={cambiando === m.id}
                     style={{
-                      height: 26, padding: "0 10px",
+                      // Mismo ancho con «Activar» que con «Desactivar»: el
+                      // selector de rol se corría en las filas desactivadas.
+                      height: 28, padding: "0 10px", minWidth: 92,
                       borderRadius: "var(--r-md)",
                       border: `1px solid ${m.activo ? "var(--danger)" : "var(--line)"}`,
                       background: "var(--surface)",
                       color: m.activo ? "var(--danger)" : "var(--ink-2)",
-                      fontSize: 11, fontWeight: 600, fontFamily: "inherit",
+                      fontSize: 12, fontWeight: 600, fontFamily: "inherit",
                       cursor: cambiando === m.id ? "default" : "pointer",
                       opacity: cambiando === m.id ? 0.55 : 1,
                       whiteSpace: "nowrap",
@@ -664,9 +709,13 @@ function UsuariosSection() {
                 );
               })}
 
-              {datos.invitaciones.map((inv) => (
+              {datos.invitaciones.map((inv) => {
+                // A la invitación de un dueño la cancela sólo otro dueño (403).
+                const puedoCancelar = inv.rol !== "owner" || soyDuenio;
+                return (
                 <div
-                  key={inv.email}
+                  key={inv.id}
+                  data-invitacion={inv.email}
                   style={{
                     display: "flex", alignItems: "center", gap: 8,
                     padding: "8px 10px",
@@ -675,20 +724,43 @@ function UsuariosSection() {
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{
-                      fontSize: 12.5, fontWeight: 600, color: "var(--ink-3)",
+                      fontSize: 12.5, fontWeight: 600, color: "var(--ink-2)",
                       overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                     }}>
                       {inv.email}
                     </div>
-                    <div style={{ fontSize: 11, color: "var(--ink-4)" }}>
+                    <div style={{ fontSize: 12, color: "var(--ink-3)" }}>
                       Invitación pendiente · {rolLabelUsuario(inv.rol)}
                     </div>
                   </div>
-                  <div style={{ fontSize: 10.5, color: "var(--ink-4)", whiteSpace: "nowrap" }}>
+                  <div
+                    style={{ fontSize: 12, color: "var(--ink-3)", whiteSpace: "nowrap", minWidth: 92, textAlign: "right" }}
+                    title={`Vence el ${exacto(inv.expira_en)}`}
+                  >
                     {fraseVencimiento(inv.expira_en)}
                   </div>
+                  {puedoCancelar && (
+                    <button
+                      type="button"
+                      onClick={() => cancelar(inv)}
+                      disabled={cancelando === inv.id}
+                      aria-label={`Cancelar la invitación de ${inv.email}`}
+                      style={{
+                        height: 28, padding: "0 10px", minWidth: 92,
+                        borderRadius: "var(--r-md)",
+                        border: "1px solid var(--line)",
+                        background: "var(--surface)", color: "var(--ink-2)",
+                        fontSize: 12, fontWeight: 600, fontFamily: "inherit",
+                        cursor: cancelando === inv.id ? "default" : "pointer",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {cancelando === inv.id ? "…" : "Cancelar invitación"}
+                    </button>
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </>
@@ -716,8 +788,8 @@ function haceCuanto(iso: string): string {
   const h = Math.round(min / 60);
   if (h < 24) return `hace ${h} h`;
   const d = Math.round(h / 24);
-  if (d < 30) return `hace ${d} d`;
-  return new Date(t).toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
+  if (d < 30) return `hace ${d} ${d === 1 ? "día" : "días"}`;
+  return fechaCorta(diaEnColombia(iso));
 }
 
 /** Cuándo vence una invitación, en la misma unidad relativa que el resto de
@@ -728,20 +800,26 @@ function fraseVencimiento(iso: string): string {
   const t = new Date(iso).getTime();
   if (!Number.isFinite(t)) return "—";
   const seg = Math.round((t - Date.now()) / 1000);
-  if (seg <= 0) return "vencida";
+  if (seg <= 0) return "Vencida";
   const min = Math.round(seg / 60);
-  if (min < 60) return `vence en ${min} min`;
+  if (min < 60) return `Vence en ${min} min`;
   const h = Math.round(min / 60);
-  if (h < 24) return `vence en ${h} h`;
+  if (h < 24) return `Vence en ${h} ${h === 1 ? "hora" : "horas"}`;
   const d = Math.round(h / 24);
-  return `vence en ${d} d`;
+  return `Vence en ${d} ${d === 1 ? "día" : "días"}`;
 }
 
-const exacto = (iso: string) =>
-  new Date(iso).toLocaleString("es-CO", {
-    day: "2-digit", month: "2-digit", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
+/** «hace 3 min» queda; una fecha («3 nov 2026») lleva «el» adelante. */
+const conArticulo = (cuando: string) => (/^\d/.test(cuando) ? `el ${cuando}` : cuando);
+
+/** El instante entero, para el `title`: el día y la hora de Colombia
+ *  («22 nov 2026, 3:45 p. m.»), no los del navegador. */
+const exacto = (iso: string) => {
+  const t = new Date(/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + "Z");
+  if (Number.isNaN(t.getTime())) return "—";
+  const hora = t.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
+  return `${fechaCorta(diaEnColombia(iso))}, ${hora}`;
+};
 
 /** De qué clase es la línea, para poder encontrarla sin leerlas todas.
  *
@@ -791,14 +869,14 @@ function BitacoraSection() {
           style={{
             background: "transparent", border: "none", padding: 0,
             color: "var(--accent)", cursor: "pointer",
-            fontSize: 11, fontWeight: 600, fontFamily: "inherit",
+            fontSize: 12, fontWeight: 600, fontFamily: "inherit",
           }}
         >
           Actualizar
         </button>
       </div>
 
-      <div style={{ fontSize: 11.5, color: "var(--ink-3)", marginBottom: 10, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 10, lineHeight: 1.5 }}>
         Contratos, documentos, borrados e ingresos. Se guarda un año.
       </div>
 
@@ -820,9 +898,11 @@ function BitacoraSection() {
           {filtro ? "Nada de eso todavía." : "Todavía no hay nada anotado."}
         </div>
       ) : (
+        // Sin caja con scroll propio (2026-11-22): adentro del panel de Ajustes,
+        // que ya se desplaza, eran dos barras y ~4 líneas a la vista a 1280×650.
         <div
+          data-bitacora-lista
           style={{
-            maxHeight: 280, overflowY: "auto",
             border: "1px solid var(--line)", borderRadius: "var(--r-md)",
             background: "var(--surface-2)",
           }}
@@ -845,7 +925,7 @@ function BitacoraSection() {
                 {l.detalle && (
                   <div
                     style={{
-                      fontSize: 11.5, color: "var(--ink-2)", marginTop: 1,
+                      fontSize: 12, color: "var(--ink-2)", marginTop: 1,
                       overflowWrap: "anywhere",
                     }}
                   >
@@ -854,7 +934,7 @@ function BitacoraSection() {
                 )}
                 <div
                   style={{
-                    fontSize: 10.5, color: "var(--ink-4)", marginTop: 2,
+                    fontSize: 12, color: "var(--ink-3)", marginTop: 2,
                     fontFamily: "var(--font-mono)",
                   }}
                 >
@@ -862,7 +942,7 @@ function BitacoraSection() {
                 </div>
               </div>
               <div
-                style={{ fontSize: 10.5, color: "var(--ink-3)", whiteSpace: "nowrap", paddingTop: 1 }}
+                style={{ fontSize: 12, color: "var(--ink-3)", whiteSpace: "nowrap", paddingTop: 1 }}
                 title={exacto(l.at)}
               >
                 {haceCuanto(l.at)}
@@ -922,7 +1002,7 @@ function CopiaSection() {
   return (
     <div style={{ padding: "16px 18px", borderTop: "1px solid var(--line-soft)" }}>
       <div style={sectionLabelStyle}>Copia de seguridad</div>
-      <div style={{ fontSize: 11.5, color: "var(--ink-3)", marginBottom: 12, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 12, lineHeight: 1.5 }}>
         Todo el supermercado en un archivo ZIP: planos, espacios, contratos, proveedores,
         montajes con sus fotos, documentos y configuración. Bajala cada tanto y guardala
         fuera de RECABRA, en tu computador o en Drive.
@@ -932,7 +1012,7 @@ function CopiaSection() {
         {avance ?? "Descargar copia de seguridad"}
       </ActionButton>
       <FeedbackNote msg={msg} />
-      <div style={{ marginTop: 8, fontSize: 11, color: "var(--ink-3)", lineHeight: 1.4 }}>
+      <div style={{ marginTop: 8, fontSize: 12, color: "var(--ink-3)", lineHeight: 1.4 }}>
         Trae los valores de los contratos y los datos de contacto: tratala como un documento
         confidencial. Cada descarga queda en la bitácora.
       </div>
@@ -995,11 +1075,11 @@ function TusDatosSection() {
     setExportMsg(null);
     try {
       await descargarMiExport();
-      setExportMsg({ ok: true, text: "Descarga iniciada." });
+      setExportMsg({ ok: true, text: "Listo: el archivo con los datos del supermercado se está descargando. Queda en la bitácora." });
     } catch (err) {
       setExportMsg({
         ok: false,
-        text: describeError(err, "No se pudo generar el export."),
+        text: describeError(err, "No se pudieron descargar los datos del supermercado. Probá de nuevo en un rato."),
       });
     } finally {
       setDescargando(false);
@@ -1019,7 +1099,7 @@ function TusDatosSection() {
       await solicitarSupresion(motivo.trim() || undefined);
       setSupresionMsg({
         ok: true,
-        text: "Solicitud registrada. Una persona de RECABRA la va a revisar.",
+        text: "Solicitud registrada (queda en la bitácora). Una persona de RECABRA la va a revisar.",
       });
       setMotivo("");
     } catch (err) {
@@ -1036,7 +1116,7 @@ function TusDatosSection() {
     return (
       <div style={{ padding: "16px 18px", borderTop: "1px solid var(--line-soft)" }} data-tus-datos="persona">
         <div style={sectionLabelStyle}>Tus datos</div>
-        <div style={{ fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5 }}>
           Tus datos personales los bajás vos, desde el menú de tu cuenta, arriba a la derecha:
           «Descargar mis datos». Los datos del supermercado, la solicitud de supresión y el
           reporte de transparencia son del dueño de la cuenta: si los necesitás, pedíselos.
@@ -1048,7 +1128,7 @@ function TusDatosSection() {
   return (
     <div style={{ padding: "16px 18px", borderTop: "1px solid var(--line-soft)" }} data-tus-datos="duenio">
       <div style={sectionLabelStyle}>Tus datos</div>
-      <div style={{ fontSize: 11.5, color: "var(--ink-3)", marginBottom: 12, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 12, lineHeight: 1.5 }}>
         Política de Tratamiento de Datos Personales (Ley 1581/2012). Los datos del supermercado
         y la supresión sólo los puede pedir el dueño. Tus datos personales los baja cada persona
         desde el menú de su cuenta, arriba a la derecha: «Descargar mis datos».
@@ -1083,7 +1163,7 @@ function TusDatosSection() {
           <FileText size={12} />
           Reporte de transparencia
         </ActionButton>
-        <div style={{ marginTop: 6, fontSize: 11, color: "var(--ink-3)", lineHeight: 1.4 }}>
+        <div style={{ marginTop: 6, fontSize: 12, color: "var(--ink-3)", lineHeight: 1.4 }}>
           Qué tomó RECABRA de tu supermercado, cómo lo calculó y quién lo consultó.
         </div>
       </div>

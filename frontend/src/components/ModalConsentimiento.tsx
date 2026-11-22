@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { aceptarPolitica } from "../api/auth";
 import { describeError } from "../api/client";
 import { aceptarTerminos } from "../api/legal";
@@ -31,6 +31,18 @@ export default function ModalConsentimiento() {
   const setPedirTerminos = useAuthStore((s) => s.setPedirTerminos);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Qué versión y qué cambió (2026-11-22), de la fila del historial (§11) de la
+  // misma política que se publica. Llega en un pedazo aparte: el documento
+  // entero no tiene por qué viajar con el tablero.
+  const [novedades, setNovedades] = useState<{ version: string; texto: string | null } | null>(null);
+  useEffect(() => {
+    if (!pidePolitica) return;
+    let vivo = true;
+    void Promise.all([import("../legal/politica-datos.md?raw"), import("../legal/queCambio")])
+      .then(([md, q]) => { if (vivo) setNovedades(q.novedadesDeLaPolitica(md.default)); })
+      .catch(() => undefined);
+    return () => { vivo = false; };
+  }, [pidePolitica]);
 
   const descartar = () => {
     descartarPolitica();
@@ -99,6 +111,20 @@ export default function ModalConsentimiento() {
           Podés seguir trabajando ahora y hacerlo más tarde — te lo vamos a volver a pedir la
           próxima vez que entres.
         </p>
+        {pidePolitica && novedades && (
+          <div
+            data-novedades-politica
+            style={{
+              margin: "0 0 4px", padding: "8px 10px", borderRadius: "var(--r-md)",
+              background: "var(--surface-2)", border: "1px solid var(--line-soft)",
+              fontSize: 12, color: "var(--ink-2)", lineHeight: 1.5,
+              maxHeight: 160, overflowY: "auto",
+            }}
+          >
+            <b style={{ color: "var(--ink-1)" }}>Versión {novedades.version}.</b>{" "}
+            {novedades.texto ? <>Qué cambió: {novedades.texto}</> : "El detalle está en la sección 11 de la política."}
+          </div>
+        )}
         {pidePolitica && (
           <a href="/politica-datos" target="_blank" rel="noreferrer" style={enlace}>
             Leer la Política de Tratamiento de Datos Personales →

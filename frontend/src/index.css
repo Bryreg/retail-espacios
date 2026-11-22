@@ -198,6 +198,14 @@ html[data-modal-abierto] .btn-principal:not(:disabled) {
   color: var(--accent-ink);
   border-color: transparent;
 }
+/* En oscuro la tinta es clara: el botón de atrás quedaba un bloque gris claro
+   con letra oscura, y bajo el velo del modal no se leía («Diseñar plano» detrás
+   de Ajustes, 2026-11-22). Pasa a botón secundario: superficie con letra clara. */
+html[data-tema="oscuro"][data-modal-abierto] .btn-principal:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--ink-1);
+  border-color: var(--line-strong);
+}
 html[data-modal-abierto] [data-capa-modal] .btn-principal:not(:disabled) {
   background: var(--signal);
   color: var(--on-signal);

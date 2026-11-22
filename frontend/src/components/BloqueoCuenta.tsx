@@ -20,7 +20,8 @@ import { useEstadoCuentaVivo } from "./suscripcion/useEstadoCuenta";
  * lee la dueña en «Ver suscripción».
  *
  * Y se entera sola de que la cuenta volvió a estar al día (C2): consulta
- * `GET /auth/estado-cuenta` al montarse, cada pocos minutos y con «Reintentar».
+ * `GET /auth/estado-cuenta` al montarse, cada pocos minutos y con «Volver a mirar
+ * el estado» (decía «Reintentar», que sonaba a algo que falló).
  * Cuando el servidor dice «activo», el store limpia el aviso y `App.tsx` vuelve
  * a montar la app, sin cerrar sesión.
  */
@@ -96,7 +97,7 @@ export default function BloqueoCuenta() {
           disabled={revisando}
           style={{ ...botonSecundario, width: "100%", height: 38, marginBottom: 8, opacity: revisando ? 0.6 : 1 }}
         >
-          {revisando ? "Consultando…" : "Reintentar"}
+          {revisando ? "Mirando…" : "Volver a mirar el estado"}
         </button>
         <button
           onClick={logout}
@@ -104,14 +105,15 @@ export default function BloqueoCuenta() {
             width: "100%", height: 38,
             display: "flex", alignItems: "center", justifyContent: "center",
             borderRadius: "var(--r-md)",
-            background: "var(--accent)", color: "#fff",
+            // `--accent-ink`, no un blanco fijo: en oscuro el acento es claro.
+            background: "var(--accent)", color: "var(--accent-ink)",
             border: "none", cursor: "pointer",
             fontSize: 13, fontWeight: 600, fontFamily: "inherit",
           }}
         >
           Cerrar sesión
         </button>
-        <p style={{ margin: "12px 0 0", fontSize: 11, color: "var(--ink-3)", lineHeight: 1.5 }}>
+        <p style={{ margin: "12px 0 0", fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5 }}>
           {error ?? "Cuando RECABRA reactive la cuenta, esta pantalla se levanta sola: se vuelve a consultar cada pocos minutos."}
         </p>
       </div>

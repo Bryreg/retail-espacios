@@ -48,6 +48,7 @@
 .aj-sede { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .aj-sede b { font-size: var(--t-sm); }
 .aj-sede small { font-size: var(--t-2xs); color: var(--ink-3); }
+.aj-sede .aj-actual { font-weight: 500; }
 .aj-fila-acc { display: inline-flex; gap: 2px; }
 .aj-agregar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .aj-opciones { display: flex; flex-direction: column; gap: 8px; }

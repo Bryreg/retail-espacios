@@ -242,3 +242,95 @@ test("reporte de transparencia: el día de la aceptación es el de Colombia y lo
   await expect(tusDerechos).toContainText("Ajustes › Cuenta › Tus datos");
   await expect(tusDerechos).not.toContainText("/api/");
 });
+
+// ─── Pulido para producción (2026-11-22) ─────────────────────────────────────
+
+test("invitaciones: cancelar una pendiente, confirmar antes de invitar como Dueño y avisar que reemplaza", async ({ page, request }) => {
+  const admin = await entrar(request, "admin");
+  await comoPersona(page, admin, DIANA, "owner");
+  const vence = new Date(Date.now() + 7 * 86_400_000 + 60_000).toISOString();
+  let invitaciones = [
+    { id: 7, email: "sofia.nueva@supermercado.example", rol: "admin", expira_en: vence },
+    { id: 8, email: "otro.duenio@supermercado.example", rol: "owner", expira_en: vence },
+  ];
+  const borradas: string[] = [];
+  const invitadas: unknown[] = [];
+  await page.route(/\/api\/usuarios(\/.*)?$/, async (r) => {
+    const req = r.request();
+    if (req.method() === "GET") return r.fulfill({ json: { miembros: miembros(), invitaciones } });
+    if (req.method() === "DELETE") {
+      const id = Number(req.url().split("/").pop());
+      borradas.push(String(id));
+      invitaciones = invitaciones.filter((i) => i.id !== id);
+      return r.fulfill({ json: { ok: true } });
+    }
+    if (req.method() === "POST") {
+      invitadas.push(req.postDataJSON());
+      return r.fulfill({ json: { ok: true, expira_en: vence, correo_enviado: true } });
+    }
+    return r.continue();
+  });
+  const dialogos: string[] = [];
+  let responder = true;
+  page.on("dialog", async (d) => { dialogos.push(d.message()); if (responder) await d.accept(); else await d.dismiss(); });
+  await abrirAjustes(page, "equipo");
+
+  // «vence en 7 días», no «7 d».
+  const fila = page.locator('[data-invitacion="sofia.nueva@supermercado.example"]');
+  await expect(fila).toContainText("Vence en 7 días");
+  await expect(page.getByText(/vence en \d+ d$/)).toHaveCount(0);
+
+  // Cancelar: pregunta, manda el DELETE y la fila se va.
+  await fila.getByRole("button", { name: "Cancelar la invitación de sofia.nueva@supermercado.example" }).click();
+  await expect(page.getByText("Listo: se canceló la invitación de sofia.nueva@supermercado.example.")).toBeVisible();
+  expect(borradas).toEqual(["7"]);
+  expect(dialogos.pop()).toContain("El enlace que le llegó por correo deja de servir");
+  await expect(fila).toHaveCount(0);
+
+  // Invitar como Dueño pide confirmación; si se cancela, no sale nada.
+  const correo = page.getByPlaceholder("persona@empresa.com");
+  await correo.fill("socia@supermercado.example");
+  await page.locator("[data-rol-invitar]").selectOption("owner");
+  responder = false;
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
+  await expect.poll(() => dialogos.length).toBe(1);
+  expect(dialogos[0]).toMatch(/^¿Invitar a socia@supermercado\.example como Dueño\?/);
+  expect(invitadas).toEqual([]);
+  responder = true;
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
+  await expect(page.getByText(/^Invitación enviada a socia@supermercado\.example/)).toBeVisible();
+  expect(invitadas).toEqual([{ email: "socia@supermercado.example", rol: "owner" }]);
+
+  // Reinvitar a quien ya tiene una pendiente avisa que la reemplaza.
+  await correo.fill("otro.duenio@supermercado.example");
+  await page.locator("[data-rol-invitar]").selectOption("worker");
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
+  await expect(page.getByText(/^Invitación enviada a otro\.duenio@/)).toBeVisible();
+  expect(dialogos.at(-1)).toContain("ya tiene una invitación pendiente como dueño. La nueva, como trabajador, la reemplaza");
+});
+
+test("una sesión que el servidor ya no acepta vuelve al ingreso diciendo por qué, también desde /", async ({ page }) => {
+  await page.addInitScript((correo) => {
+    if (sessionStorage.getItem("e2e-sembrada")) return;
+    sessionStorage.setItem("e2e-sembrada", "1");
+    localStorage.setItem("retail-auth-v1", JSON.stringify({ state: {
+      token: "token.que.no.vale", role: "admin", cliente: "galerias", clienteNombre: "Galerías", rolCliente: "owner",
+      email: correo, nombre: null, avisoCuenta: null, pedirConsentimiento: false, plataforma: false,
+    }, version: 0 }));
+  }, DIANA);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator("[data-sesion-cerrada]")).toContainText("Tu sesión se cerró");
+  // Es para esta llegada: al recargar ya no está.
+  await page.reload();
+  await expect(page.locator("[data-sesion-cerrada]")).toHaveCount(0);
+});
+
+test("la política: #derechos lleva a la sección 7 y las cursivas no muestran asteriscos", async ({ page }) => {
+  await page.goto("/politica-datos#derechos");
+  const titulo = page.getByRole("heading", { name: /^7\. Derechos del titular/ });
+  await expect(titulo).toHaveAttribute("id", "7-derechos-del-titular-y-como-se-ejercen");
+  await expect(titulo).toBeInViewport();
+  await expect(page.locator("em", { hasText: "fantasma" })).toBeVisible();
+  expect(await page.locator("main").innerText()).not.toMatch(/\*(fantasma|dormida|se libera|asesoría|owner)\*/);
+});

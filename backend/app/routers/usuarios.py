@@ -70,6 +70,41 @@ def _actor_es_duenio(reg, sub, cliente_slug: str) -> bool:
     return fila is not None and fila.rol == "owner"
 
 
+SOLO_DUENIO_CANCELA_DUENIO = "Sólo un dueño puede cancelar la invitación de otro dueño."
+INVITACION_YA_NO_ESTA = "Esa invitación ya no está pendiente: la aceptaron, venció o ya la cancelaron."
+# Lo que dice `anulada_por` cuando la anuló una invitación nueva al mismo correo
+# (y no una persona con «Cancelar invitación»).
+REEMPLAZADA = "reemplazada"
+
+
+def _pendientes_del_correo(reg, cliente_slug: str, email: str, ahora: datetime):
+    """Las invitaciones de ese correo a este supermercado que todavía sirven."""
+    return (
+        reg.query(Invitacion)
+        .filter(
+            Invitacion.cliente_slug == cliente_slug,
+            Invitacion.email == email,
+            Invitacion.usada_en.is_(None),
+            Invitacion.anulada_en.is_(None),
+            Invitacion.expira_en > ahora,
+        )
+        .all()
+    )
+
+
+def _quien_invita(reg, sub, email_actor: Optional[str]) -> Optional[str]:
+    """«Diana Prueba (diana@x)» para el correo de invitación: la persona que la
+    recibe sabe quién la invitó (2026-11-22). La clave de la instalación no es
+    una persona: sin nombre ni correo, el correo no lo dice."""
+    nombre = None
+    if sub is not None:
+        nombre = reg.query(Usuario.nombre).filter(Usuario.id == sub).scalar()
+    nombre = (nombre or "").strip() or None
+    if nombre and email_actor:
+        return f"{nombre} ({email_actor})"
+    return nombre or email_actor
+
+
 # ─── Schemas ──────────────────────────────────────────────────────────────────
 
 class InvitarIn(BaseModel):
@@ -95,6 +130,9 @@ class MiembroOut(BaseModel):
 
 
 class InvitacionPendienteOut(BaseModel):
+    # El id, para «Cancelar invitación» (2026-11-22). El token nunca sale: es
+    # la credencial del enlace.
+    id: int
     email: str
     rol: str
     expira_en: datetime
@@ -152,6 +190,14 @@ def invitar_usuario(
 
         ahora = datetime.now(timezone.utc)
         expira = ahora + timedelta(days=INVITACION_TTL_DIAS)
+        # Una invitación nueva al mismo correo REEMPLAZA a las pendientes
+        # (2026-11-22). Antes quedaban todas vivas y el canje tomaba la primera:
+        # reinvitar a alguien como Trabajador después de Administrador lo hacía
+        # Administrador igual. Los enlaces viejos dejan de servir y lo dicen.
+        reemplazadas = _pendientes_del_correo(reg, cliente.slug, email, ahora)
+        for vieja in reemplazadas:
+            vieja.anulada_en = ahora
+            vieja.anulada_por = REEMPLAZADA
         # `token_urlsafe(32)` — 256 bits, no adivinable e independiente de
         # JWT_SECRET: aunque el token viaje en la URL del correo, no revela
         # nada sobre la firma del sistema. Se guarda tal cual (no un hash):
@@ -182,14 +228,18 @@ def invitar_usuario(
         # formulario de fundar un supermercado adelante. Los valores van
         # escapados: el nombre del supermercado lo escribió quien lo fundó.
         nombre = escape(cliente.nombre)
+        quien = _quien_invita(reg, sub_actor, invitado_por)
+        filas = [
+            ("Supermercado", nombre),
+            ("Rol", ROL_EN_EL_CORREO.get(rol_nuevo, rol_nuevo)),
+            ("Entrá con", escape(email)),
+        ]
+        if quien:
+            filas.insert(0, ("Te invitó", escape(quien)))
         html = html_shell(
             # El título lo escapa `html_shell`: acá va el nombre tal cual.
             f"Invitación a {cliente.nombre}",
-            [
-                ("Supermercado", nombre),
-                ("Rol", ROL_EN_EL_CORREO.get(rol_nuevo, rol_nuevo)),
-                ("Entrá con", escape(email)),
-            ],
+            filas,
             footer=(
                 f'Entrá desde <a href="{enlace}">{enlace}</a> con la cuenta '
                 f'<b>{escape(email)}</b>: con Google, si es una cuenta de Google, o creando '
@@ -214,7 +264,8 @@ def invitar_usuario(
         # La invitación ya está en el registro: esta línea va en la base del
         # cliente, en su propio commit.
         anotar(db, request, rol, "usuario.invitado", entidad="usuario",
-               detalle=f"{email}: rol {ROL_EN_EL_CORREO[rol_nuevo]}")
+               detalle=f"{email}: rol {ROL_EN_EL_CORREO[rol_nuevo]}"
+               + (" (reemplaza la invitación anterior)" if reemplazadas else ""))
         db.commit()
         return InvitarOut(ok=True, expira_en=expira, correo_enviado=correo_enviado)
     finally:
@@ -250,16 +301,66 @@ def listar_usuarios(
             .filter(
                 Invitacion.cliente_slug == cliente.slug,
                 Invitacion.usada_en.is_(None),
+                Invitacion.anulada_en.is_(None),
                 Invitacion.expira_en > ahora,
             )
             .order_by(Invitacion.creado_en.desc())
             .all()
         )
         invitaciones = [
-            InvitacionPendienteOut(email=i.email, rol=i.rol, expira_en=i.expira_en)
+            InvitacionPendienteOut(id=i.id, email=i.email, rol=i.rol, expira_en=i.expira_en)
             for i in pendientes
         ]
         return UsuariosOut(miembros=miembros, invitaciones=invitaciones)
+    finally:
+        reg.close()
+
+
+# ─── DELETE /usuarios/invitaciones/{invitacion_id} ───────────────────────────────
+
+@router.delete("/invitaciones/{invitacion_id}")
+def cancelar_invitacion(
+    invitacion_id: int,
+    request: Request,
+    rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    identidad: tuple = Depends(sub_y_email_de_la_sesion),
+    db: Session = Depends(get_db),
+):
+    """«Cancelar invitación» (2026-11-22): una invitación al correo equivocado
+    —peor, como Dueño— quedaba viva 7 días sin forma de cortarla. La fila queda
+    anulada (no se borra): el enlace del correo dice que se canceló.
+
+    Ruta con un segmento literal (``/invitaciones/…``), declarada antes que la
+    paramétrica ``/{usuario_id}`` como manda la regla del repo. La invitación
+    tiene que ser de ESTE supermercado (el del token): la de otro contesta lo
+    mismo que una que no existe."""
+    from app.clientes import sesion_registro
+
+    reg = sesion_registro()
+    try:
+        inv = (
+            reg.query(Invitacion)
+            .filter(Invitacion.id == invitacion_id, Invitacion.cliente_slug == cliente.slug)
+            .first()
+        )
+        ahora = datetime.now(timezone.utc)
+        vence = inv.expira_en if inv is not None else None
+        if vence is not None and vence.tzinfo is None:
+            vence = vence.replace(tzinfo=timezone.utc)
+        if inv is None or inv.usada_en is not None or inv.anulada_en is not None or vence <= ahora:
+            raise HTTPException(status_code=404, detail=INVITACION_YA_NO_ESTA)
+        sub_actor = identidad[0]
+        if inv.rol == "owner" and sub_actor is not None and not _actor_es_duenio(reg, sub_actor, cliente.slug):
+            raise HTTPException(status_code=403, detail=SOLO_DUENIO_CANCELA_DUENIO)
+        inv.anulada_en = ahora
+        inv.anulada_por = getattr(getattr(request, "state", None), "actor_email", None) or "admin"
+        email, rol_inv = inv.email, inv.rol
+        reg.commit()
+        anotar(db, request, rol, "invitacion.baja", entidad="usuario",
+               detalle=f"{email}: rol {ROL_EN_EL_CORREO.get(rol_inv, rol_inv)}")
+        db.commit()
+        return {"ok": True}
     finally:
         reg.close()
 

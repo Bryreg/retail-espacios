@@ -289,8 +289,8 @@ def _bitacora(email, accion, periodo, cuando=None):
 
 
 def _soltar_freno():
-    """Vacía ``export_attempts``: el freno de 3/hora es COMPARTIDO entre
-    ``/mi-export`` y el reporte, así que una prueba que hace cuatro pedidos
+    """Vacía ``export_attempts``: el reporte tiene su freno (30 por hora, en la
+    misma tabla que el de ``/mi-export``), y una prueba que hace muchos pedidos
     seguidos chocaría contra él por su propio andamiaje. Se vacía la tabla del
     registro entre intentos — nunca se toca el código de producción."""
     from app.clientes import sesion_registro
@@ -1067,20 +1067,25 @@ def test_t31_el_reporte_de_un_cliente_roto_no_filtra_el_mensaje_del_driver(clien
 # 6. FRENO, VALIDACIÓN Y EL INTERRUPTOR DE COBRANZA
 # ════════════════════════════════════════════════════════════════════════════
 
-def test_t32_el_freno_es_compartido_entre_export_y_reporte(client, monkeypatch):
-    """Vector: dos endpoints owner-only que devuelven todo lo del cliente, con
-    contadores separados, son 6 descargas por hora disfrazadas de 3. La spec
-    manda el MISMO freno: el 4.º pedido de la hora, mezclando los dos, es 429."""
+def test_t32_el_reporte_y_las_descargas_tienen_cada_uno_su_freno(client, monkeypatch):
+    """Vector: pedir el reporte sin parar (un script, un XSS en la sesión). Tiene
+    su propio tope (30 por hora, 2026-11-22; antes compartía el de 3 con
+    ``/mi-export`` y mirarlo dejaba al dueño sin poder descargar). Las
+    descargas siguen en 3, y ninguno de los dos gasta el cupo del otro."""
+    from app.routers.derechos import EXPORT_MAX_POR_HORA, REPORTE_MAX_POR_HORA
+
     _ids, cab_a, _cab_b, _cab_op, _a, _b = _campo(client, monkeypatch)
 
-    assert client.get("/api/clientes/mi-export", headers=cab_a).status_code == 200
-    assert _reporte_dueno(client, cab_a).status_code == 200
-    assert client.get("/api/clientes/mi-export", headers=cab_a).status_code == 200
-
+    for _ in range(EXPORT_MAX_POR_HORA):
+        assert client.get("/api/clientes/mi-export", headers=cab_a).status_code == 200
+    assert client.get("/api/clientes/mi-export", headers=cab_a).status_code == 429
+    # Las descargas agotadas no tocan el reporte...
+    for _ in range(REPORTE_MAX_POR_HORA):
+        assert _reporte_dueno(client, cab_a).status_code == 200
+    # ...que tiene su tope.
     cuarto = _reporte_dueno(client, cab_a)
     assert cuarto.status_code == 429, cuarto.text
-    # Y el export tampoco, en el mismo cupo.
-    assert client.get("/api/clientes/mi-export", headers=cab_a).status_code == 429
+    assert "reporte de transparencia" in cuarto.json()["detail"]
 
 
 def test_t33_el_endpoint_del_operador_no_tiene_el_freno_del_dueno(client, monkeypatch):

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import {
@@ -9,6 +9,8 @@ import {
 } from "../api/plataforma";
 import { getMiReportePlataforma } from "../api/derechos";
 import { describeError } from "../api/client";
+import { fechaCorta } from "../utils/propuesta";
+import { diaEnColombia } from "../utils/canon";
 // El tema ya no se lee acá: desde Fase 10 lo pinta `html[data-tema]` (una sola
 // llave, `recabra-tema`, ver `src/tema.tsx`) y los `--con-*` cuelgan de ahí.
 // La impresión sigue siendo clara SIEMPRE, con `IMPRESION_CLARA_VARS` en el
@@ -65,15 +67,13 @@ function etiquetaMes(periodo: string): string {
  *  eso es el 19 a las 7 p. m. —la aceptación salía un día antes (recorrido del
  *  manual del dueño, 2026-11-20)—. Un instante (`generado_en`) se dice en la
  *  hora de Colombia, no en la del navegador. */
-const DIA_PELADO = /^(\d{4})-(\d{2})-(\d{2})$/;
 function soloFecha(iso: string | null): string {
   if (!iso) return "—";
-  const dia = DIA_PELADO.exec(iso);
-  const t = dia ? new Date(Date.UTC(+dia[1], +dia[2] - 1, +dia[3], 12)) : new Date(iso);
-  if (Number.isNaN(t.getTime())) return "—";
-  return t.toLocaleDateString("es-CO", {
-    day: "2-digit", month: "short", year: "numeric", timeZone: dia ? "UTC" : "America/Bogota",
-  });
+  // «22 nov 2026», el formato corto del resto de la app (decía «22 de nov de
+  // 2026», 2026-11-22). Un día pelado queda como vino; un instante, el día de
+  // Colombia (`diaEnColombia`).
+  const dia = diaEnColombia(iso);
+  return /^\d{4}-\d{2}-\d{2}$/.test(dia) ? fechaCorta(dia) : "—";
 }
 
 /** El día de hoy en Colombia (`AAAA-MM-DD`), para el nombre del archivo. */
@@ -82,7 +82,7 @@ const hoyEnColombia = (): string => new Date().toLocaleDateString("en-CA", { tim
 /* La parte 1 en palabras (2026-11-21): era una tabla con «Fuente» (nombres de
    tablas de la base) y «Endpoints» (rutas de la API), que a la dueña no le
    decían nada. Ahora va agrupada por para qué, y de cada dato dice qué es, de
-   dónde sale y cómo sale. El JSON no cambia: «Descargar JSON» lleva la fuente
+   dónde sale y cómo sale. El JSON no cambia: «Descargar los datos del reporte» lleva la fuente
    técnica tal cual (la Política, §5.3 c, pide de qué tabla sale). */
 
 /** Las finalidades, con las palabras de la Política (§3.6), en el orden en que
@@ -299,10 +299,11 @@ function SeccionValores({
       <p style={parrafo}>
         Ventana de {reporte.ventana.meses} meses, de {etiquetaMes(reporte.ventana.desde)} a{" "}
         {etiquetaMes(reporte.ventana.hasta)}. Un mes «sin captura» es un mes en que RECABRA no
-        guardó el resumen: no es lo mismo que cero contratos.
+        guardó el resumen: no es lo mismo que cero contratos. El mes en curso se resume cuando
+        RECABRA consulta las cifras y queda fijo al cerrar el mes.
       </p>
-      <div style={{ overflowX: "auto" }}>
-        <table className="reporte-tabla" style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+      <div className="reporte-scroll" style={{ overflowX: "auto" }}>
+        <table className="reporte-tabla reporte-valores" style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
           <thead>
             <tr>
               <th style={th}>Período</th>
@@ -316,12 +317,20 @@ function SeccionValores({
             </tr>
           </thead>
           <tbody>
-            {reporte.valores.map((v) => (
-              <tr key={v.periodo}>
-                <td style={{ ...td, fontWeight: 600, color: "var(--con-ink-1)" }}>{etiquetaMes(v.periodo)}</td>
+            {reporte.valores.map((v) => {
+              // El mes que corre (el último de la ventana) no está «sin
+              // captura»: todavía no terminó (decía «noviembre 2026: sin
+              // captura» al lado de «Oportunidad de precio · noviembre 2026»).
+              const enCurso = v.periodo === reporte.ventana.hasta;
+              return (
+              <tr key={v.periodo} data-periodo={v.periodo}>
+                <td style={{ ...td, fontWeight: 600, color: "var(--con-ink-1)", whiteSpace: "nowrap" }}>
+                  {etiquetaMes(v.periodo)}
+                  {enCurso && <span style={{ fontWeight: 400, color: "var(--con-ink-3)" }}> (en curso)</span>}
+                </td>
                 {v.sin_dato ? (
-                  <td style={{ ...td, fontStyle: "italic", color: "var(--con-ink-4)" }} colSpan={7}>
-                    sin captura
+                  <td style={{ ...td, fontStyle: "italic", color: "var(--con-ink-3)" }} colSpan={7}>
+                    {enCurso ? "todavía sin resumen: el mes no terminó" : "sin captura"}
                   </td>
                 ) : (
                   <>
@@ -339,7 +348,8 @@ function SeccionValores({
                   </>
                 )}
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -374,16 +384,23 @@ function SeccionAccesos({ reporte }: { reporte: ReporteTransparencia }) {
   return (
     <section style={{ marginBottom: 26 }}>
       <h2 style={tituloSeccion}>3. Quién lo consultó</h2>
-      <p style={parrafo}>
-        {reporte.accesos.total} acceso{reporte.accesos.total === 1 ? "" : "s"} de RECABRA a los
-        datos de tu supermercado en la ventana mostrada. De cada uno: la fecha (sin hora), el
-        correo de la persona de RECABRA que consultó, qué hizo y el período; nunca qué miró
-        exactamente.
-      </p>
+      {/* Con cero accesos no tiene sentido «De cada uno: …» (2026-11-22). */}
       {reporte.accesos.total === 0 ? (
-        <EstadoVacio texto="Ningún acceso de RECABRA en la ventana." />
+        <p style={parrafo} data-accesos="0">
+          Nadie de RECABRA consultó los datos de tu supermercado en la ventana mostrada. Si
+          alguien lo hace, acá aparece la fecha (sin hora), el correo de quien consultó, qué hizo
+          y el período; nunca qué miró exactamente.
+        </p>
       ) : (
-        <div style={{ overflowX: "auto" }}>
+        <p style={parrafo}>
+          {reporte.accesos.total} acceso{reporte.accesos.total === 1 ? "" : "s"} de RECABRA a los
+          datos de tu supermercado en la ventana mostrada. De cada uno: la fecha (sin hora), el
+          correo de la persona de RECABRA que consultó, qué hizo y el período; nunca qué miró
+          exactamente.
+        </p>
+      )}
+      {reporte.accesos.total > 0 && (
+        <div className="reporte-scroll" style={{ overflowX: "auto" }}>
           <table className="reporte-tabla" style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
             <thead>
               <tr>
@@ -440,15 +457,25 @@ export default function ReportePlataforma({ modo }: { modo: Modo }) {
   const [reporte, setReporte] = useState<ReporteTransparencia | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Lo ya traído, por ventana (2026-11-22): volver a una ventana que ya se miró
+  // no vuelve a pedirla. Cada pedido cuenta en el freno del dueño.
+  const yaTraidos = useRef(new Map<number, ReporteTransparencia>());
 
   const cargar = (m: number) => {
+    const guardado = yaTraidos.current.get(m);
+    if (guardado) {
+      setReporte(guardado);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     const pedido = modo === "dueno"
       ? getMiReportePlataforma(m)
       : getReporteCliente(slugParam ?? "", m);
     pedido
-      .then(setReporte)
+      .then((r) => { yaTraidos.current.set(m, r); setReporte(r); })
       .catch((err) => {
         // El backend contesta 403 con un `detail` genérico ("no sos el
         // owner") compartido con `/mi-export`/`solicitar-supresion` --
@@ -464,6 +491,10 @@ export default function ReportePlataforma({ modo }: { modo: Modo }) {
       .finally(() => setLoading(false));
   };
 
+  useEffect(() => {
+    yaTraidos.current.clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slugParam, modo]);
   useEffect(() => {
     cargar(meses);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -484,7 +515,20 @@ export default function ReportePlataforma({ modo }: { modo: Modo }) {
           .reporte-transparencia {
             ${IMPRESION_CLARA_VARS}
           }
-          .reporte-tabla { page-break-inside: avoid; }
+          /* Que las tablas entren en el ancho de una A4 (2026-11-22): medían
+             760 px en 738 y el PDF cortaba «Proveedores con más contratos».
+             Sin ancho mínimo ni scroll, letra más chica y la última columna
+             que envuelve; el período y las cifras, en un renglón. */
+          @page { size: A4; margin: 14mm 12mm; }
+          .reporte-doc { max-width: none !important; padding: 0 !important; }
+          .reporte-scroll { overflow: visible !important; }
+          .reporte-tabla { min-width: 0 !important; width: 100% !important; page-break-inside: avoid; }
+          .reporte-tabla th, .reporte-tabla td {
+            font-size: 8.5pt !important; padding: 3px 4px !important; white-space: normal !important;
+          }
+          .reporte-valores td:first-child, .reporte-valores th:first-child { white-space: nowrap !important; }
+          .reporte-valores td:not(:first-child):not(:last-child) { white-space: nowrap !important; }
+          .reporte-valores th:last-child, .reporte-valores td:last-child { width: 30%; }
         }
       `}</style>
 
@@ -527,7 +571,7 @@ export default function ReportePlataforma({ modo }: { modo: Modo }) {
             style={botonSenalStyle}
             disabled={!reporte}
           >
-            <Download size={13} /> Descargar JSON
+            <Download size={13} /> Descargar los datos del reporte
           </button>
         </div>
       </div>

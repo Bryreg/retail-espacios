@@ -61,7 +61,7 @@ export function RenombrarSedeDialog({ de, a, aviso, onCancel, onConfirm }: {
             onClick={onConfirm}
             style={{
               height: 32, padding: "0 14px", borderRadius: "var(--r-md)", border: "none", background: "var(--accent)",
-              color: "#fff", fontSize: 12.5, fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
+              color: "var(--accent-ink)", fontSize: 12.5, fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
             }}
           >
             Renombrar
@@ -198,6 +198,7 @@ export function DeleteSedeDialog({
       }}
     >
       <div
+        role="dialog" aria-modal="true" aria-labelledby="eliminar-sede-titulo" data-eliminar-sede
         onClick={(e) => e.stopPropagation()}
         style={{
           width: 440, maxWidth: "100%", background: "var(--surface)",
@@ -206,7 +207,7 @@ export function DeleteSedeDialog({
         }}
       >
         <div style={{ padding: "16px 18px 12px", borderBottom: "1px solid var(--line-soft)" }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ink-1)", letterSpacing: "-0.01em" }}>
+          <div id="eliminar-sede-titulo" style={{ fontSize: 15, fontWeight: 700, color: "var(--ink-1)", letterSpacing: "-0.01em" }}>
             Eliminar la sede «{sede}»
           </div>
         </div>
@@ -305,8 +306,8 @@ export function DeleteSedeDialog({
             disabled={!armed || busy}
             style={{
               height: 32, padding: "0 14px", borderRadius: "var(--r-md)", border: "none",
-              background: armed && !busy ? "var(--danger)" : "var(--surface-3)",
-              color: armed && !busy ? "#fff" : "var(--ink-4)",
+              background: armed && !busy ? "var(--danger)" : "var(--surface-2)",
+              color: armed && !busy ? "#fff" : "var(--ink-3)",
               fontSize: 12.5, fontWeight: 600, fontFamily: "inherit",
               cursor: armed && !busy ? "pointer" : "not-allowed",
             }}

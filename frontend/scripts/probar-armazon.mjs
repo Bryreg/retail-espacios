@@ -107,7 +107,8 @@ prueba("«Pendientes» lleva el mismo número en todos los módulos: la copia qu
   assert.match(v, /const pedidoDelArmazon = useArmazon\(\(s\) => s\.pedido\);\s*useEffect\(\(\) => \{\s*if \(soloLaCuenta\) return;/);
   assert.match(v, /if \(soloLaCuenta \|\| !pedidoVender \|\| !isAdmin\) return;/);
   assert.match(v, /if \(soloLaCuenta \|\| !pedidoSupervisar \|\| !isAdmin\) return;/);
-  assert.match(v, /if \(soloLaCuenta \|\| !inicio \|\| cuentasDeRevision\.hoy === 0\) return;/);
+  // Con el aviso de la política puesto, la bandeja espera (2026-11-22).
+  assert.match(v, /if \(soloLaCuenta \|\| !inicio \|\| cuentasDeRevision\.hoy === 0 \|\| avisoLegalPuesto\) return;/);
   // La cuenta es la de siempre (Supervisar), no otra.
   const dash = sinComentarios(leer("pages", "Dashboard.tsx"));
   assert.match(dash, /<DashboardView soloLaCuenta inicio modo="supervisar"/);

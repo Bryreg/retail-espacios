@@ -17,7 +17,7 @@ from app.models.models import LayoutSnapshot, Space
 from app.models.participaciones import Distribucion
 from app.services import participaciones as servicio_participaciones
 from app.services import reglas_participacion as reglas
-from app.services.bitacora import anotar
+from app.services.bitacora import anotar, plural
 from app.services.ciclo_participaciones import actor_de, anotar_historial
 from app.services.catalogo_muebles import tipo_base
 from app.services import papelera
@@ -792,7 +792,7 @@ def save_settings(payload: LayoutSettingsIn, request: Request, rol: str = Depend
     set_config(db, CATALOG_LABELS_KEY, json.dumps(payload.catalog_labels))
     set_config(db, SETTINGS_UPDATED_KEY, now.isoformat())
     # La bitácora (auditoría P2-14): cuántas sedes quedaron.
-    anotar(db, request, rol, "ajustes.sedes", detalle=f"{len(payload.sedes)} sede(s)")
+    anotar(db, request, rol, "ajustes.sedes", detalle=plural(len(payload.sedes), "sede", "sedes"))
     try:
         db.commit()
     except IntegrityError:
@@ -917,7 +917,7 @@ def save_season_windows(payload: SeasonWindowsIn, request: Request, rol: str = D
     }
     set_config(db, SEASONS_KEY, json.dumps(clean))
     set_config(db, SEASONS_UPDATED_KEY, now.isoformat())
-    anotar(db, request, rol, "ajustes.temporadas", detalle=f"{len(clean)} temporada(s)")
+    anotar(db, request, rol, "ajustes.temporadas", detalle=plural(len(clean), "temporada", "temporadas"))
     db.commit()
     return SeasonWindowsOut(
         windows={k: SeasonWindow(**v) for k, v in clean.items()},
@@ -1045,7 +1045,7 @@ def save_reference_rates(payload: ReferenceRatesIn, request: Request, rol: str =
     set_config(db, RATES_UPDATED_KEY, now.isoformat())
     # La bitácora (auditoría P2-14): cuántas tarifas quedaron, sin los montos.
     anotar(db, request, rol, "ajustes.tarifas",
-           detalle=f"{len(default)} general(es) · {sum(len(v) for v in by_sede.values())} por sede")
+           detalle=f"{plural(len(default), 'general', 'generales')} · {sum(len(v) for v in by_sede.values())} por sede")
     db.commit()
     return ReferenceRatesOut(default=default, by_sede=by_sede, updated_at=now)
 
@@ -1149,8 +1149,8 @@ def importacion_aplicar(
             db, request, rol,
             accion="contrato.importado",
             detalle=(
-                f"{len(plan.importables)} contrato(s) importados del JSON del "
-                f"layout: " + ", ".join(x.espacio for x in plan.importables)
+                f"{plural(len(plan.importables), 'contrato importado', 'contratos importados')} "
+                f"del JSON del layout: " + ", ".join(x.espacio for x in plan.importables)
             ),
         )
         # `anotar` no hace commit —lo hace quien llama— y el servicio ya cerró
@@ -1889,7 +1889,7 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
     # Una línea de resumen por guardado (auditoría P2-14): la sede y cuántos
     # muebles quedaron; el detalle del plano está en sus revisiones.
     anotar(db, request, "admin", "plano.guardado", entidad="sede", entidad_id=sede,
-           detalle=f"{len([f for f in fixtures if isinstance(f, dict)])} mueble(s)")
+           detalle=plural(len([f for f in fixtures if isinstance(f, dict)]), "mueble", "muebles"))
     try:
         db.commit()
     except IntegrityError:

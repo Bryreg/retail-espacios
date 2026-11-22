@@ -569,20 +569,28 @@ def test_ninguna_clave_prohibida_en_ningun_nivel(client, monkeypatch):
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# El freno compartido con /mi-export
+# El freno del reporte, aparte del de /mi-export (2026-11-22)
 # ════════════════════════════════════════════════════════════════════════════
+#
+# Era UNO, de 3 por hora, compartido con las descargas: mirar el reporte (y
+# cambiar la ventana) gastaba el cupo de bajar los datos, y al revés. Ahora el
+# reporte tiene el suyo, de 30, y las descargas siguen en 3.
 
-def test_freno_compartido_con_mi_export_429_en_el_cuarto(client):
+def test_el_reporte_tiene_su_propio_freno_y_no_gasta_el_de_mi_export(client):
+    from app.routers.derechos import REPORTE_MAX_POR_HORA
+
     ids = Identidades(client)
     owner_cab = _fundar(ids, "uid-freno", "freno@x.co", "repfreno", "Rep Freno")
 
     r1 = client.get("/api/clientes/mi-export", headers=owner_cab)
     r2 = client.get("/api/clientes/mi-export", headers=owner_cab)
-    r3 = _pedir_dueno(client, owner_cab)
-    assert [r1.status_code, r2.status_code, r3.status_code] == [200, 200, 200]
-
-    r4 = _pedir_dueno(client, owner_cab)
-    assert r4.status_code == 429, r4.text
+    assert [r1.status_code, r2.status_code] == [200, 200]
+    for _ in range(REPORTE_MAX_POR_HORA):
+        r = _pedir_dueno(client, owner_cab)
+        assert r.status_code == 200, r.text
+    assert _pedir_dueno(client, owner_cab).status_code == 429
+    # La tercera descarga de la hora, intacta.
+    assert client.get("/api/clientes/mi-export", headers=owner_cab).status_code == 200
 
     # Por usuario -- otro owner no lo hereda.
     otro_cab = _fundar(ids, "uid-libre", "libre@x.co", "repfrenolibre", "Rep Freno Libre")

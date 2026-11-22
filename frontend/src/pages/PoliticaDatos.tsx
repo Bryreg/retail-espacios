@@ -1,5 +1,7 @@
 import politicaMd from "../legal/politica-datos.md?raw";
 import { renderMarkdownLite } from "../legal/markdownLite";
+import { useEscalaDeLaApp } from "../escala";
+import { useIrAlAncla } from "../legal/useIrAlAncla";
 
 // ─── Página pública: Política de Tratamiento de Datos Personales (Fase 3) ──
 //
@@ -14,7 +16,13 @@ import { renderMarkdownLite } from "../legal/markdownLite";
 // es de este builder: lo escribe/mantiene un agente legal, y esta página se
 // limita a traerlo con `?raw` y pintarlo legible con `markdownLite`.
 
+/** Anclas con nombre propio: la portada enlaza `/politica-datos#derechos`
+ *  (`Landing.tsx`), que es la sección 7. */
+const ALIAS = { derechos: "7-derechos-del-titular-y-como-se-ejercen" };
+
 export default function PoliticaDatos() {
+  useEscalaDeLaApp({ soloAgrandar: true });
+  useIrAlAncla();
   return (
     <main style={{ minHeight: "100dvh", background: "var(--bg)", padding: "28px 16px 60px" }}>
       <div style={{ maxWidth: 760, margin: "0 auto" }}>
@@ -36,7 +44,7 @@ export default function PoliticaDatos() {
             padding: "28px 32px 36px",
           }}
         >
-          {renderMarkdownLite(politicaMd)}
+          {renderMarkdownLite(politicaMd, ALIAS)}
         </div>
       </div>
     </main>

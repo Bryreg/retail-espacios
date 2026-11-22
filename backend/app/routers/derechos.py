@@ -34,6 +34,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from app.auth import require_auth, sub_y_email_de_la_sesion
+from app.services.bitacora import anotar, plural
 from app.clientes import Cliente, cliente_del_pedido, sesion_de, sesion_registro
 # Import a nivel de módulo: registra `solicitudes_supresion` y
 # `export_attempts` en `Base.metadata` ANTES de que corra `create_all()` --
@@ -55,10 +56,21 @@ router = APIRouter(prefix="/clientes", tags=["derechos"])
 # supermercado. Las pruebas lo importan de acá, no lo copian.
 MENSAJE_NO_OWNER = "Esto lo puede hacer sólo el dueño del supermercado, con su cuenta."
 
-# 3 exports por hora por usuario -- tabla propia (`export_attempts`), no
-# contamina ningún otro freno del repo.
+# 3 descargas por hora por usuario -- tabla propia (`export_attempts`), no
+# contamina ningún otro freno del repo. Cuentan juntas las dos descargas
+# completas: los datos del supermercado (`/mi-export`) y «Descargar mis datos»
+# (`/auth/mis-datos`).
 EXPORT_MAX_POR_HORA = 3
 EXPORT_VENTANA_SEGUNDOS = 3600
+# El reporte de transparencia cuenta APARTE (2026-11-22): compartía el cupo de
+# 3 con las descargas y cada cambio de «Ventana» era un pedido, así que bajar
+# los datos, bajar los propios y mirar el reporte dos veces dejaba a la dueña
+# con una página vacía y «Ya descargaste tu export…» (no había descargado
+# nada). Mirar no es descargar: un tope más alto, propio, que igual frena a un
+# script que lo pide sin parar.
+REPORTE_MAX_POR_HORA = 30
+TIPO_DESCARGA = None
+TIPO_REPORTE = "reporte"
 
 
 # ─── Owner-only ────────────────────────────────────────────────────────────
@@ -106,8 +118,37 @@ def require_owner(
 
 # ─── GET /clientes/mi-export ────────────────────────────────────────────────
 
-def _chequear_y_anotar_freno_export(usuario_id: int) -> None:
-    """429 si esta cuenta ya bajó su export 3 veces en la última hora."""
+def _hora_en_colombia(instante: datetime) -> str:
+    """«4:05 p. m.»: la hora de Colombia, como se dice en la pantalla."""
+    from app.fechas import ZONA_DEL_NEGOCIO
+
+    local = instante.astimezone(ZONA_DEL_NEGOCIO)
+    hora = local.hour % 12 or 12
+    return f"{hora}:{local.minute:02d} {'a. m.' if local.hour < 12 else 'p. m.'}"
+
+
+def _mensaje_de_freno(tipo: str | None, tope: int, desde: datetime) -> str:
+    """Lo que lee la persona cuando llega al tope: qué hizo, cuántas veces, por
+    qué hay un tope y desde qué hora puede de nuevo. Decía «Ya descargaste tu
+    export el máximo de veces…», en inglés y aunque sólo hubiera mirado el
+    reporte (2026-11-22)."""
+    cuando = _hora_en_colombia(desde)
+    if tipo == TIPO_REPORTE:
+        return (
+            f"Abriste el reporte de transparencia {tope} veces en la última hora, el máximo que "
+            f"permite RECABRA para proteger la cuenta. Podés volver a abrirlo desde las {cuando}."
+        )
+    return (
+        f"Ya hiciste {tope} descargas de datos en la última hora (los del supermercado y los "
+        f"tuyos cuentan juntas), el máximo que permite RECABRA para proteger la cuenta. "
+        f"Podés volver a descargar desde las {cuando}."
+    )
+
+
+def _chequear_y_anotar_freno_export(usuario_id: int, tipo: str | None = TIPO_DESCARGA) -> None:
+    """429 si esta cuenta ya llegó al tope de la última hora para ese tipo de
+    pedido: 3 descargas (``tipo`` None) o 30 aperturas del reporte."""
+    tope = REPORTE_MAX_POR_HORA if tipo == TIPO_REPORTE else EXPORT_MAX_POR_HORA
     reg = sesion_registro()
     try:
         corte = datetime.now(timezone.utc) - timedelta(seconds=EXPORT_VENTANA_SEGUNDOS)
@@ -116,18 +157,27 @@ def _chequear_y_anotar_freno_export(usuario_id: int) -> None:
         reg.query(IntentoExport).filter(IntentoExport.at < corte).delete(synchronize_session=False)
         reg.commit()
 
-        cantidad = (
-            reg.query(IntentoExport)
-            .filter(IntentoExport.usuario_id == usuario_id, IntentoExport.at >= corte)
-            .count()
+        mismo_tipo = (
+            IntentoExport.tipo == tipo if tipo is not None else IntentoExport.tipo.is_(None)
         )
-        if cantidad >= EXPORT_MAX_POR_HORA:
+        previos = (
+            reg.query(IntentoExport.at)
+            .filter(IntentoExport.usuario_id == usuario_id, IntentoExport.at >= corte, mismo_tipo)
+            .order_by(IntentoExport.at.asc())
+            .all()
+        )
+        if len(previos) >= tope:
+            # Se libera un lugar cuando el más viejo de los que cuentan cumple
+            # la hora.
+            primero = previos[len(previos) - tope][0]
+            if primero.tzinfo is None:
+                primero = primero.replace(tzinfo=timezone.utc)
             raise HTTPException(
                 status_code=429,
-                detail="Ya descargaste tu export el máximo de veces permitido esta hora. Probá en un rato.",
+                detail=_mensaje_de_freno(tipo, tope, primero + timedelta(seconds=EXPORT_VENTANA_SEGUNDOS)),
             )
 
-        reg.add(IntentoExport(usuario_id=usuario_id, at=datetime.now(timezone.utc)))
+        reg.add(IntentoExport(usuario_id=usuario_id, at=datetime.now(timezone.utc), tipo=tipo))
         reg.commit()
     finally:
         reg.close()
@@ -207,7 +257,7 @@ def _supplier_dict(sup) -> dict:
 
 
 @router.get("/mi-export")
-def mi_export(dueno: tuple = Depends(require_owner)):
+def mi_export(request: Request, dueno: tuple = Depends(require_owner)):
     """El JSON completo de los datos de negocio del cliente del owner.
 
     Freno: 3 por hora por ``usuario_id``. Frontera dura, ver el docstring del
@@ -233,6 +283,13 @@ def mi_export(dueno: tuple = Depends(require_owner)):
                 # Un JSON corrupto no puede tirar abajo todo el export -- se
                 # entrega la crudeza en vez de nada, y no se inventa un dato.
                 layouts[snap.sede] = snap.fixtures_json
+        # La bitácora del supermercado (2026-11-22): bajar todos los datos no
+        # dejaba rastro. Va con la sesión del dueño (su correo lo agrega
+        # `anotar`).
+        anotar(db, request, "admin", "datos.descarga", entidad="cliente",
+               detalle=f"{plural(len(leases), 'contrato', 'contratos')} · "
+                       f"{plural(len(suppliers), 'proveedor', 'proveedores')}")
+        db.commit()
     finally:
         db.close()
 
@@ -280,7 +337,9 @@ def _solicitud_dict(fila: SolicitudSupresion) -> dict:
 
 
 @router.post("/solicitar-supresion", status_code=201)
-def solicitar_supresion(payload: SolicitarSupresionIn, dueno: tuple = Depends(require_owner)):
+def solicitar_supresion(
+    payload: SolicitarSupresionIn, request: Request, dueno: tuple = Depends(require_owner),
+):
     """El owner PIDE la supresión de su cliente -- no se borra nada acá.
 
     Una PENDIENTE por cliente a la vez: reintentar con otro motivo mientras la
@@ -315,9 +374,19 @@ def solicitar_supresion(payload: SolicitarSupresionIn, dueno: tuple = Depends(re
         )
         reg.add(fila)
         reg.commit()
-        return _solicitud_dict(fila)
+        salida = _solicitud_dict(fila)
     finally:
         reg.close()
+    # Y en la bitácora del supermercado (2026-11-22), con su propio commit: la
+    # solicitud ya está en el registro. El motivo no va (es texto libre).
+    db = sesion_de(cliente)
+    try:
+        anotar(db, request, "admin", "supresion.solicitud", entidad="cliente",
+               detalle=f"Solicitud n.º {salida['id']}")
+        db.commit()
+    finally:
+        db.close()
+    return salida
 
 
 # ─── GET /clientes/mi-reporte-plataforma ────────────────────────────────────
@@ -342,14 +411,13 @@ def mi_reporte_plataforma(meses: int = MESES_DEFAULT, dueno: tuple = Depends(req
     consumir cupo del propio titular -- tres ``meses=0`` seguidos no pueden
     dejarlo sin poder ejercer su derecho de acceso durante una hora.
 
-    **Comparte el freno de 3 por hora con ``/mi-export``**
-    (``_chequear_y_anotar_freno_export``, arriba): sin migraciones no hay
-    columna para llevar un contador aparte por endpoint, y los dos devuelven
-    datos completos del cliente a demanda de su propio owner -- la MISMA
-    superficie de abuso (un owner que se golpea a sí mismo descargando el
-    reporte 1000 veces por hora). Se decidió compartir la tabla
-    ``export_attempts`` en vez de abrir una cuarta tabla nueva sólo para
-    diferenciar los dos contadores.
+    **Freno propio, de 30 por hora** (2026-11-22; era el MISMO de 3 que
+    ``/mi-export``): la misma tabla ``export_attempts``, con ``tipo =
+    "reporte"`` (migración ``0003``). Compartido, mirar el reporte y cambiar la
+    ventana gastaba el cupo de las descargas y la pantalla decía «Ya
+    descargaste tu export…» sin haber descargado nada. El reporte es un
+    resumen, no la base entera: 30 por hora alcanza para leerlo con calma y
+    sigue frenando a un script que lo pide sin parar.
 
     **No anota bitácora.** ``bitacora_plataforma`` registra accesos DEL
     OPERADOR a datos de negocio de un cliente -- esto es al revés: el DUEÑO
@@ -363,7 +431,7 @@ def mi_reporte_plataforma(meses: int = MESES_DEFAULT, dueno: tuple = Depends(req
     if not (1 <= meses <= MESES_MAXIMO):
         raise HTTPException(status_code=422, detail=f"Los meses van de 1 a {MESES_MAXIMO}.")
 
-    _chequear_y_anotar_freno_export(usuario_id)
+    _chequear_y_anotar_freno_export(usuario_id, TIPO_REPORTE)
 
     try:
         return armar_reporte(cliente.slug, meses)
