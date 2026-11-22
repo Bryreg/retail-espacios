@@ -4452,7 +4452,11 @@ function SpacesTable({
   const anchos = useMemo(() => {
     const familia = typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "";
     const fuente = `400 12.5px ${familia || "sans-serif"}`;
-    const tipos = rows.map((e) => tipoDelMueble(e.fixture, nombresPropios));
+    // Lo que DICE la celda, con la parte («Punta de góndola · Entrepaño 2 de
+    // 5»): midiendo sólo el tipo, la columna quedaba cortada con «…» aunque
+    // sobrara lugar en otras (2026-11-22).
+    const tipos = rows.map((e) => tipoDelMueble(e.fixture, nombresPropios)
+      + (e.parte ? ` · ${textoDeParte(e.parte, cantidadDe(e.fixture, e.parte.clase))}` : ""));
     const nombres = rows.map((e) => (displayStatus(e) === "free" && e.supplierName
       ? `último: ${e.supplierName}` : e.supplierName));
     // El ESTADO: la pastilla más larga («Por participación», «Vendido en
@@ -4485,7 +4489,7 @@ function SpacesTable({
       : 104;
     return {
       codigo,
-      tipo: Math.round(Math.min(200, Math.max(110, anchoDeTexto(tipos, fuente) + 24))),
+      tipo: Math.round(Math.min(290, Math.max(110, anchoDeTexto(tipos, fuente) + 24))),
       proveedor: Math.round(Math.min(340, Math.max(150, anchoDeTexto(nombres, fuente) + 24))),
       estado: Math.round(Math.min(230, Math.max(100, estado))),
       estadoMinimo: Math.round(Math.min(180, Math.max(100, estadoMinimo))),
@@ -4561,9 +4565,11 @@ function SpacesTable({
                   width: c.ancho,
                   padding: "0 8px 5px",
                   textAlign: c.derecha ? "right" : "left",
-                  fontFamily: "var(--font-mono)", fontSize: 9.5, fontWeight: 600,
+                  // 12 px: a 1280–1366 la página se escala a 0,9375 y los 9,5
+                  // de antes se leían de 8,9 (2026-11-22).
+                  fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 600,
                   color: "var(--ink-3)",
-                  textTransform: "uppercase", letterSpacing: "0.1em",
+                  textTransform: "uppercase", letterSpacing: "0.02em",
                   borderBottom: "1px solid var(--line-strong)",
                   whiteSpace: "nowrap",
                   position: "sticky", top: 0, zIndex: 1, background: "var(--surface)",

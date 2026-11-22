@@ -607,7 +607,7 @@ export default function MountView({
                   {TEXTO_DEL_ESTADO[f.estado]}
                   {f.reporte?.estado === "no_montado" && f.reporte.motivo && <small>{MOTIVO_LABEL[f.reporte.motivo as MountMotivo]}</small>}
                   {f.motivo && <small>{f.motivo}</small>}
-                  {guardado && <small className="mj-sin-mandar">Reporte sin mandar en este equipo</small>}
+                  {guardado && <small className="mj-sin-mandar" title="Guardado en este equipo: todavía no llegó al sistema">Reporte sin mandar en este equipo</small>}
                 </span>
                 <span className="mj-accion">
                   {a && <button type="button" className="mj-btn" onClick={a.hacer}>{a.texto}</button>}
