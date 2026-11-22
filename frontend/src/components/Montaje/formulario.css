@@ -28,7 +28,7 @@
 .fm-accion { order: 4; min-width: 0; }
 .fm-confirmar { order: 5; }
 .fm-tarjeta { padding: 12px 12px 10px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); margin-bottom: 16px; }
-.fm-rotulo { display: flex; align-items: center; gap: 5px; margin-bottom: 8px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); letter-spacing: 0.03em; text-transform: uppercase; }
+.fm-rotulo { display: flex; align-items: center; gap: 5px; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-3); letter-spacing: 0.03em; text-transform: uppercase; }
 .fm-rotulo .fm-rotulo-der { margin-left: auto; text-transform: none; letter-spacing: 0; }
 
 /* «Así debe quedar»: la imagen es un botón que abre el visor en la página. */
@@ -77,3 +77,6 @@
   .fm-grid.con-ref { grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); }
   .fm-grid.con-ref .fm-plano img { max-height: 420px; }
 }
+/* El mapa se dibuja en 330 de ancho y se estira: en una pantalla grande, la
+   letra quedaba tres veces más grande que el resto. */
+.fm [data-donde-queda] svg { max-width: 560px; margin-inline: auto; }

@@ -232,7 +232,7 @@ export default function MiniMapa({
     const etiquetas: { x: number; y: number; texto: string; ancho: number; codigo?: boolean }[] = [];
     // De cerca, la letra es más grande y cada referencia y cada mueble de al
     // lado dice qué es: es lo que se mira para orientarse frente al pasillo.
-    const letra = cerca ? 12 : 8.5;
+    const letra = cerca ? 12.5 : 8.5;
     const dentro = (x: number, y: number) => x >= 4 && x <= ancho - 4 && y >= 8 && y <= height - 6;
     if (cerca) {
       for (const c of cajas) {

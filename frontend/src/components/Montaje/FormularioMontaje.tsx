@@ -360,7 +360,7 @@ export default function FormularioMontaje({
           en el medio (`order`, `formulario.css`). */}
       <div className="fm-lado">
       <div className="fm-top fm-tarjeta" style={{ padding: 14 }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-3)" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--ink-3)" }}>
           {item.sede} · {codigoParaLeer(item.corto, item.doble ?? (muebleDelPlano ? isDoubleGondola(muebleDelPlano) : false))}
         </div>
         {/* Cuál puerta, contada desde dónde: con tres puertas iguales, es lo
@@ -598,7 +598,7 @@ export default function FormularioMontaje({
           >
             {enviando ? "Enviando…" : sinSenal ? "Reintentar ahora" : "Confirmar"}
           </button>
-          <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--ink-3)", textAlign: "center" }}>
+          <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--ink-3)", textAlign: "center" }}>
             {sinSenal
               ? `Guardado en este equipo ${cuandoSeGuardo(sinSenal)} · todavía no llegó al sistema.`
               : "La fecha y la hora las pone el sistema al recibir el reporte."}
