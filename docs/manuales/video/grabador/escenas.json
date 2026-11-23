@@ -1,0 +1,250 @@
+{
+  "_leeme": "ESTE es el archivo que se toca para regrabar con otros datos: nombres de ejemplo, rutas, selectores, textos que se escriben, tiempos y acercamientos de cada escena. Las claves que empiezan con _ son notas. Ver entrega/COMO-REGRABAR.md.",
+
+  "video": {
+    "salida": "recabra-como-funciona",
+    "ancho": 1920, "alto": 1080, "fps": 30,
+    "url": "",
+    "_url": "Texto de la dirección en la tarjeta de cierre. Vacío = no se dibuja (el dominio todavía no está decidido).",
+    "transicion": 0.4,
+    "poster_segundo": 5.2,
+    "crf_mp4": 20, "crf_webm": 33
+  },
+
+  "datos": {
+    "_nota": "Todo lo que se ve es de EJEMPLO: ningún cliente ni proveedor real. sembrar-video.py lee de acá el supermercado, la sede y los proveedores.",
+    "supermercado": "Supermercado Ejemplo",
+    "sede": "PRINCIPAL",
+    "foto_de_prueba": "${raiz}/docs/manuales/herramientas/foto-de-prueba.jpg",
+    "proveedores": {
+      "galletas": { "nombre": "Galletas Ejemplo", "correo": "compras.galletas@ejemplo.co", "marca": "Galletas Ejemplo Clásicas" },
+      "lacteos":  { "nombre": "Lácteos Ejemplo",  "correo": "comercial.lacteos@ejemplo.co", "marca": "Yogur Ejemplo" },
+      "cafe":     { "nombre": "Café Ejemplo",     "correo": "ventas.cafe@ejemplo.co",       "marca": "Café Ejemplo Tostado" },
+      "aseo":     { "nombre": "Aseo Ejemplo",     "correo": "trade.aseo@ejemplo.co",        "marca": "Aseo Ejemplo Hogar" },
+      "snacks":   { "nombre": "Snacks Ejemplo",   "correo": "mercadeo.snacks@ejemplo.co",   "marca": "Papitas Ejemplo" },
+      "limpieza": { "nombre": "Limpieza Ejemplo", "correo": "compras.limpieza@ejemplo.co",  "marca": "Limpieza Ejemplo" },
+      "bebidas":  { "nombre": "Bebidas Ejemplo",  "correo": "trade.bebidas@ejemplo.co",     "marca": "Agua Ejemplo" }
+    }
+  },
+
+  "prohibido": ["galer[ií]as", "terr[oó]n", "pepito", "zafiro", "milagro"],
+  "_prohibido": "Si alguno de estos textos aparece en pantalla durante la grabación, el grabador se detiene. Agregá acá cualquier nombre real que no deba salir.",
+
+  "captura": {
+    "_nota": "1600×900 es el tamaño en que la app se dibuja a escala 1 (ver escala.ts). escala 3 = capturas de 4800×2700: un acercamiento de 2× sigue teniendo más píxeles que la salida.",
+    "escritorio": { "ancho": 1600, "alto": 900, "escala": 3 },
+    "celular":    { "ancho": 390,  "alto": 844, "escala": 3 },
+    "marco_celular": { "alto_pantalla": 930, "centro_x": 960 }
+  },
+
+  "escenas": [
+    {
+      "id": "apertura",
+      "titulo": null,
+      "frase": "¿Sabes qué espacios de tu supermercado están libres, quién ocupa cada uno y hasta cuándo?",
+      "voz_ref": 6.16,
+      "tomas": [
+        {
+          "lienzo": "tarjeta",
+          "duracion": 7.6,
+          "tarjeta": {
+            "tipo": "apertura",
+            "fondo_recorte": [330, 100, 1240, 697.5], "fondo_opacidad": 0.5,
+            "_fondo_recorte": "qué parte de la captura del 3D se usa de fondo (x, y, ancho, alto en px de la ventana de 1600×900)",
+            "tiempos": [0.6, 2.4, 4.0],
+            "antetitulo": "Espacios comerciales de supermercado",
+            "lineas": [
+              [["¿Qué espacios están ", ""], ["libres", "libre"], [",", ""]],
+              [["quién los ", ""], ["ocupa", "tomado"]],
+              [["y ", ""], ["hasta cuándo", "libera"], ["?", ""]]
+            ]
+          },
+          "_pasos": "Lo que se captura para el fondo atenuado: el plano 3D de la sede.",
+          "pasos": [
+            { "ir": "/plano/3d", "espera": 6500 },
+            { "fuera_de_camara": { "mouse": [900, 820] }, "espera": 1200 },
+            { "pausa": { "seg": 0, "foto": true } }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "plano",
+      "titulo": "1 · Dibuja el plano",
+      "frase": "En RECABRA dibujas el plano de cada sede, con sus góndolas, puntas y neveras.",
+      "voz_ref": 5.09,
+      "duracion_min": 12.5,
+      "tomas": [
+        {
+          "lienzo": "escritorio",
+          "cursor_inicial": [760, 560],
+          "pasos": [
+            { "ir": "/plano", "espera": 1800 },
+            { "fuera_de_camara": { "clic": { "rol": "button", "nombre": "Centrar en todo" }, "mouse": [760, 560] } },
+            { "pausa": 1.1 },
+            { "clic": { "rol": "button", "nombre": "Editar" }, "espera": 800, "despues": 0.35 },
+            { "camara": { "rect": [84, 300, 1066, 600] }, "dur": 1.0, "junto": true },
+            { "clic": { "sel": "[data-tira-2d] button", "con_texto": "Punta" }, "espera": 400, "despues": 0.15 },
+            { "mover": { "x": 1020, "y": 760 }, "pasos": 26, "dur": 0.95, "despues": 0.2 },
+            { "clic": { "x": 1020, "y": 760 }, "espera": 1300, "despues": 0.55, "momento": "El mueble nuevo queda en el plano" },
+            { "camara": { "rect": [600, 96, 1000, 562] }, "dur": 0.9, "junto": true },
+            { "clic": { "x": 1020, "y": 760 }, "espera": 1800, "hasta": "[data-codigo-del-mueble]", "despues": 1.5, "momento": "La ficha del mueble, con su código" },
+            { "camara": "todo", "dur": 0.8, "junto": true },
+            { "clic": { "rol": "button", "nombre": "3D" }, "espera": 6500, "fundido": 0.3, "despues": 0.5, "momento": "El mismo plano, en 3D" },
+            { "camara": { "rect": [500, 70, 1100, 619] }, "dur": 1.4, "junto": true },
+            { "arrastrar": { "de": { "sel": "canvas", "fx": 0.5, "fy": 0.78 }, "dx": -120, "dy": 20 }, "dur": 2.6, "espera_paso": 320, "espera": 1200, "despues": 0.7 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "tarifas",
+      "titulo": "2 · Define tarifas",
+      "frase": "Defines cuánto vale cada tipo de espacio.",
+      "voz_ref": 3.0,
+      "duracion_min": 7.0,
+      "tomas": [
+        {
+          "lienzo": "escritorio",
+          "cursor_inicial": [520, 520],
+          "pasos": [
+            { "ir": "/", "espera": 2000 },
+            { "pausa": 0.5 },
+            { "clic": { "titulo": "Usuarios, avisos" }, "espera": 1100, "despues": 0.35 },
+            { "clic": { "rol": "button", "nombre": "Abrir las tarifas" }, "espera": 1300, "despues": 0.3 },
+            { "camara": { "sel": "[data-testid=rates-modal]", "zoom": 1.75, "dy": -110 }, "dur": 0.9, "junto": true },
+            { "clic": "[data-testid=rates-modal] tr:has-text('Robatope') input", "espera": 400, "despues": 0.15, "_nota": "el primer campo de la fila = la tarifa general" },
+            { "escribir": "380000", "cps": 9, "despues": 0.2 },
+            { "tecla": "Tab", "despues": 0.1 },
+            { "tecla": "Tab", "despues": 0.2 },
+            { "escribir": "250000", "cps": 9, "despues": 0.2 },
+            { "tecla": "Tab", "despues": 1.0, "momento": "Las tarifas quedan guardadas" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "contrato",
+      "titulo": "3 · Vende el espacio",
+      "frase": "Para vender, eliges las fechas, tocas el espacio en el plano y guardas el contrato. El proveedor recibe el correo.",
+      "voz_ref": 8.48,
+      "duracion_min": 18.0,
+      "tomas": [
+        {
+          "lienzo": "escritorio",
+          "cursor_inicial": [700, 420],
+          "pasos": [
+            { "ir": "/contratos", "espera": 2200 },
+            { "pausa": 0.7 },
+            { "camara": { "sel": { "texto": "¿Para qué fechas?" }, "zoom": 1.6, "dx": 330, "dy": 170 }, "dur": 0.9, "junto": true },
+            { "clic": { "rol": "button", "nombre": "3 meses" }, "espera": 1000, "despues": 0.7, "momento": "Las fechas" },
+            { "camara": { "sel": "text[data-cod='PUN-07']", "zoom": 1.5, "dx": 120 }, "dur": 0.9, "junto": true },
+            { "clic": "text[data-cod='PUN-07']", "espera": 1000, "despues": 0.9, "momento": "El espacio, en el plano" },
+            { "camara": { "sel": "section.vp.contrato", "zoom": 1.45 }, "dur": 0.9, "junto": true },
+            { "clic": { "placeholder": "Escribí el nombre" }, "espera": 400, "despues": 0.15 },
+            { "escribir": "Jugos Ejemplo", "cps": 12, "espera": 500, "despues": 0.2 },
+            { "tecla": "Tab", "despues": 0.2 },
+            { "desplazar": { "contenedor": ".vender", "hasta": 99999 }, "dur": 0.7, "despues": 0.1, "_nota": "el correo queda debajo del pie fijo: hay que bajar" },
+            { "clic": { "texto": "Correo y nota para el proveedor", "exacto": false }, "espera": 700, "despues": 0.15 },
+            { "desplazar": { "contenedor": ".vender", "hasta": 99999 }, "dur": 0.4, "despues": 0.1 },
+            { "clic": { "sel": "input[placeholder='opcional']" }, "espera": 300, "despues": 0.1 },
+            { "escribir": "compras.jugos@ejemplo.co", "cps": 16, "despues": 0.45 },
+            { "clic": { "rol": "button", "nombre": "Guardar contrato" }, "espera": 2600, "hasta": { "texto": "Contrato guardado", "exacto": false }, "fundido": 0.25, "despues": 1.4, "momento": "«Contrato guardado»: acá cae «El proveedor recibe el correo»" },
+            { "camara": { "sel": "[data-que-pasa-ahora]", "zoom": 1.6 }, "dur": 0.9 },
+            { "pausa": 2.2 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "montaje",
+      "titulo": "4 · Confirma el montaje",
+      "frase": "Quien monta recibe un enlace en su celular, ve dónde queda y confirma con una foto. Sin contraseñas.",
+      "voz_ref": 7.01,
+      "duracion_min": 15.0,
+      "tomas": [
+        {
+          "lienzo": "celular",
+          "pasos": [
+            { "preparar": "enlaceDeMontaje", "espacio": "PUN-07", "planometria": "${foto_de_prueba}", "guardar_en": "enlace_montaje" },
+            { "ir": "${enlace_montaje}", "espera": 1800 },
+            { "pausa": 1.3 },
+            { "camara": { "rect_escenario": [320, 150, 1280, 720] }, "dur": 1.0, "junto": true },
+            { "desplazar": { "a": { "rol": "button", "nombre": "Lo monté" }, "al_pie": true, "margen_abajo": 40 }, "dur": 1.1, "despues": 1.0, "momento": "Dónde queda" },
+            { "clic": { "rol": "button", "nombre": "Lo monté" }, "espera": 900, "despues": 0.4 },
+            { "desplazar": { "a": { "texto": "Tomar foto" }, "margen_arriba": 330 }, "dur": 0.8, "despues": 0.2 },
+            { "archivo": { "ruta": "${foto_de_prueba}", "toque": { "texto": "Tomar foto" } }, "espera": 1200, "despues": 0.7, "momento": "La foto" },
+            { "desplazar": { "hasta": 99999 }, "dur": 0.8, "despues": 0.2 },
+            { "clic": { "placeholder": "Quién reporta" }, "espera": 400, "despues": 0.1 },
+            { "escribir": "Luis Prueba", "cps": 12, "despues": 0.3 },
+            { "clic": { "rol": "button", "nombre": "Confirmar" }, "espera": 1800, "hasta": { "texto": "Listo, quedó reportado" }, "fundido": 0.25, "despues": 0.4, "momento": "«Listo, quedó reportado»: acá cae «Sin contraseñas»" },
+            { "camara": { "rect_escenario": [320, 60, 1280, 720] }, "dur": 0.7 },
+            { "pausa": 1.2 }
+          ]
+        },
+        {
+          "lienzo": "escritorio",
+          "cursor_inicial": [900, 620],
+          "pasos": [
+            { "ir": "/montajes", "espera": 2200 },
+            { "fuera_de_camara": { "clic": { "rol": "button", "regex": "^Montado, sin verificar" } }, "espera": 900 },
+            { "camara": { "sel": { "sel": "tr, li", "con_texto": "Jugos Ejemplo" }, "zoom": 1.45, "dy": -60 }, "dur": 0, "de_entrada": true },
+            { "pausa": 0.9 },
+            { "mover": { "sel": "tr, li", "con_texto": "Jugos Ejemplo", "fx": 0.7 }, "despues": 1.6, "momento": "En el computador: quedó reportado" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "indicadores",
+      "titulo": "5 · Mira los indicadores",
+      "frase": "Y tú ves cuánto se cobra al mes, qué vence pronto y qué falta por montar.",
+      "voz_ref": 5.06,
+      "duracion_min": 11.0,
+      "tomas": [
+        {
+          "lienzo": "escritorio",
+          "cursor_inicial": [820, 640],
+          "pasos": [
+            { "ir": "/", "espera": 2200 },
+            { "pausa": 0.6 },
+            { "camara": { "sel": ".ini-tarjetas", "margen": 70 }, "dur": 0.9, "junto": true },
+            { "mover": { "texto": "Canon del mes" }, "despues": 1.1, "momento": "Cuánto se cobra al mes" },
+            { "mover": { "texto": "Por vencer (30 días)" }, "despues": 0.9, "momento": "Qué vence pronto" },
+            { "mover": { "texto": "Montajes por resolver" }, "despues": 0.9, "momento": "Qué falta por montar" },
+            { "camara": "todo", "dur": 0.8, "junto": true },
+            { "clic": { "sel": "nav a, nav button, aside a, aside button", "con_texto": "Indicadores" }, "espera": 2800, "fundido": 0.3, "despues": 1.0 },
+            { "camara": { "sel": { "texto": "Mapa de decisión", "exacto": false }, "zoom": 1.35, "dx": 300, "dy": 180 }, "dur": 0.9 },
+            { "pausa": 1.2 },
+            { "camara": "todo", "dur": 0.7, "junto": true },
+            { "clic": { "rol": "tab", "nombre": "Contratos" }, "espera": 1300, "despues": 1.4 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "cierre",
+      "titulo": null,
+      "frase": "Empieza gratis: dibuja tu plano y recorre una sede de ejemplo.",
+      "voz_ref": 4.78,
+      "tomas": [
+        {
+          "lienzo": "tarjeta",
+          "duracion": 6.2,
+          "tarjeta": {
+            "tipo": "cierre",
+            "titular": "Empieza gratis",
+            "bajada": "Dibuja tu plano y recorre una sede de ejemplo.",
+            "marca": "RECABRA"
+          }
+        }
+      ]
+    }
+  ]
+}

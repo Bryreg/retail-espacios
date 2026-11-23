@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Compositor del video de RECABRA</title>
+<!--
+  El escenario de 1920×1080 donde se arma cada cuadro del video.
+  `window.pintar(estado)` dibuja UN cuadro: la captura de la app (con el
+  encuadre de la cámara), el cursor, la marca del clic, el rótulo del paso o
+  una tarjeta de título. `componer.cjs` lo llama cuadro por cuadro y captura.
+
+  Colores y letras: los tokens de frontend/src/tema.css (modo claro) y el
+  estilo de la portada (frontend/src/pages/Landing/landing.css).
+-->
+<style>
+  :root {
+    /* tema.css · claro */
+    --bg: #F6F7F9; --surface: #FFFFFF; --surface-3: #F2F4F7;
+    --line: #E4E7EC; --line-strong: #D0D5DD;
+    --ink-1: #0F172A; --ink-2: #344054; --ink-3: #546072;
+    --accent: #0F172A; --accent-ink: #FFFFFF;
+    --st-libre: #00805A; --st-libera: #CE8A0A; --st-tomado: #D8342E;
+    --y-500: #FFD028; --y-700: #8A6100;
+    --f-display: "Helvetica Neue", "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+    --f-text: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --f-mono: ui-monospace, SFMono-Regular, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --papel: #EFF1ED;            /* el papel de la portada en claro (--p-100) */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--papel); }
+  body { font-family: var(--f-text); color: var(--ink-1); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+  #marco { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--papel); }
+  #lienzo { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  .capa { position: absolute; inset: 0; pointer-events: none; }
+
+  /* ── el cursor y la marca del clic ── */
+  #cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+  #cursor svg { position: absolute; left: -5px; top: -3px; width: 40px; height: 40px; filter: drop-shadow(0 3px 5px rgba(15, 23, 42, .38)); transform-origin: 5px 3px; }
+  #cursor .dedo { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%;
+    background: rgba(15, 23, 42, .26); border: 3px solid rgba(255, 255, 255, .95); box-shadow: 0 4px 14px rgba(15, 23, 42, .28); }
+  .onda { position: absolute; border-radius: 50%; background: rgba(255, 208, 40, .34); border: 3px solid rgba(138, 97, 0, .72); }
+
+  /* ── el rótulo del paso («1 · Dibuja el plano») ── */
+  #rotulo { position: absolute; left: 56px; bottom: 52px; display: flex; align-items: center; gap: 18px;
+    padding: 15px 30px 15px 16px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+    box-shadow: 0 14px 40px rgba(15, 23, 42, .30), 0 0 0 4px rgba(255, 255, 255, .9); }
+  #rotulo .num { width: 50px; height: 50px; border-radius: 50%; background: var(--y-500); color: var(--ink-1);
+    font: 800 28px/50px var(--f-mono); text-align: center; }
+  #rotulo .txt { font: 800 33px/1 var(--f-display); letter-spacing: -.02em; white-space: nowrap; }
+
+  /* ── tarjetas de título ── */
+  #tarjeta { display: none; background: var(--papel); }
+  #tarjeta .fondo { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .0; }
+  #tarjeta .velo { position: absolute; inset: 0; }
+  .marca { display: flex; align-items: center; gap: 18px; }
+  .marca svg { width: 52px; height: 52px; flex: none; }
+  .marca span { font: 700 27px/1 var(--f-mono); letter-spacing: .26em; color: var(--ink-1); }
+  .antetitulo { font: 500 22px/1 var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--y-700); display: flex; align-items: center; gap: 16px; }
+  .antetitulo::before { content: ""; width: 44px; height: 2px; background: currentColor; opacity: .7; }
+
+  .apertura { position: absolute; inset: 0; padding: 92px 120px; display: flex; flex-direction: column; }
+  .apertura .cuerpo { margin-top: auto; margin-bottom: auto; padding-top: 10px; }
+  .apertura h1 { font: 800 118px/1.04 var(--f-display); letter-spacing: -.04em; margin-top: 40px; color: var(--ink-1); }
+  .apertura h1 .linea { display: block; white-space: nowrap; }
+  .libre { color: var(--st-libre); } .tomado { color: var(--st-tomado); } .libera { color: #B87A00; }
+
+  .cierre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .cierre .marca svg { width: 84px; height: 84px; }
+  .cierre .marca span { font-size: 44px; }
+  .cierre h1 { font: 800 190px/1 var(--f-display); letter-spacing: -.045em; margin-top: 70px; position: relative; display: inline-block; }
+  .cierre h1 i { position: absolute; left: -10px; right: -10px; bottom: 6px; height: 34px; background: var(--y-500); z-index: -1; transform-origin: left center; border-radius: 6px; }
+  .cierre p { font: 500 44px/1.25 var(--f-text); color: var(--ink-2); margin-top: 52px; letter-spacing: -.01em; }
+  .cierre .url { font: 600 34px/1 var(--f-mono); color: var(--ink-1); margin-top: 56px; padding: 18px 34px; border: 2px solid var(--line-strong); border-radius: 999px; background: var(--surface); }
+  .cierre .estados { display: flex; gap: 14px; margin-top: 64px; }
+  .cierre .estados b { width: 68px; height: 10px; border-radius: 99px; display: block; }
+</style>
+<div id="marco">
+  <canvas id="lienzo" width="1920" height="1080"></canvas>
+  <div id="tarjeta" class="capa"><div class="fondo"></div><div class="velo"></div><div id="contenido"></div></div>
+  <div id="ondas" class="capa"></div>
+  <div id="cursor">
+    <svg id="flecha" viewBox="0 0 40 40"><path d="M5 3 L5 31 L12.2 24.4 L17.2 36 L22 33.9 L17.1 22.6 L27 22.6 Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/></svg>
+    <div id="dedo" class="dedo"></div>
+  </div>
+  <div id="rotulo"><span class="num"></span><span class="txt"></span></div>
+</div>
+<script>
+const W = 1920, H = 1080;
+const $ = (s) => document.querySelector(s);
+const lienzo = $("#lienzo"), ctx = lienzo.getContext("2d");
+const imagenes = new Map();           // las últimas capturas usadas, ya decodificadas
+const MARCA = '<svg viewBox="0 0 32 32"><path d="M16 3 29 10.5 16 18 3 10.5Z" fill="#00805A"/><path d="M3 10.5 16 18v11L3 21.5Z" fill="#D8342E" opacity=".85"/><path d="M29 10.5 16 18v11l13-7.5Z" fill="#CE8A0A" opacity=".7"/></svg>';
+const suave = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2));
+const sale = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.pow(1 - u, 3));
+
+async function imagen(url) {
+  if (!url) return null;
+  if (imagenes.has(url)) { const im = imagenes.get(url); imagenes.delete(url); imagenes.set(url, im); return im; }
+  const im = new Image();
+  im.src = url;
+  await im.decode();
+  imagenes.set(url, im);
+  while (imagenes.size > 4) imagenes.delete(imagenes.keys().next().value);   // 4800×2700 decodificada pesa ~50 MB
+  return im;
+}
+
+function rectRedondo(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+
+/** La captura del computador llena el escenario; la cámara recorta. */
+function pintarEscritorio(e, a, b) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  const uno = (im, alfa) => {
+    if (!im) return;
+    const k = im.naturalWidth / W;
+    ctx.globalAlpha = alfa;
+    ctx.drawImage(im, e.cam.x * k, e.cam.y * k, e.cam.w * k, e.cam.h * k, 0, 0, W, H);
+  };
+  ctx.fillStyle = "#F6F7F9"; ctx.fillRect(0, 0, W, H);
+  if (b && e.mezcla < 1) uno(b, 1);
+  uno(a, b && e.mezcla < 1 ? e.mezcla : 1);
+  ctx.globalAlpha = 1;
+}
+
+/** El teléfono sobre el papel de marca; la captura va adentro de la pantalla. */
+function pintarCelular(e, a, b) {
+  const z = W / e.cam.w, p = e.pantalla;       // p = {x, y, w, h} de la pantalla del teléfono en el escenario
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#EFF1ED"; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(z, 0, 0, z, -e.cam.x * z, -e.cam.y * z);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  // La cuadrícula tenue del plano, como en la portada.
+  ctx.strokeStyle = "rgba(11,17,22,.055)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 60) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+  for (let y = 0; y <= H; y += 60) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+  ctx.stroke();
+  const m = 15, r = 56;
+  ctx.save();
+  ctx.shadowColor = "rgba(15,23,42,.30)"; ctx.shadowBlur = 70; ctx.shadowOffsetY = 30;
+  ctx.fillStyle = "#0F172A"; rectRedondo(ctx, p.x - m, p.y - m, p.w + 2 * m, p.h + 2 * m, r); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#1E293B"; rectRedondo(ctx, p.x - m - 4, p.y + 150, 4, 70, 2); ctx.fill();   // botones del costado
+  rectRedondo(ctx, p.x + p.w + m, p.y + 190, 4, 110, 2); ctx.fill();
+  ctx.save();
+  rectRedondo(ctx, p.x, p.y, p.w, p.h, r - m); ctx.clip();
+  ctx.fillStyle = "#F6F7F9"; ctx.fillRect(p.x, p.y, p.w, p.h);
+  if (b && e.mezcla < 1) { ctx.globalAlpha = 1; ctx.drawImage(b, p.x, p.y, p.w, p.h); }
+  if (a) { ctx.globalAlpha = b && e.mezcla < 1 ? e.mezcla : 1; ctx.drawImage(a, p.x, p.y, p.w, p.h); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+function entrada(el, t, t0, dur = .55, dy = 22) {
+  const u = sale((t - t0) / dur);
+  el.style.opacity = u; el.style.transform = `translateY(${(1 - u) * dy}px)`;
+}
+
+let tarjetaPuesta = "";
+function pintarTarjeta(e, fondo) {
+  const d = e.tarjeta, cont = $("#contenido");
+  const clave = JSON.stringify([d, e.url]);
+  if (tarjetaPuesta !== clave) {
+    tarjetaPuesta = clave;
+    if (d.tipo === "apertura") {
+      cont.innerHTML = `<div class="apertura"><div class="marca">${MARCA}<span>RECABRA</span></div>
+        <div class="cuerpo"><div class="antetitulo">${d.antetitulo}</div>
+        <h1>${d.lineas.map((l) => `<span class="linea">${l.map(([txt, cls]) => cls ? `<span class="${cls}">${txt}</span>` : txt).join("")}</span>`).join("")}</h1></div></div>`;
+    } else {
+      cont.innerHTML = `<div class="cierre"><div class="marca">${MARCA}<span>${d.marca}</span></div>
+        <h1>${d.titular}<i></i></h1><p>${d.bajada}</p>${e.url ? `<div class="url">${e.url}</div>` : ""}
+        <div class="estados"><b style="background:#00805A"></b><b style="background:#CE8A0A"></b><b style="background:#D8342E"></b></div></div>`;
+    }
+  }
+  const f = $("#tarjeta .fondo"), velo = $("#tarjeta .velo");
+  if (fondo && d.fondo_recorte) {
+    // El plano 3D de la sede, atenuado, a la derecha.
+    const [rx, ry, rw, rh] = d.fondo_recorte, k = fondo.naturalWidth / d.fondo_ancho;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#EFF1ED"; ctx.fillRect(0, 0, W, H);
+    const u = sale(e.t / 1.6), zoom = 1.06 - .06 * Math.min(1, e.t / e.dur);
+    ctx.globalAlpha = (d.fondo_opacidad ?? .5) * u;
+    ctx.imageSmoothingQuality = "high";
+    const w = W * zoom, h = H * zoom;
+    ctx.drawImage(fondo, rx * k, ry * k, rw * k, rh * k, (W - w) / 2, (H - h) / 2, w, h);
+    ctx.globalAlpha = 1;
+    velo.style.background = "linear-gradient(90deg, rgba(239,241,237,.97) 0%, rgba(239,241,237,.90) 42%, rgba(239,241,237,.45) 72%, rgba(239,241,237,.30) 100%)";
+    f.style.opacity = 0;
+  } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#EFF1ED"; ctx.fillRect(0, 0, W, H); velo.style.background = "none"; }
+  $("#tarjeta").style.background = "transparent";
+
+  const t = e.t;
+  if (d.tipo === "apertura") {
+    entrada(cont.querySelector(".marca"), t, .15, .5, 0);
+    entrada(cont.querySelector(".antetitulo"), t, .35, .5, 12);
+    const tiempos = d.tiempos || [.6, 2.4, 4.0];
+    cont.querySelectorAll(".linea").forEach((l, i) => entrada(l, t, tiempos[i] ?? (.6 + i * 1.5), .6, 26));
+  } else {
+    entrada(cont.querySelector(".marca"), t, .2, .55, 14);
+    entrada(cont.querySelector("h1"), t, .7, .65, 30);
+    const barra = cont.querySelector("h1 i"); barra.style.transform = `scaleX(${sale((t - 1.15) / .6)})`;
+    entrada(cont.querySelector("p"), t, 1.7, .6, 18);
+    const url = cont.querySelector(".url"); if (url) entrada(url, t, 2.5, .6, 14);
+    entrada(cont.querySelector(".estados"), t, url ? 3.0 : 2.5, .6, 0);
+  }
+}
+
+window.pintar = async (e) => {
+  const [a, b] = await Promise.all([imagen(e.a), imagen(e.b)]);
+  const esTarjeta = e.tipo === "tarjeta";
+  $("#tarjeta").style.display = esTarjeta ? "block" : "none";
+  if (esTarjeta) pintarTarjeta(e, a);
+  else if (e.tipo === "celular") pintarCelular(e, a, b);
+  else pintarEscritorio(e, a, b);
+
+  // El cursor y las marcas de clic van en coordenadas de salida.
+  const z = W / e.cam.w, aSalida = (p) => ({ x: (p.x - e.cam.x) * z, y: (p.y - e.cam.y) * z });
+  const cur = $("#cursor");
+  if (esTarjeta || !e.cursor || e.cursor.alfa <= 0) cur.style.display = "none";
+  else {
+    const p = aSalida(e.cursor);
+    cur.style.display = "block"; cur.style.opacity = e.cursor.alfa;
+    cur.style.transform = `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px)`;
+    const dedo = e.tipo === "celular";
+    $("#flecha").style.display = dedo ? "none" : "block"; $("#dedo").style.display = dedo ? "block" : "none";
+    const apreta = 1 - .14 * e.cursor.apretado;
+    if (dedo) { $("#dedo").style.transform = `scale(${apreta * Math.min(1.25, .8 + .2 * z)})`; $("#dedo").style.background = `rgba(15,23,42,${.26 + .22 * e.cursor.apretado})`; }
+    else $("#flecha").style.transform = `scale(${apreta})`;
+  }
+  const ondas = $("#ondas"); ondas.innerHTML = "";
+  for (const o of (esTarjeta ? [] : e.ondas)) {
+    const p = aSalida(o), r = 12 + 40 * sale(o.u), d = document.createElement("div");
+    d.className = "onda";
+    d.style.cssText = `left:${p.x - r}px;top:${p.y - r}px;width:${2 * r}px;height:${2 * r}px;opacity:${(1 - o.u) * .95}`;
+    ondas.appendChild(d);
+  }
+  const rot = $("#rotulo");
+  if (!e.rotulo || e.rotulo.alfa <= 0) rot.style.display = "none";
+  else {
+    rot.style.display = "flex"; rot.style.opacity = e.rotulo.alfa; rot.style.transform = `translateY(${(1 - e.rotulo.alfa) * 18}px)`;
+    const [n, ...resto] = e.rotulo.texto.split(" · ");
+    rot.querySelector(".num").textContent = n; rot.querySelector(".txt").textContent = resto.join(" · ");
+  }
+  await new Promise((r) => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
+  return true;
+};
+window.listo = document.fonts.ready.then(() => true);
+</script>
+</html>
