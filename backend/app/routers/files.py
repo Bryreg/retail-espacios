@@ -10,6 +10,7 @@ from app.auth import require_admin, require_auth, require_auth_or_query_token
 from app.database import get_db
 from app.models.models import MountConfirmation, Space, SpaceFace, SpaceFile
 from app.routers.mounts import MOUNT_FILE_PREFIX
+from app.services.limites_del_gratis import cupo_de_archivos
 from app.services.bitacora import anotar
 from app.services.subidas import leer_con_tope
 
@@ -130,6 +131,7 @@ USOS_VALIDOS = {"cara"}
     "/spaces/{space_id}/files",
     response_model=SpaceFileOut,
     status_code=201,
+    dependencies=[Depends(cupo_de_archivos)],
 )
 async def upload_space_file(
     space_id: int,

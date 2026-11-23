@@ -1,5 +1,7 @@
 import axios from "axios";
 import { useAuthStore } from "../store/authStore";
+import { usePlanStore } from "../store/planStore";
+import { esPorElPlan } from "./porElPlan";
 
 const client = axios.create({
   baseURL: "/api",
@@ -96,6 +98,11 @@ client.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401) {
       sesionCerradaSola();
+    } else if (esPorElPlan(err)) {
+      // Plan gratis (`./porElPlan.ts`): se abre «Activar el plan» encima de la
+      // pantalla en uso. Sólo a quien administra: un trabajador no hace
+      // contratos (y el servidor le contesta 403 antes que esto).
+      if (useAuthStore.getState().role === "admin") usePlanStore.getState().abrir();
     } else {
       const estado = estadoDelCorte(err);
       if (estado) {

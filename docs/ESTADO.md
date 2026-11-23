@@ -1,7 +1,13 @@
 # RECABRA — estado del proyecto
 
 Documento de referencia para retomar el trabajo sin tener que reconstruir el contexto.
-Última actualización: 2026-11-22: **pulido para producción** — lo que encontró la revisión hecha
+Última actualización: 2026-11-23: **plan gratis** — un supermercado que se funda por el alta nace
+en plan gratis (todo menos contratos y reservas, con una sede de ejemplo); al querer guardar un
+contrato o una reserva se abre «Activar el plan», el dueño pide la activación y la operadora la
+activa desde la consola cuando llega la transferencia. Galerías y los clientes de antes no cambian.
+Ver *Plan gratis (2026-11-23)*.
+
+Antes, el 2026-11-22: **pulido para producción** — lo que encontró la revisión hecha
 después de los manuales, en todas las pantallas y en seis tamaños de computador (y el celular para el
 enlace de montaje y la guía): los enlaces de montaje sin caché (un 410 guardado rompía los siguientes),
 el canon del mes como valor al mes de lo vigente hoy, una sola regla de montajes con «Hay que corregir»
@@ -850,6 +856,12 @@ que ya existía que gana una línea `Column(`/`mapped_column(` sólo pasa si una
 agrega a ESA tabla (`agregar_columna_si_falta`). Corre sola al arrancar, en el registro y
 en cada base de cliente (`app/migraciones.py`). Ver *Operación y despliegue (2026-10-30)*.
 Para guardar algo chico, `app_config` (clave/valor) o el JSON del layout siguen valiendo.
+
+**La compuerta del plan.** Toda ruta que crea, renueva, edita, confirma o cancela un contrato o
+una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `/contratos/vender`; o
+`exige_plan_para_dar_de_baja`) de `app/plan.py`: en plan gratis contesta 402 con `X-Plan: gratis`.
+`tests/test_compuerta_del_plan.py` recorre las rutas y falla si aparece una que escribe contratos
+sin compuerta ni excusa escrita en `SIN_COMPUERTA`. Ver *Plan gratis (2026-11-23)*.
 
 **Un solo proceso.** El servicio corre con UN worker de uvicorn, y hay estado de seguridad en
 memoria que depende de eso: la caché de membresías (`auth._membresia_cache`, 60 s), la de estado
@@ -1800,6 +1812,69 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Plan gratis (2026-11-23)
+
+Decisión del dueño para el lanzamiento comercial: que se pueda probar gratis y que al querer hacer
+contratos pase a la parte paga; se paga por transferencia (sin pasarela) y queda preparado para
+conectar una después.
+
+**El plan, en el servidor.** Un supermercado que se funda por el alta (`routers/alta.py`) nace en
+plan gratis. Tres tablas NUEVAS del registro (`models/plan.py`, las crea `create_all`):
+`planes_cliente`, `cambios_de_plan`, `solicitudes_de_activacion`. **Sin fila = completo**: Galerías,
+los clientes de antes y los que se fundan a mano no cambian. No es el estado de cuenta:
+`estados_cliente` sigue siendo de la cobranza. La operadora ve y cambia el plan de cualquiera, con
+historial, bitácora de plataforma y renglón en el reporte de transparencia del cliente.
+
+**La compuerta** (regla dura, arriba). 15 rutas: Vender/editar/renovar, planilla, la ruta vieja
+`POST /spaces/{id}/leases`, confirmar reserva, participaciones, importación del plano, «pasar a
+contrato» de la repisa del 3D, precio sin forma y las tres bajas. `?validar=1` de Vender pasa (se
+puede armar el contrato y ver el total). Sin compuerta, con su porqué en la prueba: validar planilla,
+planometría, distribución, borrar/restaurar sede, cortes de ventas y el alta.
+
+**La pantalla.** El interceptor (`api/client.ts` + `api/porElPlan.ts`) abre «Activar el plan»
+(`components/Plan/ActivarElPlan.tsx`, lazy) ante ese 402 desde cualquier pantalla; Contratos
+pregunta antes de mandar (`sigueGratis`), así lo armado no se pierde. Quién ve qué lo arma el
+servidor (`services/plan.mi_plan`): el trabajador, sólo el plan; el administrador, a quién
+pedírselo; el dueño, el precio y cómo se paga. El plan no se guarda en el navegador. «Plan gratis»
+sale en la cuenta, en el Inicio y en Ajustes › Cuenta.
+
+**Activar.** El dueño pide (`POST /clientes/mi-plan/solicitud`: una pendiente por cliente, correo a
+`OPERADOR_EMAILS`, bitácora `plan.solicitud`); la operadora activa en Consola › Lo operativo ›
+Planes (`POST /plataforma/clientes/{slug}/plan/activar`: registra la suscripción y pasa a pago en un
+paso, con correo al dueño). `services/plan.activar_plan(origen, referencia_pago)` es el único camino
+que activa y el punto de enganche de una pasarela (no conectada; cómo se conecta, en
+`docs/operacion.md` §13).
+
+**Sede de ejemplo** (`services/sede_de_ejemplo.py`). `EJEMPLO`, sembrada en el alta por
+`vender.guardar`, con proveedores y marcas «(ejemplo)», contratos en todos los estados, reservas y
+montajes; fechas relativas al día del alta; marca en `app_config` (`sede_de_ejemplo`). No manda
+correos (`recipients_for`), no cuenta en las métricas de plataforma, no se renombra y se borra DE
+VERDAD (no va a la papelera): franja «Ejemplo» con «Borrar la sede de ejemplo», y se ofrece al
+activar el plan. `test_sede_de_ejemplo.py` falla si aparece una tabla con `sede` sin decidir qué
+hace al borrarla.
+
+**Bajar a gratis** (`PUT /plataforma/clientes/{slug}/plan`, con motivo): lo que había se ve y sigue
+corriendo; no se hacen contratos nuevos; no es sólo lectura. El cliente de la base principal no baja.
+
+**Topes del gratis** (`services/limites_del_gratis.py`; sólo en gratis, `0` apaga):
+`GRATIS_MAX_SEDES` 3, `GRATIS_MAX_MUEBLES_POR_SEDE` 400, `GRATIS_MAX_PERSONAS` 10,
+`GRATIS_MAX_CORREOS_POR_DIA` 20, `GRATIS_MAX_ARCHIVOS_MB` 100.
+
+**Variables.** `PLAN_PRECIO_COP` y `PLAN_PRECIO_UNIDAD` (sin precio la pantalla no inventa un
+número: dice que RECABRA escribe con el valor), `PLAN_MOSTRAR_TRANSFERENCIA` (`con_solicitud`: los
+datos bancarios aparecen después de pedir la activación), `PLAN_AL_FUNDAR` (`pago` apaga el plan
+gratis sin desplegar), `SEDE_DE_EJEMPLO`, `PLAN_GRATIS_DEJA_CANCELAR`.
+
+**Pruebas.** La suite funda completos (`conftest.py`: `PLAN_AL_FUNDAR=pago`, `SEDE_DE_EJEMPLO=0`);
+lo de producción, con el fixture `gratis` (`test_plan_gratis.py`, `test_sede_de_ejemplo.py`,
+`test_compuerta_del_plan.py`, `test_limites_del_gratis.py`). El E2E con cuentas levanta un segundo
+servidor (`servidor.mjs` con `E2E_ALTAS=1` → `e2e/app_e2e.py`, con un verificador de identidad de
+prueba, puerto +100): `plan-gratis.e2e.ts`. `probar-plan.mjs`.
+
+**Lo que falta, del dueño.** El precio; la pasarela; publicar los términos (qué incluye lo gratis);
+qué pasa con las cuentas gratis sin uso (hoy no se borran solas); cuándo se baja a gratis por falta
+de pago (hoy a mano). Para el abogado: `docs/legal/para-el-abogado.md` §4.
 
 ### Pulido para producción (2026-11-22)
 

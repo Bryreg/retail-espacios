@@ -176,6 +176,11 @@ const ACCION_LABEL: Record<string, string> = {
   titular_export: "Consultó los datos de una persona, a pedido de ella",
   titular_supresion: "Suprimió los datos de una persona, a pedido de ella",
   titulares: "Vio la lista de pedidos de datos personales atendidos",
+  planes: "Vio el plan de todos los supermercados y sus pedidos de activación",
+  plan_visto: "Vio el plan de tu supermercado y su historial",
+  plan: "Cambió el plan de tu supermercado",
+  plan_activado: "Activó el plan pago de tu supermercado",
+  solicitud_descartada: "Cerró tu pedido de activación sin activar el plan",
 };
 const etiquetaAccion = (a: string): string => ACCION_LABEL[a] ?? a;
 

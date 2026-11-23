@@ -268,6 +268,21 @@ def cartera_de_cobros(email: str = Depends(require_operador)):
     return cuerpo
 
 
+@router.get("/planes")
+def planes_de_los_clientes(email: str = Depends(require_operador)):
+    """El plan de cada cliente (gratis o pago; ``sin_fila``: los de antes, que
+    están completos) y las solicitudes de activación, las pendientes primero.
+
+    **Deja línea en la bitácora** (``accion="planes"``): devuelve el correo de
+    quien pidió cada activación. Barre a todos, como ``/cobros``."""
+    from app.plataforma_metricas import periodo_actual
+    from app.services import plan as plan_srv
+
+    cuerpo = plan_srv.planes_para_la_consola()
+    _anotar_consulta(email, "planes", periodo_actual())
+    return cuerpo
+
+
 @router.post("/cobranza/correr")
 def correr_cobranza(
     ensayo: bool = True,
@@ -848,6 +863,10 @@ def borrar_cliente(slug: str, payload: BorrarIn, email: str = Depends(require_op
         # facturas y los pagos se quedan como constancia contable, colgados de
         # una suscripción cuyo id no se vuelve a usar: nadie los hereda.
         olvidar_cliente_en_cobranza(reg, slug_real)
+        # Su plan, su historial de planes y sus solicitudes de activación.
+        from app.services.plan import olvidar_cliente as olvidar_cliente_en_planes
+
+        olvidar_cliente_en_planes(reg, slug_real)
         reg.delete(fila)
         reg.commit()
     finally:
@@ -1126,6 +1145,110 @@ def _slug_de_la_factura(factura_id: int) -> str:
 # llaman a la MISMA función (`app.plataforma_reporte.armar_reporte`). La
 # diferencia es la bitácora: acá SÍ se anota (es un acceso del operador a
 # datos de un cliente), allá no (es el dueño mirando lo suyo).
+
+# ─── El plan de cada cliente: gratis o pago (2026-11-23) ───────────────────
+#
+# Un cliente que se funda por el autoservicio nace en plan gratis: todo menos
+# contratos y reservas (`app/plan.py`). Su dueño pide la activación desde la
+# app; la operadora la ve acá y, cuando llega el pago, «Activar plan» registra
+# la suscripción como siempre y pasa el cliente a pago EN UN PASO. Cada cambio
+# queda en `cambios_de_plan` y en la bitácora con el slug adelante, así que el
+# cliente lo ve en su reporte de transparencia. Sin pasarela: `activar_plan`
+# es el punto de enganche (`services/plan.py`).
+
+class PlanIn(BaseModel):
+    plan: str
+    motivo: str
+
+
+class ActivarPlanIn(BaseModel):
+    # La referencia de la transferencia que la operadora vio entrar.
+    referencia_pago: str
+    motivo: str | None = None
+    # La suscripción, si se registra en el mismo paso (lo normal al activar a
+    # un cliente nuevo). Sin ella, sólo se activa el plan.
+    suscripcion: SuscripcionIn | None = None
+
+
+def _plan(hacer):
+    from app.services.plan import ErrorDePlan
+
+    try:
+        return hacer()
+    except ErrorDePlan as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from e
+
+
+@router.get("/clientes/{slug}/plan")
+def plan_del_cliente(slug: str, email: str = Depends(require_operador)):
+    """El plan de un cliente y su historial de cambios."""
+    from app.plan import plan_de
+    from app.plataforma_metricas import periodo_actual
+    from app.services import plan as plan_srv
+
+    slug = (slug or "").strip().lower()
+    reg = sesion_registro()
+    try:
+        _fila_cliente_o_404(reg, slug)
+    finally:
+        reg.close()
+    cuerpo = {"slug": slug, "plan": plan_de(slug), "historial": plan_srv.historial(slug)}
+    _anotar_consulta(email, "plan_visto", f"{slug}:{periodo_actual()}")
+    return cuerpo
+
+
+@router.put("/clientes/{slug}/plan")
+def cambiar_plan_del_cliente(slug: str, payload: PlanIn, email: str = Depends(require_operador)):
+    """Cambia el plan a mano, en cualquiera de los dos sentidos, con motivo.
+    Bajar a gratis no toca los contratos que ya existen: se siguen viendo y
+    siguen corriendo; lo que se frena es hacer nuevos. No es «sólo lectura»."""
+    from app.plataforma_metricas import periodo_actual
+    from app.services import plan as plan_srv
+
+    cuerpo = _plan(lambda: plan_srv.cambiar_plan(slug, payload.plan, payload.motivo, email))
+    _anotar_consulta(email, "plan", f"{(slug or '').strip().lower()}:{periodo_actual()}")
+    return cuerpo
+
+
+@router.post("/clientes/{slug}/plan/activar")
+def activar_plan_del_cliente(
+    slug: str,
+    payload: ActivarPlanIn,
+    tareas: BackgroundTasks,
+    email: str = Depends(require_operador),
+):
+    """«Activar plan»: llegó el pago. Registra la suscripción (si viene, con
+    las mismas reglas del PUT de siempre) y pasa el cliente a pago, cierra su
+    solicitud pendiente y le escribe al dueño. Si la suscripción no pasa su
+    validación, no se activa nada."""
+    from app.plataforma_metricas import periodo_actual
+    from app.services import cobranza
+    from app.services import plan as plan_srv
+
+    limpio = (slug or "").strip().lower()
+    suscripcion = None
+    if payload.suscripcion is not None:
+        suscripcion = _cobranza(lambda: cobranza.guardar_suscripcion(limpio, payload.suscripcion.model_dump(), email))
+        _anotar_consulta(email, "suscripcion", f"{limpio}:{periodo_actual()}")
+        tareas.add_task(_escalera_de_la_suscripcion, suscripcion["id"], "la suscripción")
+    cuerpo = _plan(lambda: plan_srv.activar_plan(
+        limpio, origen="operadora", referencia_pago=payload.referencia_pago, actor=email,
+        motivo=payload.motivo, tareas=tareas,
+    ))
+    _anotar_consulta(email, "plan_activado", f"{limpio}:{periodo_actual()}")
+    return {**cuerpo, "suscripcion": suscripcion}
+
+
+@router.post("/solicitudes-de-activacion/{solicitud_id}/descartar")
+def descartar_solicitud_de_activacion(solicitud_id: int, email: str = Depends(require_operador)):
+    """Cierra una solicitud sin activar el plan. El dueño puede volver a pedirla."""
+    from app.plataforma_metricas import periodo_actual
+    from app.services import plan as plan_srv
+
+    cuerpo = _plan(lambda: plan_srv.descartar_solicitud(solicitud_id, email))
+    _anotar_consulta(email, "solicitud_descartada", f"{cuerpo['cliente_slug']}:{periodo_actual()}")
+    return cuerpo
+
 
 @router.get("/clientes/{slug}/reporte")
 def reporte_de_transparencia_del_cliente(

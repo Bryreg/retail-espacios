@@ -118,6 +118,11 @@ def avisar_edicion(db: Session, background_tasks: BackgroundTasks, cliente: Clie
     reemplazo = hecho.modo == "reemplazo"
     pendientes = ids_pendientes(db, [d.lease_id for d in despues])
     encolados.montaje_pendiente = sorted(pendientes)
+    # La sede de ejemplo no manda un solo correo (2026-11-23).
+    from app.services import sede_de_ejemplo
+
+    if sede_de_ejemplo.es_de_ejemplo(db, sede):
+        return encolados
 
     # ── Comercial ───────────────────────────────────────────────────────────
     if who["comercial"] and listo:

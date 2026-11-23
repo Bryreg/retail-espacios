@@ -6,7 +6,7 @@
  */
 import { createHmac, randomBytes } from "node:crypto";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { JWT_SECRET_E2E } from "./constantes.mjs";
+import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, TRANSFERENCIA_E2E } from "./constantes.mjs";
 
 export const CLAVE_ADMIN = process.env.E2E_ADMIN_PASSWORD || "clave-admin-e2e";
 export const CLAVE_WORKER = process.env.E2E_WORKER_PASSWORD || "clave-worker-e2e";
@@ -156,3 +156,76 @@ export async function comercial(api: APIRequestContext, s: Sesion): Promise<Reco
   expect(r.status()).toBe(200);
   return r.json();
 }
+
+// ─── Los recorridos con cuentas (el plan gratis, 2026-11-23) ────────────────
+//
+// Van contra el SEGUNDO servidor (`servidor.mjs` con `E2E_ALTAS=1`, que es
+// `app_e2e.py`): ahí el alta y el ingreso con cuenta andan sin Firebase, con
+// un token de prueba que dice quién es (`e2e:<uid>:<correo>`). Un recorrido
+// de éstos pone `test.use({ baseURL: URL_ALTAS })`.
+
+
+export const URL_ALTAS = `http://127.0.0.1:${PUERTO_ALTAS_E2E}`;
+export const OPERADORA = OPERADORA_E2E;
+export const TRANSFERENCIA = TRANSFERENCIA_E2E;
+
+export interface SesionDeCuenta extends Sesion {
+  rol_cliente: "owner" | "admin" | "worker" | null;
+  email: string;
+  plataforma?: boolean;
+}
+
+const tokenDePrueba = (correo: string) => `e2e:uid-${correo.replace(/[^a-z0-9]/gi, "-")}:${correo}`;
+
+/** Un código de supermercado propio de cada recorrido (minúsculas). */
+export function slugUnico(prefijo: string): string {
+  return `${prefijo}${Date.now().toString(36).slice(-5)}${Math.floor(Math.random() * 36).toString(36)}`.toLowerCase();
+}
+
+/** Funda un supermercado por el alta de verdad: quien lo funda queda de dueño. */
+export async function fundar(api: APIRequestContext, slug: string, nombre: string, correo: string): Promise<SesionDeCuenta> {
+  const r = await api.post("/api/clientes/alta", {
+    data: { id_token: tokenDePrueba(correo), slug, nombre, acepta_politica: true },
+  });
+  expect(r.status(), await r.text()).toBe(200);
+  return r.json();
+}
+
+/** Entra con su cuenta (canjea la invitación que tenga a su correo). */
+export async function entrarConCuenta(api: APIRequestContext, correo: string, cliente?: string): Promise<SesionDeCuenta> {
+  const r = await api.post("/api/auth/oauth", {
+    data: { id_token: tokenDePrueba(correo), acepta_politica: true, ...(cliente ? { cliente } : {}) },
+  });
+  expect(r.status(), await r.text()).toBe(200);
+  return r.json();
+}
+
+/** El dueño invita a una persona a su supermercado. */
+export async function invitar(api: APIRequestContext, s: Sesion, correo: string, rol: "admin" | "worker") {
+  const r = await api.post("/api/usuarios/invitar", { headers: con(s), data: { email: correo, rol } });
+  expect(r.status(), await r.text()).toBe(200);
+}
+
+/** Deja en el navegador la sesión de una persona con cuenta, como la deja el
+ *  ingreso, con la sede elegida y sin los avisos del primer día. */
+export async function sesionDeCuenta(page: Page, s: SesionDeCuenta, sede?: string) {
+  await page.addInitScript(([ses, sedeElegida]) => {
+    if (sessionStorage.getItem("e2e-sembrada")) return;
+    sessionStorage.setItem("e2e-sembrada", "1");
+    localStorage.setItem("retail-auth-v1", JSON.stringify({
+      state: {
+        token: ses.token, role: ses.role, cliente: ses.cliente, clienteNombre: ses.cliente_nombre,
+        rolCliente: ses.rol_cliente ?? null, email: ses.email, nombre: null, avisoCuenta: null,
+        pedirConsentimiento: false, pedirTerminos: null, plataforma: !!ses.plataforma,
+      },
+      version: 0,
+    }));
+    localStorage.setItem("recabra-pendientes-del-dia", new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date()));
+    if (sedeElegida) {
+      localStorage.setItem("retail-fixtures-v1", JSON.stringify({ state: { sede: sedeElegida, sedes: [sedeElegida], clienteCache: ses.cliente }, version: 0 }));
+    }
+  }, [s, sede ?? ""] as const);
+}
+
+/** La cabecera de una sesión, para los pedidos directos a la API. */
+export const cabecera = (s: Sesion) => con(s);

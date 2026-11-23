@@ -69,6 +69,9 @@ TABLAS_DEL_REGISTRO = frozenset({
     # El aviso previo al archivado de una cuenta sin uso (2026-11-23): es de la
     # plataforma y cuelga del slug, sin correos ni nombres.
     "avisos_de_inactividad",
+    # El plan de cada cliente (gratis o pago), su historial y las solicitudes
+    # de activación (2026-11-23, `models/plan.py`): de la plataforma.
+    "planes_cliente", "cambios_de_plan", "solicitudes_de_activacion",
 })
 
 # Las de NEGOCIO de un supermercado: lo que se copia. Incluye la configuración

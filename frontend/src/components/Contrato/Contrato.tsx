@@ -1,3 +1,4 @@
+import { abrirActivarElPlan, sigueGratis } from "../Plan/usePlan";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFixtureStore, selectFixtures } from "../../store/fixtureStore";
 import { useFichasPropias } from "../../store/fichasPropias";
@@ -950,6 +951,16 @@ export function useContrato({
   async function guardar() {
     const tipo = reservando ? "reserva" : "contrato";
     if (!puedeGuardar || estado === "guardando" || (tipo === "reserva" && (faltaReserva || !puedeReservar))) return;
+    // Plan gratis (2026-11-23): el contrato se arma y se ve el total, pero
+    // guardarlo —o reservar— es del plan pago. Se abre «Activar el plan»
+    // ENCIMA de esto, sin mandar nada ni tocar lo armado (tampoco el plano de
+    // un contrato que cambia de forma). Se vuelve a preguntar el plan: si la
+    // operadora ya lo activó, se guarda. El servidor es la autoridad igual
+    // (402 con `X-Plan: gratis`).
+    if (await sigueGratis()) {
+      abrirActivarElPlan();
+      return;
+    }
     setEstado("guardando");
     setError("");
     setRechazo(null);

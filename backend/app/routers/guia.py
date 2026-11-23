@@ -19,6 +19,7 @@ from app.auth import QuienGuia, require_guia
 from app.database import get_db
 from app.models.planogramas import FotoDeGuia
 from app.routers.mounts import MAX_PHOTO, PHOTO_TYPES
+from app.services.limites_del_gratis import cupo_de_archivos
 from app.services import guia as servicio
 from app.services import supervision_planogramas as supervision
 from app.services.bitacora import anotar
@@ -84,7 +85,7 @@ def avisar(
     return {"aviso": supervision.aviso_out(a)}
 
 
-@router.post("/foto", status_code=201)
+@router.post("/foto", status_code=201, dependencies=[Depends(cupo_de_archivos)])
 async def subir_foto(
     request: Request,
     version: int | None = Form(default=None),

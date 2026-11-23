@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_admin
 from app.clientes import Cliente, cliente_del_pedido
 from app.database import get_db
+from app.plan import exige_plan_pago, exige_plan_pago_salvo_previa
 from app.routers.bulk_leases import _avisar
 from app.routers.participaciones import fila_de_participacion
 from app.services import vender as servicio
@@ -126,7 +127,7 @@ def _previa_rechazada(e: HTTPException) -> dict:
     raise e
 
 
-@router.post("/vender")
+@router.post("/vender", dependencies=[Depends(exige_plan_pago_salvo_previa)])
 def vender(
     cuerpo: VenderIn,
     request: Request,
@@ -260,6 +261,8 @@ def corregir_precio(
     request: Request,
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
+    # Corregir cómo se lee el valor de un contrato es editarlo: plan pago.
+    _plan: None = Depends(exige_plan_pago),
 ):
     """«Son al mes» (el total pasa a ser el valor × los meses), «es el
     total» (no cambia) o «se cobra por % de las ventas» (pasa a 0 con su
@@ -293,6 +296,7 @@ def deshacer_precio(
     request: Request,
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
+    _plan: None = Depends(exige_plan_pago),
 ):
     """Vuelve esos contratos al valor de antes, sin forma (sólo si nadie los
     editó después)."""

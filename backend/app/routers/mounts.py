@@ -17,6 +17,7 @@ from app.clientes import Cliente, cliente_del_pedido
 from app.database import get_db
 from app.models.models import MountConfirmation, Space, SpaceFile
 from app.models.vender import RESULTADOS_DE_VERIFICACION, VerificacionDeMontaje
+from app.services.limites_del_gratis import cupo_de_archivos
 from app.services.bitacora import anotar
 from app.services.subidas import leer_con_tope
 
@@ -325,7 +326,7 @@ async def registrar_montaje(
     return _con_foto(conf, row)
 
 
-@router.post("/", response_model=MountOut, status_code=201)
+@router.post("/", response_model=MountOut, status_code=201, dependencies=[Depends(cupo_de_archivos)])
 async def confirm_mount(
     space_code: str = Form(...),
     estado: str = Form(...),

@@ -1,0 +1,372 @@
+"""La compuerta del plan gratis, ruta por ruta, y la guarda de que no aparezca
+una ruta nueva que escriba contratos sin pasar por ella (2026-11-23).
+
+**Qué se exige.** Toda ruta que crea, renueva, edita, confirma o cancela un
+contrato o una reserva declara una de las tres dependencias de ``app/plan.py``:
+``exige_plan_pago``, ``exige_plan_pago_salvo_previa`` (sólo Contratos, por su
+vista previa) o ``exige_plan_para_dar_de_baja`` (las cancelaciones). En plan
+gratis contestan 402 con ``X-Plan: gratis``; con el plan activo, lo de siempre.
+
+**Cómo se sabe qué rutas escriben contratos**, como en
+``test_bitacora_en_toda_escritura.py`` (se lee el código de cada ruta, dos
+niveles hacia abajo), por TRES caminos, y alcanza con uno:
+
+1. *Por lo que construye*: la función de la ruta —o una del proyecto a la que
+   llama— arma un ``SpaceLease``, una ``ReservaDeEspacio`` o una
+   ``Participacion``, o llama a una de las funciones que escriben contratos
+   (``ESCRITORAS``).
+2. *Por dónde vive*: está bajo un prefijo de contratos (``/api/contratos``,
+   ``/api/reservas``, ``/api/participaciones``, ``/api/leases``) o su ruta dice
+   ``/leases`` o ``/contrato``.
+3. *Por lista*: está en ``TAMBIEN_ESCRIBEN``.
+
+La que se detecta y NO lleva compuerta tiene que estar en ``SIN_COMPUERTA``, con
+su porqué. Una ruta nueva que escriba contratos hace fallar esto: o lleva la
+compuerta, o entra a la lista con una razón que se pueda leer en una revisión.
+
+Todos los ``import app.*`` van adentro de las funciones (ver ``conftest.py``).
+"""
+import ast
+import inspect
+import re
+import textwrap
+
+from plan_ayudas import fundar
+
+METODOS_QUE_ESCRIBEN = {"POST", "PUT", "PATCH", "DELETE"}
+
+#: Lo que, armado, ES un contrato, una reserva o un término de participación.
+MODELOS_DE_CONTRATO = {"SpaceLease", "ReservaDeEspacio", "Participacion"}
+
+#: Funciones del proyecto que escriben contratos o reservas: quien las llama,
+#: escribe contratos. (Los módulos se llaman distinto en cada router —
+#: ``servicio.guardar``, ``editar_contrato.editar``—, así que se miran por el
+#: nombre del atributo junto con el módulo de donde sale.)
+ESCRITORAS = {
+    ("app.services.vender", "guardar"),
+    ("app.services.editar_contrato", "editar"),
+    ("app.services.reservas", "confirmar"),
+    ("app.services.reservas", "cancelar"),
+    ("app.services.participaciones", "alta"),
+    ("app.services.participaciones", "editar"),
+    ("app.services.participaciones", "confirmar_reserva"),
+    ("app.services.participaciones", "cancelar_reserva"),
+    ("app.services.participaciones", "renovar"),
+    ("app.services.precio_sin_forma", "corregir"),
+    ("app.services.precio_sin_forma", "deshacer"),
+    ("app.services.alta_de_contrato", "escribir_contrato"),
+    ("app.services.importar_del_plano", "aplicar_importacion"),
+    ("app.routers.bulk_leases", "confirmar_lote"),
+    ("app.services.historial", "anotar_baja"),
+}
+
+PREFIJOS_DE_CONTRATOS = ("/api/contratos", "/api/reservas", "/api/participaciones", "/api/leases")
+
+#: Rutas que tocan un contrato por un camino que la lectura del código no ve
+#: (asignan a una fila ya leída, o lo hace un servicio que no está en
+#: ``ESCRITORAS``). Están acá para que la decisión quede escrita: cada una tiene
+#: que llevar compuerta o su porqué en ``SIN_COMPUERTA``.
+TAMBIEN_ESCRIBEN: set[tuple[str, str]] = {
+    ("PUT", "/api/spaces/{space_id}/nota"),
+    ("POST", "/api/layout/papelera/{papelera_id}/restaurar"),
+    ("POST", "/api/cobros/{lease_id}/cortes"),
+}
+
+#: Detectadas y SIN compuerta, a propósito.
+SIN_COMPUERTA = {
+    # El alta siembra la sede de ejemplo (`services/sede_de_ejemplo.py`):
+    # contratos inventados, escritos por el servicio una sola vez al fundar. Es
+    # la única escritura de contratos que existe en plan gratis.
+    ("POST", "/api/clientes/alta"): "siembra la sede de ejemplo al fundar",
+    # Revisa la planilla y no escribe nada: en plan gratis se puede armar y ver.
+    ("POST", "/api/leases/bulk/validar"): "revisa la planilla y no escribe",
+    # La planometría de un contrato que ya existe: es su montaje, no el
+    # contrato. En gratis lo que había sigue corriendo (bajar de pago a gratis).
+    ("POST", "/api/leases/{lease_id}/planometria"): "el montaje de un contrato que ya existe",
+    ("DELETE", "/api/leases/{lease_id}/planometria"): "el montaje de un contrato que ya existe",
+    # El dibujo de una cara por participación: no cambia precio, % ni fechas
+    # (regla dura) ni crea términos. Es plano, y el plano es gratis.
+    ("PUT", "/api/participaciones/distribucion/borrador"): "el dibujo de la cara, no el contrato",
+    ("POST", "/api/participaciones/distribucion/confirmar"): "el dibujo de la cara, no el contrato",
+    ("POST", "/api/participaciones/distribucion/descartar"): "el dibujo de la cara, no el contrato",
+    # La nota: sólo se frena cuando es la de un contrato o una reserva, adentro
+    # (`exigir_plan_pago`); la de un espacio sin contrato se guarda en gratis.
+    # Lo prueba `test_plan_gratis.py`.
+    ("PUT", "/api/spaces/{space_id}/nota"): "frena adentro, sólo si la nota es de un contrato o una reserva",
+    # Borrar una sede cierra sus contratos (los archiva) y restaurarla los
+    # reabre: es el plano, no hace contratos nuevos. Lo de siempre.
+    ("DELETE", "/api/layout/{sede}"): "borrar la sede archiva sus contratos; no crea ninguno",
+    ("POST", "/api/layout/papelera/{papelera_id}/restaurar"): "restaura lo que el borrado cerró; no crea contratos",
+    # Los cortes de un contrato que se cobra por ventas: la operación de un
+    # contrato que ya existe.
+    ("POST", "/api/cobros/{lease_id}/cortes"): "carga lo vendido de un contrato que ya existe",
+}
+
+
+def _planas(rutas, prefijo=""):
+    from fastapi.routing import APIRoute
+
+    for r in rutas:
+        original = getattr(r, "original_router", None)
+        if original is not None:
+            extra = getattr(getattr(r, "include_context", None), "prefix", "") or ""
+            yield from _planas(original.routes, prefijo + extra)
+        elif isinstance(r, APIRoute):
+            yield prefijo + r.path, r
+
+
+def _dependencias(dependant):
+    for d in dependant.dependencies:
+        yield d.call
+        yield from _dependencias(d)
+
+
+def _arbol(funcion):
+    try:
+        return ast.parse(textwrap.dedent(inspect.getsource(funcion)))
+    except (OSError, TypeError, SyntaxError):
+        return None
+
+
+def _nombres_de(funcion) -> dict:
+    """Los globales de la función más lo que importa ADENTRO (``from app.x
+    import f`` o ``from app.services import x`` escritos en el cuerpo)."""
+    import importlib
+
+    nombres = dict(getattr(funcion, "__globals__", {}))
+    arbol = _arbol(funcion)
+    for nodo in ast.walk(arbol) if arbol is not None else ():
+        if isinstance(nodo, ast.ImportFrom) and (nodo.module or "").startswith("app"):
+            try:
+                modulo = importlib.import_module(nodo.module)
+            except ImportError:
+                continue
+            for alias in nodo.names:
+                valor = getattr(modulo, alias.name, None)
+                if valor is None:
+                    try:
+                        valor = importlib.import_module(f"{nodo.module}.{alias.name}")
+                    except ImportError:
+                        continue
+                nombres[alias.asname or alias.name] = valor
+    return nombres
+
+
+def _escribe_contratos(funcion, profundidad: int = 2, _vistas=None) -> bool:
+    _vistas = _vistas if _vistas is not None else set()
+    if funcion in _vistas:
+        return False
+    _vistas.add(funcion)
+    arbol = _arbol(funcion)
+    if arbol is None:
+        return False
+    nombres = _nombres_de(funcion)
+    llamadas = []
+    for nodo in ast.walk(arbol):
+        if not isinstance(nodo, ast.Call):
+            continue
+        f = nodo.func
+        if isinstance(f, ast.Name):
+            if f.id in MODELOS_DE_CONTRATO:
+                return True
+            objetivo = nombres.get(f.id)
+        elif isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
+            modulo = nombres.get(f.value.id)
+            objetivo = getattr(modulo, f.attr, None) if inspect.ismodule(modulo) else None
+        else:
+            objetivo = None
+        if inspect.isfunction(objetivo) and (objetivo.__module__ or "").startswith("app."):
+            if (objetivo.__module__, objetivo.__name__) in ESCRITORAS:
+                return True
+            llamadas.append(objetivo)
+    if profundidad <= 0:
+        return False
+    return any(_escribe_contratos(otra, profundidad - 1, _vistas) for otra in llamadas)
+
+
+def _por_donde_vive(path: str) -> bool:
+    return (any(path == p or path.startswith(p + "/") for p in PREFIJOS_DE_CONTRATOS)
+            or "/leases" in path or "/contrato" in path)
+
+
+def _rutas_que_escriben_contratos(app):
+    """``{(método, path): (ruta, por_qué)}`` de las que hay que mirar."""
+    fuera = {}
+    for path, ruta in _planas(app.routes):
+        for metodo in sorted(set(ruta.methods or ()) & METODOS_QUE_ESCRIBEN):
+            if (metodo, path) in TAMBIEN_ESCRIBEN:
+                fuera[(metodo, path)] = (ruta, "lista")
+            elif _escribe_contratos(ruta.endpoint):
+                fuera[(metodo, path)] = (ruta, "código")
+            elif _por_donde_vive(path):
+                fuera[(metodo, path)] = (ruta, "ruta")
+    return fuera
+
+
+def _compuertas():
+    from app.plan import exige_plan_pago, exige_plan_pago_salvo_previa, exige_plan_para_dar_de_baja
+
+    return {exige_plan_pago, exige_plan_pago_salvo_previa, exige_plan_para_dar_de_baja}
+
+
+def _con_compuerta(app) -> dict:
+    """``{(método, path): la compuerta que lleva}`` de TODAS las rutas."""
+    compuertas = _compuertas()
+    fuera = {}
+    for path, ruta in _planas(app.routes):
+        suyas = compuertas & set(_dependencias(ruta.dependant))
+        for metodo in sorted(set(ruta.methods or ())):
+            if suyas:
+                fuera[(metodo, path)] = suyas
+    return fuera
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# La guarda
+# ════════════════════════════════════════════════════════════════════════════
+
+def test_toda_ruta_que_escribe_contratos_pasa_por_la_compuerta(client):
+    from app.main import app
+
+    miradas = _rutas_que_escriben_contratos(app)
+    con = _con_compuerta(app)
+    assert len(miradas) >= 20, f"sólo se detectaron {len(miradas)} rutas: ¿cambió cómo se registran?"
+
+    faltan = [
+        f"{metodo} {path} ({ruta.endpoint.__module__}.{ruta.endpoint.__name__}; detectada por {por})"
+        for (metodo, path), (ruta, por) in sorted(miradas.items())
+        if (metodo, path) not in con and (metodo, path) not in SIN_COMPUERTA
+    ]
+    assert not faltan, (
+        "escriben contratos o reservas sin la compuerta del plan (`Depends(exige_plan_pago)`), "
+        "y no están en SIN_COMPUERTA con su porqué:\n  " + "\n  ".join(faltan)
+    )
+    # La lista de excusas no guarda rutas que ya no existen ni que ya tienen compuerta.
+    todas = {(m, p) for p, r in _planas(app.routes) for m in (r.methods or ())}
+    assert sorted(set(SIN_COMPUERTA) - todas) == [], "SIN_COMPUERTA nombra rutas que ya no existen"
+    assert sorted(set(SIN_COMPUERTA) & set(con)) == [], "SIN_COMPUERTA nombra rutas que ya llevan compuerta"
+    assert sorted(set(SIN_COMPUERTA) - set(miradas)) == [], "SIN_COMPUERTA excusa rutas que nadie acusa"
+    assert sorted(TAMBIEN_ESCRIBEN - todas) == []
+
+
+def test_las_rutas_del_encargo_llevan_compuerta(client):
+    """Las que el dueño nombró, escritas una por una: si alguien le saca la
+    compuerta a una, falla acá aunque la detección de arriba cambie."""
+    from app.main import app
+    from app.plan import exige_plan_pago, exige_plan_pago_salvo_previa, exige_plan_para_dar_de_baja
+
+    con = _con_compuerta(app)
+    crear = {
+        ("POST", "/api/spaces/{space_id}/leases"),                       # la ruta vieja
+        ("POST", "/api/leases/bulk/confirmar"),                          # la planilla / carga masiva
+        ("POST", "/api/reservas/{reserva_id}/confirmar"),                # reserva → contrato
+        ("POST", "/api/participaciones/"),                               # participaciones
+        ("PATCH", "/api/participaciones/{participacion_id}"),
+        ("POST", "/api/participaciones/{participacion_id}/confirmar"),
+        ("POST", "/api/participaciones/{participacion_id}/renovar"),     # renovar
+        ("POST", "/api/layout/importacion/aplicar"),                     # importación desde el plano
+        ("POST", "/api/layout/{sede}/repisas/{fixture_id}/{slot_id}/contrato"),  # repisas del 3D
+        ("POST", "/api/contratos/precio-sin-forma/corregir"),
+        ("POST", "/api/contratos/precio-sin-forma/deshacer"),
+    }
+    for ruta in sorted(crear):
+        assert con.get(ruta) == {exige_plan_pago}, ruta
+    # Contratos (Vender, renovar y editar): la única con vista previa.
+    assert con.get(("POST", "/api/contratos/vender")) == {exige_plan_pago_salvo_previa}
+    assert [r for r, c in con.items() if exige_plan_pago_salvo_previa in c] == [("POST", "/api/contratos/vender")], \
+        "`exige_plan_pago_salvo_previa` deja pasar `?validar=1`: en otra ruta sería una llave maestra"
+    bajas = {
+        ("DELETE", "/api/spaces/{space_id}/leases/{lease_id}"),
+        ("DELETE", "/api/reservas/{reserva_id}"),
+        ("POST", "/api/participaciones/{participacion_id}/cancelar"),
+    }
+    for ruta in sorted(bajas):
+        assert con.get(ruta) == {exige_plan_para_dar_de_baja}, ruta
+    # Y ninguna lectura lleva compuerta: en gratis todo se ve.
+    assert [r for r in con if r[0] in ("GET", "HEAD")] == []
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Cada ruta, de verdad
+# ════════════════════════════════════════════════════════════════════════════
+
+def _url(path: str) -> str:
+    """La ruta con valores cualesquiera: la compuerta contesta antes de mirar
+    nada del pedido."""
+    return re.sub(r"\{[^}]+\}", "1", path)
+
+
+def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(gratis, admin):
+    from app.main import app
+    from app.plan import CONTRATOS_SON_DEL_PLAN_PAGO
+    from app.services import plan as plan_srv
+
+    duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
+    rutas = sorted(_con_compuerta(app))
+    assert len(rutas) == 15, rutas
+
+    for metodo, path in rutas:
+        r = gratis.request(metodo, _url(path), headers=duena)
+        assert r.status_code == 402, (metodo, path, r.status_code, r.text)
+        assert r.headers.get("x-plan") == "gratis", (metodo, path)
+        assert "x-estado-cuenta" not in r.headers
+        assert r.json()["detail"] == CONTRATOS_SON_DEL_PLAN_PAGO
+
+        # Galerías (sin fila de plan) no ve nunca ese 402: su pedido sigue hasta
+        # la validación de siempre.
+        g = gratis.request(metodo, _url(path), headers=admin)
+        assert g.status_code != 402 and "x-plan" not in g.headers, (metodo, path, g.status_code)
+
+    # Con el plan activo, las mismas rutas del mismo supermercado dejan de cortar.
+    plan_srv.activar_plan("mercadonuevo", origen="operadora", referencia_pago="TRF-1", actor="op@x.example")
+    for metodo, path in rutas:
+        r = gratis.request(metodo, _url(path), headers=duena)
+        assert r.status_code != 402 and "x-plan" not in r.headers, (metodo, path, r.status_code)
+
+
+def test_la_vista_previa_no_es_una_llave_maestra(gratis):
+    """``?validar=1`` deja pasar SÓLO en Contratos, y ahí no escribe nada. En
+    cualquier otra ruta con compuerta, el parámetro no cambia el 402."""
+    from app.main import app
+
+    duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
+    for metodo, path in sorted(_con_compuerta(app)):
+        if path == "/api/contratos/vender":
+            continue
+        for valor in ("1", "true", "on"):
+            r = gratis.request(metodo, _url(path), headers=duena, params={"validar": valor})
+            assert r.status_code == 402, (metodo, path, valor, r.status_code)
+    # En Contratos: lo que FastAPI lee como «no validar» sigue cortando.
+    for valor in ("0", "false", "no", ""):
+        r = gratis.post("/api/contratos/vender", headers=duena, params={"validar": valor}, json={})
+        assert r.status_code in (402, 422), (valor, r.status_code)
+        if r.status_code == 422:
+            # un valor que FastAPI no entiende como booleano: tampoco escribe
+            assert valor == ""
+    r = gratis.post("/api/contratos/vender", headers=duena, params={"validar": "0"}, json={})
+    assert r.status_code == 402
+
+
+def test_lo_que_no_es_contrato_sigue_andando_en_gratis(gratis):
+    """El plano, las tarifas, las temporadas, el equipo, los proveedores y los
+    planogramas no llevan compuerta."""
+    duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
+    muebles = [{"id": "f-NAVE-GON-01", "code": "GON-01", "sede": "NAVE", "type": "gondola", "gondolaType": "double",
+                "label": "Góndola doble", "cx": 3, "cz": 3, "rotY": 0, "w": 2.4, "d": 0.9, "h": 1.8,
+                "rentable": False}]
+    assert gratis.put("/api/layout/NAVE", headers=duena, json={"fixtures": muebles, "base_updated_at": None}).status_code == 200
+    assert gratis.put("/api/layout/rates", headers=duena, json={"default": {"gondola": 450_000}, "by_sede": {}}).status_code == 200
+    r = gratis.get("/api/layout/seasons", headers=duena)
+    assert r.status_code == 200
+    assert gratis.post("/api/suppliers/", headers=duena, json={"name": "Proveedor Nuevo"}).status_code == 201
+    r = gratis.post("/api/usuarios/invitar", headers=duena, json={"email": "beto@mercado.example", "rol": "admin"})
+    assert r.status_code == 200, r.text
+    r = gratis.post("/api/planogramas/destinos", headers=duena,
+                    json={"sede": "NAVE", "nombre": "Aceites", "tipo": "categoria", "color": "d1"})
+    assert r.status_code == 201, r.text
+    cara = gratis.get("/api/planogramas/cara", headers=duena, params={"sede": "NAVE", "fixture_id": "f-NAVE-GON-01", "cara": "A"})
+    assert cara.status_code == 200, cara.text
+    # La planilla se puede revisar (no escribe); confirmarla es del plan pago.
+    lote = {"sede": "NAVE", "filas": []}
+    assert gratis.post("/api/leases/bulk/validar", headers=duena, json=lote).status_code == 200
+    assert gratis.post("/api/leases/bulk/confirmar", headers=duena, json=lote).status_code == 402

@@ -13,6 +13,8 @@ import { defineConfig, devices } from "@playwright/test";
  * ejecutable.
  */
 const PUERTO = Number(process.env.E2E_PORT || 8765);
+/** El servidor de los recorridos con cuentas (`e2e/app_e2e.py`): ver `servidor.mjs`. */
+const PUERTO_ALTAS = Number(process.env.E2E_PORT_ALTAS || PUERTO + 100);
 
 export default defineConfig({
   testDir: ".",
@@ -36,13 +38,26 @@ export default defineConfig({
     ...(process.env.PW_CHROMIUM ? { launchOptions: { executablePath: process.env.PW_CHROMIUM } } : {}),
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
-  webServer: {
-    command: "node e2e/servidor.mjs",
-    cwd: "..",
-    url: `http://127.0.0.1:${PUERTO}/api/health`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    stdout: "ignore",
-    stderr: "pipe",
-  },
+  webServer: [
+    {
+      command: "node e2e/servidor.mjs",
+      cwd: "..",
+      url: `http://127.0.0.1:${PUERTO}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+    // El de los recorridos con cuentas (el plan gratis): otra base, otro puerto.
+    {
+      command: "node e2e/servidor.mjs",
+      cwd: "..",
+      env: { E2E_ALTAS: "1" },
+      url: `http://127.0.0.1:${PUERTO_ALTAS}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+  ],
 });
