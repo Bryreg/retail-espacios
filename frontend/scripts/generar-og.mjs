@@ -20,13 +20,15 @@ import { dirname, join } from "node:path";
 
 const url = process.argv[2] || "http://localhost:5310/";
 const salida = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "og-recabra.png");
-const OCULTAR = ["El registro se hace", "Los datos del plano", "Arrastre para moverse"];
+const OCULTAR = ["Empezar es gratis", "Los datos del plano", "Arrastra para moverte"];
 
 const navegador = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 const pagina = await navegador.newPage({ viewport: { width: 1600, height: 840 }, deviceScaleFactor: 0.75, colorScheme: "dark" });
 await pagina.goto(url, { waitUntil: "networkidle" });
 await pagina.waitForTimeout(1500);
 await pagina.evaluate((prefijos) => {
+  // La ficha que se abre sola queda cortada por la barra en este encuadre.
+  document.querySelector(".ficha")?.style.setProperty("display", "none");
   for (const el of document.querySelectorAll("p, span, div")) {
     const t = (el.textContent || "").trim();
     if (el.children.length <= 2 && prefijos.some((x) => t.startsWith(x))) el.style.visibility = "hidden";

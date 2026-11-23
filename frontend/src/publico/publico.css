@@ -1,0 +1,82 @@
+/* ============================================================================
+   RECABRA — las páginas de contenido del sitio público
+   (`/que-es-recabra`, `/como-funciona`, la guía, el glosario, las preguntas
+   frecuentes, `/precios` y la página de «no existe»).
+
+   Llegan como HTML propio, generado en el build (`scripts/sitio/generar.mjs`),
+   SIN la aplicación: esta hoja y `landing.css` —de donde salen los tokens, la
+   barra, los botones y el pie— son todo lo que cargan. Por eso va aparte y no
+   entra en el paquete de la app.
+
+   Todo cuelga de `.lp`, como la portada: mismos tokens, mismos dos temas.
+   ========================================================================== */
+@import "../pages/Landing/landing.css";
+
+.lp.doc-pagina { min-height: 100dvh; display: flex; flex-direction: column; }
+.lp.doc-pagina > main { flex: 1; }
+
+.lp .doc { padding-block: clamp(28px, 5vw, 56px) clamp(48px, 7vw, 88px); max-width: 860px; }
+.lp .doc__migas ol { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--f-mono); font-size: var(--t-2xs); color: var(--fg-3); letter-spacing: .04em; }
+.lp .doc__migas li + li::before { content: "›"; margin-right: 6px; color: var(--fg-3); }
+.lp .doc__migas a { color: var(--fg-2); border-bottom: 1px solid transparent; }
+.lp .doc__migas a:hover { color: var(--signal-ink); border-bottom-color: var(--signal); }
+
+.lp .doc h1 { font-size: clamp(30px, 4.6vw, 52px); line-height: 1.04; margin: var(--s4) 0 var(--s3); }
+.lp .doc__fecha { font-family: var(--f-mono); font-size: var(--t-2xs); letter-spacing: .06em; color: var(--fg-3); margin-bottom: var(--s5); }
+
+.lp .doc__cuerpo { font-size: var(--t-md); line-height: 1.65; color: var(--fg-2); }
+.lp .doc__cuerpo > p:first-child { color: var(--fg); font-size: var(--t-lg); line-height: 1.5; }
+.lp .doc__cuerpo p { margin-top: var(--s4); }
+.lp .doc__cuerpo h2 { font-size: var(--t-xl); line-height: 1.12; margin-top: var(--s8); padding-top: var(--s5); border-top: var(--hair) solid var(--brd); color: var(--fg); scroll-margin-top: 96px; }
+.lp .doc__cuerpo h3 { font-size: var(--t-lg); margin-top: var(--s6); color: var(--fg); scroll-margin-top: 96px; }
+.lp .doc__cuerpo h4 { font-size: var(--t-md); font-weight: 700; margin-top: var(--s5); color: var(--fg); }
+.lp .doc__cuerpo strong { color: var(--fg); font-weight: 700; }
+.lp .doc__cuerpo a { color: var(--fg); border-bottom: 1px solid var(--signal); padding-bottom: 1px; }
+.lp .doc__cuerpo a:hover { color: var(--signal-ink); }
+.lp .doc__cuerpo code { font-family: var(--f-mono); font-size: .88em; padding: 1px 6px; border-radius: var(--r-xs); background: var(--panel-2); border: var(--hair) solid var(--brd); color: var(--fg); white-space: nowrap; }
+.lp .doc__cuerpo ul, .lp .doc__cuerpo ol { margin-top: var(--s4); padding-left: 1.3em; display: grid; gap: var(--s2); }
+.lp .doc__cuerpo ul { list-style: disc; }
+.lp .doc__cuerpo ol { list-style: decimal; }
+.lp .doc__cuerpo li::marker { color: var(--signal-ink); font-weight: 700; }
+.lp .doc__cuerpo blockquote { margin: var(--s5) 0 0; padding: var(--s4) var(--s5); border-left: 3px solid var(--signal); background: var(--panel-2); border-radius: 0 var(--r-md) var(--r-md) 0; }
+.lp .doc__cuerpo blockquote p { margin: 0; color: var(--fg); }
+.lp .doc__cuerpo hr { border: 0; border-top: var(--hair) solid var(--brd); margin: var(--s7) 0 0; }
+
+.lp .doc__tabla { margin-top: var(--s4); overflow-x: auto; border: var(--hair) solid var(--brd); border-radius: var(--r-md); background: var(--panel); }
+.lp .doc__tabla table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); line-height: 1.5; }
+.lp .doc__tabla th, .lp .doc__tabla td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: var(--hair) solid var(--brd); }
+.lp .doc__tabla tr:last-child td { border-bottom: 0; }
+.lp .doc__tabla th { font-family: var(--f-mono); font-size: var(--t-3xs); letter-spacing: .1em; text-transform: uppercase; color: var(--fg-3); font-weight: 700; white-space: nowrap; }
+.lp .doc__tabla td:first-child { color: var(--fg); font-weight: 700; }
+
+/* el índice de la página */
+.lp .doc__indice { margin-top: var(--s5); padding: var(--s4) var(--s5); border: var(--hair) solid var(--brd); border-radius: var(--r-md); background: var(--panel); }
+.lp .doc__indice h2 { font-family: var(--f-mono); font-size: var(--t-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); font-weight: 700; margin: 0 0 var(--s3); padding: 0; border: 0; }
+.lp .doc__indice ol { display: grid; gap: 6px; font-size: var(--t-sm); }
+.lp .doc__indice a { color: var(--fg-2); border-bottom: 1px solid transparent; }
+.lp .doc__indice a:hover { color: var(--signal-ink); border-bottom-color: var(--signal); }
+@media (min-width: 700px) { .lp .doc__indice ol { grid-template-columns: 1fr 1fr; column-gap: var(--s5); } }
+
+/* la llamada del final y las otras páginas */
+.lp .doc__cta { margin-top: var(--s8); padding: var(--s5); border: var(--hair) solid var(--brd); border-radius: var(--r-lg); background: var(--panel); display: grid; gap: var(--s3); }
+.lp .doc__cta .cta-row { margin-top: var(--s2); }
+.lp .doc__mas { margin-top: var(--s7); }
+.lp .doc__mas h2 { font-family: var(--f-mono); font-size: var(--t-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); font-weight: 700; margin-bottom: var(--s3); }
+
+/* el botón de tema sin React: los dos iconos están, el CSS elige */
+.lp .iconbtn [data-icono="luna"] { display: none; }
+html.lp-activa[data-lp-tema="claro"] .lp .iconbtn [data-icono="sol"] { display: none; }
+html.lp-activa[data-lp-tema="claro"] .lp .iconbtn [data-icono="luna"] { display: block; }
+
+/* el video, a todo el ancho del texto */
+.lp .doc__cuerpo .video { margin-top: var(--s5); }
+.lp .doc__cuerpo .video__texto p { font-size: var(--t-sm); }
+
+/* «no existe» */
+.lp .doc--404 { text-align: left; }
+.lp .doc--404 .doc__codigo { font-family: var(--f-mono); font-size: var(--t-2xs); letter-spacing: .2em; color: var(--signal-ink); }
+
+@media print {
+  .lp .doc__cta, .lp .doc__mas, .lp .pie { display: none; }
+  .lp .doc__cuerpo a { border: 0; }
+}

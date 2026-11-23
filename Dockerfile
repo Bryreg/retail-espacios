@@ -27,6 +27,41 @@ ENV VITE_FIREBASE_API_KEY=$VITE_FIREBASE_API_KEY \
     VITE_FIREBASE_AUTH_DOMAIN=$VITE_FIREBASE_AUTH_DOMAIN \
     VITE_FIREBASE_PROJECT_ID=$VITE_FIREBASE_PROJECT_ID
 
+# El SITIO PÚBLICO (2026-11-23). El build dibuja la portada y las páginas de
+# contenido como HTML, con su canonical, su sitemap y sus datos estructurados
+# (`frontend/scripts/sitio/`). Todo esto se lee EN EL BUILD, igual que lo de
+# arriba, y todo es opcional: sin ninguna, sale con la dirección de hoy, sin
+# precio publicado y sin verificación. Ninguna es un secreto.
+#   SITIO_URL                la dirección pública (la misma variable que lee el
+#                            backend para los correos y la redirección).
+#   PRECIO_PLAN_PAGO(_UNIDAD) el valor del plan pago, en pesos enteros, y cómo
+#                            se cobra. Vacía: la página no dice ningún número.
+#   SITIO_*                  el correo de contacto y el pie legal.
+#   GOOGLE/BING_SITE_VERIFICATION  la meta de Search Console y de Bing.
+#   ROBOTS_IA_ENTRENAMIENTO  «permitir» (por defecto) o «bloquear».
+ARG SITIO_URL
+ARG PRECIO_PLAN_PAGO
+ARG PRECIO_PLAN_PAGO_UNIDAD
+ARG SITIO_CORREO_CONTACTO
+ARG SITIO_RAZON_SOCIAL
+ARG SITIO_NIT
+ARG SITIO_CIUDAD
+ARG SITIO_CORREO_DATOS
+ARG GOOGLE_SITE_VERIFICATION
+ARG BING_SITE_VERIFICATION
+ARG ROBOTS_IA_ENTRENAMIENTO
+ENV SITIO_URL=$SITIO_URL \
+    PRECIO_PLAN_PAGO=$PRECIO_PLAN_PAGO \
+    PRECIO_PLAN_PAGO_UNIDAD=$PRECIO_PLAN_PAGO_UNIDAD \
+    SITIO_CORREO_CONTACTO=$SITIO_CORREO_CONTACTO \
+    SITIO_RAZON_SOCIAL=$SITIO_RAZON_SOCIAL \
+    SITIO_NIT=$SITIO_NIT \
+    SITIO_CIUDAD=$SITIO_CIUDAD \
+    SITIO_CORREO_DATOS=$SITIO_CORREO_DATOS \
+    GOOGLE_SITE_VERIFICATION=$GOOGLE_SITE_VERIFICATION \
+    BING_SITE_VERIFICATION=$BING_SITE_VERIFICATION \
+    ROBOTS_IA_ENTRENAMIENTO=$ROBOTS_IA_ENTRENAMIENTO
+
 RUN npm run build
 
 # ─────────────────────────────────────────────────────────────────────────────

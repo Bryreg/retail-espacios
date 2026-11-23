@@ -401,3 +401,96 @@ montaje y planometrías, con `LIMPIAR_FOTOS_VENCIDAS` (§8); los respaldos, a lo
 días (regla del bucket, §2). Un valor menor que 1 o que no es un número se ignora
 (con un WARNING) y vale el de por defecto: un «0» no vacía la bitácora.
 
+## 13. El sitio público: buscadores, asistentes de IA y dominio propio
+
+Desde el 2026-11-23 la portada y las páginas de contenido (`/que-es-recabra`,
+`/como-funciona`, la guía, `/glosario`, `/preguntas-frecuentes`, `/precios`) salen
+**dibujadas en el HTML** —las leen los buscadores y los asistentes que no ejecutan
+JavaScript— con su canonical, `sitemap.xml`, `robots.txt`, `llms.txt` y datos
+estructurados. Lo arma el build (`frontend/scripts/sitio/`) y lo sirve
+`backend/app/sitio_publico.py`. Una dirección que no existe contesta **404**.
+
+### Las variables
+
+Todas opcionales, ninguna secreta. Las de la primera tabla se leen **en el build**:
+después de cambiarlas hay que reconstruir (en Render, *Manual Deploy → Clear build
+cache & deploy*); con sólo reiniciar el HTML sigue diciendo lo de antes, y el
+arranque lo avisa en el log («SITIO_URL=… pero el sitio público se construyó con…»).
+
+| Variable (build) | Para qué | Si falta |
+|---|---|---|
+| `SITIO_URL` | La dirección pública, sin barra final. **Una sola** para canonical, sitemap, Open Graph, datos estructurados y los enlaces de los correos (`APP_URL` se sigue aceptando). | `https://retail-espacios.onrender.com` |
+| `PRECIO_PLAN_PAGO` | El valor del plan pago, en pesos enteros (`250000`). | La página dice «El valor se informa al pedir la activación» y no publica la oferta paga. |
+| `PRECIO_PLAN_PAGO_UNIDAD` | Cómo se cobra («al mes, por supermercado»). | No se muestra unidad. |
+| `SITIO_CORREO_CONTACTO` | El correo comercial que se publica. | No se nombra ninguno. |
+| `SITIO_RAZON_SOCIAL`, `SITIO_NIT`, `SITIO_CIUDAD`, `SITIO_CORREO_DATOS` | El pie legal. | Quedan los `[COMPLETAR]` a la vista. |
+| `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | El `content` de la meta de verificación. | Sin meta. |
+| `ROBOTS_IA_ENTRENAMIENTO` | `permitir` o `bloquear` a los rastreadores que **entrenan** modelos. | `permitir` |
+
+| Variable (arranque) | Para qué | Si falta |
+|---|---|---|
+| `DOMINIO_CANONICO` | El dominio propio (`www.ejemplo.com`). Redirige (301) las páginas que lleguen por el dominio viejo. | Sin redirección. |
+| `DOMINIOS_VIEJOS` | Desde qué dominios, separados por coma. | `retail-espacios.onrender.com` |
+| `INDEXNOW_KEY` | La llave de IndexNow; se publica en `/<llave>.txt`. | Esa dirección no existe. |
+
+### Pasar a un dominio propio (en este orden)
+
+1. Comprar el dominio y agregarlo en Render (*Settings → Custom Domains*); esperar
+   el certificado. Probar que `https://<nuevo>/api/health` contesta.
+2. En Firebase, *Authentication → Settings → Authorized domains*: agregar el nuevo.
+   Sin esto, el ingreso con Google se rechaza en el dominio nuevo.
+3. En Render, `ALLOWED_ORIGINS`: agregar `https://<nuevo>` (se deja también el viejo).
+4. Poner `SITIO_URL=https://<nuevo>` y **reconstruir**. Revisar
+   `https://<nuevo>/sitemap.xml` y el canonical de la portada: tienen que nombrar el
+   dominio nuevo. Desde ahí los correos salen con enlaces al dominio nuevo.
+5. Recién entonces, `DOMINIO_CANONICO=<nuevo>` (sin `https://`) y reiniciar. Las
+   páginas del dominio viejo redirigen al nuevo con su ruta y su consulta: los enlaces
+   de correos viejos (`/?montar=…&t=…`, `/login?invitacion=…`) siguen abriendo.
+   `/api/`, `/assets/` y `/video/` **no** se redirigen: el cron de mantenimiento, el
+   respaldo y el chequeo de salud siguen andando por la dirección de Render.
+6. Cada persona tiene que **entrar de nuevo** en el dominio nuevo: la sesión se guarda
+   en el navegador por dominio. Conviene avisarlo.
+7. En Search Console: agregar la propiedad del dominio nuevo, mandar el sitemap y usar
+   «Cambio de dirección» desde la propiedad vieja.
+
+Para volver atrás: quitar `DOMINIO_CANONICO` y reiniciar.
+
+### Darse de alta en los buscadores
+
+- **Google Search Console:** agregar la propiedad. Con dominio propio conviene
+  verificar por DNS (un registro TXT, no depende de ningún despliegue); si no, elegir
+  «Etiqueta HTML», copiar el `content` en `GOOGLE_SITE_VERIFICATION` y reconstruir.
+  Después: *Sitemaps → `sitemap.xml`*.
+- **Bing Webmaster Tools** (de ahí saca resultados ChatGPT): se puede importar desde
+  Search Console, o verificar con `BING_SITE_VERIFICATION` (opción «Meta tag»).
+- **IndexNow** (opcional): generar una llave, ponerla en `INDEXNOW_KEY`, reiniciar, y
+  después de un despliegue que cambie el contenido:
+  `python backend/scripts/indexnow.py https://<sitio> <llave>` (con `--ensayo` no manda nada).
+
+### Los rastreadores de IA (`robots.txt`)
+
+Dos familias. Los que **buscan y responden** citando la fuente (OAI-SearchBot,
+ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, y los buscadores de
+siempre) van **siempre permitidos**: es donde RECABRA quiere aparecer. Los que juntan
+texto para **entrenar** modelos (GPTBot, ClaudeBot, Google-Extended, CCBot…) son
+decisión del dueño: `ROBOTS_IA_ENTRENAMIENTO`. Por defecto, permitidos: lo público es
+material comercial sin datos de nadie, y cerrar `Google-Extended` saca además el sitio
+de las respuestas de Gemini. La aplicación y `/api/` están cerradas para todos.
+
+### Medir sin terceros
+
+No hay analítica de terceros ni se agregó ninguna: la política de datos no la
+contempla. Lo que hay para medir: Search Console y Bing Webmaster (consultas,
+impresiones y clics, sin tocar el sitio) y los logs de Render (pedidos por ruta y por
+agente). Para medir campañas, los enlaces pueden llevar `?utm_source=…`: llegan al
+log del servidor, que es propio. Sumar una herramienta que mande datos de visitantes
+a un tercero exige antes cambiar la política (nueva versión, con el abogado).
+
+### El video de la portada
+
+Los archivos van en `frontend/public/video/` con estos nombres:
+`recabra-como-funciona.mp4` y `recabra-como-funciona.jpg` (obligatorios),
+`recabra-como-funciona.webm` y `recabra-como-funciona.es.vtt` (opcionales). El título,
+la duración, la fecha y la transcripción se escriben en
+`frontend/src/pages/Landing/video.ts`. Sin el `.mp4` o el `.jpg`, el build no publica
+nada del video.

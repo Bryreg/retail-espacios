@@ -1,0 +1,57 @@
+---
+ruta: /precios
+tipo: precios
+titulo: Planes y precio de RECABRA
+h1: Planes y precio
+miga: Planes y precio
+descripcion: RECABRA tiene un plan gratis para dibujar el plano, cargar tarifas e invitar al equipo, y un plan pago para registrar contratos y reservas. Se paga por transferencia, sin tarjeta.
+actualizada: 2026-11-23
+terminos: RECABRA precio; cuánto cuesta RECABRA; RECABRA plan gratis; software alquiler de espacios supermercado precio; software trade marketing gratis
+---
+
+RECABRA tiene dos planes. El **plan gratis** permite preparar todo: el plano, los muebles, las tarifas y el equipo. El **plan pago** hace falta para registrar contratos y reservas. {{PLAN_PAGO_FRASE}}
+
+## Qué incluye el plan gratis
+
+El plan gratis cuesta $ 0 e incluye todo menos los contratos y las reservas:
+
+- Dibujar el plano de cada sede y recorrerlo en 3D.
+- Crear muebles con medidas propias y definir cómo se vende cada uno.
+- Cargar las tarifas de referencia y ajustar las temporadas.
+- Invitar al equipo, cada persona con su rol.
+- Planificar las góndolas de la casa con planogramas.
+- Recorrer una sede de ejemplo con contratos ya hechos, para ver Contratos, Indicadores, Montajes y Pendientes funcionando.
+
+## Cuándo hace falta el plan pago
+
+El plan pago hace falta en el momento de registrar un contrato o una reserva. Se puede armar el contrato completo y ver su total en el plan gratis; al guardarlo, el sistema ofrece pedir la activación.
+
+{{PLAN_PAGO_FRASE}}
+
+## Cómo se activa y cómo se paga
+
+1. El dueño de la cuenta pide la activación desde la propia cuenta.
+2. El pago se hace por transferencia bancaria, con los datos que entrega RECABRA.
+3. Cuando RECABRA registra el pago, activa el plan y los contratos se pueden guardar.
+
+El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos ni se piden datos de tarjeta. {{CONTACTO_FRASE}}
+
+## Qué pasa si una cuenta de cobro se vence
+
+Hay tres momentos, y en ninguno se pierden datos:
+
+1. **Aviso en pantalla.** El servicio continúa sin cambios.
+2. **Solo lectura.** Si la mora persiste, y con aviso previo por correo, la cuenta pasa a solo lectura: se conserva el acceso y la consulta, pero no se registran cambios.
+3. **Regularización.** Al ponerse al día, la operación se reanuda donde quedó. Los datos no se eliminan por falta de pago.
+
+## Preguntas sobre los planes
+
+### ¿Qué pasa con lo que cargué en el plan gratis al activar el plan pago?
+
+Se conserva todo: el plano, los muebles, las tarifas y el equipo. La sede de ejemplo se puede borrar cuando ya no haga falta.
+
+### ¿Hay que dar una tarjeta para empezar?
+
+No. Para crear la cuenta solo hace falta un correo. RECABRA no pide datos de tarjeta en ningún momento.
+
+Más respuestas en las [preguntas frecuentes](/preguntas-frecuentes). Para empezar: [crear una cuenta](/login#registro).

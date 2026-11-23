@@ -791,21 +791,36 @@ def test_l10_los_enlaces_que_ya_circulan_siguen_llegando_al_spa(client, ruta):
     assert _es_el_cascaron(r), f"{ruta} → {r.status_code} {r.headers.get('content-type')}"
 
 
-def test_l10b_todas_las_rutas_publicas_sirven_el_mismo_cascaron(client):
-    """L10b. Y es el MISMO cascarón: la landing no introduce render en el servidor.
+def test_l10b_la_portada_llega_dibujada_y_el_servidor_no_dibuja_nada(client):
+    """L10b. La portada viene DIBUJADA, pero la dibujó el build, no el servidor.
 
-    Si mañana ``/`` devolviera un HTML propio (por SEO, por LCP, por lo que
-    sea), habría dos plantillas que mantener y un lugar nuevo donde imprimir
-    datos. La spec lo prohíbe: «SIN MIGRACIONES; nada de backend salvo, si
-    hace falta, servir la ruta».
+    Hasta el 2026-11-23 esta prueba exigía que ``/`` y ``/login`` devolvieran
+    el mismo cascarón vacío, para que no hubiera «render en el servidor» ni un
+    lugar nuevo donde imprimir datos. Eso dejaba la página pública en blanco
+    para todo rastreador que no ejecuta JavaScript —los de casi todos los
+    asistentes de IA—, y el dueño pidió lo contrario para el lanzamiento.
+
+    El borde que importaba se conserva, y es éste: **el servidor sigue sin
+    dibujar nada**. ``/`` es un archivo estático que escribió el build
+    (``frontend/scripts/sitio/generar.mjs``): mismo contenido para todo el
+    mundo, sin leer la sesión, la base ni el pedido. Y las rutas de la
+    aplicación reciben un cascarón que NO trae la portada adentro.
     """
     if not DIST.exists():
         pytest.skip("HUECO: no hay frontend/dist en esta copia.")
+    if not (DIST / "publico" / "rutas.json").is_file():
+        pytest.skip("HUECO: el dist de esta copia es de antes del sitio público servido.")
     raiz = client.get("/")
-    for otra in ("/login", "/politica-datos", "/plataforma"):
-        assert client.get(otra).content == raiz.content, (
-            f"{otra} devuelve un HTML distinto de `/`: apareció render en el servidor"
-        )
+    # Es el archivo del build, byte por byte: nadie lo arma por pedido.
+    assert raiz.content == (DIST / "index.html").read_bytes()
+    assert client.get("/", headers={"Authorization": "Bearer lo-que-sea"}).content == raiz.content
+    assert TITULAR_E in raiz.text, "la portada servida no trae el titular: no llegó dibujada"
+
+    cascaron = (DIST / "publico" / "app.html").read_bytes()
+    for otra in ("/login", "/politica-datos", "/plataforma", "/contratos"):
+        r = client.get(otra)
+        assert r.content == cascaron, f"{otra} no devuelve el cascarón de la aplicación"
+        assert TITULAR_E not in r.text, f"{otra} trae la portada adentro"
 
 
 def test_l11_app_tsx_resuelve_montaje_y_politica_ANTES_que_la_landing():
@@ -1213,11 +1228,12 @@ def test_l16_el_plano_se_puede_usar_sin_mouse():
 # Es, junto con el subtítulo, la ÚNICA licencia sobre el copy: todo lo demás
 # sale literal de `features/landing/outputs/copy.md`.
 #
-# Fase 16: pasó de «Recabrá» a «Recabre». El juego con el nombre de la marca
-# es el mismo —queda incluso más cerca de RECABRA escrito— pero en el registro
-# formal que el dueño pidió para toda la página. Cambiar el H1 sin tocar esta
-# constante deja la prueba midiendo un slogan que ya no existe.
-TITULAR_E = "Recabre cada metro."
+# Fase 16: pasó de «Recabrá» a «Recabre». 2026-11-23: pasa a «Recabra», el
+# imperativo de «tú» —el dueño pidió español neutro en todo lo público, sin
+# voseo y sin «usted»—, que además es el nombre de la marca tal como se
+# escribe. Cambiar el H1 sin tocar esta constante deja la prueba midiendo un
+# slogan que ya no existe.
+TITULAR_E = "Recabra cada metro."
 
 # El titular viejo. No se borra: baja a subtítulo, porque es la línea que
 # enseña la leyenda de colores antes de que nadie la lea.

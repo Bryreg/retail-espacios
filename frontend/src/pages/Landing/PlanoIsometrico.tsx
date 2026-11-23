@@ -72,8 +72,9 @@ const TEMPORADAS = [
   "Escolar", "Semana Santa", "Día de la Madre", "Día del Padre", "Vacaciones",
   "Amor y Amistad", "Halloween", "Black Friday", "Navidad",
 ];
-/** La temporada que corresponde a los estados de origen del plano. */
-const TEMPORADA_BASE = 5;
+/** La temporada que corresponde a los estados de origen del plano (Navidad:
+ *  el ejemplo va del 1 al 31 de diciembre de 2026). */
+const TEMPORADA_BASE = 8;
 
 const INDICE: Record<string, number> = {};
 PIEZAS.forEach((p, i) => { INDICE[p.llave] = i; });
@@ -103,7 +104,7 @@ function Ficha({ p, onCerrar, fichaRef }: {
           <p className="ficha__type">{p.tipo}</p>
           <p className="ficha__loc">{p.ubi ? p.ubi + " · " : ""}sede {p.sede}</p>
           <div className="ficha__hr" />
-          <p className="ficha__state" style={{ color: `var(--st-${p.e})` }}>
+          <p className="ficha__state" style={{ color: `var(--st-${p.e}-ink)` }}>
             <i className="dot" style={{ background: `var(--st-${p.e})` }} aria-hidden="true" />
             {ETIQUETA[p.e]}
           </p>
@@ -116,6 +117,7 @@ function Ficha({ p, onCerrar, fichaRef }: {
           )}
           {(p.e === "tomado" || p.e === "libera") && (
             <>
+              {p.detalle && <p className="ficha__row"><b>{p.detalle}</b></p>}
               <p className="ficha__row">{p.prov}</p>
               <p className="ficha__row ficha__money">{pesos(p.canon ?? 0)} al mes</p>
               <p className="ficha__row">{p.fecha}</p>
@@ -773,7 +775,7 @@ function Escenario() {
         ref={planboxRef}
         tabIndex={0}
         role="application"
-        aria-label="Plano interactivo de un supermercado de ejemplo. Usá las flechas para moverte y Enter para abrir la ficha de un mueble."
+        aria-label="Plano interactivo de un supermercado de ejemplo. Usa las flechas para moverte y Enter para abrir la ficha de un mueble."
         aria-describedby="lp-plano-desc"
         onKeyDown={alTeclear}
         onFocus={(e) => { if (e.target === e.currentTarget) e.currentTarget.setAttribute("data-kb", "1"); }}
@@ -802,7 +804,7 @@ function Escenario() {
         <svg
           className="stage__svg"
           role="group"
-          aria-label="Plano isométrico de un supermercado de ejemplo, visto desde arriba en perspectiva. Dieciséis muebles alquilables pintados según su estado —verde libre, naranja se libera, rojo tomado— entre pasillos, cajas y neveras en gris que no se alquilan."
+          aria-label="Plano isométrico de un supermercado de ejemplo, visto desde arriba en perspectiva. Dieciséis muebles alquilables pintados según su estado —verde libre, ámbar disponible en parte, rojo tomado— entre pasillos, cajas y neveras en gris que no se alquilan."
         >
           <g ref={escenaRef}>
             {(Object.keys(SEDES) as Sede[]).map((nombre) => (
@@ -844,15 +846,15 @@ function Escenario() {
         <div className="fxlayer" aria-hidden="true">
           <div className="fxbox glass" id="lp-fxCaras" ref={(el) => { fx.current.fxCaras = el; }}>
             <b>Una góndola son dos espacios</b>
-            GON-04·A tomada · GON-04·B libre. Cada cara se vende aparte.
+            GON-04·A tomada · GON-04·B con 40 % libre. Cada cara se vende aparte.
           </div>
           <div className="fxbox glass" id="lp-fxContrato" ref={(el) => { fx.current.fxContrato = el; }}>
             <div className="ttl">Una sola ficha</div>
             <div className="row"><span>proveedor</span><b>Bebidas Zafiro</b></div>
-            <div className="row"><span>valor acordado</span><b>$ 3.050.000</b></div>
-            <div className="row"><span>desde</span><b>1 sep</b></div>
-            <div className="row"><span>hasta</span><b>31 oct</b></div>
-            <div className="tot"><span>61 días · 1 espacio</span><b>$ 3.050.000</b></div>
+            <div className="row"><span>valor al mes</span><b>$ 1.300.000</b></div>
+            <div className="row"><span>desde</span><b>1 dic 2026</b></div>
+            <div className="row"><span>hasta</span><b>28 feb 2027</b></div>
+            <div className="tot"><span>3 meses · 1 espacio</span><b>$ 3.900.000</b></div>
           </div>
           <div className="fxbox glass" id="lp-fxTemporada" ref={(el) => { fx.current.fxTemporada = el; }}>
             {TEMPORADAS.map((t, i) => (
@@ -861,13 +863,13 @@ function Escenario() {
             ))}
           </div>
           <div className="fxbox glass" id="lp-fxTarifa" ref={(el) => { fx.current.fxTarifa = el; }}>
-            <span className="d">−17 %</span>vs referencia
+            <span className="d">−17 %</span>frente a la tarifa
           </div>
           <div className="fxbox glass" id="lp-fxAvisos" ref={(el) => { fx.current.fxAvisos = el; }}>
             <div className="mails">
               <div className="mail"><em>el comercial</em> recibe el acuerdo con el valor<span className="tag">1</span></div>
-              <div className="mail"><em>el mercaderista</em> recibe la orden de montaje<span className="tag">2</span></div>
-              <div className="mail"><em>el proveedor</em> recibe la constancia<span className="tag">3</span></div>
+              <div className="mail"><em>el proveedor</em> recibe la confirmación<span className="tag">2</span></div>
+              <div className="mail"><em>quien monta</em> recibe el aviso, sin valores<span className="tag">3</span></div>
             </div>
             <div className="line" />
             <div className="dots">
@@ -880,13 +882,13 @@ function Escenario() {
             <div className="scr">
               <div className="photo" />
               <div className="meta"><b>CRS-01</b><br />Pasillo central · sede CENTRO</div>
-              <div className="btns"><span className="ok">Montado</span><span className="no">No pude</span></div>
+              <div className="btns"><span className="ok">Lo monté</span><span className="no">No pude</span></div>
             </div>
           </div>
         </div>
 
         <div className="hud">
-          <p className="rotulo"><i className="pulse" aria-hidden="true" /> Supermercado de ejemplo · Toque un mueble</p>
+          <p className="rotulo"><i className="pulse" aria-hidden="true" /> Supermercado de ejemplo · Toca un mueble</p>
           <div className="tools">
             <button className="tool" type="button" aria-label="Alejar" title="Alejar" onClick={() => zoomEn(1 / 1.22)}>
               <svg width="15" height="15" aria-hidden="true"><use href="#lp-i-minus" /></svg>
@@ -918,15 +920,15 @@ function Escenario() {
             <h4>Estado en el periodo</h4>
             <ul>
               <li><i className="dot dot--libre" aria-hidden="true" /> Libre todo el periodo <span className="n">7</span></li>
-              <li><i className="dot dot--libera" aria-hidden="true" /> Se libera en el periodo <span className="n">3</span></li>
+              <li><i className="dot dot--libera" aria-hidden="true" /> Disponible en parte <span className="n">3</span></li>
               <li><i className="dot dot--tomado" aria-hidden="true" /> Tomado <span className="n">6</span></li>
               <li><i className="dot dot--resto" aria-hidden="true" /> Resto de la sala</li>
             </ul>
-            <p className="foot">Es la misma lectura que tendrá dentro del sistema, con su propia tienda.</p>
+            <p className="foot">Es la misma lectura que tendrás dentro del sistema, con tu propia tienda.</p>
           </div>
           <p className="help">
-            <span className="mouse">Arrastre para moverse. Ctrl + rueda para acercar. Toque un mueble para ver su ficha.</span>
-            <span className="touch">Deslizá para moverte. Pellizcá para acercar. Tocá un mueble.</span>
+            <span className="mouse">Arrastra para moverte. Ctrl + rueda para acercar. Toca un mueble para ver su ficha.</span>
+            <span className="touch">Desliza para moverte. Pellizca para acercar. Toca un mueble.</span>
             <span className="kb">Flechas para moverte · + y − para acercar · Enter para abrir la ficha del mueble · Esc para cerrarla</span>
           </p>
         </div>
@@ -944,7 +946,7 @@ function Escenario() {
             <div className="escena3d__caja">
               <p>
                 {error3d === "soporte"
-                  ? "Este navegador no puede mostrar la vista 3D. Adentro de RECABRA vas a poder abrirla desde un equipo de escritorio."
+                  ? "Este navegador no puede mostrar la vista 3D. Dentro de RECABRA se puede abrir desde un equipo de escritorio."
                   : "No pudimos abrir la vista 3D en este dispositivo. El plano sigue disponible."}
               </p>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => setError3d(null)}>
@@ -1005,11 +1007,13 @@ export function PlanoEnTabla() {
     <div className="wrap tabla-tira">
       <p className="tiny sr" id="lp-plano-desc">
         Supermercado de ejemplo con dos sedes. En la sede CENTRO hay diez espacios alquilables:
-        cuatro libres, dos que se liberan dentro del periodo y cuatro tomados. En la sede PALMAS
-        hay seis: tres libres, uno que se libera y dos tomados. Cada espacio tiene un código, un
-        tipo de mueble, un proveedor de ejemplo y un canon mensual. Los datos son inventados.
+        tres libres, tres disponibles en parte —una punta con dos de sus cinco entrepaños
+        vendidos, una cara de góndola con el 40 % libre y un exhibidor que se libera el 20 de
+        diciembre— y cuatro tomados. En la sede PALMAS hay seis: cuatro libres y dos tomados. Cada
+        espacio tiene un código, un tipo de mueble, un proveedor de ejemplo y un canon mensual.
+        Los datos son inventados.
       </p>
-      <p className="tiny">Los datos del plano son inventados, para mostrar cómo se ve. Ningún supermercado real aparece acá.</p>
+      <p className="tiny">Los datos del plano son inventados, para mostrar cómo se ve. Ningún supermercado real aparece en esta página.</p>
       <details className="tabla-alt">
         <summary>Los mismos datos del plano, en tabla</summary>
         <div className="tabla-wrap">
@@ -1026,7 +1030,7 @@ export function PlanoEnTabla() {
                   <td>{p.code}</td>
                   <td>{p.tipo}</td>
                   <td>{p.sede}</td>
-                  <td>{ETIQUETA[p.e]}</td>
+                  <td>{ETIQUETA[p.e]}{p.detalle ? ` · ${p.detalle}` : ""}</td>
                   <td>{p.prov ?? "—"}</td>
                   <td>{pesos(p.canon ?? p.tarifa ?? 0)} al mes{p.tarifa ? " (tarifa)" : ""}</td>
                 </tr>

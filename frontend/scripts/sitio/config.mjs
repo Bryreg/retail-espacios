@@ -1,0 +1,112 @@
+/**
+ * La configuración del SITIO PÚBLICO, leída del entorno en el momento del
+ * build. UNA sola fuente: la usan `vite.config.ts` (para lo que el navegador
+ * dibuja en la portada) y `scripts/sitio/generar.mjs` (para el HTML servido,
+ * el sitemap, `robots.txt`, `llms.txt` y los datos estructurados).
+ *
+ * Todo tiene un valor por defecto prudente: sin ninguna variable el build sale
+ * igual, con la dirección de hoy, sin precio publicado y sin video.
+ *
+ *   SITIO_URL                  la dirección pública, sin barra al final.
+ *                              Es la MISMA variable que lee el backend
+ *                              (`app/sitio_publico.py`, `services/mailer.py`).
+ *   PRECIO_PLAN_PAGO           pesos enteros del plan pago («250000»). Vacía:
+ *                              no se publica ningún precio ni la oferta paga.
+ *   PRECIO_PLAN_PAGO_UNIDAD    cómo se cobra («al mes, por supermercado»).
+ *   SITIO_CORREO_CONTACTO      correo comercial; vacío, no se nombra ninguno.
+ *   SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD, SITIO_CORREO_DATOS
+ *                              el pie legal; vacíos, quedan los `[COMPLETAR]`
+ *                              que le tocan al abogado.
+ *   GOOGLE_SITE_VERIFICATION   el `content` de la meta de Search Console.
+ *   BING_SITE_VERIFICATION     el `content` de `msvalidate.01` (Bing).
+ *   ROBOTS_IA_ENTRENAMIENTO    «permitir» (por defecto) o «bloquear»: los
+ *                              rastreadores que juntan texto para ENTRENAR
+ *                              modelos. Los de búsqueda y respuesta de las IA
+ *                              van siempre permitidos.
+ */
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+export const SITIO_URL_POR_DEFECTO = "https://retail-espacios.onrender.com";
+
+/** Los archivos del video de la portada. Los entrega quien lo produce. */
+export const ARCHIVOS_DEL_VIDEO = {
+  mp4: "video/recabra-como-funciona.mp4",
+  webm: "video/recabra-como-funciona.webm",
+  poster: "video/recabra-como-funciona.jpg",
+  vtt: "video/recabra-como-funciona.es.vtt",
+};
+
+const limpio = (v) => String(v ?? "").trim();
+
+/** «https://x.com/» → «https://x.com»; lo que no es una dirección http(s), la de hoy. */
+export function sitioNormalizado(valor) {
+  const v = limpio(valor).replace(/\/+$/, "");
+  if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(v)) return SITIO_URL_POR_DEFECTO;
+  return v;
+}
+
+/** `250000` → `$ 250.000`. Montos siempre completos. */
+export function pesos(n) {
+  return "$ " + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** Los pesos enteros de la variable, o `null` si no es un número que sirva. */
+export function precioEntero(valor) {
+  const solo = limpio(valor).replace(/[$.\s]/g, "");
+  if (!/^\d{4,12}$/.test(solo)) return null;
+  const n = Number(solo);
+  return n > 0 ? n : null;
+}
+
+const esArchivo = (p) => {
+  try { return existsSync(p) && statSync(p).isFile() && statSync(p).size > 0; } catch { return false; }
+};
+
+/**
+ * @param {Record<string,string|undefined>} env
+ * @param {string} carpetaPublica  `frontend/public`: de ahí sale si hay video.
+ */
+export function configDelSitio(env = process.env, carpetaPublica = "") {
+  const precio = precioEntero(env.PRECIO_PLAN_PAGO);
+  const hay = (rel) => !!carpetaPublica && esArchivo(join(carpetaPublica, rel));
+  const video = {
+    mp4: hay(ARCHIVOS_DEL_VIDEO.mp4),
+    webm: hay(ARCHIVOS_DEL_VIDEO.webm),
+    poster: hay(ARCHIVOS_DEL_VIDEO.poster),
+    vtt: hay(ARCHIVOS_DEL_VIDEO.vtt),
+  };
+  const entrenamiento = limpio(env.ROBOTS_IA_ENTRENAMIENTO).toLowerCase();
+  return {
+    sitio: sitioNormalizado(env.SITIO_URL),
+    precio,
+    precioTexto: precio ? pesos(precio) : "",
+    precioUnidad: precio ? limpio(env.PRECIO_PLAN_PAGO_UNIDAD) : "",
+    correoContacto: limpio(env.SITIO_CORREO_CONTACTO),
+    razonSocial: limpio(env.SITIO_RAZON_SOCIAL),
+    nit: limpio(env.SITIO_NIT),
+    ciudad: limpio(env.SITIO_CIUDAD),
+    correoDatos: limpio(env.SITIO_CORREO_DATOS),
+    google: limpio(env.GOOGLE_SITE_VERIFICATION),
+    bing: limpio(env.BING_SITE_VERIFICATION),
+    entrenamientoIA: ["bloquear", "no", "0", "false"].includes(entrenamiento) ? "bloquear" : "permitir",
+    video,
+    /** El video se publica sólo con el archivo y su póster (sin póster no hay
+     *  `thumbnailUrl`, que el `VideoObject` exige). */
+    hayVideo: video.mp4 && video.poster,
+  };
+}
+
+/** Lo que viaja al navegador (`__RECABRA_PUBLICO__`): sólo lo que la portada dibuja. */
+export function paraElNavegador(c) {
+  return {
+    precio: c.precioTexto,
+    precioUnidad: c.precioUnidad,
+    correoContacto: c.correoContacto,
+    razonSocial: c.razonSocial,
+    nit: c.nit,
+    ciudad: c.ciudad,
+    correoDatos: c.correoDatos,
+    video: c.hayVideo ? { webm: c.video.webm, vtt: c.video.vtt } : null,
+  };
+}
