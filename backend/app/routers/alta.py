@@ -31,6 +31,7 @@ from app.auth import create_token, epoca_de
 from app.clientes import (
     SLUG_VALIDO, ErrorDeAlta, crear_cliente, nombre_ocupado, sesion_de, sesion_registro,
 )
+from app.plan import invalidar_cache_plan
 from app.red import ip_del_cliente
 from app.routers.auth import (
     _tiene_consentimiento_vigente,
@@ -298,10 +299,12 @@ def alta_self_service(
             terminos_srv.registrar(reg, usuario.id, cliente.slug, terminos_vigentes, ip, origen="alta")
         usuario.ultimo_login = datetime.now(timezone.utc)
         reg.commit()
+        # Con la fila ya confirmada: que nadie se quede con un plan leído antes.
+        invalidar_cache_plan(cliente.slug)
 
         _avisar_al_operador(
             background_tasks, "RECABRA · supermercado nuevo", cliente.nombre, cliente.slug, email,
-            "Se dio de alta por el autoservicio.",
+            "Se dio de alta por el autoservicio." + (" Nace en plan gratis." if nace_gratis else ""),
         )
 
         # 13) Éxito: se limpia el contador de esta IP y se emite el token,

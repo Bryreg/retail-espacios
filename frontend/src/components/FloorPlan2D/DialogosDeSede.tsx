@@ -251,7 +251,8 @@ export function DeleteSedeDialog({
             )}
             {/* Lo que cuenta el servidor: los contratos que se cierran y las
                 reservas provisionales de participación que se cancelan. */}
-            {lineasDelImpacto(impact).map((linea) => (
+            {/* En la sede de ejemplo nada «se cierra»: se borra con todo. */}
+            {!deEjemplo && lineasDelImpacto(impact).map((linea) => (
               <div key={linea} data-impacto style={{ fontSize: 12, color: "var(--danger)", marginTop: 3 }}>
                 {linea}
               </div>

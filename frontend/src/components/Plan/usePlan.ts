@@ -3,20 +3,32 @@ import { getMiPlan, type MiPlan } from "../../api/plan";
 import { useAuthStore } from "../../store/authStore";
 import { usePlanStore } from "../../store/planStore";
 
+let enVuelo: { token: string; promesa: Promise<MiPlan | null> } | null = null;
+
 /** Lee el plan del servidor y lo deja en el store. `null` si no se pudo: la
  *  pantalla sigue (sin rótulo de plan) y, llegado el caso, decide el servidor. */
-export async function leerPlan(): Promise<MiPlan | null> {
+export function leerPlan(): Promise<MiPlan | null> {
   const token = useAuthStore.getState().token;
-  if (!token) return null;
-  try {
-    const plan = await getMiPlan();
-    // La sesión pudo cambiar mientras se esperaba: lo leído era de la otra.
-    if (useAuthStore.getState().token === token) usePlanStore.getState().setPlan(plan, token);
-    return plan;
-  } catch {
-    return null;
-  }
+  if (!token) return Promise.resolve(null);
+  // Un solo pedido a la vez por sesión: al entrar lo piden a la par la franja,
+  // el menú de la cuenta y el Inicio.
+  if (enVuelo && enVuelo.token === token) return enVuelo.promesa;
+  const promesa = (async () => {
+    try {
+      const plan = await getMiPlan();
+      // La sesión pudo cambiar mientras se esperaba: lo leído era de la otra.
+      if (useAuthStore.getState().token === token) usePlanStore.getState().setPlan(plan, token);
+      return plan;
+    } catch {
+      return null;
+    } finally {
+      if (enVuelo?.token === token) enVuelo = null;
+    }
+  })();
+  enVuelo = { token, promesa };
+  return promesa;
 }
+
 
 /** ¿El supermercado SIGUE en plan gratis? Vuelve a preguntar: la operadora
  *  pudo activarlo mientras la pantalla estaba abierta, y entonces «Guardar

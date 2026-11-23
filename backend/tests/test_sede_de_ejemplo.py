@@ -442,3 +442,9 @@ def test_todo_lo_que_cuelga_de_un_espacio_o_de_un_contrato_se_alcanza_por_claves
                           "distribucion_id", "planograma_id", "version_id", "montaje_id") and not c.foreign_keys:
                 sueltas.append(f"{t.name}.{c.name}")
     assert sueltas == [], f"columnas sin clave foránea: el borrado del ejemplo no las alcanza: {sueltas}"
+    # Y el borrado junta y borra por la clave primaria de cada tabla: una tabla
+    # de negocio con clave foránea y clave primaria compuesta quedaría afuera.
+    compuestas = [t.name for t in Base.metadata.tables.values()
+                  if t.name in TABLAS_DEL_CLIENTE and len(list(t.primary_key.columns)) != 1
+                  and any(c.foreign_keys for c in t.columns)]
+    assert compuestas == [], f"tablas con clave foránea y sin clave primaria de una columna: {compuestas}"

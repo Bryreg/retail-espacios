@@ -208,3 +208,34 @@ test("quién ve qué: un administrador ve a quién pedírselo y el trabajador nu
     .toEqual({ plan: "gratis", duena: false, sede_de_ejemplo: "EJEMPLO" });
   await suPagina.context().close();
 });
+
+test("los otros caminos: confirmar una reserva en plan gratis también abre «Activar el plan», y no la toca", async ({ page, request }) => {
+  // No es Contratos: es la ficha de un espacio. La pantalla no sabe nada del
+  // plan; el servidor contesta 402 con `X-Plan: gratis` y el diálogo se abre
+  // igual. Así entran todos los demás caminos (la planilla, renovar, una
+  // participación, una repisa del 3D).
+  const slug = slugUnico("pr");
+  const duenia = await fundar(request, slug, `Mercado ${slug}`, `ana@${slug}.example`);
+  await sesionDeCuenta(page, duenia, "EJEMPLO");
+  const reservas = async () => (await request.get("/api/reservas?sede=EJEMPLO", { headers: cabecera(duenia) })).json();
+  expect(await reservas()).toHaveLength(1);
+
+  await page.goto("/indicadores");
+  await page.getByRole("tab", { name: "Contratos" }).click();
+  await page.getByRole("row").filter({ has: page.getByRole("cell", { name: "PUN-06", exact: true }) }).first().click();
+  const reserva = page.locator("[data-reserva]");
+  await expect(reserva).toBeVisible();
+  await reserva.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await reserva.getByRole("button", { name: "Sí, confirmar", exact: true }).click();
+
+  const dialogo = page.locator("[data-activar-plan]");
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.getByRole("button", { name: "Pedir la activación" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialogo).toHaveCount(0);
+  // La reserva sigue viva y sin contrato.
+  const despues = await reservas();
+  expect(despues).toHaveLength(1);
+  const comercial = await (await request.get("/api/spaces/comercial", { headers: cabecera(duenia) })).json();
+  expect(comercial["EJEMPLO-PUN-06"]?.leaseId ?? null).toBeNull();
+});

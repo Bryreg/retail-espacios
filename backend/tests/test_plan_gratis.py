@@ -485,3 +485,16 @@ def test_la_persona_que_pidio_la_activacion_entra_en_su_exportacion_y_se_anonimi
     persona = titulares.persona_por_correo("ana@mercado.example")
     cuerpo = titulares.exportar(persona)
     assert "solicitudes_de_activacion" in str(cuerpo)
+
+    # Y la supresión de esa persona no deja su correo en la solicitud.
+    resumen = titulares.suprimir(persona, aunque_sea_la_unica_duena=True)
+    assert resumen["registro"].get("solicitudes_de_activacion") == 1
+
+    from app.models.plan import SolicitudDeActivacion
+
+    reg = _registro()
+    try:
+        fila = reg.query(SolicitudDeActivacion).one()
+        assert "ana@mercado.example" not in fila.email and "@" not in fila.email.replace("@suprimido", "")
+    finally:
+        reg.close()
