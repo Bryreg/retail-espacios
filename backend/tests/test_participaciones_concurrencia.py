@@ -490,6 +490,7 @@ def pg(monkeypatch):
     try:
         import app.models.models  # noqa: F401 — registra las tablas
         import app.models.participaciones  # noqa: F401
+        import app.models.plan  # noqa: F401 — el guardado del plano pregunta el plan
         import app.services.participaciones as P
         from app.database import Base, SessionLocal, engine
         from app.models.models import LayoutSnapshot
@@ -633,10 +634,15 @@ def _guardar_plano(fixtures):
     """El guardado del plano llamado como lo llama la ruta (sin request: el
     actor queda «admin»). Hace su propio commit."""
     def paso(s):
+        from app.clientes import SLUG_POR_DEFECTO, Cliente
         from app.routers.layout import save_layout
         from app.schemas.layout import LayoutIn
 
-        save_layout("NAVE", LayoutIn(fixtures=fixtures, base_updated_at=None), None, s)
+        # Sin FastAPI de por medio no hay quién resuelva el `Depends`: el
+        # supermercado del pedido va a mano (el de siempre, sin fila de plan:
+        # completo, así los topes del plan gratis no entran en la carrera).
+        cliente = Cliente(slug=SLUG_POR_DEFECTO, nombre="El de siempre", db_name="")
+        save_layout("NAVE", LayoutIn(fixtures=fixtures, base_updated_at=None), None, s, cliente)
     return paso
 
 
