@@ -447,6 +447,8 @@ pago» es para una cortesía o para deshacer un error: no registra suscripción 
 |---|---|---|
 | `PLAN_PRECIO_COP` | — | Precio del plan pago, en pesos enteros al mes. Sin ella, la pantalla no muestra un número |
 | `PLAN_PRECIO_UNIDAD` | `supermercado_mes` | `supermercado_mes` o `sede_mes` |
+| `PLAN_DESCUENTO_DESDE_SEDE`, `PLAN_DESCUENTO_PCT` | — | Sólo por sede: desde qué sede baja el precio y cuánto (`6` y `20`: «Desde la sede 6, cada sede cuesta $ 392.000 al mes (20 % menos)») |
+| `PLAN_COTIZAR_MAS_DE_SEDES` | — | Sólo por sede: con más sedes que éstas, la pantalla dice que el valor se cotiza (`10`) |
 | `PLAN_MOSTRAR_TRANSFERENCIA` | `con_solicitud` | Cuándo ve el dueño los datos para transferir: `con_solicitud`, `siempre` o `nunca` |
 | `PLAN_AL_FUNDAR` | `gratis` | Con `pago`, el plan gratis queda apagado: el que se funda nace completo, como antes |
 | `SEDE_DE_EJEMPLO` | `1` | Con `0`, el que se funda nace sin sede de ejemplo |

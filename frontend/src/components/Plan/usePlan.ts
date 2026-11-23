@@ -62,6 +62,21 @@ export function usePlan(): MiPlan | null {
 export const unidadDelPrecio = (u: "supermercado_mes" | "sede_mes"): string =>
   u === "sede_mes" ? "al mes por sede" : "al mes por supermercado";
 
+/** El descuento por cantidad de sedes y desde cuántas se cotiza, en una frase;
+ *  `null` si el servidor no mandó ninguna de las dos cosas. Las mismas palabras
+ *  que la página pública (`scripts/sitio/config.mjs`, `detalleDelPrecio`). */
+export function detalleDelPrecio(
+  p: { descuento?: { desde_sede: number; pct: number; valor_cop: number }; cotizar_mas_de_sedes?: number },
+  pesos: (n: number) => string,
+): string | null {
+  const frases: string[] = [];
+  if (p.descuento) {
+    frases.push(`Desde la sede ${p.descuento.desde_sede}, cada sede cuesta ${pesos(p.descuento.valor_cop)} al mes (${p.descuento.pct} % menos).`);
+  }
+  if (p.cotizar_mas_de_sedes) frases.push(`Con más de ${p.cotizar_mas_de_sedes} sedes, el valor se cotiza.`);
+  return frases.length ? frases.join(" ") : null;
+}
+
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** `2026-11-23` → «23 nov 2026»: la fecha corta de toda la app. */

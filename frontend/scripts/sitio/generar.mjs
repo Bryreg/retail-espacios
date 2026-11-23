@@ -305,7 +305,7 @@ export async function generarSitio(o = {}) {
 
   /* 5 · las páginas de contenido */
   const frasePlanPago = c.precio
-    ? `El plan pago cuesta ${c.precioTexto}${c.precioUnidad ? " " + c.precioUnidad : ""}.`
+    ? `El plan pago cuesta ${c.precioTexto}${c.precioUnidad ? " " + c.precioUnidad : ""}.${c.precioDetalle ? " " + c.precioDetalle : ""}`
     : "El valor del plan pago se informa al pedir la activación.";
   const fraseContacto = c.correoContacto
     ? `Para cadenas con varias sedes, o para cualquier duda sobre el pago, el correo es [${c.correoContacto}](mailto:${c.correoContacto}).`

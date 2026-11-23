@@ -104,7 +104,7 @@ console.log("\nplan · quién ve qué");
 await prueba("la pantalla dibuja lo que manda el servidor: el precio y cómo se paga sólo si llegaron", () => {
   const d = sinComentarios(leer("src/components/Plan/ActivarElPlan.tsx"));
   assert.match(d, /\{plan\?\.duena && pago && \(\s*<dl className="plan-datos" data-plata>/, "la plata se dibuja sin que el servidor la haya mandado");
-  assert.match(d, /plan\.precio\s*\? <><span className="cifra">\{pesos\(plan\.precio\.valor_cop\)\}<\/span>/, "el precio no sale de `plan.precio`");
+  assert.match(d, /plan\.precio\s*\? <>\s*<span className="cifra">\{pesos\(plan\.precio\.valor_cop\)\}<\/span>/, "el precio no sale de `plan.precio`");
   assert.match(d, /: "Todavía no está publicado\. Al pedir la activación, RECABRA te escribe con el valor antes de cobrarte nada\."/, "sin precio no se dice que RECABRA escribe con el valor");
   assert.match(d, /\{plan && !plan\.duena && \(\s*<p data-pedirselo>/, "al administrador no se le dice a quién pedírselo");
   assert.match(d, /\{!activo && plan\?\.duena && !pedida && \(\s*<button type="button" className="btn-principal"/, "«Pedir la activación» es sólo del dueño y sólo si no se pidió");

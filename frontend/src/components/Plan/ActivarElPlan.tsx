@@ -7,7 +7,7 @@ import { pesos } from "../../utils/indicadores";
 import { useAuthStore } from "../../store/authStore";
 import { usePlanStore } from "../../store/planStore";
 import { useModalAbierto } from "../../tema";
-import { fechaCorta, leerPlan, unidadDelPrecio } from "./usePlan";
+import { detalleDelPrecio, fechaCorta, leerPlan, unidadDelPrecio } from "./usePlan";
 import "../../plan.css";
 
 /**
@@ -148,7 +148,10 @@ export default function ActivarElPlan({ onCerrar }: { onCerrar: () => void }) {
                   <dt>Precio</dt>
                   <dd data-precio={plan.precio ? "si" : "no"}>
                     {plan.precio
-                      ? <><span className="cifra">{pesos(plan.precio.valor_cop)}</span> {unidadDelPrecio(plan.precio.unidad)}</>
+                      ? <>
+                          <span className="cifra">{pesos(plan.precio.valor_cop)}</span> {unidadDelPrecio(plan.precio.unidad)}
+                          {detalleDelPrecio(plan.precio, pesos) && <><br /><span data-precio-detalle>{detalleDelPrecio(plan.precio, pesos)}</span></>}
+                        </>
                       : "Todavía no está publicado. Al pedir la activación, RECABRA te escribe con el valor antes de cobrarte nada."}
                   </dd>
                 </div>

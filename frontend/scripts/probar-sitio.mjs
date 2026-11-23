@@ -381,6 +381,14 @@ prueba("la configuración: valores por defecto prudentes y nada inventado", () =
   assert.equal(configDelSitio({ PRECIO_PLAN_PAGO: "1800000" }, "").precio, null, "el precio sale sólo de PLAN_PRECIO_COP, la variable de la app");
   assert.equal(con.entrenamientoIA, "bloquear");
   assert.equal(configDelSitio({ PLAN_PRECIO_UNIDAD: "sede_mes" }, "").precioUnidad, "", "sin precio no hay unidad que mostrar");
+  // El descuento por cantidad de sedes (decisión del dueño, 2026-11-23): las
+  // mismas tres variables de la app, y sólo cobrando por sede.
+  const porSede = { PLAN_PRECIO_COP: "490000", PLAN_PRECIO_UNIDAD: "sede_mes", PLAN_DESCUENTO_DESDE_SEDE: "6", PLAN_DESCUENTO_PCT: "20", PLAN_COTIZAR_MAS_DE_SEDES: "10" };
+  assert.equal(configDelSitio(porSede, "").precioDetalle,
+    "Desde la sede 6, cada sede cuesta $ 392.000 al mes (20 % menos). Con más de 10 sedes, el valor se cotiza.");
+  assert.equal(configDelSitio({ ...porSede, PLAN_PRECIO_UNIDAD: "supermercado_mes" }, "").precioDetalle, "", "por supermercado no hay descuento por sede");
+  assert.equal(configDelSitio({ ...porSede, PLAN_DESCUENTO_PCT: "120" }, "").precioDetalle, "Con más de 10 sedes, el valor se cotiza.", "un porcentaje imposible no se publica");
+  assert.equal(configDelSitio({ ...porSede, PLAN_PRECIO_COP: "" }, "").precioDetalle, "", "sin precio no hay descuento que mostrar");
 });
 
 prueba("el markdown: lo que las páginas usan, y nada de HTML colado", () => {

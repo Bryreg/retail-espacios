@@ -197,10 +197,21 @@ services:
       # GRATIS_MAX_SEDES (3), GRATIS_MAX_MUEBLES_POR_SEDE (400),
       # GRATIS_MAX_PERSONAS (10), GRATIS_MAX_CORREOS_POR_DIA (20) y
       # GRATIS_MAX_ARCHIVOS_MB (100).
+      #
+      # El precio lo decidió el dueño el 2026-11-23: $ 490.000 al mes por sede,
+      # 20 % menos desde la sexta sede, y con más de 10 sedes se cotiza. Las
+      # tres últimas sólo valen cobrando por sede; como el precio, las lee
+      # también la página pública EN EL BUILD (cambiarlas exige reconstruir).
       - key: PLAN_PRECIO_COP
-        sync: false
+        value: "490000"
       - key: PLAN_PRECIO_UNIDAD
-        sync: false
+        value: sede_mes
+      - key: PLAN_DESCUENTO_DESDE_SEDE
+        value: "6"
+      - key: PLAN_DESCUENTO_PCT
+        value: "20"
+      - key: PLAN_COTIZAR_MAS_DE_SEDES
+        value: "10"
       # El acceso por clave compartida (POST /api/auth/login) está APAGADO
       # desde 2026-10-01: se entra sólo con Google/correo. LOGIN_LEGADO=1 lo
       # prende, sólo como emergencia si Firebase no deja entrar a nadie — con
