@@ -150,10 +150,12 @@ export function DeleteSedeDialog({
   // Contracts saved with "Guardar contrato" live in the normalised tables, a
   // different set from the layout snapshot this dialog counts. Deleting the
   // sede closes them, so the number belongs here — and only the server has it.
-  const [impact, setImpact] = useState<DeleteImpact | null>(null);
+  const [impactoLeido, setImpact] = useState<DeleteImpact | null>(null);
   /** La sede de ejemplo de un supermercado nuevo se borra de verdad: el
-   *  servidor no la manda a la papelera (`services/sede_de_ejemplo.py`). */
+   *  servidor no la manda a la papelera (`services/sede_de_ejemplo.py`). Ahí
+   *  nada «se cierra» ni «se cancela»: no se dice lo que cuenta el servidor. */
   const deEjemplo = useEsSedeDeEjemplo(sede);
+  const impact = deEjemplo ? null : impactoLeido;
 
   useEffect(() => {
     let live = true;
@@ -251,8 +253,7 @@ export function DeleteSedeDialog({
             )}
             {/* Lo que cuenta el servidor: los contratos que se cierran y las
                 reservas provisionales de participación que se cancelan. */}
-            {/* En la sede de ejemplo nada «se cierra»: se borra con todo. */}
-            {!deEjemplo && lineasDelImpacto(impact).map((linea) => (
+            {lineasDelImpacto(impact).map((linea) => (
               <div key={linea} data-impacto style={{ fontSize: 12, color: "var(--danger)", marginTop: 3 }}>
                 {linea}
               </div>
