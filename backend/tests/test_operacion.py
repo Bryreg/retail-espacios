@@ -191,7 +191,12 @@ def test_en_postgres_el_candado_es_de_la_instancia_entera(client):
 def test_un_cliente_con_la_base_rota_queda_degradado_y_los_demas_arrancan(monkeypatch):
     """Se funda un cliente, se le rompe la base (el archivo deja de ser SQLite)
     y se reinicia la app: arranca, el de siempre atiende, el roto da 503 con un
-    mensaje claro, y health/ready lo cuenta."""
+    mensaje claro, y health/ready lo cuenta.
+
+    Desde el 2026-11-23 la base de cada cliente se prepara al primer uso y no en
+    el arranque (con cientos de bases el arranque tardaba minutos): el roto
+    queda degradado cuando alguien lo pide —acá, su propio pedido— o cuando
+    pasa la vuelta de mantenimiento del arranque, lo que ocurra primero."""
     from tests.conftest import app_de_prueba
 
     with app_de_prueba() as client:
@@ -214,7 +219,6 @@ def test_un_cliente_con_la_base_rota_queda_degradado_y_los_demas_arrancan(monkey
             from app.auth import create_token
             from app.clientes import degradados
 
-            assert "roto" in degradados()
             r = otra.post("/api/auth/login", json={"password": CLAVE_ADMIN, "cliente": "galerias"})
             assert r.status_code == 200, r.text
             sano = {"Authorization": f"Bearer {r.json()['token']}"}
@@ -224,6 +228,9 @@ def test_un_cliente_con_la_base_rota_queda_degradado_y_los_demas_arrancan(monkey
             assert r.status_code == 503, r.text
             assert "no está disponible" in r.json()["detail"]
             assert "sqlite" not in r.text.lower() and "database" not in r.text.lower()
+            assert "roto" in degradados()
+            # Y el de siempre sigue atendiendo después de que el otro falló.
+            assert otra.get("/api/spaces/comercial", headers=sano).status_code == 200
             assert otra.get("/api/health/ready").json()["clientes_degradados"] == 1
             esperar_mantenimiento()
 

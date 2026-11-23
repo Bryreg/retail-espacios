@@ -46,6 +46,7 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { describeError } from "../../api/client";
+import { useListaLarga } from "./lista-larga";
 import {
   anularFactura,
   correrCobranza,
@@ -897,6 +898,8 @@ function EnsayoCobranza({ hoy, prendida }: { hoy: string; prendida: boolean }) {
 // ─── La cartera ────────────────────────────────────────────────────────────
 
 type Abierto = { slug: string; que: "suscripcion" | "factura" | "facturas" };
+const SIN_CLIENTES: ClienteCartera[] = [];
+const textoDelCliente = (c: ClienteCartera): string => `${c.nombre} ${c.slug}`;
 
 export function TablaCobros({
   cartera,
@@ -916,6 +919,11 @@ export function TablaCobros({
   const [aviso, setAviso] = useState<string | null>(null);
   const abrir = (slug: string, que: Abierto["que"]) =>
     setAbierto((a) => (a?.slug === slug && a.que === que ? null : { slug, que }));
+
+  // Con muchos clientes: buscar y ver de a 25; el que tiene un formulario
+  // abierto se ve siempre.
+  const fija = useCallback((c: ClienteCartera) => c.slug === abierto?.slug, [abierto]);
+  const lista = useListaLarga(cartera?.clientes ?? SIN_CLIENTES, textoDelCliente, { rotulo: "Buscar", fija });
 
   if (error) return <div className="plat-aviso">{error}</div>;
   if (cartera === null) return <p className="plat-nota">Cargando la cartera de cobros…</p>;
@@ -957,6 +965,7 @@ export function TablaCobros({
           {aviso}
         </p>
       )}
+      {lista.buscador}
       <div className="tabla-scroll plat-cobros">
         <table>
           <thead>
@@ -972,7 +981,7 @@ export function TablaCobros({
             </tr>
           </thead>
           <tbody>
-            {cartera.clientes.map((c) => {
+            {lista.visibles.map((c) => {
               const s = c.suscripcion;
               const prox = c.proxima_factura;
               const difiere = !c.exento && c.estado_correspondiente !== null && c.estado_correspondiente !== c.estado;
@@ -1100,6 +1109,7 @@ export function TablaCobros({
           </tbody>
         </table>
       </div>
+      {lista.pie}
     </>
   );
 }

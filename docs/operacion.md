@@ -42,6 +42,9 @@ de cifrado.
 | `STATEMENT_TIMEOUT_S` | Opcional, `30` por defecto; `0` lo apaga. |
 | `TERMINOS_VIGENTES` | Vacía hasta que el abogado entregue los términos. Con la versión (`2026-10-v1`) **y** el texto sin marcas de borrador, el alta y la dueña los aceptan. Ver `docs/legal/revision-2026-10-30.md` §4. |
 | `RETENCION_*` | Opcionales: los plazos de conservación (§12). Sin ellas, los propuestos. |
+| `ALTAS_POR_DIA`, `ALTAS_POR_IP_DIA`, `ALTAS_POR_USUARIO` | Opcionales: los topes del alta (10, 3 y 2). Para una campaña, ver §13. |
+| `DB_CONEXIONES_CLIENTES`, `DB_MOTORES_MAX`, `DB_MOTOR_OCIOSO_S` | Opcionales: cuántas conexiones y motores de clientes mantiene el servicio (30, 60 y 300 s). Sólo se tocan al cambiar de plan de Postgres (§13). |
+| `ARCHIVAR_INACTIVAS` | **Vacía** (apagado): el archivado de cuentas sin uso sólo ensaya. Prenderla es una decisión del dueño (§13). |
 
 ### En Render (el servicio → Settings)
 
@@ -242,7 +245,8 @@ en el próximo reintento.
 | Síntoma | Dónde mirar |
 |---|---|
 | `/api/health/ready` da 503 | El registro no contesta: la base de Render (¿venció la gratuita?, ¿llegó al tope?). |
-| Un supermercado ve «La base de este supermercado no está disponible…» (503) | Su base no se pudo preparar al arrancar: el log tiene `La base del cliente X no se pudo preparar`. El mantenimiento la reintenta en cada vuelta; `GET /api/plataforma/salud` la lista. |
+| Un supermercado ve «La base de este supermercado no está disponible…» (503) | Su base no se pudo preparar (se prepara la primera vez que alguien la pide después de un despliegue): el log tiene `La base del cliente X no se pudo preparar`. Se reintenta sola al minuto, en su próximo pedido, y en cada vuelta de mantenimiento; `GET /api/plataforma/salud` la lista. |
+| Alguien ve «RECABRA está atendiendo muchos pedidos a la vez…» (503) | El tope de conexiones estuvo lleno más de 10 s. El log tiene `Sin conexiones para X`. Si se repite: §13, «Cuándo subir de plan». |
 | `La base ocupa … MB: 7x % de la cuota` | Ver abajo. |
 | `El plano de la sede X pesa … KiB` | Ese plano se acerca al tope de 2 MiB del guardado; pasado el tope, guardar da 413. |
 | `canceling statement due to statement timeout` | Una consulta pasó de `STATEMENT_TIMEOUT_S`. Si es legítima (una copia ZIP muy grande), subilo en Render. |
@@ -401,3 +405,102 @@ montaje y planometrías, con `LIMPIAR_FOTOS_VENCIDAS` (§8); los respaldos, a lo
 días (regla del bucket, §2). Un valor menor que 1 o que no es un número se ignora
 (con un WARNING) y vale el de por defecto: un «0» no vacía la bitácora.
 
+---
+
+## 13. Varios supermercados: capacidad, alta y cuentas sin uso
+
+Cada supermercado tiene su propia base dentro de la misma instancia de Postgres.
+Lo que limita cuántos entran no es el programa sino tres recursos de Render, y el
+servicio se cuida solo de los dos primeros:
+
+| Recurso | Cuánto usa | El límite |
+|---|---|---|
+| **Conexiones a Postgres** | A lo sumo `15 + DB_CONEXIONES_CLIENTES` por instancia (45 con los valores de fábrica), haya los clientes que haya. En reposo, 0 de clientes: a los 5 minutos sin uso el motor de un cliente se suelta. | 100 en todos los planes de Postgres de Render hasta 4 GB de RAM (200 con 8 GB, 400 con 16 GB). Durante un despliegue hay dos instancias a la vez: por eso 45 y no 90. |
+| **Memoria del servicio** | ~115 MB en frío; ~280 MB con 200 clientes bajo carga máxima (medido). La acota `DB_MOTORES_MAX` (60): cada motor de cliente abierto pesa entre 1 y 1,6 MB. | 512 MB en el plan Starter. |
+| **Disco de la base** | **~11 MB por supermercado recién creado**, vacío (7,5 MB son el catálogo de Postgres, que cada base trae) más sus datos y archivos. 200 clientes vacíos = 2,2 GB. | 1 GB fijo en la base gratuita (**unos 80 clientes y se llena**); en los planes pagos el disco se agranda pagando por GB. `CUOTA_BASE_MB` avisa desde el 70 %. |
+
+**El arranque no depende de cuántos clientes hay** (1,4 s con 0 y con 200): sólo
+prepara el registro y el supermercado de siempre. La base de cada uno de los demás
+se prepara —tablas y migraciones— la primera vez que alguien la pide después de un
+despliegue (ese primer pedido tarda unos 100–200 ms más) y la vuelta de
+mantenimiento del arranque las recorre a todas en segundo plano. Ningún pedido corre
+contra una base sin preparar.
+
+### Qué mirar
+
+- `GET /api/plataforma/salud` y, en la consola, **Lo operativo › Capacidad y altas
+  en espera**: conexiones y motores abiertos contra sus topes, clientes con la base
+  sin responder y quién quedó en lista de espera.
+- En el log: `Sin conexiones para X` (el tope estuvo lleno 10 s), `La base ocupa …
+  % de la cuota`, y `Mantenimiento (cron) terminado en … s` (con 200 clientes, unos
+  10–20 s; el cron espera hasta 600 s).
+
+### Cuándo subir de plan (y qué tocar)
+
+- **El disco es lo primero que se acaba.** Antes de la campaña: pasar la base a un
+  plan pago y poner `CUOTA_BASE_MB` con el disco contratado. Calcular 11 MB por
+  cuenta nueva más lo que suban.
+- **Conexiones**: con un Postgres de 8 GB (200 conexiones) se puede subir
+  `DB_CONEXIONES_CLIENTES` a 80; con 16 GB (400), a 180. La regla:
+  `(conexiones del plan − 10) / 2 − 15`. Subir también `DB_MOTORES_MAX` (hasta el
+  doble de las conexiones) si el servicio tiene 1 GB de memoria o más.
+- **No prender el «connection pooling» (PgBouncer) de Render sin revisarlo**: el
+  mantenimiento, el respaldo y las migraciones usan candados de sesión de Postgres
+  (`pg_advisory_lock`), que no funcionan a través de un pooler por transacción.
+- **Un solo proceso** sigue siendo regla (ESTADO, «Un solo proceso»): la cuenta de
+  conexiones también vive en memoria.
+
+### El alta, para una campaña
+
+| Variable | Por defecto | Qué frena |
+|---|---|---|
+| `ALTAS_POR_DIA` | 10 | Supermercados nuevos en 24 h, en toda la plataforma. |
+| `ALTAS_POR_IP_DIA` | 3 | Cuentas nuevas que fundan desde una misma conexión en 24 h (`0` lo apaga). Evita que una sola máquina se gaste el tope del día. |
+| `ALTAS_POR_USUARIO` | 2 | Supermercados que puede fundar una misma cuenta. |
+
+Pasado un tope de los dos primeros, el alta **queda en lista de espera**: no se
+crea la base, la persona lee que le van a escribir, a `OPERADOR_EMAILS` le llega el
+correo «RECABRA · alta en espera» y queda en la consola (Lo operativo › Capacidad y
+altas en espera) aunque el correo no haya salido. Para habilitarla: la persona
+vuelve a intentarlo al día siguiente, o se sube el tope y se le avisa. Para un día
+de campaña conviene subir `ALTAS_POR_DIA` a lo que se espere recibir (cada alta son
+11 MB de disco) y dejar el tope por conexión como está.
+
+### Cuentas sin uso
+
+**Nada se borra nunca por falta de uso.** Lo que hay:
+
+1. **Se ven**: en la consola, Estados de cuenta muestra el último ingreso de cada
+   supermercado y marca «sin uso» a los que llevan `INACTIVIDAD_DIAS` (90) sin que
+   nadie entre; el filtro «sin uso» las junta.
+2. **No cuestan conexiones**: su motor se suelta solo. Cuestan disco (11 MB) y un
+   paso de ~50 ms en cada vuelta de mantenimiento.
+3. **Archivarlas con aviso previo está listo y APAGADO** (`ARCHIVAR_INACTIVAS`).
+   Apagado, cada vuelta de mantenimiento deja en el log `Cuentas sin uso, ENSAYO …`
+   con cuántas avisaría y cuántas archivaría. Prendido (`1`): a una cuenta **sin
+   suscripción**, con estado activo, sin ingresos en 90 días, sin contratos vivos y
+   sin movimiento en su bitácora, le manda un correo a sus dueñas con la fecha
+   (30 días después, `INACTIVIDAD_AVISO_DIAS`); si nadie entra, ese día la
+   **archiva** —lo mismo que «Archivar» de la consola: no borra nada y se deshace
+   con «Reactivar»— y le avisa a la operadora. Si alguien entra, el aviso se anula.
+   Antes de prenderlo: leer el ensayo en el log y que el abogado vea el punto de
+   `docs/legal/para-el-abogado.md`.
+4. **Borrar** la base de una cuenta abandonada sigue siendo a mano, desde la
+   consola (archivada, escribiendo su código): es una decisión del dueño y del
+   abogado, no del sistema.
+
+### El ingreso de emergencia con varios clientes
+
+`LOGIN_LEGADO=1` (la clave compartida, apagada) abre sólo el supermercado de
+siempre. Con dos o más clientes activos hay que decir cuál en el pedido:
+`{"password": "…", "cliente": "galerias"}`. Las sesiones y los enlaces de montaje
+y de guía no cambian con la cantidad de clientes: todos llevan su supermercado
+adentro.
+
+### La prueba de carga
+
+`backend/scripts/prueba_de_carga.py` (su cabecera tiene la receta): contra un
+Postgres local descartable funda N supermercados por la API real, les carga un
+plano y un contrato, simula pestañas abiertas y mide arranque, conexiones, memoria,
+p50/p95 y la vuelta de mantenimiento. Sólo corre contra una base en `127.0.0.1`.
+Conviene repetirla antes de cambiar los topes de arriba.

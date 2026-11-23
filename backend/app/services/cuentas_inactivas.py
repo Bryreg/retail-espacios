@@ -1,0 +1,404 @@
+"""Cuentas sin uso: verlas siempre y —**apagado por defecto**— archivarlas con
+aviso previo por correo.
+
+Con el alta abierta y un plan gratis van a entrar cuentas que alguien crea,
+mira diez minutos y no vuelve a abrir. No molestan a nadie —su motor se suelta
+solo (`clientes.soltar_motores_ociosos`) y en reposo no gastan conexiones—,
+pero cada una ocupa unos 11 MB de disco y una vuelta de mantenimiento cada
+tres horas, para siempre.
+
+**La regla que esto respeta: los datos jamás se borran por estado.** Acá no se
+borra nada, nunca. Lo único que puede pasar —y sólo con el interruptor
+prendido— es ARCHIVAR: el mismo «Archivar» de la consola, que saca a la cuenta
+del ingreso y del análisis sin tocar su base y se deshace con «Reactivar».
+Borrar la base de alguien es una decisión del dueño y del abogado, y sigue
+siendo a mano, desde la consola, con el código escrito.
+
+── Dos cosas distintas ─────────────────────────────────────────────────────
+
+1. **Verlas** (siempre, sin interruptor): `uso_por_cliente` saca del registro
+   el último ingreso de cada supermercado y cuántos días lleva sin que nadie
+   entre. La consola lo muestra en «Estados de cuenta» («Sin uso · último
+   ingreso 3 ago 2026»). No abre la base de nadie.
+
+2. **Archivarlas** (`correr`, desde el mantenimiento; `ARCHIVAR_INACTIVAS=1`).
+   Con el interruptor apagado sólo ENSAYA y deja en el log qué haría.
+
+── A quién alcanza (todas a la vez) ────────────────────────────────────────
+
+· cliente activo, con estado de cuenta «activo», que no es el de la base
+  principal;
+· **sin suscripción** (el plan gratis: a quien paga no lo toca esto, lo que
+  pase con su cuenta es de la cobranza);
+· nadie con acceso entró en `INACTIVIDAD_DIAS` (90) días —o nunca, y la cuenta
+  tiene esa edad—;
+· **y su base lo confirma**: ningún contrato vivo ni por empezar, y ninguna
+  línea en su bitácora en ese plazo (un supermercado puede no entrar nunca y
+  estar trabajando por los enlaces de montaje). Eso lo mira la vuelta de
+  mantenimiento, que ya abre cada base; de un cliente que no se pudo leer no
+  se sabe, y lo que no se sabe no se archiva.
+
+── Los pasos ───────────────────────────────────────────────────────────────
+
+1. **Aviso**: un correo a las dueñas (membresía `owner` activa) que dice desde
+   cuándo no entra nadie, qué día se archiva y que con entrar una vez alcanza.
+   Sólo si el correo SALIÓ queda la fila en `avisos_de_inactividad`, con la
+   fecha prometida (hoy + `INACTIVIDAD_AVISO_DIAS`, 30). Sin a quién escribir,
+   o con el correo caído, no hay aviso y por lo tanto no hay archivado.
+2. **Si alguien vuelve** —un ingreso, un contrato, una línea en la bitácora,
+   una suscripción— el aviso se anula.
+3. **Si no**, llegada la fecha prometida se archiva, queda la línea en la
+   bitácora de la plataforma (`archivo_por_inactividad`, firmada
+   `sistema:inactividad`) y se le avisa a la operadora.
+4. Si la operadora la reactiva, no se le vuelve a avisar hasta pasados otros
+   `INACTIVIDAD_DIAS`.
+"""
+from __future__ import annotations
+
+import logging
+import os
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
+from html import escape
+from typing import Callable, Optional
+
+from app.fechas import fecha_corta, hoy as hoy_en_colombia
+
+log = logging.getLogger("recabra.inactividad")
+
+INTERRUPTOR = "ARCHIVAR_INACTIVAS"
+ACCION_BITACORA = "archivo_por_inactividad"
+ACTOR = "sistema:inactividad"
+
+#: Menos que esto no se acepta: un «1» tecleado por error no puede archivarle
+#: la cuenta a medio mundo en la próxima vuelta.
+MINIMO_DIAS_SIN_USO = 30
+MINIMO_DIAS_DE_AVISO = 15
+
+
+def prendido() -> bool:
+    return (os.getenv(INTERRUPTOR) or "").strip().lower() in ("1", "true", "si", "sí", "on")
+
+
+def _dias(variable: str, defecto: int, minimo: int) -> int:
+    try:
+        valor = int((os.getenv(variable) or "").strip() or defecto)
+    except ValueError:
+        return defecto
+    return valor if valor >= minimo else defecto
+
+
+def dias_sin_uso() -> int:
+    """`INACTIVIDAD_DIAS` (90): desde cuántos días sin ingresos una cuenta está «sin uso»."""
+    return _dias("INACTIVIDAD_DIAS", 90, MINIMO_DIAS_SIN_USO)
+
+
+def dias_de_aviso() -> int:
+    """`INACTIVIDAD_AVISO_DIAS` (30): cuánto pasa entre el correo de aviso y el archivado."""
+    return _dias("INACTIVIDAD_AVISO_DIAS", 30, MINIMO_DIAS_DE_AVISO)
+
+
+def _dia(momento) -> Optional[date]:
+    if momento is None:
+        return None
+    if isinstance(momento, datetime):
+        if momento.tzinfo is None:
+            momento = momento.replace(tzinfo=timezone.utc)
+        return momento.astimezone(timezone.utc).date()
+    return momento
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Verlas (del registro, sin abrir ninguna base)
+# ════════════════════════════════════════════════════════════════════════════
+
+def uso_por_cliente(reg, hoy: Optional[date] = None) -> dict[str, dict]:
+    """``{slug: {"alta", "ultimo_ingreso", "dias_sin_ingreso", "sin_uso"}}`` de
+    todos los clientes del registro, en tres consultas (no una por cliente).
+
+    ``ultimo_ingreso`` es el del miembro ACTIVO que entró más tarde (día, sin
+    hora, sin decir quién). ``dias_sin_ingreso`` cuenta desde ahí o, si nadie
+    entró nunca, desde el alta. ``sin_uso``: pasó de `INACTIVIDAD_DIAS`.
+    """
+    from sqlalchemy import func
+
+    from app.models.identidad import Membresia, Usuario
+    from app.models.models import ClienteRow
+    from app.models.plataforma import Fundacion
+
+    hoy = hoy or datetime.now(timezone.utc).date()
+    ultimos = dict(
+        reg.query(Membresia.cliente_slug, func.max(Usuario.ultimo_login))
+        .join(Usuario, Usuario.id == Membresia.usuario_id)
+        .filter(Membresia.activo == True)  # noqa: E712
+        .group_by(Membresia.cliente_slug)
+        .all()
+    )
+    fundados = dict(
+        reg.query(Fundacion.cliente_slug, func.min(Fundacion.creado_en)).group_by(Fundacion.cliente_slug).all()
+    )
+    limite = dias_sin_uso()
+    salida: dict[str, dict] = {}
+    for slug, creado in reg.query(ClienteRow.slug, ClienteRow.creado).all():
+        alta = _dia(fundados.get(slug)) or _dia(creado)
+        ultimo = _dia(ultimos.get(slug))
+        desde = ultimo or alta
+        dias = (hoy - desde).days if desde is not None else None
+        salida[slug] = {
+            "alta": alta,
+            "ultimo_ingreso": ultimo,
+            "dias_sin_ingreso": dias,
+            "sin_uso": dias is not None and dias >= limite,
+        }
+    return salida
+
+
+def senales_de_la_base(db, hoy: Optional[date] = None) -> dict:
+    """Lo que sólo la base del supermercado sabe: cuántos contratos tiene vivos
+    o por empezar, y cuándo fue la última línea de su bitácora. Sólo lee."""
+    from sqlalchemy import func
+
+    from app.models.models import AuditEntry, SpaceLease
+
+    hoy = hoy or hoy_en_colombia()
+    vivos = (
+        db.query(SpaceLease)
+        .filter(SpaceLease.is_active == True, SpaceLease.end_date >= hoy)  # noqa: E712
+        .count()
+    )
+    return {"contratos_vivos": vivos, "ultima_actividad": _dia(db.query(func.max(AuditEntry.at)).scalar())}
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Archivarlas (apagado por defecto)
+# ════════════════════════════════════════════════════════════════════════════
+
+@dataclass
+class Plan:
+    hoy: date
+    ensayo: bool
+    sin_uso: list[str] = field(default_factory=list)       # candidatas hoy
+    avisadas: list[str] = field(default_factory=list)      # salió (o saldría) el aviso
+    sin_destino: list[str] = field(default_factory=list)   # no hay dueña a quien escribirle
+    sin_mandar: list[str] = field(default_factory=list)    # el correo no salió: se reintenta
+    en_espera: list[str] = field(default_factory=list)     # avisadas, todavía en plazo
+    volvieron: list[str] = field(default_factory=list)     # aviso anulado: hubo uso
+    archivadas: list[str] = field(default_factory=list)    # se archivaron (o se archivarían)
+    errores: list[str] = field(default_factory=list)
+
+    def resumen(self) -> str:
+        """La línea del log. Sin correos ni nombres: códigos y cuentas."""
+        def lista(slugs: list[str]) -> str:
+            return f": {', '.join(sorted(slugs)[:20])}{'…' if len(slugs) > 20 else ''}" if slugs else ""
+
+        modo = f"ENSAYO ({INTERRUPTOR} apagado), lo que haría" if self.ensayo else "hecho"
+        partes = [
+            f"{len(self.sin_uso)} sin uso hace {dias_sin_uso()} días o más",
+            f"{len(self.avisadas)} {'recibirían' if self.ensayo else 'recibieron'} el aviso{lista(self.avisadas)}",
+            f"{len(self.archivadas)} {'se archivarían' if self.ensayo else 'archivadas'}{lista(self.archivadas)}",
+        ]
+        if self.en_espera:
+            partes.append(f"{len(self.en_espera)} avisadas, en plazo")
+        if self.volvieron:
+            partes.append(f"{len(self.volvieron)} volvieron a usarse{lista(self.volvieron)}")
+        if self.sin_destino:
+            partes.append(f"sin a quién escribir{lista(self.sin_destino)}")
+        if self.sin_mandar:
+            partes.append(f"{len(self.sin_mandar)} sin poder mandar (se reintentan)")
+        if self.errores:
+            partes.append(f"con error{lista(self.errores)}")
+        return f"Cuentas sin uso, {modo} el {self.hoy.isoformat()}: " + " · ".join(partes)
+
+    def como_dict(self) -> dict:
+        return {
+            "hoy": self.hoy.isoformat(), "ensayo": self.ensayo, "interruptor": prendido(),
+            "sin_uso": len(self.sin_uso), "avisadas": sorted(self.avisadas),
+            "archivadas": sorted(self.archivadas), "volvieron": sorted(self.volvieron),
+            "en_espera": len(self.en_espera), "resumen": self.resumen(),
+        }
+
+
+def _duenias(reg, slug: str) -> list[str]:
+    """Los correos de las dueñas con membresía activa. A nadie más."""
+    from app.models.identidad import Membresia, Usuario
+
+    filas = (
+        reg.query(Usuario.email)
+        .join(Membresia, Membresia.usuario_id == Usuario.id)
+        .filter(Membresia.cliente_slug == slug, Membresia.activo == True, Membresia.rol == "owner")  # noqa: E712
+        .all()
+    )
+    return sorted({(e or "").strip().lower() for (e,) in filas if (e or "").strip()})
+
+
+def mensaje(nombre: str, ultimo_ingreso: Optional[date], dias: int, archivar_el: date) -> tuple[str, str]:
+    """El asunto y el cuerpo del aviso. En «usted», como los correos de la
+    cuenta que RECABRA le manda a la dueña (los de cobro)."""
+    from app.services.mailer import html_shell
+
+    asunto = f"RECABRA · Su cuenta de {nombre} lleva {dias} días sin uso"
+    filas = [
+        ("Supermercado", escape(nombre)),
+        ("Último ingreso", fecha_corta(ultimo_ingreso) if ultimo_ingreso else "Nadie ha entrado todavía"),
+        ("Se archiva el", fecha_corta(archivar_el)),
+    ]
+    pie = (
+        "Nadie ha entrado a esta cuenta en ese tiempo. Si quiere conservarla activa, basta con entrar a "
+        f"RECABRA antes del {fecha_corta(archivar_el)}. Si no la va a usar, no tiene que hacer nada: ese día "
+        "la archivamos. Archivar no borra nada: sus datos quedan guardados y la cuenta se puede reactivar "
+        "escribiéndole a RECABRA."
+    )
+    return asunto, html_shell(asunto, filas, pie)
+
+
+def _candidata(slug: str, uso: dict, senales: Optional[dict], hoy: date) -> bool:
+    """¿El registro Y la base dicen que nadie la usa? (Las condiciones de
+    cuenta —activa, sin suscripción, estado activo— las filtra `correr`.)"""
+    if not uso.get("sin_uso") or senales is None:
+        return False
+    if senales.get("contratos_vivos"):
+        return False
+    actividad = senales.get("ultima_actividad")
+    return actividad is None or (hoy - actividad).days >= dias_sin_uso()
+
+
+def correr(
+    senales: dict[str, dict],
+    hoy: Optional[date] = None,
+    *,
+    ensayo: Optional[bool] = None,
+    parar: Optional[Callable[[], bool]] = None,
+) -> Plan:
+    """Una pasada. ``senales`` es ``{slug: senales_de_la_base(...)}`` de los
+    clientes que el mantenimiento pudo leer en ESTA vuelta. ``ensayo=None`` hace
+    lo que diga el interruptor; ``True`` nunca escribe ni manda."""
+    from app.clientes import es_el_de_siempre, sesion_registro
+    from app.models.cobro import Suscripcion
+    from app.models.inactividad import AvisoDeInactividad
+    from app.models.models import ClienteRow
+    from app.models.plataforma import BitacoraPlataforma, EstadoCliente
+    from app.plataforma_estado import correos_de_operador
+    from app.services import mailer
+
+    dia = hoy or hoy_en_colombia()
+    if ensayo is None:
+        ensayo = not prendido()
+    plan = Plan(hoy=dia, ensayo=ensayo)
+
+    reg = sesion_registro()
+    try:
+        uso = uso_por_cliente(reg, dia)
+        con_suscripcion = {s for (s,) in reg.query(Suscripcion.cliente_slug).all()}
+        estados = {e.slug: e.estado for e in reg.query(EstadoCliente).all()}
+        avisos = {a.cliente_slug: a for a in reg.query(AvisoDeInactividad).all()}
+        filas = reg.query(ClienteRow).order_by(ClienteRow.slug).all()
+        archivadas_ahora: list[tuple[str, str]] = []
+
+        for fila in filas:
+            if parar is not None and parar():
+                break
+            slug = fila.slug
+            aviso = avisos.get(slug)
+            try:
+                if es_el_de_siempre(fila):
+                    continue
+                if not fila.activo:
+                    continue  # ya archivada (por esto o a mano): nada que hacer
+                if aviso is not None and aviso.archivado_en is not None:
+                    # La operadora la reactivó: el reloj arranca de nuevo.
+                    if not ensayo:
+                        aviso.archivado_en = None
+                        aviso.avisado_en = None
+                        aviso.archivar_desde = None
+                        aviso.no_antes_de = dia + timedelta(days=dias_sin_uso())
+                        reg.commit()
+                    continue
+                elegible = (
+                    slug not in con_suscripcion
+                    and (estados.get(slug) or "activo") == "activo"
+                    and _candidata(slug, uso.get(slug) or {}, senales.get(slug), dia)
+                )
+                if elegible:
+                    plan.sin_uso.append(slug)
+
+                if aviso is not None and aviso.avisado_en is not None:
+                    # Ya se le avisó: ¿volvió, sigue en plazo o le llegó el día?
+                    if not elegible and slug in senales:
+                        plan.volvieron.append(slug)
+                        if not ensayo:
+                            reg.delete(aviso)
+                            reg.commit()
+                    elif not elegible:
+                        plan.en_espera.append(slug)  # no se pudo leer su base: no se decide hoy
+                    elif aviso.archivar_desde is not None and dia >= aviso.archivar_desde:
+                        plan.archivadas.append(slug)
+                        if not ensayo:
+                            fila.activo = False
+                            aviso.archivado_en = datetime.now(timezone.utc)
+                            reg.add(BitacoraPlataforma(
+                                email=ACTOR, accion=ACCION_BITACORA,
+                                periodo=f"{slug}:{dia.year:04d}-{dia.month:02d}",
+                                en=datetime.now(timezone.utc),
+                            ))
+                            reg.commit()
+                            archivadas_ahora.append((slug, fila.nombre))
+                    else:
+                        plan.en_espera.append(slug)
+                    continue
+
+                if not elegible:
+                    continue
+                if aviso is not None and aviso.no_antes_de is not None and dia < aviso.no_antes_de:
+                    continue
+                para = _duenias(reg, slug)
+                if not para:
+                    plan.sin_destino.append(slug)
+                    continue
+                if ensayo:
+                    plan.avisadas.append(slug)
+                    continue
+                datos = uso[slug]
+                archivar_el = dia + timedelta(days=dias_de_aviso())
+                asunto, cuerpo = mensaje(fila.nombre, datos["ultimo_ingreso"], datos["dias_sin_ingreso"], archivar_el)
+                # Uno por destinataria: nadie ve el correo de otra. Con que a
+                # una le haya llegado, el aviso cuenta como dado.
+                if not any([mailer.send_mail_to([d], asunto, cuerpo) for d in para]):
+                    plan.sin_mandar.append(slug)
+                    continue
+                if aviso is None:
+                    aviso = AvisoDeInactividad(cliente_slug=slug)
+                    reg.add(aviso)
+                aviso.avisado_en = datetime.now(timezone.utc)
+                aviso.archivar_desde = archivar_el
+                aviso.no_antes_de = None
+                reg.commit()
+                plan.avisadas.append(slug)
+            except Exception:  # noqa: BLE001 — una cuenta con algo roto no frena a las demás
+                log.exception("La revisión de inactividad falló para el cliente %s", slug)
+                plan.errores.append(slug)
+                try:
+                    reg.rollback()
+                except Exception:  # noqa: BLE001
+                    pass
+    finally:
+        reg.close()
+
+    if archivadas_ahora:
+        # Archivar cambia quién puede entrar: las cachés de `buscar` las vacía
+        # el ORM al confirmar; las de la consola, acá.
+        try:
+            from app.plataforma_metricas import limpiar_cache_metricas
+
+            limpiar_cache_metricas()
+        except Exception:  # noqa: BLE001
+            pass
+        destino = correos_de_operador()
+        if destino:
+            filas_html = [(escape(nombre), escape(slug)) for slug, nombre in archivadas_ahora]
+            asunto = "RECABRA · cuentas archivadas por falta de uso"
+            mailer.send_mail_to(destino, asunto, mailer.html_shell(
+                asunto, filas_html,
+                "Se les avisó por correo y nadie entró en el plazo. No se borró nada: se reactivan desde la "
+                "consola, en «Estados de cuenta».",
+            ))
+    return plan

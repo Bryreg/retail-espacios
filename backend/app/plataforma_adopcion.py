@@ -59,6 +59,24 @@ def _logins_del_cliente(reg, slug: str) -> list[date | None]:
     return [f[0].date() if f[0] is not None else None for f in filas]
 
 
+def _logins_por_slug(reg) -> dict[str, list[date | None]]:
+    """Lo mismo que `_logins_del_cliente`, de TODOS los clientes en una sola
+    consulta: con cientos de clientes, una por cliente eran cientos de idas a
+    la base por cada carga de la consola."""
+    from app.models.identidad import Membresia, Usuario
+
+    filas = (
+        reg.query(Membresia.cliente_slug, Usuario.ultimo_login)
+        .join(Usuario, Usuario.id == Membresia.usuario_id)
+        .filter(Membresia.activo == True)  # noqa: E712
+        .all()
+    )
+    por_slug: dict[str, list[date | None]] = {}
+    for slug, ultimo in filas:
+        por_slug.setdefault(slug, []).append(ultimo.date() if ultimo is not None else None)
+    return por_slug
+
+
 def _alta_por_slug(reg) -> dict[str, date]:
     """``{slug: fecha de alta}`` -- la ``Fundacion.creado_en`` más antigua de
     cada slug. Un slug ausente acá no tiene fundación (cliente pre-alta
@@ -94,10 +112,13 @@ def _clasificar(
 
 
 def _fila_cliente(reg, cliente_row, estado: str, contratos_por_slug: dict[str, int],
-                   alta_por_slug: dict[str, date], hoy: date) -> dict:
+                   alta_por_slug: dict[str, date], hoy: date,
+                   logins_por_slug: dict[str, list[date | None]] | None = None) -> dict:
     slug = cliente_row.slug
 
-    logins = _logins_del_cliente(reg, slug)
+    logins = (
+        logins_por_slug.get(slug, []) if logins_por_slug is not None else _logins_del_cliente(reg, slug)
+    )
     usuarios_con_cuenta = len(logins)
     usuarios_activos_30d = sum(
         1 for d in logins if d is not None and (hoy - d).days <= DIAS_RECIENTE
@@ -202,11 +223,13 @@ def calcular_adopcion() -> dict:
         )
         estados = {e.slug: e.estado for e in reg.query(EstadoCliente).all()}
         alta_por_slug = _alta_por_slug(reg)
+        logins_por_slug = _logins_por_slug(reg)
         contratos_por_slug = contratos_activos_por_cliente(periodo)
 
         clientes = [
             _fila_cliente(
                 reg, f, estados.get(f.slug) or "activo", contratos_por_slug, alta_por_slug, hoy,
+                logins_por_slug,
             )
             for f in filas
         ]

@@ -446,7 +446,40 @@ def salud_de_la_plataforma(email: str = Depends(require_operador)):
         "clientes_degradados": sorted(degradados()),
         "ultimo_mantenimiento": ultimo,
         "correos_pendientes": (ultimo or {}).get("correos_pendientes"),
+        # Capacidad (2026-11-23): cuántos motores de cliente y cuántas
+        # conexiones tiene abiertas este proceso, contra sus topes.
+        "motores": _capacidad(),
+        # Las altas que quedaron en lista de espera por un tope: aunque el
+        # correo a la operadora no haya salido, acá se ven.
+        "altas_en_espera": _altas_en_espera(),
     }
+
+
+def _capacidad() -> dict:
+    from app import clientes
+
+    return {
+        "abiertos": len(clientes.motores_abiertos()),
+        "tope_motores": clientes.motores_maximos(),
+        "conexiones": clientes.conexiones_abiertas(),
+        "tope_conexiones": clientes.conexiones_maximas(),
+    }
+
+
+def _altas_en_espera() -> list[dict]:
+    """Quién quedó en lista de espera (correo, supermercado, código, cuándo),
+    lo más nuevo primero. Se purgan solas a los 90 días (`retencion.py`)."""
+    from app.models.plataforma import AltaEnEspera
+
+    reg = sesion_registro()
+    try:
+        filas = reg.query(AltaEnEspera).order_by(AltaEnEspera.creado_en.desc()).limit(200).all()
+        return [
+            {"email": f.email, "nombre": f.nombre, "slug": f.slug, "creado_en": f.creado_en}
+            for f in filas
+        ]
+    finally:
+        reg.close()
 
 
 @router.get("/soy")
@@ -476,32 +509,45 @@ def listar_clientes_plataforma(email: str = Depends(require_operador)):
     adentro, con el mes en curso como ``periodo``.
     """
     from app.clientes import es_el_de_siempre
+    from app.models.inactividad import AvisoDeInactividad
     from app.models.models import ClienteRow
     from app.models.plataforma import EstadoCliente
     from app.plataforma_metricas import periodo_actual
+    from app.services.cuentas_inactivas import uso_por_cliente
 
     reg = sesion_registro()
     try:
         filas = reg.query(ClienteRow).order_by(ClienteRow.slug).all()
         estados = {e.slug: e for e in reg.query(EstadoCliente).all()}
+        # El uso de cada cuenta (2026-11-23), del registro y sin abrir la base
+        # de nadie: cuándo se dio de alta, el último día que entró alguien —sin
+        # decir quién— y si lleva `INACTIVIDAD_DIAS` sin ingresos. Y el aviso
+        # de archivado, si se le mandó. Tres consultas para todos, no una por
+        # cliente: con cientos de filas la lista tiene que seguir saliendo ya.
+        uso = uso_por_cliente(reg)
+        avisos = {a.cliente_slug: a for a in reg.query(AvisoDeInactividad).all()}
         clientes = []
         for f in filas:
             e = estados.get(f.slug)
-            # `base_principal`: el cliente vive en la base del registro, así
-            # que la consola le ofrece archivar pero nunca borrar (2026-09-23).
-            if e is None:
-                clientes.append({
-                    "slug": f.slug, "nombre": f.nombre, "activo": f.activo,
-                    "base_principal": es_el_de_siempre(f),
-                    "estado": "activo", "motivo": None, "cambiado_en": None, "cambiado_por": None,
-                })
-            else:
-                clientes.append({
-                    "slug": f.slug, "nombre": f.nombre, "activo": f.activo,
-                    "base_principal": es_el_de_siempre(f),
-                    "estado": e.estado, "motivo": e.motivo,
-                    "cambiado_en": e.cambiado_en, "cambiado_por": e.cambiado_por,
-                })
+            u = uso.get(f.slug) or {}
+            a = avisos.get(f.slug)
+            fila = {
+                "slug": f.slug, "nombre": f.nombre, "activo": f.activo,
+                # `base_principal`: el cliente vive en la base del registro, así
+                # que la consola le ofrece archivar pero nunca borrar (2026-09-23).
+                "base_principal": es_el_de_siempre(f),
+                "estado": "activo", "motivo": None, "cambiado_en": None, "cambiado_por": None,
+                "alta": u.get("alta"),
+                "ultimo_ingreso": u.get("ultimo_ingreso"),
+                "dias_sin_ingreso": u.get("dias_sin_ingreso"),
+                # Una archivada no está «sin uso»: está archivada.
+                "sin_uso": bool(u.get("sin_uso")) and f.activo and not es_el_de_siempre(f),
+                "archivar_desde": a.archivar_desde if a is not None and a.archivado_en is None else None,
+            }
+            if e is not None:
+                fila.update(estado=e.estado, motivo=e.motivo,
+                            cambiado_en=e.cambiado_en, cambiado_por=e.cambiado_por)
+            clientes.append(fila)
     finally:
         reg.close()
 
@@ -791,6 +837,13 @@ def borrar_cliente(slug: str, payload: BorrarIn, email: str = Depends(require_op
             (EstadoCliente, EstadoCliente.slug),
         ):
             reg.query(modelo).filter(columna == slug_real).delete(synchronize_session=False)
+        # El aviso de inactividad, si lo tenía: quien funde el mismo slug no
+        # hereda una fecha de archivado ajena.
+        from app.models.inactividad import AvisoDeInactividad
+
+        reg.query(AvisoDeInactividad).filter(
+            AvisoDeInactividad.cliente_slug == slug_real
+        ).delete(synchronize_session=False)
         # Su suscripción y su historial de estados sin suscripción (C1). Las
         # facturas y los pagos se quedan como constancia contable, colgados de
         # una suscripción cuyo id no se vuelve a usar: nadie los hereda.

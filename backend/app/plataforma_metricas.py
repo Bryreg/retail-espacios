@@ -803,18 +803,17 @@ def _metricas_de_un_cliente(cliente, reg, desde: date, hasta: date) -> tuple[dic
     usuarios, conteo por proveedor). Sin ellos el consolidado tendría que
     promediar promedios, que es una cuenta distinta y equivocada.
     """
-    from app.clientes import sesion_de
+    from app.clientes import sesion_de_paso
 
-    db = sesion_de(cliente)
-    try:
+    # «De paso»: este cálculo recorre a TODOS los clientes, y el motor que abre
+    # para leer a uno se suelta al terminar con él (si no estaba abierto ya).
+    # Sólo se lee: nada que comitear ni que revertir; la sesión se cierra pase
+    # lo que pase, igual que en `_run_lease_maintenance`.
+    with sesion_de_paso(cliente) as db:
         sedes, caras, mapa_tipos, partes = _numeros_del_layout_con_partes(db)
         contratos = _contratos_activos(db, desde, hasta)
         por_ventas = _contratos_por_ventas(db, desde, hasta)
         tarifas = _tarifas_limpias(db)
-    finally:
-        # Sólo se leyó. Nada que comitear ni que revertir; la sesión se cierra
-        # pase lo que pase, igual que en `_run_lease_maintenance`.
-        db.close()
 
     tarifa_configurada = bool(tarifas["default"]) or any(tarifas["by_sede"].values())
     canon_con_tarifa = 0.0
@@ -1210,6 +1209,19 @@ _cache: "OrderedDict[str, tuple[dict, float]]" = OrderedDict()
 _cache_contratos: "OrderedDict[str, tuple[dict[str, int], float]]" = OrderedDict()
 _cache_candado = threading.Lock()
 
+# Con cientos de clientes el cálculo recorre cientos de bases y tarda segundos
+# (medido el 2026-11-23: ~15 ms por cliente en un Postgres local). Cuando el
+# último cálculo de un período tardó `UMBRAL_LENTO_S` o más, un caché vencido
+# se sirve igual —con su `generado_en` de verdad y `de_cache: true`— y se
+# recalcula en segundo plano: la consola abre ya y la próxima vez trae lo
+# nuevo. Con pocos clientes (el cálculo tarda milisegundos) nada cambia: caché
+# vencido, se recalcula en el pedido, como siempre. Y nunca se sirve algo de
+# más de `MAXIMO_VIEJO_S`: ahí se espera el cálculo.
+UMBRAL_LENTO_S = 2.0
+MAXIMO_VIEJO_S = 6 * 60 * 60.0
+_costo: dict[str, float] = {}
+_refrescando: set[str] = set()
+
 
 def _guardar_en_cache(cache: OrderedDict, clave: str, valor) -> None:
     """LRU acotado a ``TOPE_CACHE_PERIODOS``. Llamar SIEMPRE bajo el candado."""
@@ -1228,24 +1240,59 @@ def metricas_del_periodo(anio_mes: str) -> dict:
     ``de_cache: true`` para que la pantalla lo pueda decir.
     """
     ahora = time.monotonic()
+    refrescar = False
     with _cache_candado:
         cacheado = _cache.get(anio_mes)
-        if cacheado is not None and cacheado[1] > ahora:
-            _cache.move_to_end(anio_mes)  # LRU: usarlo lo vuelve el más reciente
-            cuerpo = dict(cacheado[0])
-            cuerpo["de_cache"] = True
-            return cuerpo
+        if cacheado is not None:
+            fresco = cacheado[1] > ahora
+            # Vencido pero caro de recalcular y no demasiado viejo: se sirve y
+            # se recalcula aparte (ver `UMBRAL_LENTO_S`).
+            servible = (
+                _costo.get(anio_mes, 0.0) >= UMBRAL_LENTO_S
+                and ahora - (cacheado[1] - CACHE_TTL_SEGUNDOS) < MAXIMO_VIEJO_S
+            )
+            if fresco or servible:
+                _cache.move_to_end(anio_mes)  # LRU: usarlo lo vuelve el más reciente
+                cuerpo = dict(cacheado[0])
+                cuerpo["de_cache"] = True
+                if not fresco and anio_mes not in _refrescando:
+                    _refrescando.add(anio_mes)
+                    refrescar = True
+                if not refrescar:
+                    return cuerpo
+    if refrescar:
+        threading.Thread(target=_refrescar, args=(anio_mes,), name="metricas-refresco", daemon=True).start()
+        return cuerpo
 
+    return _calcular_y_guardar(anio_mes)
+
+
+def _calcular_y_guardar(anio_mes: str) -> dict:
+    inicio = time.monotonic()
     cuerpo, contratos_por_cliente = _calcular(anio_mes)
 
     with _cache_candado:
         expira = time.monotonic() + CACHE_TTL_SEGUNDOS
         _guardar_en_cache(_cache, anio_mes, (cuerpo, expira))
         _guardar_en_cache(_cache_contratos, anio_mes, (contratos_por_cliente, expira))
+        _costo[anio_mes] = time.monotonic() - inicio
+        for viejo in [k for k in _costo if k not in _cache]:
+            _costo.pop(viejo, None)
     # Se devuelve una copia superficial por la misma razón por la que el hit de
     # arriba la hace: el llamador no puede quedarse con una referencia al
     # diccionario guardado y cambiarle `de_cache` a la copia del caché.
     return dict(cuerpo)
+
+
+def _refrescar(anio_mes: str) -> None:
+    """El recálculo en segundo plano de un período caro. Nunca levanta."""
+    try:
+        _calcular_y_guardar(anio_mes)
+    except Exception:  # noqa: BLE001
+        log.exception("No se pudieron recalcular las métricas de %s en segundo plano", anio_mes)
+    finally:
+        with _cache_candado:
+            _refrescando.discard(anio_mes)
 
 
 def contratos_activos_por_cliente(anio_mes: str) -> dict[str, int]:
@@ -1275,6 +1322,7 @@ def limpiar_cache_metricas() -> None:
     with _cache_candado:
         _cache.clear()
         _cache_contratos.clear()
+        _costo.clear()
 
 
 def sumas_al_mes_y_total(periodos_por_slug: dict[str, list[str]]) -> dict[tuple[str, str], tuple[float, float]]:
@@ -1291,7 +1339,7 @@ def sumas_al_mes_y_total(periodos_por_slug: dict[str, list[str]]) -> dict[tuple[
     el único que abre bases de cliente; una base que no se puede leer no da
     sumas (y sus filas quedan como están).
     """
-    from app.clientes import Cliente, sesion_de, sesion_registro
+    from app.clientes import Cliente, sesion_de_paso, sesion_registro
     from app.models.models import ClienteRow, SpaceLease
     from app.models.vender import CobroPorVenta
     from app.services.meses import al_mes_de
@@ -1307,8 +1355,7 @@ def sumas_al_mes_y_total(periodos_por_slug: dict[str, list[str]]) -> dict[tuple[
         if f is None or not periodos:
             continue
         try:
-            db = sesion_de(Cliente(slug=f.slug, nombre=f.nombre, db_name=f.db_name, activo=f.activo))
-            try:
+            with sesion_de_paso(Cliente(slug=f.slug, nombre=f.nombre, db_name=f.db_name, activo=f.activo)) as db:
                 for periodo in sorted(set(periodos)):
                     desde, hasta = rango_del_periodo(periodo)
                     leases = (
@@ -1320,8 +1367,6 @@ def sumas_al_mes_y_total(periodos_por_slug: dict[str, list[str]]) -> dict[tuple[
                     total = sum(float(v or 0) for v, _i, _f in leases)
                     al_mes = sum(al_mes_de(v or 0, i, fin) for v, i, fin in leases)
                     sumas[(slug, periodo)] = (al_mes, total)
-            finally:
-                db.close()
         except Exception:  # noqa: BLE001
             log.exception("No se pudieron medir los contratos del cliente %s para el recálculo", slug)
     return sumas

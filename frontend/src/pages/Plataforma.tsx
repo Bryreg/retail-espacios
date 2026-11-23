@@ -54,8 +54,10 @@ import {
 } from "../components/plataforma/cartera-datos";
 import { ColaLlamadas } from "../components/plataforma/cartera-cola";
 import {
+  PanelCapacidad,
   TablaEstados,
   TablaSupresiones,
+  useSalud,
   useSupresiones,
 } from "../components/plataforma/cartera-operativo";
 // El cajón de los derechos de una persona: fuera del área de análisis a
@@ -131,6 +133,10 @@ const haceMin = (iso: string): string => {
   if (min < 60) return `hace ${min} min`;
   return `hace ${Math.round(min / 60)} h`;
 };
+
+/** Cuántos clientes de la cola se nombran en el índice de la izquierda: con
+ *  cientos, el índice dejaba de ser un índice. El resto está en la cola. */
+const EN_EL_INDICE = 12;
 
 const CAPITULOS: Array<{ id: string; num: string; titulo: string }> = [
   { id: "c-titular", num: "1.1", titulo: "El titular" },
@@ -483,6 +489,9 @@ export default function Plataforma() {
      `<details>` que la cartera abre sola, porque el estado de cuenta es lo que
      corta el servicio y se mira sin buscarlo. */
   const [cajonAbierto, setCajonAbierto] = useState(true);
+  // La capacidad y las altas en espera se piden recién al abrir su cajón.
+  const [capacidadPedida, setCapacidadPedida] = useState(false);
+  const capacidad = useSalud(capacidadPedida && operador === "si");
   const [activo, setActivo] = useState<string>(CAPITULOS[0].id);
   const docRef = useRef<HTMLElement | null>(null);
 
@@ -595,7 +604,7 @@ export default function Plataforma() {
                       deja leer no tiene sesión que abrir y lleva al cajón
                       operativo, que es donde se le revisa la conexión. */}
                   {c.id === "c-cola"
-                    ? cola.map((f) => (
+                    ? cola.slice(0, EN_EL_INDICE).map((f) => (
                         <a
                           key={f.slug}
                           className="sub"
@@ -614,6 +623,11 @@ export default function Plataforma() {
                         </a>
                       ))
                     : null}
+                  {c.id === "c-cola" && cola.length > EN_EL_INDICE ? (
+                    <a className="sub" href="#c-cola">
+                      … y {cola.length - EN_EL_INDICE} más
+                    </a>
+                  ) : null}
                 </Fragment>
               ))}
             </div>
@@ -964,6 +978,30 @@ export default function Plataforma() {
                   </p>
                 </div>
               </details>
+              <details
+                className="plat-cajon"
+                onToggle={(e) => {
+                  if ((e.currentTarget as HTMLDetailsElement).open) setCapacidadPedida(true);
+                }}
+              >
+                <summary>
+                  Capacidad y altas en espera
+                  <span className="cuenta">
+                    {capacidad.salud
+                      ? plural(capacidad.salud.altas_en_espera.length, "en espera", "en espera")
+                      : SIN_DATO}
+                  </span>
+                </summary>
+                <div>
+                  <PanelCapacidad salud={capacidad.salud} error={capacidad.error} />
+                  <p className="plat-nota">
+                    Un alta queda en espera cuando llega con el tope del día o el de su conexión ya alcanzado: no
+                    se crea su base. Para habilitarla, la persona vuelve a intentarlo al día siguiente, o se sube
+                    el tope en Render (<span className="cod">ALTAS_POR_DIA</span>,{" "}
+                    <span className="cod">ALTAS_POR_IP_DIA</span>). La lista se limpia sola a los 90 días.
+                  </p>
+                </div>
+              </details>
               <details className="plat-cajon">
                 <summary>Derechos de una persona</summary>
                 <div>
@@ -989,7 +1027,7 @@ export default function Plataforma() {
                 <div>
                   <b>Generado</b>
                   {metricas
-                    ? `${metricas.generado_en.replace("T", " ").replace("Z", " UTC")}${metricas.de_cache ? " · de caché (5 min)" : " · lectura en vivo"}`
+                    ? `${metricas.generado_en.replace("T", " ").replace("Z", " UTC")}${metricas.de_cache ? " · de caché" : " · lectura en vivo"}`
                     : SIN_DATO}
                 </div>
                 <div>

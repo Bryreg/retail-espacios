@@ -25,7 +25,9 @@
       resto de las filas llevan el mismo botón en tinta neutra.
    ========================================================================== */
 
+import { useMemo } from "react";
 import type { FilaCola, OrdenCola } from "./cartera-datos";
+import { useListaLarga } from "./lista-larga";
 import { ESTADO_CUENTA_TXT, diasSinAcceso, fechaCorta, num, pct } from "./formato";
 
 function Sub({ fila }: { fila: FilaCola }) {
@@ -64,6 +66,14 @@ export function ColaLlamadas({
   onAbrirSesion: (slug: string) => void;
   onRevisarConexion: (slug: string) => void;
 }) {
+  // La cola llega ordenada por urgencia: con muchos clientes se ven los
+  // primeros 25, que son los que hay que llamar, y el resto a pedido. El
+  // buscador va debajo de la regla de orden; los puestos son los de la cola
+  // entera sólo mientras no se busque nada.
+  const lista = useListaLarga(filas, textoDeLaFila, { rotulo: "Buscar en la cola" });
+  // El puesto es el de la cola ENTERA: buscando «olímpica» sigue siendo la
+  // número 14, y el amarillo sigue siendo sólo de la llamada número 1.
+  const puestos = useMemo(() => new Map(filas.map((f, i) => [f.slug, i])), [filas]);
   return (
     <>
       <div className="plat-regla">
@@ -84,6 +94,7 @@ export function ColaLlamadas({
         </span>
       </div>
 
+      {lista.buscador}
       {filas.length === 0 ? (
         <p className="plat-nota">No hay clientes en el registro para este periodo.</p>
       ) : (
@@ -92,7 +103,9 @@ export function ColaLlamadas({
            con la regla al lado la primera fila se quedaba sin su filete de
            arriba. */
         <div className="plat-cola">
-        {filas.map((f, idx) => (
+        {lista.visibles.map((f) => {
+          const idx = puestos.get(f.slug) ?? 0;
+          return (
           <div key={f.slug} className={"plat-fila-cli" + (idx === 0 ? " top" : "")}>
             <div className="puesto">{idx + 1}</div>
             <div>
@@ -122,9 +135,13 @@ export function ColaLlamadas({
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
         </div>
       )}
+      {lista.pie}
     </>
   );
 }
+
+const textoDeLaFila = (f: FilaCola): string => `${f.nombre} ${f.slug}`;

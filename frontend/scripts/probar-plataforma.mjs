@@ -304,18 +304,23 @@ const PROHIBIDOS = [
   "ocupadas", "contratos_activos",
 ];
 
-/* `email` no es un prohibido a secas: hay DOS lugares donde es el dato, y no
-   una fuga. Fuera de esos dos, un correo en esta área sólo puede venir de la
+/* `email` no es un prohibido a secas: hay TRES lugares donde es el dato, y no
+   una fuga. Fuera de esos tres, un correo en esta área sólo puede venir de la
    base de un cliente, y ahí sí es fuga. Se declara por archivo y por anclaje
-   para que un tercer uso tenga que pasar por acá.
+   para que un cuarto uso tenga que pasar por acá.
      · la barra de la cartera escribe el correo del OPERADOR que entró —— es
        su propia sesión, la misma que ya está en el JWT;
      · el cajón de supresiones lista el correo del TITULAR que pidió la
        supresión: el pedido ES el correo, y sin él no se puede atender. Viene
-       de `api/derechos.ts`, no de `/plataforma/*`. */
+       de `api/derechos.ts`, no de `/plataforma/*`;
+     · el cajón «Capacidad y altas en espera» lista el correo de quien quiso
+       fundar un supermercado y quedó en lista de espera (2026-11-23): lo dio
+       para eso, vive en el registro (`altas_en_espera`) y sin él no se le
+       puede avisar. No sale de la base de ningún cliente. */
 const EMAIL_OK = [
   { archivo: "src/pages/Plataforma.tsx", ancla: /useAuthStore/, razon: "el correo del propio operador en la barra" },
   { archivo: "src/components/plataforma/cartera-operativo.tsx", ancla: /supresi|f\.email/i, razon: "el correo del titular que pidió la supresión (api/derechos.ts)" },
+  { archivo: "src/components/plataforma/cartera-operativo.tsx", ancla: /altas_en_espera|\ba\.email/, razon: "el correo de quien quedó en lista de espera del alta (registro)" },
 ];
 
 const fugas = [];
