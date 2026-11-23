@@ -189,3 +189,42 @@ cuando se publiquen. Cada punto dice qué hace hoy la aplicación.
     (`TERMINOS_VIGENTES` vacío), también para quien se funda en plan gratis: hoy acepta sólo la
     Política. Con el plan gratis abierto al público, conviene publicar los términos antes de hacer
     publicidad: son los que dicen qué incluye lo gratis y qué pasa al pagar.
+
+## 5. El sitio público para el lanzamiento (2026-11-23)
+
+La portada y seis páginas nuevas de contenido (`/que-es-recabra`, `/como-funciona`,
+`/guia/espacios-de-exhibicion-en-supermercados`, `/glosario`, `/preguntas-frecuentes` y `/precios`)
+salen ahora a buscadores y a asistentes de IA. No se tocó el texto de la política ni
+`VERSION_POLITICA`. Lo que conviene que el abogado mire:
+
+23. **Lo que la página pública afirma sobre los datos** (son promesas hechas a quien todavía no
+    aceptó nada). Textos, en `frontend/src/publico/contenido/preguntas-frecuentes.md` y en la portada:
+    «Los datos de cada supermercado se guardan separados de los de los demás», «El dueño de la cuenta
+    puede descargar una copia de seguridad completa y los datos del supermercado, y puede solicitar su
+    supresión», «un reporte de transparencia que dice qué datos toma RECABRA, para qué, y qué persona
+    de RECABRA los consultó y cuándo», «una bitácora registra durante un año quién hizo qué» y «Los
+    datos no se eliminan por falta de pago». [VALIDAR CON ABOGADO: que coincidan con la política y
+    con los términos, sobre todo la última frente a la retención de cuentas sin uso.]
+
+24. **El pie legal ya no tiene que quedar con `[COMPLETAR]`.** La razón social, el NIT, la ciudad y
+    el correo de protección de datos de la portada se completan con variables del despliegue
+    (`SITIO_RAZON_SOCIAL`, `SITIO_NIT`, `SITIO_CIUDAD`, `SITIO_CORREO_DATOS`), sin tocar código.
+    Tienen que ser los mismos datos que queden en la política.
+
+25. **La política sigue fuera del sitemap y de `llms.txt`** mientras diga «BORRADOR PARA REVISIÓN DE
+    ABOGADO» (punto 8): se puede leer y la enlaza el pie, pero no se anuncia a los buscadores.
+    Cuando esté cerrada, avisar para agregarla.
+
+26. **Rastreadores de inteligencia artificial.** `robots.txt` permite, por defecto, que los
+    rastreadores que entrenan modelos lean las páginas PÚBLICAS (texto comercial, sin datos
+    personales); la aplicación y la API están cerradas para todos. Se cambia con
+    `ROBOTS_IA_ENTRENAMIENTO=bloquear`. [VALIDAR CON ABOGADO: si los términos deben decir algo sobre
+    el uso del contenido público del sitio.]
+
+27. **Sin analítica de terceros.** No se agregó ningún script de medición ni cookies. Si más adelante
+    se quiere medir campañas con una herramienta de un tercero, eso es un tratamiento nuevo: nueva
+    versión de la política, con finalidad, encargado y transferencia.
+
+28. **El video de la portada** (cuando esté): se aloja en el propio sitio, sin reproductor de
+    terceros. Si muestra pantallas de la aplicación, tienen que ser de la sede de ejemplo, sin datos
+    de un supermercado ni de un proveedor real. [VALIDAR CON ABOGADO sólo si aparecen personas.]

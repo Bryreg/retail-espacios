@@ -1,120 +1,89 @@
-# Landing de RECABRA — copy final
+# Portada de RECABRA — copy vigente
 
-Insumo único de diseño y frontend (Fase 9, orden de trabajo de la spec: copy → diseño → frontend).
-Escrito contra el producto real: `docs/ESTADO.md` completo, `features/*/spec.md`, capturas de
-`features/*/outputs/capturas/` y las maquetas `docs/maquetas/elegida-vender.png` /
-`elegida-supervisar.png`.
+Fuente única del texto de la portada pública (`frontend/src/pages/Landing/`). Lo que está entre
+comillas o en bloque `>` es texto final. Reescrito entero el **2026-11-23**, para el lanzamiento
+comercial: la versión anterior (Fases 9 a 17) está en el historial de git, que es donde va lo que ya
+no se publica.
 
-**Todo lo que está entre comillas o en bloque `>` es texto final, listo para pegar.**
-Lo que está entre corchetes `[COMPLETAR: …]` lo decide el dueño, no el diseño ni el frontend.
-Lo que está en *cursiva bajo cada sección* es la **intención** y no se pega en ningún lado.
+Las páginas de contenido (`/que-es-recabra`, `/como-funciona`, la guía, el glosario, las preguntas
+frecuentes y `/precios`) NO viven acá: cada una es un archivo Markdown en
+`frontend/src/publico/contenido/`, que es su propia fuente. Valen para ellas las reglas del §0.
 
 ---
 
-## 0. Decisiones de voz y reglas del copy
+## 0. Voz y reglas del copy
 
-**Voz: español latino neutro, registro comercial formal (usted)** — fijado en la Fase 16 por
-decisión del dueño, después de que la Fase 15 se quedara corta. El primer intento cambió los
-verbos de voseo a usted y dejó intacto el registro: la página seguía leyéndose conversacional
-—«esta es la pantalla que falta», «la plata», «sin vueltas», «no se hace de cabeza»— y el dueño lo
-vio de inmediato en la página dibujada. **Conjugar en usted no es escribir formal.**
+**Voz: español neutro** (decisión del dueño, 2026-11-23, para todo lo público: la portada, las
+páginas de contenido, los metadatos, los datos estructurados y `llms.txt`).
 
-La regla, entonces, es de REGISTRO y no de conjugación:
-
-- **Enunciativo, no conversacional.** Se describe lo que el sistema hace; no se le habla al lector
-  como si estuviera del otro lado del mostrador. «El contrato se registra sobre el mueble», no
-  «toque el mueble y llene la ficha».
-- **Sin coloquialismos.** Prohibidos en el texto visible: «plata» (es *el valor*, *el canon*, *el
-  ingreso*), «sin vueltas», «de cabeza», «se le caen», «andan hoy», «al toque», «acá» por «aquí»
-  cuando se puede evitar la deixis.
+- **Impersonal o de «tú».** Se describe lo que el sistema hace («el contrato se registra sobre el
+  mueble») y, cuando se le habla al lector, se le habla de tú: «toca un mueble», «empieza por una
+  sede», «tu supermercado». **Nada de voseo** («dibujás», «tocá», «elegí», «vos») y nada de
+  «usted» mezclado: una sola persona gramatical en todo lo público.
+- **Sin regionalismos.** Fuera «plata» (es *el valor*, *el canon*, *el ingreso*), «acá» (es *aquí*
+  o se evita), «recién» por *apenas*, «al toque», «sin vueltas». El texto tiene que leerse natural
+  en cualquier país de Hispanoamérica.
 - **Vocabulario del oficio, que no es jerga técnica.** Canon, sede, góndola, punta de góndola,
-  mercaderista, proveedor, cuenta de cobro, vigencia, nomenclatura. La prohibición de jerga de la
-  regla 4 sigue siendo sobre jerga de SOFTWARE, no sobre el idioma del retail.
-- **Frases cortas igual.** Formal no es largo. Un punto por idea, como siempre.
+  entrepaño, mercaderista, proveedor, cuenta de cobro, planometría. Son palabras del retail
+  colombiano y se explican en `/glosario`.
+- **Frases cortas.** Un punto por idea.
 
-El H1 también cambió: **«Recabre cada metro.»** El juego con el nombre de la marca es el mismo
-—queda incluso más cerca de RECABRA escrito— pero en el registro de la página. Está fijado en
-`backend/tests/test_landing_ataques.py::TITULAR_E`.
+El **interior de la aplicación** (lo que está detrás del ingreso, la pantalla de ingreso y los
+correos) sigue en voseo: no se toca desde acá.
 
-La aplicación por dentro sigue en voseo: cambiarla entera es otra fase, y una mezcla a mitad de
-camino sería peor que cualquiera de las dos voces sostenidas.
+El H1 es **«Recabra cada metro.»** — el imperativo de «tú», que además es el nombre de la marca
+tal como se escribe. Está fijado en `backend/tests/test_landing_ataques.py::TITULAR_E`.
 
-Reglas duras del texto:
+Reglas duras:
 
-1. **Nada que el producto no haga.** Si no está en §12 («cifras verificadas») o en el código, no se
-   escribe. La lista de lo que hay que evitar está en §14.
-2. **Verbos concretos, no sustantivos abstractos.** «El contrato se registra sobre el mueble», no
-   «optimización de la comercialización». Formal no es vago: la frase sigue diciendo qué pasa.
-3. **Frases cortas.** Un punto por idea. Nada de subordinadas de tres renglones.
-4. **Cero jerga técnica en la página.** Prohibido en el texto visible: multi-tenant, SaaS, JWT,
-   endpoint, backend, snapshot, onboarding, dashboard, KPI, spread, benchmark, lazy-load.
-   («Spread» y «benchmark» existen adentro del producto; afuera se dicen «cuánto se está corriendo
-   de su propia tarifa» y «el promedio de los supermercados que usan RECABRA».)
-5. **Plata siempre en pesos colombianos con puntos de miles y espacio después del signo**:
-   `$ 1.200.000`. Nunca decimales. Nunca «COP».
-6. **Fechas cortas en las tarjetas**: `24 sep`. Largas solo en el pie: `5 de septiembre de 2026`.
-7. **Los estados se escriben, no solo se pintan.** Regla heredada del producto: el color nunca es la
-   única señal (`docs/ESTADO.md`, «Paleta y tipografía»). Vale también para la landing.
-8. **El plano es de ejemplo y lo dice en la propia página.** En texto visible, no en un comentario
-   del HTML.
+1. **Nada que el producto no haga.** Cada afirmación se revisa contra la aplicación y contra
+   `docs/ESTADO.md`. Lo que NO se puede decir está en el §14.
+2. **Verbos concretos.** «El contrato se registra sobre el mueble», no «optimización de la
+   comercialización».
+3. **Cero jerga de software en la página**: multi-tenant, SaaS, endpoint, backend, dashboard, KPI,
+   onboarding.
+4. **Dinero en pesos colombianos, con puntos de miles y espacio tras el signo, completo**:
+   `$ 1.300.000`. Nunca «1,3 M», nunca decimales, nunca «COP».
+5. **Fechas cortas, con el año**: `1 dic 2026`. Es el formato de la aplicación.
+6. **Códigos como en la aplicación**: `PUN-01`, `GON-04·B`, `PUN-02·EN2`.
+7. **Los estados se escriben, no sólo se pintan.** El color nunca es la única señal.
+8. **El plano es de ejemplo y la página lo dice**, en texto visible.
+9. **Sin testimonios, sin clientes, sin cifras de impacto.** No hay ninguno que citar.
 
-Glosario, para que las tres secciones y el frontend no inventen sinónimos:
-
-| Decir | No decir |
-|---|---|
-| espacio / mueble / cara | «slot», «activo», «unidad» |
-| canon (lo que paga el proveedor al mes) | «renta», «alquiler», «fee» |
-| tarifa de referencia | «precio de lista», «rate card» |
-| sede | «tienda», «punto de venta», «store» |
-| mercaderista / trabajador de piso | «operario», «impulsador» |
-| montaje | «instalación», «implementación» |
-| proveedor | «marca», «cliente» (marca es la marca exhibida, campo aparte) |
-| temporada | «campaña», «evento» |
+Los nombres de los módulos son los de hoy: **Inicio, Contratos, Indicadores, Montajes, Plano de la
+sede, Pendientes y Ajustes**. «Vender», «Supervisar» y «Editor 3D» ya no existen.
 
 ---
 
-## 1. Metadatos, SEO y compartido
+## 1. Metadatos y compartido
 
-`lang="es"` (ya está en `frontend/index.html`).
+Se arman en el build (`frontend/scripts/sitio/generar.mjs`, `PORTADA`), con la dirección del sitio
+que diga `SITIO_URL`. `lang="es-CO"`.
 
-**`<title>`** (48 caracteres):
+**`<title>`**
 
-> RECABRA — Espacios comerciales de su supermercado
+> RECABRA — Espacios comerciales de tu supermercado
 
-**`<meta name="description">`** (149 caracteres):
+**`<meta name="description">`**
 
-> Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo. RECABRA lleva la venta de espacios de exhibición de su supermercado, sede por sede.
+> Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo. RECABRA lleva el alquiler de los espacios de exhibición de tu supermercado, sede por sede.
 
-**`<meta name="robots">`**: `index, follow`
+**`og:description`**
 
-**Open Graph**
+> Dibuja el plano de cada sede, marca qué muebles se alquilan y vende sobre el plano. Contratos, tarifas, vencimientos y montaje con foto.
 
-| Propiedad | Valor |
-|---|---|
-| `og:site_name` | `RECABRA` |
-| `og:title` | `RECABRA — Espacios comerciales de su supermercado` |
-| `og:description` | `Dibuje el plano de cada sede, marque qué muebles se alquilan y venda tocando el mapa. Contratos, tarifas, vencimientos y montaje con foto.` |
-| `og:type` | `website` |
-| `og:url` | `https://retail-espacios.onrender.com/` |
-| `og:locale` | `es_CO` |
-| `og:image` | imagen local del repo, 1200 × 630 px — el plano isométrico de ejemplo con la leyenda de estados visible. **No una captura de un cliente real.** |
-| `og:image:alt` | `Plano isométrico de un supermercado de ejemplo, con los muebles pintados según estén libres, por liberarse u ocupados.` |
-| `twitter:card` | `summary_large_image` |
+**`og:image:alt`**
 
-*Intención: que el enlace pegado en un WhatsApp o en un correo ya diga qué es, sin abrirlo.*
+> Plano isométrico de un supermercado de ejemplo, con los muebles pintados según estén libres, disponibles en parte o tomados.
 
-**Nota para el frontend (no es copy):** las fuentes hoy salen de `fonts.googleapis.com`
-(`frontend/index.html`). La consigna de esta fase pide todo local. Si el diseño trae fuentes
-propias, hay que empaquetarlas en el repo y revisar la CSP de Fase 3 en el mismo PR; si no, la
-landing hereda Chivo + Archivo Narrow como están. Decisión de diseño/frontend, no del copy.
+La imagen (`public/og-recabra.png`, 1200 × 630) es una captura de la portada de este repo; se
+rehace con `node scripts/generar-og.mjs` cuando cambia el titular.
 
 ---
 
 ## 2. Hero
 
-**Marca** (versales, con tracking positivo — regla de `docs/ESTADO.md`):
-
-> RECABRA
+**Marca:** RECABRA
 
 **Antetítulo:**
 
@@ -122,672 +91,498 @@ landing hereda Chivo + Archivo Narrow como están. Decisión de diseño/frontend
 
 **Título (H1):**
 
+> Recabra cada metro.
+
+**Subtítulo** (la línea que enseña los cuatro colores: libre, ocupa, a cuánto, hasta cuándo):
+
 > Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo.
 
-**Frase de qué es (subtítulo 1):**
+**Cuerpo:**
 
-> RECABRA es el sistema con el que un supermercado administra y comercializa sus espacios de exhibición. Cada sede se representa en un plano, se define qué muebles son alquilables y el contrato se registra sobre el mueble.
-
-**Subtítulo 2:**
+> RECABRA es el sistema con el que un supermercado administra y vende sus espacios de exhibición: puntas de góndola, caras de góndola, entrepaños, neveras e islas. Cada sede se dibuja en un plano, se marca qué muebles se alquilan a los proveedores y cada contrato queda registrado sobre el mueble.
 
 > Cuando esa información está repartida entre hojas de cálculo, conversaciones y la memoria de cada persona, deja de ser administrable.
 
-**CTA primario** → `/login#registro`:
+**Botones:** `Crear mi cuenta` · `Ya tengo cuenta`
 
-> Crear mi cuenta
+**Letra chica:**
 
-**CTA secundario** → `/login`:
-
-> Ya tengo cuenta
-
-**Línea bajo los botones:**
-
-> El registro se hace con correo corporativo o con Google, y toma menos de un minuto.
-
-**Rótulo del plano interactivo (arriba a la izquierda del plano, siempre visible):**
-
-> Supermercado de ejemplo · Toque un mueble
-
-**Nota chica bajo el plano:**
+> Empezar es gratis. El registro se hace con Google o con correo y toma menos de un minuto.
 
 > Los datos del plano son ilustrativos. No corresponden a ningún supermercado real.
 
-*Intención: en cinco segundos, un gerente que nunca oyó el nombre entiende que esto es para vender las puntas de góndola de su tienda, ve el piso de una tienda dibujado y siente que ya puede tocarlo. La duda que hay que matar acá es «¿esto es para mí o es un software de logística?».*
+### El video (sólo si los archivos están entregados)
+
+Cejilla: `EN VIDEO`
+
+> Cómo se usa, en pocos minutos
+
+El título, la descripción y la transcripción salen de `frontend/src/pages/Landing/video.ts`.
+Enlace de respaldo: `Descargar el video «Cómo funciona RECABRA»`. Plegable: `Transcripción del
+video`.
 
 ---
 
 ## 3. Funciones
 
-**Título de sección:**
+Cejilla: `01 / FUNCIONES`
 
 > Funciones
 
-**Bajada:**
+> Seis funciones, todas en operación.
 
-> Seis funciones, todas implementadas y en operación.
+> Seis tarjetas. El plano de al lado acompaña cada una: acerca el mueble del que se habla, lo repinta, lo separa en dos caras y muestra los avisos.
 
-### Bloque 1
+### 01 / 06
 
-**Título:** `El inventario como plano, no como lista de códigos`
+> El inventario como plano, no como lista de códigos
 
-**Texto:**
+> Cada sede se dibuja tal como está distribuida: góndolas, puntas, islas, neveras, bateas y cajas. Cada mueble conserva su código y sus medidas, y el plano muestra qué está libre, qué está tomado y qué se puede vender todavía. La misma sede se recorre en 3D para mostrarle al proveedor cómo quedará su exhibición.
 
-> Cada sede se representa tal como está distribuida: góndolas, puntas, islas, neveras, bateas y cajas. Cada mueble conserva su código y sus medidas, y el plano muestra el estado de ocupación. Cuando el proveedor necesita evaluar cómo quedará la exhibición, la misma sede puede recorrerse en 3D.
+Pie: `Plano 2D para dibujar · vista 3D para mostrar · muebles propios con sus medidas`
 
-**Pie del bloque:** `Plano 2D · vista 3D · una nomenclatura para toda la cadena`
+Capa sobre el plano: **Una góndola son dos espacios** — `GON-04·A tomada · GON-04·B con 40 % libre. Cada cara se vende aparte.`
 
-### Bloque 2
+### 02 / 06
 
-**Título:** `El contrato se arma sobre el mueble`
+> El contrato se registra sobre el mueble
 
-**Texto:**
+> Se eligen las fechas, se toca el espacio en el plano y se completa una sola ficha: qué se vende, a quién y cuándo, y cómo se cobra. Un mueble se vende entero, por entrepaños o por porcentaje de una cara, a precio fijo o como porcentaje de las ventas. Antes de guardar, el contrato se lee como una frase.
 
-> Al seleccionar el espacio se completa una sola ficha: proveedor, marca, valor acordado y vigencia. Si el acuerdo cubre tres puntas de góndola, se seleccionan las tres y se genera un único contrato, con el total sumado. El valor es el que se pactó: el sistema no lo prorratea ni lo reinterpreta.
+Maqueta: `Contrato · Qué se vende` · `PUN-01 · Punta de góndola — Entera` · `Precio al mes — $ 1.300.000` · `Del 1 dic 2026 al 28 feb 2027 — 3 meses` · `Total del contrato — $ 3.900.000`
 
-**Pie del bloque:** `Un proveedor, un periodo, todos los espacios que haga falta`
+> «Bebidas Zafiro contrata PUN-01 del 1 dic 2026 al 28 feb 2027 por $ 3.900.000 en total.»
 
-### Bloque 3
+Pie: `Un acuerdo puede cubrir varios espacios. Un espacio también se puede reservar hasta una fecha: si no se confirma, se libera solo.`
 
-**Título:** `Disponibilidad por temporada comercial`
+Capa sobre el plano: **Una sola ficha** — proveedor, valor al mes, desde, hasta, `3 meses · 1 espacio`.
 
-**Texto:**
+### 03 / 06
 
-> Al seleccionar el periodo —Amor y Amistad, Halloween, Black Friday, Navidad, regreso a clases— el plano se recalcula para esas fechas: disponible durante todo el periodo, con liberación intermedia, u ocupado. Un panel indica cuántos espacios quedan disponibles según la fecha de inicio del contrato. Un mueble que se desocupa el 25 es inventario comercializable desde hoy.
+> Disponibilidad por fechas y por temporada
 
-**Pie del bloque:** `Nueve temporadas del calendario comercial colombiano, con la ventana de venta que cada supermercado defina`
+> Al elegir las fechas —o una temporada: Amor y Amistad, Halloween, Black Friday, Navidad, regreso a clases— el plano se pinta para ese periodo: libre todo el periodo, disponible en parte o tomado. Una línea de tiempo muestra los próximos doce meses de cada espacio y desde qué fecha se libera. Un mueble que se desocupa el 20 ya se puede ofrecer hoy.
 
-### Bloque 4
+Pie: `Nueve temporadas del calendario comercial colombiano, con la ventana de venta que cada supermercado defina`
 
-**Título:** `Tarifa de referencia y desviación`
+### 04 / 06
 
-**Texto:**
+> Tarifa de referencia y desviación
 
-> Se registra una tarifa por tipo de mueble, con ajuste por sede cuando una tienda tiene mayor valor comercial. Al registrar el valor de un contrato, el sistema muestra la referencia y la desviación: «−17 % vs referencia». El tablero lista los contratos por debajo de tarifa para revisarlos en la próxima renovación.
+> Se registra una tarifa mensual por tipo de mueble, con ajuste por sede cuando una tienda vale más. El precio de cada contrato arranca en la tarifa; si se acuerda otro valor, queda a la vista la diferencia. Los contratos por debajo de la tarifa aparecen en Pendientes para revisarlos en la próxima renovación.
 
-**Pie del bloque:** `La tarifa la consulta el administrador. El mercaderista no accede a ningún valor.`
+Maqueta: `Precio frente a tarifa` · `−17 %` · `Tarifa de referencia — $ 1.150.000`. Capa: `−17 % frente a la tarifa`.
 
-### Bloque 5
+Pie: `Los valores los ve la administración. El trabajador de la tienda y quien monta no ven ningún valor.`
 
-**Título:** `Notificaciones automáticas`
+### 05 / 06
 
-**Texto:**
+> Avisos automáticos por correo
 
-> Al guardar un contrato se envían tres correos distintos: el área comercial recibe el acuerdo con el valor, el mercaderista recibe la orden de montaje sin ningún monto y con el enlace para reportar, y el proveedor recibe la constancia de su acuerdo. Antes del vencimiento el sistema notifica tres veces: a 30, 15 y 6 días. Con una semana de margen ya no queda espacio para renegociar; con un día, el aviso solo informa un hecho consumado.
+> Al guardar un contrato, el área comercial recibe el acuerdo con su valor y el proveedor recibe la confirmación. Quien monta recibe el aviso de montaje, sin ningún valor y con el enlace para reportar, cuando el espacio ya tiene cargada la imagen de cómo debe quedar. Antes del vencimiento el sistema avisa tres veces: a 30, 15 y 6 días, o en los plazos que cada supermercado configure.
 
-**Pie del bloque:** `Al acercarse el vencimiento, la acción Renovar llega precargada con el proveedor, la marca y el valor vigente.`
+Maqueta: `Comercial — acuerdo — con valor` · `Proveedor — confirmación — del acuerdo` · `Quien monta — aviso de montaje — sin valor`
 
-### Bloque 6
+Pie: `Cuando un contrato está por vencer, Renovar abre el siguiente con el mismo proveedor, la misma marca y el mismo valor al mes.`
 
-**Título:** `Confirmación de montaje con evidencia fotográfica`
+### 06 / 06
 
-**Texto:**
+> Montaje confirmado con foto y verificado
 
-> El correo del mercaderista incluye un enlace que abre directamente en el espacio asignado. Sin contraseña y sin acceso al tablero de la tienda: únicamente el mueble, su ubicación —«a unos 4 m de las cajas», señalada sobre el plano de la sala— y dos acciones. «Montado» exige fotografía. «No pude» exige motivo: sin motivo registrado no hay responsable identificable.
+> El aviso de montaje trae un enlace que abre directamente el espacio asignado, sin usuario ni contraseña y sin ningún valor: qué va, cómo debe quedar y dónde queda en el plano de la sede. «Lo monté» exige una foto. «No pude» exige el motivo. Después, la administración compara la foto con lo pedido y marca si coincide.
 
-**Pie del bloque:** `La fotografía queda archivada. Es el respaldo ante un reclamo del proveedor meses después.`
+Maqueta del teléfono: `PUN-01` · `Punta de góndola · sede CENTRO` · `Del 1 dic 2026 al 28 feb 2027` · botones `Lo monté` y `No pude`.
 
-**Cierre de la sección (una línea, después de los seis bloques):**
+> «Lo monté» exige una foto: sin foto no hay montaje reportado. Se puede probar en el ejemplo.
 
-> Además: la temporada completa puede cargarse desde una planilla de Excel y revisarse fila por fila antes de crear ningún contrato, todas las sedes se administran desde la misma cuenta, y cada integrante del equipo se incorpora con el nivel de permiso que le corresponde.
+Aviso al probarlo: `Montaje reportado con foto · PUN-01, sede CENTRO`
 
-*Intención: que reconozca su propio trabajo semana a semana en la pantalla. Cada bloque tiene que sonar a «esto lo hago yo los martes», no a una lista de funcionalidades. Si un bloque se puede decir de cualquier software, está mal escrito.*
+Pie: `La foto queda guardada con la fecha y con el nombre de quien la reportó. Es el respaldo ante un reclamo posterior del proveedor.`
+
+### Cierre de la sección
+
+> Además: planogramas para las góndolas que no se alquilan, con una guía de montaje numerada; carga de contratos desde una planilla de Excel, revisada fila por fila antes de guardar; historial de contratos que se exporta a Excel; todas las sedes en la misma cuenta, y cada integrante del equipo con el permiso que le corresponde.
+
+Conector: `02` — Tres perfiles, tres vistas distintas del mismo sistema
 
 ---
 
-## 4. Para quién, y qué gana cada uno
+## 4. Para quién
 
-**Título de sección:**
+Cejilla: `02 / PARA QUIÉN`
 
 > Tres perfiles, tres vistas distintas del mismo sistema
 
-### Perfil 1
+**Dueño o administrador** — *Vende con los datos a la vista*
 
-**Rótulo:** `Gerente o administrador`
+> Tiene el plano, los valores y el calendario en una sola pantalla. Registra el contrato con la tarifa de referencia a la vista, sabe qué vence en los próximos 30 días y revisa en Indicadores la ocupación y el ingreso. El dueño de la cuenta, además, invita al equipo y maneja la suscripción y los datos del supermercado.
 
-**Titular:** `Decide con datos a la vista`
+**Trabajador de la tienda y quien monta** — *Ejecutan y reportan, sin ver valores*
 
-**Texto:**
+> El trabajador de la tienda entra con su cuenta y ve Inicio, Indicadores y Montajes sin ningún valor. Quien monta —un mercaderista o una persona del proveedor— no necesita cuenta: abre el enlace del correo, ve qué va y dónde, y reporta con una foto o con el motivo. El servidor quita los valores antes de enviar la pantalla.
 
-> Dispone del plano, los valores y el calendario en una sola pantalla. Registra el contrato, fija el precio con la tarifa de referencia a la vista y conoce qué vence el mes siguiente. Puede mostrar el plano al proveedor durante la negociación: esa pantalla no expone el nombre ni el canon de ningún otro proveedor.
+**Proveedor** — *Recibe la confirmación de lo contratado*
 
-### Perfil 2
+> Recibe por correo la confirmación de su acuerdo: qué espacio, en qué sede, con qué fechas y por qué valor. No necesita cuenta. Antes de firmar puede ver el mueble en 3D con su marca aplicada, en una vista de presentación que no muestra precios.
 
-**Rótulo:** `Trabajador de piso`
+Rótulos de las tres maquetas: `Pantalla de la administración` · `Pantalla de quien monta` · `Correo del proveedor` · `Supermercado de ejemplo` · `Proveedor y valores de ejemplo` · `El servidor quita los valores antes de enviar la pantalla.`
 
-**Titular:** `Ejecuta y reporta, sin acceso a valores`
+### Lo que muestra Indicadores
 
-**Texto:**
+> No son proyecciones. Son las cifras que el sistema calcula sobre los contratos cargados, para la fecha o el periodo que se elija.
 
-> Recibe un correo con el espacio asignado y un enlace que abre en su teléfono. Confirma con una fotografía o registra el motivo del incumplimiento. No accede con contraseña compartida ni ve valores: el servidor los suprime antes de enviar la pantalla.
-
-### Perfil 3
-
-**Rótulo:** `Proveedor`
-
-**Titular:** `Recibe constancia de lo contratado`
-
-**Titular alternativo (si el diseño necesita algo más corto):** `Constancia de lo contratado`
-
-**Texto:**
-
-> Recibe por correo la constancia de su acuerdo: qué espacios, en qué sede y con qué vigencia. Antes de firmar puede visualizar el mueble en 3D con su marca aplicada, en una lámina de antes y después que se adjunta al envío.
-
-### Los indicadores disponibles en el tablero
-
-**Bajada del bloque:**
-
-> No son proyecciones. Son las cifras que el tablero calcula sobre los datos cargados.
-
-| Cifra | Cómo se lee |
+| Cifra | Qué dice |
 |---|---|
-| **Ocupación** | `35 %` · 8 de 23 caras vendidas en el periodo |
-| **Canon vigente** | ingreso mensual de los contratos vigentes |
-| **Sin alquilar** | valor a tarifa de los espacios desocupados, y su equivalente por día |
-| **Vence en 30 días** | espacios e ingreso mensual que se pierden si no se renuevan |
-| **Sin montar** | contratos ya facturados cuyo montaje aún no se ha ejecutado |
+| Ocupación | 35 % · espacios que se alquilan y tienen contrato en el periodo |
+| Ingreso mensual contratado | lo que suman al mes los contratos vigentes |
+| Precio frente a tarifa | cuánto se aparta lo cobrado de la tarifa de referencia |
+| Por vencer | espacios e ingreso que terminan pronto si no se renuevan |
+| Montajes | lo contratado que todavía no se montó o no se verificó |
 
-**Línea de cierre del bloque:**
+Bajo el anillo: `8 de 23 espacios con contrato en el periodo` (ejemplo).
 
-> Un contrato que cubre tres puntas de góndola se registra una vez, no tres.
+> Un mapa de oportunidades señala los espacios con algo por resolver, y cada cifra explica de dónde sale en un diccionario dentro del propio sistema.
 
-*Intención: que el gerente se reconozca a él y a su gente; que entienda que darle acceso al mercaderista no le abre la caja; y que los beneficios se lean como cifras que él va a poder mirar, no como porcentajes de mejora inventados por un vendedor. La tabla es la prueba de que acá nadie promete «+30 % de ingresos».*
-
----
-
-## 5. Implementación
-
-**Título de sección:**
-
-> Cómo se implementa
-
-**Bajada:**
-
-> Tres etapas. La primera toma un minuto; la segunda concentra el trabajo de levantamiento y se realiza una sola vez.
-
-### Paso 1
-
-**Número:** `1`
-**Título:** `Creación de la cuenta y del supermercado`
-**Texto:**
-
-> El registro se hace con Google o con correo corporativo. Quien crea la cuenta queda como titular y desde ahí incorpora al equipo: cada integrante con su propio correo y con el nivel de permiso que le corresponde.
-
-### Paso 2
-
-**Número:** `2`
-**Título:** `Levantamiento del plano de cada sede`
-**Texto:**
-
-> Los muebles se ubican según la distribución real de la sala y se marca cuáles son alquilables. Cajas y columnas quedan como referencia, en gris. Si los contratos de la temporada ya existen en una planilla, se cargan en un solo paso: el sistema reporta fila por fila cuáles proceden y cuáles presentan conflicto, antes de crear ningún registro.
-
-### Paso 3
-
-**Número:** `3`
-**Título:** `Comercialización sobre el plano`
-**Texto:**
-
-> Se selecciona la temporada, se identifican los espacios disponibles y se registra el contrato sobre el mueble. Al guardar se envían los tres correos y el espacio cambia de estado en el plano.
-
-**Nota bajo los tres pasos:**
-
-> Cada supermercado inicia con el sistema vacío. RECABRA no incorpora datos de terceros.
-
-*Intención: bajarle el miedo al paso 2, que es el único que cuesta, y dejar claro que el paso 3 es el trabajo de todos los días. Si alguien lee estos tres pasos y piensa «esto lo puedo hacer un sábado», la sección funcionó.*
+Conector: `03` — Cómo se empieza
 
 ---
 
-## 6 y 7 · Asesoría y Confianza — RETIRADAS DE LA LANDING (Fase 16)
+## 5. Cómo se empieza
 
-Las dos secciones se quitaron de la página por decisión del dueño. El texto no
-se conserva acá para «tenerlo a mano»: este documento es lo que la página DICE,
-y un bloque guardado en el mismo archivo del que la landing se escribe es una
-invitación a que vuelva. El copy retirado vive en el historial de git
-(`git log -p -- features/landing/outputs/copy.md`), que es donde va lo que ya
-no se publica.
+Cejilla: `03 / CÓMO SE EMPIEZA`
 
-Lo que sí se movió y NO se perdió:
+> Cómo se empieza
 
-- **El enlace a la Política de Tratamiento de Datos.** Vivía en el bloque de
-  Confianza y en el pie; ahora vive sólo en el pie, junto con el aviso de la
-  Ley 1581 de 2012 y el Decreto 1377 de 2013. Es obligación legal, no copy
-  comercial: no puede irse con la sección. `probar-landing.mjs` afirma que el
-  pie lo tiene.
-- **La numeración de las secciones visibles.** Con las dos afuera, la página
-  quedó en cinco: 01 Funciones, 02 Para quién, 03 Implementación, 04 Precio,
-  05 Cierre.
+> Tres etapas. La primera toma un minuto; la segunda concentra el trabajo y se hace una sola vez por sede.
 
-La asesoría sigue existiendo como servicio y las pantallas del operador siguen
-en el producto (`/plataforma`). Lo que se quitó es la promesa en la página
-pública, no la función.
+**1 · Crear la cuenta y el supermercado**
 
-## 8. Precio y modelo comercial
+> El registro se hace con Google o con correo. Quien crea la cuenta queda como dueño y desde ahí invita al equipo: cada persona entra con su propio correo y con el rol que le corresponde.
 
-**Título de sección:**
+Etiquetas: `dueño de la cuenta` · `administrador` · `trabajador`
 
-> Modelo comercial
+**2 · Dibujar el plano de cada sede**
 
-**Precio:**
+> Los muebles se colocan según la distribución real de la sala y se marca cuáles se alquilan y cómo: enteros, por entrepaños o por porcentaje. Cajas y columnas quedan como referencia, en gris. Se cargan las tarifas por tipo de mueble y, si los contratos vigentes ya están en una planilla, se suben en un solo paso: el sistema revisa fila por fila cuáles entran y cuáles no, antes de guardar nada.
 
-> `[COMPLETAR: precio]` `[COMPLETAR: unidad — por supermercado al mes, por sede al mes, o lo que corresponda]`
+**3 · Vender sobre el plano**
 
-**Cómo se paga:**
+> Se eligen las fechas o la temporada, se ven los espacios disponibles y se registra el contrato sobre el mueble. Al guardar salen los avisos y el espacio cambia de estado en el plano.
 
-> Pago por transferencia bancaria contra cuenta de cobro. No se utiliza pasarela de pagos ni se solicitan datos de tarjeta.
+Rótulos de la sala animada: `Cuenta creada · sala vacía` · `Dibujando la sala · todo en gris` · `10 espacios alquilables, pintados`
 
-**Qué pasa si un mes se atrasa (bloque de tres líneas):**
+> Los datos de cada supermercado son suyos y no se mezclan con los de ningún otro.
 
-> - Primer aviso en pantalla; el servicio continúa sin cambios.
-> - Si la mora persiste, la cuenta pasa a solo lectura: se conserva el acceso y la consulta, pero no se registran contratos nuevos.
-> - Los datos no se eliminan en ningún caso. Regularizada la cuenta, la operación se reanuda donde quedó.
-
-**Contacto:**
-
-> Para cadenas regionales o multisede, escríbanos a `[COMPLETAR: correo de contacto]` y evaluamos el alcance en conjunto.
-
-**CTA de la sección:** `Hablemos` → `mailto:[COMPLETAR: correo de contacto]`
-
-*Intención: que el precio no sea una emboscada y que la forma de pago local (transferencia + cuenta de cobro) se lea como normal y no como algo improvisado. El bloque del atraso es a propósito: contarlo antes de que pase es lo que hace que se crea el resto de la página.*
+Conector: `04` — Planes y precio
 
 ---
 
-## 9. CTA final
+## 6 y 7 · Asesoría y Confianza — retiradas (Fase 16)
 
-**Título:**
-
-> Empiece por una sede
-
-**Texto:**
-
-> Comience por la sede con mayor volumen de espacios comercializables y evalúe la disponibilidad de esta temporada. Si el resultado es útil, incorpore las demás.
-
-**CTA primario** → `/login#registro`:
-
-> Crear mi cuenta
-
-**CTA secundario** → `/login`:
-
-> Ya tengo cuenta
-
-**Línea de cierre bajo los botones:**
-
-> Registro con Google o con correo corporativo. El plano de esta página es un ejemplo; el de cada supermercado se levanta con sus propias sedes.
-
-*Intención: bajar el compromiso a lo mínimo creíble —una sede, no la cadena— y dejar el último gesto de la página siendo un botón, no un párrafo.*
+Siguen fuera de la portada, por decisión del dueño. `probar-landing.mjs` afirma su ausencia.
 
 ---
 
-## 10. Pie legal
+## 8. Planes y precio
 
-**Marca y descriptor:**
+Cejilla: `04 / PLANES`
+
+> Planes y precio
+
+> Se empieza gratis. El plan pago solo hace falta para registrar contratos y reservas.
+
+**Plan gratis** — `$ 0`
+
+> Incluye todo menos los contratos y las reservas: dibujar el plano de cada sede, crear muebles, cargar tarifas, invitar al equipo y recorrer una sede de ejemplo con contratos ya hechos.
+
+Botón: `Empezar gratis`
+
+**Plan pago**
+
+El valor sale de `PLAN_PRECIO_COP` (pesos enteros) y `PLAN_PRECIO_UNIDAD` (`supermercado_mes` o `sede_mes`), las mismas variables de la app, en el build. Con
+la variable: el valor completo (`$ 250.000`) y, debajo, la unidad. Sin ella:
+
+> El valor se informa al pedir la activación
+
+> Hace falta para registrar contratos y reservas. La activación se pide desde la propia cuenta, cuando se va a guardar el primer contrato.
+
+> El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos ni se piden datos de tarjeta.
+
+Sólo si está `SITIO_CORREO_CONTACTO`:
+
+> Para cadenas con varias sedes, el alcance se revisa en conjunto: *correo*.
+
+**Si una cuenta de cobro se vence:**
+
+> Primer aviso en pantalla; el servicio continúa sin cambios.
+
+> Si la mora persiste, la cuenta pasa a solo lectura: se conserva el acceso y la consulta, pero no se registran contratos nuevos.
+
+> Los datos no se eliminan por falta de pago. Regularizada la cuenta, la operación se reanuda donde quedó.
+
+Enlace: `Ver el detalle de los planes` (a `/precios`).
+
+Conector: `05` — Empieza por una sede
+
+**Lo que depende del plan gratis (frente B):** «Empezar es gratis», la tarjeta «Plan gratis», «recorrer
+una sede de ejemplo con contratos ya hechos» y «La activación se pide desde la propia cuenta». Si
+el plan gratis no está desplegado, esas cuatro frases no son ciertas todavía.
+
+---
+
+## 9. Cierre
+
+> Empieza por una sede
+
+> Comienza por la sede con más espacios para vender y revisa la disponibilidad de esta temporada. Si el resultado es útil, suma las demás.
+
+Botones: `Crear mi cuenta` · `Ya tengo cuenta`
+
+> Registro con Google o con correo. El plano de esta página es un ejemplo; el de cada supermercado se dibuja con sus propias sedes.
+
+### Para saber más
+
+Cejilla: `PARA SABER MÁS`
+
+> Guías y respuestas
+
+| Enlace | Bajada |
+|---|---|
+| Qué es RECABRA | Qué resuelve y para qué supermercados sirve. |
+| Cómo funciona | Del plano al contrato, al montaje con foto y a los indicadores. |
+| Guía: alquilar espacios de exhibición | Puntas de góndola, caras, entrepaños, neveras, participación y temporadas. |
+| Glosario | Canon, planometría, planograma, entrepaño, participación y más. |
+| Preguntas frecuentes | Precio, datos, roles, proveedores y lo que el sistema no hace. |
+| Planes y precio | Qué incluye el plan gratis y cuándo hace falta el plan pago. |
+
+---
+
+## 10. Pie
 
 > RECABRA · Gestión de espacios comerciales en supermercados
 
-**Columna de enlaces — Producto**
+Columnas: **Producto** (Funciones, Cómo funciona, Planes y precio, Qué es RECABRA) · **Guías**
+(Alquilar espacios de exhibición, Glosario, Preguntas frecuentes) · **Cuenta y legal** (Crear mi
+cuenta, Ya tengo cuenta, Política de Tratamiento de Datos, Tratamiento de datos y derechos del
+titular). `Volver arriba`.
 
-- `Qué hace` → `#que-hace`
-- `Cómo se usa` → `#como-se-usa`
-- `Precio` → `#precio`
+Línea legal. La razón social, el NIT, la ciudad y el correo de protección de datos salen de
+`SITIO_RAZON_SOCIAL`, `SITIO_NIT`, `SITIO_CIUDAD` y `SITIO_CORREO_DATOS`; mientras falten, quedan
+los `[COMPLETAR: …]` a la vista, que son del dueño y del abogado:
 
-**Columna de enlaces — Cuenta**
-
-- `Crear mi cuenta` → `/login#registro`
-- `Ya tengo cuenta` → `/login`
-
-**Columna de enlaces — Legal**
-
-- `Política de Tratamiento de Datos` → `/politica-datos`
-- `Tratamiento de datos y derechos del titular` → `/politica-datos#derechos`
-
-**Línea legal (texto corrido):**
-
-> `[COMPLETAR: razón social]` · NIT `[COMPLETAR: NIT]` · `[COMPLETAR: ciudad, Colombia]`
+> [COMPLETAR: razón social] · NIT [COMPLETAR: NIT] · [COMPLETAR: ciudad, Colombia]
 > Tratamiento de datos personales conforme a la Ley 1581 de 2012 y al Decreto 1377 de 2013.
-> Para ejercer sus derechos como titular, escriba a `[COMPLETAR: correo de protección de datos]`.
+> Para ejercer los derechos del titular de los datos, el canal es [COMPLETAR: correo de protección de datos].
 
-**Copyright:**
-
-> © `[año en curso]` RECABRA. Todos los derechos reservados.
-
-**Nota chica final:**
+> © 2026 RECABRA. Todos los derechos reservados.
 
 > El plano de esta página corresponde a un supermercado ficticio, definido en el código de la propia página. No representa a ningún cliente.
-
-*Intención: cerrar con lo obligatorio, sin que el pie se convierta en un mapa del sitio de veinte enlaces. Los `[COMPLETAR]` de razón social y NIT son los mismos que ya están abiertos en `docs/legal/politica-datos.md`: no inventar ninguno.*
 
 ---
 
 ## 11. Microcopy
 
-### 11.1 Botones y controles
+### 11.1 Barra, botones y controles
 
-| Dónde | Texto |
+Navegación: `Funciones` · `Para quién` · `Cómo se empieza` · `Planes`. Cifras de la barra: `7
+libres` · `3 en parte` · `6 tomados`. Botones del plano: `Alejar` · `Acercar` · `Centrar` · `Ver en
+3D` · `Volver al plano` · `Recorrerla` · `Salir` · `Cargando…`. Tema: `Cambiar a modo claro` ·
+`Cambiar a modo oscuro`. `Ir al contenido`.
+
+Rótulo del plano:
+
+> Supermercado de ejemplo · Toca un mueble
+
+Ayuda del plano (escritorio, celular y teclado):
+
+> Arrastra para moverte. Ctrl + rueda para acercar. Toca un mueble para ver su ficha.
+
+> Desliza para moverte. Pellizca para acercar. Toca un mueble.
+
+> Flechas para moverte · + y − para acercar · Enter para abrir la ficha del mueble · Esc para cerrarla
+
+### 11.2 Ficha del mueble
+
+```
+PUN-02                              ← código
+Punta de góndola                    ← tipo
+Pasillo 2, de cara a las cajas · sede CENTRO
+────────────────────────────────
+● Disponible en parte               ← estado, con la palabra al lado del punto
+2 de 5 entrepaños vendidos          ← lo que la app escribe debajo del código
+Confites Milagro
+$ 480.000 al mes
+EN1 y EN2, hasta el 31 ene 2027
+────────────────────────────────
+Proveedor y valores de ejemplo
+```
+
+| Estado | Lo que sigue |
 |---|---|
-| CTA primario (hero y cierre) | `Crear mi cuenta` |
-| CTA secundario | `Ya tengo cuenta` |
-| CTA de la sección de precio | `Hablemos` |
-| Acercar el plano | `Acercar` (ícono `+`) |
-| Alejar el plano | `Alejar` (ícono `−`) |
-| Volver al encuadre inicial | `Centrar` |
-| Pasar a la vista 3D | `Ver en 3D` |
-| Volver del 3D al plano | `Volver al plano` |
-| Cargando la vista 3D | `Cargando la vista 3D…` |
-| Cerrar la tarjeta de un mueble (móvil) | `Cerrar` |
-| Enlace de sección en el pie | `Volver arriba` |
+| `Libre todo el periodo` | `Tarifa de referencia` · valor `al mes` |
+| `Disponible en parte` | el detalle (`2 de 5 entrepaños vendidos`, `queda 40 %`, `libre 20 dic`) · proveedor · valor · fecha |
+| `Tomado` | proveedor · valor `al mes` · `hasta el 28 feb 2027` |
+| `Resto de la sala` | `No se alquila. Es parte del local.` |
 
-**Ayuda del plano (una línea, debajo de los controles, siempre visible en escritorio):**
-
-> Arrastrá para moverte. Ctrl + rueda para acercar. Tocá un mueble para ver su ficha.
-
-**La misma en móvil:**
-
-> Deslizá para moverte. Pellizcá para acercar. Tocá un mueble.
-
-**Ayuda de teclado (visible al enfocar el plano con Tab):**
-
-> Flechas para moverte · `+` y `−` para acercar · `Enter` para abrir la ficha del mueble · `Esc` para cerrarla
-
-### 11.2 Tarjeta del mueble (la que aparece al pasar el mouse o al tocar)
-
-Orden de los campos y textos fijos:
-
-```
-GON-04·A                      ← código, en la fuente de códigos
-Góndola, por cara             ← tipo, con el nombre del catálogo real
-Pasillo 3 · sede CENTRO       ← ubicación en palabras · sede
-──────────────────────────────
-● Tomado                      ← estado, siempre con la palabra al lado del punto
-Lácteos Monteverde            ← proveedor de ejemplo
-$ 1.100.000 al mes            ← canon
-hasta el 28 sep               ← fin del contrato
-──────────────────────────────
-Proveedor y valores de ejemplo   ← nota fija, en el pie de CADA tarjeta con contrato
-```
-
-Variantes por estado, con el texto exacto de cada línea:
-
-| Estado | Línea de estado | Líneas siguientes |
-|---|---|---|
-| Libre todo el periodo | `● Libre todo el periodo` | `Tarifa de referencia` · `$ 1.150.000 al mes` |
-| Se libera en el periodo | `● Se libera en el periodo` | proveedor de ejemplo · `$ 900.000 al mes` · `libre desde el 26 sep` |
-| Tomado | `● Tomado` | proveedor de ejemplo · canon · `hasta el 28 sep` |
-| Resto de la sala | `● Resto de la sala` | `No se alquila. Es parte del local.` |
-
-**Nota fija al pie de las tarjetas con proveedor y valores:**
-
-> Proveedor y valores de ejemplo
-
-### 11.3 Leyenda de colores
-
-Título de la leyenda:
+### 11.3 Leyenda
 
 > Estado en el periodo
 
-Las cuatro entradas, con el mismo texto que usa la aplicación por dentro
-(`DashboardView.tsx`) — **no cambiarlo, la landing tiene que enseñar el idioma de adentro**:
+`Libre todo el periodo` (verde) · `Disponible en parte` (ámbar) · `Tomado` (rojo) · `Resto de la
+sala` (gris). Son las palabras del plano de Contratos, dentro de la aplicación.
 
-| Color | Texto |
-|---|---|
-| verde | `Libre todo el periodo` |
-| naranja | `Se libera en el periodo` |
-| rojo | `Tomado` |
-| gris | `Resto de la sala` |
+> Es la misma lectura que tendrás dentro del sistema, con tu propia tienda.
 
-Línea bajo la leyenda:
-
-> Es la misma lectura que tendrá dentro del sistema, con su propia tienda.
-
-### 11.4 Estados vacíos y de error del plano
+### 11.4 Estados de error del plano
 
 | Situación | Texto |
 |---|---|
-| El plano no pudo dibujarse | `No pudimos dibujar el plano de ejemplo. El resto de la página funciona igual.` |
-| El plano no pudo dibujarse — acción | `Reintentar` |
-| El 3D no pudo cargar | `No pudimos abrir la vista 3D en este dispositivo. El plano de arriba sigue disponible.` |
-| El 3D no pudo cargar — acción | `Volver al plano` |
-| El navegador no soporta la vista 3D | `Este navegador no puede mostrar la vista 3D. Adentro de RECABRA vas a poder abrirla desde un equipo de escritorio.` |
-| `prefers-reduced-motion` activo, aviso opcional | `Animaciones reducidas, según la preferencia configurada en su sistema.` |
-| Ningún mueble bajo el cursor (panel lateral del plano, si el diseño lo usa) | `Pasá el mouse por un mueble para ver su ficha.` |
-| Lo mismo en móvil | `Tocá un mueble para ver su ficha.` |
+| El plano no pudo dibujarse | `No pudimos dibujar el plano de ejemplo. El resto de la página funciona igual.` · `Reintentar` |
+| El 3D no pudo cargar | `No pudimos abrir la vista 3D en este dispositivo. El plano sigue disponible.` · `Volver al plano` |
+| El navegador no soporta la vista 3D | `Este navegador no puede mostrar la vista 3D. Dentro de RECABRA se puede abrir desde un equipo de escritorio.` |
 
-### 11.5 Texto alternativo (`alt`) y accesibilidad
+### 11.5 Accesibilidad
 
-**`alt` del plano isométrico** (cuando el plano se sirve como imagen o como fallback estático):
+Etiqueta del plano interactivo:
 
-> Plano isométrico de un supermercado de ejemplo, visto desde arriba en perspectiva. Dieciséis muebles alquilables pintados según su estado —verde libre, naranja se libera, rojo tomado— entre pasillos, cajas y neveras en gris que no se alquilan.
+> Plano interactivo de un supermercado de ejemplo. Usa las flechas para moverte y Enter para abrir la ficha de un mueble.
 
-**Descripción larga, para lectores de pantalla (`aria-describedby` o `<figcaption>` visualmente oculto):**
+Etiqueta del dibujo:
 
-> Supermercado de ejemplo con dos sedes. En la sede CENTRO hay diez espacios alquilables: cuatro libres, dos que se liberan dentro del periodo y cuatro tomados. En la sede PALMAS hay seis: tres libres, uno que se libera y dos tomados. Cada espacio tiene un código, un tipo de mueble, un proveedor de ejemplo y un canon mensual. Los datos son inventados.
+> Plano isométrico de un supermercado de ejemplo, visto desde arriba en perspectiva. Dieciséis muebles alquilables pintados según su estado —verde libre, ámbar disponible en parte, rojo tomado— entre pasillos, cajas y neveras en gris que no se alquilan.
 
-**Etiqueta accesible del plano (`aria-label` del contenedor interactivo):**
+Descripción larga:
 
-> Plano interactivo de un supermercado de ejemplo. Usá las flechas para moverte y Enter para abrir la ficha de un mueble.
+> Supermercado de ejemplo con dos sedes. En la sede CENTRO hay diez espacios alquilables: tres libres, tres disponibles en parte —una punta con dos de sus cinco entrepaños vendidos, una cara de góndola con el 40 % libre y un exhibidor que se libera el 20 de diciembre— y cuatro tomados. En la sede PALMAS hay seis: cuatro libres y dos tomados. Cada espacio tiene un código, un tipo de mueble, un proveedor de ejemplo y un canon mensual. Los datos son inventados.
 
-**Textos de la tabla equivalente** (alternativa accesible al plano; el diseño decide si va visible o en un `<details>`):
+> Los datos del plano son inventados, para mostrar cómo se ve. Ningún supermercado real aparece en esta página.
 
-- Resumen: `Los mismos datos del plano, en tabla`
-- Encabezados: `Código` · `Tipo` · `Sede` · `Estado` · `Proveedor de ejemplo` · `Canon mensual`
+Tabla equivalente: `Los mismos datos del plano, en tabla` · `Código` · `Tipo` · `Sede` · `Estado` ·
+`Proveedor de ejemplo` · `Canon mensual`.
 
-**`alt` de las capturas de la aplicación, si el diseño las usa en «Cómo se usa»:**
+Vista 3D: `Vista 3D del supermercado de ejemplo. Arrastra o usa las flechas para girar la cámara, +
+y − para acercar, Esc para volver al plano.` · `Sede CENTRO · vista 3D de ejemplo`.
 
-- Pantalla de venta: `Pantalla de venta de RECABRA: el plano de la sede a la izquierda y la ficha del contrato a la derecha, con proveedor, marca, fechas y el total del plazo.`
-- Pantalla de supervisión: `Tablero de RECABRA: canon vigente, espacios sin alquilar, contratos que vencen en 30 días, ocupación y contratos sin montar, con el plano y la lista de espacios debajo.`
-- Pantalla de montaje en el celular: `Pantalla de montaje en un teléfono: el mueble a montar, dónde queda en la sala y dos botones, montado o no pude.`
+### 11.6 Anclas
 
-**Nota para el frontend (no es copy):** la spec pide capturas reales claro/oscuro para «Cómo se usa». Hoy en el repo hay capturas de la consola del operador (`features/asesoria/`, `features/transparencia/`, `features/asesoria-detalle/`) y las **maquetas** de la pantalla de sede en `docs/maquetas/elegida-vender.png` y `elegida-supervisar.png`. **Las capturas de la consola del operador no van en la landing**: muestran la pantalla de RECABRA, no la del cliente, y llevan datos de un cliente de prueba. Si hacen falta capturas de la pantalla de sede, se generan con `docs/maquetas/generadores/pantalla.mjs`, que sirve una sede sintética — nunca contra la base de producción.
-
-### 11.6 Ancla de secciones (para los enlaces del pie y la navegación)
-
-`#que-hace` · `#para-quien` · `#como-se-usa` · `#asesoria` · `#confianza` · `#precio`
+`#top` · `#que-hace` · `#para-quien` · `#como-se-usa` · `#precio` · `#cierre` · `#guias` · `#video`
 
 ---
 
-## 12. Cifras verificadas: de dónde sale cada número de esta página
+## 12. Cifras verificadas
 
-**Regla: si un número no está en esta tabla, no se escribe en la landing.**
+**Si un número no está en esta tabla, no se escribe en la portada.**
 
-| Cifra que se usa | Valor | Verificado en |
+| Cifra | Valor | Verificado en |
 |---|---|---|
-| Avisos de vencimiento | **30, 15 y 6 días** (configurable; ese es el valor por defecto) | `backend/app/services/reminders.py` — `get_config(db, "reminder_days", "30,15,6")` |
-| Correos al guardar un contrato | **3** (comercial, montaje, proveedor) | `backend/app/routers/spaces.py`; `docs/ESTADO.md`, «El correo de un contrato» |
-| El enlace de montaje vence en | **30 días** | `backend/app/auth.py` — `MONTAJE_TTL_DAYS = 30` |
-| Tope de filas por planilla | **300** | `backend/app/routers/bulk_leases.py` — `MAX_FILAS = 300` |
-| El botón «Renovar» aparece cuando faltan | **60 días o menos** | `docs/ESTADO.md`, «Renovar» |
-| Temporadas del calendario | **9**: Escolar, Semana Santa, Día de la Madre, Día del Padre, Vacaciones, Amor y Amistad, Halloween, Black Friday, Navidad | `frontend/src/types/seasons.ts` |
-| Tipos de mueble con tarifa propia | **15** | `frontend/src/types/fixtures.ts` — `RATE_TYPES` |
-| Umbral de marcado del desvío vs tarifa | **1 %** | `docs/ESTADO.md`, «Tarifa de referencia» |
-| Ejemplo del total del contrato | `$ 1.500.000 + $ 1.550.000 = $ 3.050.000` (dos espacios en el mismo acuerdo) | Fase 17: el valor acordado NO se prorratea — se suma. Ver `frontend/src/components/Contrato/Contrato.tsx` |
-| Ejemplo de ocupación | `35 %`, 8 de 23 caras | `docs/maquetas/elegida-supervisar.png` (datos sintéticos) |
-| Roles | **3**: dueño de la cuenta, administrador, trabajador de piso | `features/identidad/spec.md` — `owner` / `admin` / `worker` |
-| Estados de la cuenta | **4**: `activo`, `gracia` (que en la landing se dice «te avisamos»), `solo_lectura`, `suspendido` | `features/clientes/spec.md` |
-| Marco legal | **Ley 1581 de 2012 · Decreto 1377 de 2013** | `docs/legal/politica-datos.md` |
-
-**Cifras que existen en el producto pero NO van en la landing** (son de la consola del operador, no del
-supermercado): número de clientes de la plataforma, ingreso consolidado, benchmark por tipo con
-desglose, cohortes de adopción. Publicarlas sería contar el negocio de terceros.
+| Avisos de vencimiento | **30, 15 y 6 días** por defecto, configurables | `backend/app/services/reminders.py` (`reminder_days`) · Ajustes › Avisos |
+| Correos al guardar un contrato | **2 enseguida** (comercial y proveedor) y **el de montaje cuando hay planometría** | `docs/ESTADO.md`, «el correo de montaje espera a la planometría» |
+| Temporadas del calendario | **9** | `frontend/src/types/seasons.ts` |
+| Línea de tiempo | **12 meses** | Contratos › Línea de tiempo |
+| Por vencer | **30 días** | Inicio y Pendientes |
+| Roles | **3**: dueño, administrador, trabajador | `frontend/src/store/authStore.ts`, Ajustes › Equipo |
+| Formas de vender un mueble | **3**: entero, por entrepaños o partes, por participación | Plano › ficha del mueble › Venta |
+| Formas de cobro | **2**: precio fijo, % de las ventas | Contratos › Cómo se cobra |
+| Ejemplo del contrato | `$ 1.300.000 × 3 meses = $ 3.900.000` | el valor es mensual y el total es el valor por los meses |
+| Ejemplo de ocupación | `35 %`, 8 de 23 | datos sintéticos de la maqueta |
+| Marco legal | Ley 1581 de 2012 · Decreto 1377 de 2013 | `docs/legal/politica-datos.md` |
 
 ---
 
-## 13. Datos de ejemplo para el plano isométrico
+## 13. El supermercado de ejemplo
 
-**Todo lo de acá es inventado.** No sale de ninguna base de cliente, no se parece a `galerias` ni a
-sus sedes reales (NAVE, POBLADO, ciudad jardín), y los proveedores no son marcas existentes. Va
-sembrado en el código de la landing, sin ninguna llamada a `/api/*`.
+**Todo es inventado** y está sembrado en `frontend/src/pages/Landing/datos.ts`: la portada no hace
+una sola llamada a `/api/*`. El supermercado no se nombra («Supermercado de ejemplo»). Los
+proveedores no son empresas existentes: `Lácteos Monteverde` · `Bebidas Zafiro` · `Galletas Doña
+Rita` · `Café Alto Bosque` · `Cárnicos San Isidro` · `Aseo Rocío` · `Confites Milagro` · `Frutas del
+Ocaso`. **No reemplazar por marcas reales.**
 
-### El supermercado
+Periodo del ejemplo: del 1 al 31 de diciembre de 2026 (temporada de Navidad). Dos sedes, CENTRO y
+PALMAS; 16 espacios alquilables: 7 libres, 3 disponibles en parte y 6 tomados.
 
-| Campo | Valor |
-|---|---|
-| Nombre | **MercaFresco** |
-| Cómo se rotula en la página | `Supermercado de ejemplo` |
-| Sedes | **CENTRO** y **PALMAS** |
-| Periodo del plano | `1 → 30 de septiembre` (temporada Amor y Amistad adentro) |
-| Muebles alquilables | 16 (10 en CENTRO, 6 en PALMAS) |
-| Muebles de contexto | los que haga falta para que se vea una tienda: pasillos de góndola, cajas, columnas, mostrador. Ver la nota de escala al final. |
+| Sede | Código | Tipo | Estado | Detalle | Proveedor | Al mes | Fecha |
+|---|---|---|---|---|---|---|---|
+| CENTRO | `PUN-01` | Punta de góndola | Tomado | — | Bebidas Zafiro | `$ 1.300.000` | hasta el 28 feb 2027 |
+| CENTRO | `PUN-02` | Punta de góndola | Disponible en parte | 2 de 5 entrepaños vendidos | Confites Milagro | `$ 480.000` | EN1 y EN2, hasta el 31 ene 2027 |
+| CENTRO | `PUN-05` | Punta de góndola | Libre | — | — | `$ 1.000.000` (tarifa) | — |
+| CENTRO | `EXP-01` | Estiba | Tomado | — | Galletas Doña Rita | `$ 1.200.000` | hasta el 31 mar 2027 |
+| CENTRO | `EXP-02` | Estiba | Libre | — | — | `$ 1.200.000` (tarifa) | — |
+| CENTRO | `CRS-01` | Exhibidor cruz | Disponible en parte | libre 20 dic | Aseo Rocío | `$ 900.000` | hasta el 19 dic 2026 |
+| CENTRO | `GON-04·A` | Góndola, por cara | Tomado | — | Lácteos Monteverde | `$ 240.000` | hasta el 30 abr 2027 |
+| CENTRO | `GON-04·B` | Góndola, por cara | Disponible en parte | queda 40 % | Café Alto Bosque | `$ 138.000` | 60 % vendido, hasta el 31 mar 2027 |
+| CENTRO | `BEB-01` | Nevera de bebidas | Tomado | — | Bebidas Zafiro | `$ 450.000` | hasta el 28 feb 2027 |
+| CENTRO | `FRU-02` | Frutas y verduras | Libre | — | — | `$ 380.000` (tarifa) | — |
+| PALMAS | `PUN-01` | Punta de góndola | Tomado | — | Café Alto Bosque | `$ 1.100.000` | hasta el 15 ene 2027 |
+| PALMAS | `PUN-03` | Punta de góndola | Libre | — | — | `$ 1.000.000` (tarifa) | — |
+| PALMAS | `CAJ-02` | Cabecera de caja | Libre | — | — | `$ 850.000` (tarifa) | — |
+| PALMAS | `ISL-01` | Isla de congelados | Tomado | — | Cárnicos San Isidro | `$ 700.000` | hasta el 30 jun 2027 |
+| PALMAS | `GON-11·A` | Góndola, por cara | Libre | — | — | `$ 230.000` (tarifa) | — |
+| PALMAS | `BAT-01` | Batea | Libre | — | — | `$ 320.000` (tarifa) | — |
 
-`MercaFresco` es el nombre que el propio repo ya usa como cliente de prueba (aparece en las capturas
-de `features/transparencia/` y `features/asesoria-detalle/`). Si el dueño prefiere otro, se cambia en
-un solo lugar: es una constante, no está escrito en el copy de ninguna sección.
-
-### Proveedores de ejemplo (inventados)
-
-`Lácteos Monteverde` · `Bebidas Zafiro` · `Galletas Doña Rita` · `Café Alto Bosque` ·
-`Cárnicos San Isidro` · `Aseo Rocío` · `Confites Milagro` · `Frutas del Ocaso`
-
-Ninguno corresponde a una empresa real. **No reemplazar por marcas reales**, ni siquiera «para que se
-vea más creíble»: poner Alpina o Postobón en un plano público es afirmar una relación comercial que
-no existe.
-
-### Sede CENTRO — 10 espacios alquilables
-
-| Código | Tipo | Ubicación en palabras | Estado | Proveedor de ejemplo | Canon mensual | Fecha |
-|---|---|---|---|---|---|---|
-| `PUN-01` | Punta de góndola | Frente a la entrada | **Tomado** | Bebidas Zafiro | `$ 1.300.000` | hasta el 28 sep |
-| `PUN-02` | Punta de góndola | Pasillo 2, de cara a las cajas | **Se libera en el periodo** | Confites Milagro | `$ 1.150.000` | libre desde el 26 sep |
-| `PUN-05` | Punta de góndola | Pasillo 5, contra la pared del fondo | **Libre todo el periodo** | — | `$ 1.000.000` (tarifa) | — |
-| `EXP-01` | Isla | Frente a la entrada | **Tomado** | Galletas Doña Rita | `$ 1.200.000` | hasta el 30 nov |
-| `EXP-02` | Isla | A 3 m de las cajas | **Libre todo el periodo** | — | `$ 1.200.000` (tarifa) | — |
-| `CRS-01` | Exhibición de piso | Pasillo central | **Se libera en el periodo** | Aseo Rocío | `$ 900.000` | libre desde el 22 sep |
-| `GON-04·A` | Góndola, por cara | Pasillo 3, lado par | **Tomado** | Lácteos Monteverde | `$ 240.000` | hasta el 31 oct |
-| `GON-04·B` | Góndola, por cara | Pasillo 4, lado impar | **Libre todo el periodo** | — | `$ 230.000` (tarifa) | — |
-| `BEB-01` | Nevera de bebidas | Pared de refrigerados | **Tomado** | Bebidas Zafiro | `$ 450.000` | hasta el 30 nov |
-| `FRU-02` | Frutas y verduras | Entrada, mano derecha | **Libre todo el periodo** | — | `$ 380.000` (tarifa) | — |
-
-### Sede PALMAS — 6 espacios alquilables
-
-| Código | Tipo | Ubicación en palabras | Estado | Proveedor de ejemplo | Canon mensual | Fecha |
-|---|---|---|---|---|---|---|
-| `PUN-01` | Punta de góndola | Frente a la entrada | **Tomado** | Café Alto Bosque | `$ 1.100.000` | hasta el 15 dic |
-| `PUN-03` | Punta de góndola | Pasillo 3, de cara a las cajas | **Libre todo el periodo** | — | `$ 1.000.000` (tarifa) | — |
-| `CAJ-02` | Cabecera de caja | Caja 2 | **Se libera en el periodo** | Confites Milagro | `$ 850.000` | libre desde el 24 sep |
-| `ISL-01` | Isla de congelados | Zona de congelados | **Tomado** | Cárnicos San Isidro | `$ 700.000` | hasta el 31 oct |
-| `GON-11·A` | Góndola, por cara | Pasillo 1, lado par | **Libre todo el periodo** | — | `$ 230.000` (tarifa) | — |
-| `BAT-01` | Batea | Pasillo central | **Libre todo el periodo** | — | `$ 320.000` (tarifa) | — |
-
-### Muebles de contexto (gris, «Resto de la sala»)
-
-No se alquilan y no llevan tarjeta con valores. Si el diseño les pone tarjeta, dice
-`No se alquila. Es parte del local.`
-
-`CAJ-01` · `CAJ-03` · `CAJ-04` · `CAJ-05` (cajas registradoras) · `SAC-01` (mostrador de servicio al
-cliente) · `COL-01` a `COL-06` (columnas) · las corridas de góndola que no están marcadas como
-alquilables · la pared de refrigerados.
-
-### Reglas de la escena, para que se lea como una tienda
-
-1. **El gris es mayoría.** En una sede real de este producto, 19 de 104 muebles son alquilables
-   (`docs/ESTADO.md`, «Qué hay de verdad en los planos»). En el plano de ejemplo, los 16 de color
-   tienen que estar rodeados de bastante gris: si todo el piso está pintado, no se entiende que lo
-   que se vende es escaso, que es justamente el argumento.
-2. **Los códigos son cortos adentro del plano** (`PUN-01`), como en la aplicación. El nombre de la
-   sede va como rótulo aparte, no pegado al código. Es la regla de nomenclatura del producto y la
-   landing tiene que enseñarla bien.
-3. **Las dos caras de una góndola son dos espacios**, y por eso `GON-04·A` y `GON-04·B` pueden tener
-   estados distintos. Eso se ve o no se entiende el modelo.
-4. **Los prefijos son los del código real** (`frontend/src/utils/nomenclatura.ts`): góndola `GON`,
-   punta `PUN`, isla `EXP`, isla de congelados `ISL`, exhibición de piso `CRS`, nevera de bebidas
-   `BEB`, frutas y verduras `FRU`, batea `BAT`, cabecera de caja `CAJ`, mostrador `SAC`, columna
-   `COL`. No inventar prefijos nuevos.
-5. **La proporción de estados está elegida**: 7 libres, 3 que se liberan, 6 tomados. Suficiente verde
-   para que se vea que hay inventario, suficiente rojo para que se vea que se vende, y naranja
-   suficiente para que la leyenda tenga sentido.
-6. **Un solo mueble arranca con la tarjeta abierta** al cargar la página —`PUN-02`, el que se libera
-   el 26— para que se entienda el gesto sin tener que descubrirlo. Se cierra al primer toque en
-   cualquier otro lado.
+Reglas de la escena: el gris es mayoría; los códigos son cortos; las dos caras de una góndola son
+dos espacios y pueden tener estados distintos; los prefijos son los del código real
+(`frontend/src/utils/nomenclatura.ts`); la ficha de `PUN-02` se abre sola al cargar.
 
 ---
 
 ## 14. Lo que NO prometemos
 
-Lista para diseño y frontend: **nada de esto existe hoy**, así que no puede aparecer en un titular,
-en un ícono, en una comparación ni en un texto de relleno. Si al diseñar «queda un hueco» y la
-tentación es llenarlo con algo de esta lista, el hueco se queda.
+Nada de esto existe hoy, así que no puede aparecer en un titular ni en un texto de relleno.
 
 **Dinero y facturación**
 
-1. **No hay pasarela de pagos.** Ni tarjeta, ni PSE, ni Nequi, ni pagos en línea de ningún tipo — ni
-   para pagarnos a nosotros ni para que el proveedor le pague al supermercado. Es transferencia y
-   cuenta de cobro, decidido a propósito.
+1. **No hay pasarela de pagos.** Ni tarjeta ni pagos en línea: transferencia contra cuenta de cobro.
 2. **No emite facturación electrónica** ni se integra con la DIAN.
-3. **No hay prueba gratis, ni plan gratuito, ni «14 días sin tarjeta»** anunciados como tales.
-   Cualquier condición comercial la escribe el dueño en `[COMPLETAR: precio]`.
-4. **No cobra ni gestiona la cobranza al proveedor.** RECABRA registra el acuerdo; cobrar lo sigue
-   haciendo el supermercado.
+3. **No cobra ni gestiona la cobranza al proveedor.** Registra el acuerdo; cobrar lo hace el supermercado.
+4. **Ningún precio que no venga de `PLAN_PRECIO_COP`.** Sin la variable, la página no dice un número.
 
 **Contratos y documentos**
 
-5. **No genera el documento legal del contrato ni lo firma.** El botón dice «Guardar contrato y
-   avisar»: registra el acuerdo y manda los correos. No hay PDF de contrato, ni firma electrónica,
-   ni envío a firmar.
-6. **No se puede editar un contrato ya guardado.** Se cancela y se hace de nuevo. No prometer
-   «edición».
-7. **No hay un flujo de aprobaciones** («en negociación / aprobado / rechazado»). Se construyó y se
-   descartó a propósito.
+5. **No genera el documento legal del contrato ni lo firma.** No hay PDF de contrato ni firma electrónica.
+6. **No hay un flujo de aprobaciones.**
 
-**Integraciones y plataformas**
+**Integraciones**
 
-8. **No se integra con ningún ERP** —Siesa, SAP, World Office, ninguno—, ni con el POS, ni con
-   inventarios, ni con Excel en vivo (la planilla se sube a mano, es un archivo).
-9. **No hay API pública** para que otro sistema le hable.
-10. **No hay aplicación nativa de iOS ni de Android.** La pantalla del mercaderista es una página web
-    que abre bien en el celular. No decir «app», decir «desde el celular».
-11. **No manda WhatsApp ni SMS.** Los avisos son por correo.
-12. **No funciona sin internet.** El plano se puede leer de un caché del navegador, pero no es una
-    función ofrecida ni prometida.
+7. **No se integra con ningún ERP ni con el punto de venta.** La planilla se sube a mano.
+8. **No hay API pública.**
+9. **No hay aplicación nativa.** Es una página web; el enlace de montaje abre en el celular. No decir «app».
+10. **No manda WhatsApp ni SMS.** Los avisos son por correo.
+11. **No funciona sin internet.**
 
 **Análisis y datos**
 
-13. **El supermercado no tiene un panel de recomendaciones dentro de su cuenta.** Las
-    recomendaciones, las oportunidades y la tendencia se producen en la consola de RECABRA y llegan
-    por la sesión de asesoría. Decir «le aparecen en su tablero» sería falso. La sección de asesoría
-    (§6) está escrita para no prometer eso.
-14. **No mide ventas, tráfico, impresiones ni conversión.** El sistema no sabe cuánto vendió el
-    proveedor en esa punta. No hay sensores, no hay reconocimiento de imagen, no hay auditoría
-    automática de anaquel — está explícitamente en «no perseguir» del backlog.
-15. **No hay ranking de rendimiento por metro cuadrado** y no debe volver: se sacó a propósito.
-16. **No hay histórico por espacio** («a cuánto se cerró este mueble antes»). Está en el backlog, no
-    en el producto.
-17. **No hay histórico de la oportunidad de precio** mes a mes.
-18. **La tendencia arranca vacía** el día que el supermercado entra. No se rellena hacia atrás — eso
-    sería inventar datos. No prometer «mire su último año».
-19. **No hay pronósticos ni predicciones.** Ninguna cifra de la página puede decir «va a».
+12. **No mide ventas, tráfico ni conversión.** En los contratos por % de las ventas, las ventas se escriben a mano.
+13. **No hay pronósticos.** Ninguna cifra de la página dice «va a».
+14. **No se publican tarifas de mercado ni comparaciones entre supermercados.**
 
-**Equipo y permisos**
+**Equipo**
 
-20. **Hay tres roles y ninguno más**: dueño de la cuenta, administrador y trabajador de piso. No hay
-    permisos a la medida, ni roles por sede, ni «solo lectura para el contador».
-21. **El proveedor no tiene cuenta ni portal.** Recibe correos y, si el comercial se la manda, la
-    lámina de su exhibición. No entra a ningún lado.
+15. **Tres roles y ninguno más.** No hay permisos a la medida.
+16. **El proveedor no tiene cuenta ni portal.**
 
 **Cifras y comparaciones**
 
-22. **Ninguna cifra de impacto de negocio.** Nada de «+30 % de ingresos», «recupere el 20 % de sus
-    espacios», «ahorre 10 horas al mes». El documento del proyecto verificó una por una las cifras
-    que circulan en esta industria y **ninguna se sostiene** (`docs/ESTADO.md`, «Sobre las cifras que
-    solían estar acá»). Escribir una acá sería repetir un error ya corregido.
-23. **Ningún nombre de cliente real, ningún logo de supermercado, ningún testimonio.** No hay
-    testimonios que citar. No hay «lo usan N supermercados». No hay logos de proveedores reales.
-24. **Ninguna comparación con un competidor por nombre.**
+17. **Ninguna cifra de impacto de negocio**: nada de «+30 % de ingresos» ni «ahorra 10 horas al mes».
+18. **Ningún cliente, ningún logo, ningún testimonio.**
+19. **Ninguna comparación con un competidor por nombre.**
 
-**Producto y disponibilidad**
+**Disponibilidad**
 
-25. **No hay soporte 24/7, ni chat en vivo, ni tiempos de respuesta comprometidos.** El canal es un
-    correo.
-26. **No hay migración de datos asistida** ni «te lo montamos nosotros» como servicio anunciado.
-27. **No hay certificaciones de seguridad** (ISO, SOC 2, ninguna). Lo que sí se puede decir está en
-    §7 y nada más.
-28. **La copia de seguridad y la disponibilidad no se prometen con números.** Nada de «99,9 %».
+20. **No hay soporte 24/7 ni tiempos de respuesta comprometidos.** El canal es un correo.
+21. **No hay certificaciones de seguridad.**
+22. **Ni la disponibilidad ni la copia de seguridad se prometen con números.**
+23. **No se promete que el plan gratis dure para siempre ni cuántas sedes admite:** eso lo decide el dueño.
+
+Lo que la versión anterior prohibía y **hoy sí existe**: editar un contrato ya guardado, el
+historial de contratos por espacio y el plan gratis.
 
 ---
 
 ## 15. Cómo sigue esto
 
-- **Diseño** recibe este archivo y `features/landing/spec.md`, y nada más — ni capturas de la
-  aplicación, ni la paleta actual, ni los tokens `--con-*`. Es la indicación de la spec.
-- **Frontend** construye con este archivo y `outputs/diseno.md`. Si un texto no le entra en el
-  espacio que el diseño propone, la salida es **avisar y pedir el recorte acá**, no reescribirlo en
-  el `.tsx`: el copy tiene una sola fuente.
-- Los `[COMPLETAR: …]` que quedan abiertos y que el dueño tiene que cerrar antes de publicar:
-  **precio**, **unidad del precio**, **correo de contacto**, **correo de protección de datos**,
-  **razón social**, **NIT** y **ciudad**. La página se puede construir y revisar con los marcadores
-  puestos; no se despliega con ellos.
+- Si un texto no entra en su espacio, se pide el recorte acá: el copy tiene una sola fuente.
+- Cambiar el H1 obliga a cambiar `TITULAR_E` en `backend/tests/test_landing_ataques.py` y a rehacer
+  la imagen compartida (`node scripts/generar-og.mjs`).
+- Lo que el dueño tiene que completar antes de hacer publicidad, todo por variables del build:
+  **el valor del plan pago y su unidad**, **el correo de contacto**, **la razón social, el NIT y la
+  ciudad**, y **el correo de protección de datos**.

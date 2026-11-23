@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from app import sitio_publico
 from app.auth import ensure_default_config
 from app.database import engine, Base
 from app.routers import spaces, suppliers, dashboard, layout, files, notifications, mounts, montaje, planograms, bulk_leases, catalogo, muebles
@@ -644,8 +645,29 @@ def _sin_cache(request, respuesta) -> None:
 
 @app.middleware("http")
 async def cabeceras_de_seguridad(request, call_next):
-    respuesta = await call_next(request)
+    # Del dominio viejo al propio (`DOMINIO_CANONICO`, apagado por defecto):
+    # sólo las PÁGINAS, nunca `/api/` ni los archivos (`sitio_publico.py`). El
+    # 301 sale con las mismas cabeceras de seguridad que cualquier respuesta.
+    destino = sitio_publico.redireccion_de_dominio(
+        request.method,
+        request.headers.get("host", "").split(",")[0],
+        request.scope.get("raw_path", b"").decode("latin-1") or request.url.path,
+        request.scope.get("query_string", b"").decode("latin-1"),
+    )
+    if destino:
+        from fastapi.responses import RedirectResponse
+
+        respuesta = RedirectResponse(destino, status_code=301)
+    else:
+        respuesta = await call_next(request)
     _sin_cache(request, respuesta)
+    # `/assets/*` lleva el hash del contenido en el nombre: se guarda un año.
+    cache = sitio_publico.cache_de_estaticos(request.url.path, respuesta.status_code)
+    if cache:
+        respuesta.headers["Cache-Control"] = cache
+    # Staging y copias de prueba (`NO_INDEXAR=1`): que ningún buscador las guarde.
+    if sitio_publico.no_indexar():
+        respuesta.headers["X-Robots-Tag"] = "noindex, nofollow"
     respuesta.headers["Content-Security-Policy"] = CSP
     respuesta.headers["X-Content-Type-Options"] = "nosniff"
     # Redundante con frame-ancestors, para navegadores que no la apliquen.
@@ -871,19 +893,43 @@ def archivo_de_la_spa(dist: Path, full_path: str) -> Path:
     return real
 
 def montar_spa(destino: FastAPI, dist: Path) -> None:
-    """Sirve el frontend compilado: ``/assets`` y el catch-all del SPA. Aparte
-    para que las pruebas lo monten sobre un ``dist`` de mentira sin depender del
-    build (antes los casos de ataque se saltaban en el job de backend de CI)."""
-    destino.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+    """Sirve el frontend compilado: ``/assets``, el sitio público y el
+    cascarón de la aplicación. Aparte para que las pruebas lo monten sobre un
+    ``dist`` de mentira sin depender del build (antes los casos de ataque se
+    saltaban en el job de backend de CI).
 
-    @destino.get("/{full_path:path}")
-    async def serve_spa(full_path: str):
-        """Catch-all: serve SPA index.html for any path not matched by an API route."""
+    Qué sale para cada dirección lo decide ``sitio_publico.responder`` con el
+    mapa que deja el build (``dist/publico/rutas.json``): la portada dibujada,
+    cada página de contenido, el cascarón para las rutas de la app y un 404 de
+    verdad para lo que no existe. Sin mapa —un ``dist`` de antes—, ``index.html``
+    para todo, como siempre.
+    """
+    destino.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+    # El video de la portada, si está entregado (`public/video/`). `StaticFiles`
+    # atiende los pedidos por rango, que es lo que un `<video>` necesita para
+    # adelantar.
+    if (dist / "video").is_dir():
+        destino.mount("/video", StaticFiles(directory=dist / "video"), name="video")
+    mapa = sitio_publico.cargar_mapa(dist)
+    sitio_publico.avisar_si_no_coincide(mapa)
+
+    # GET y HEAD: hay rastreadores y verificadores de enlaces que preguntan con
+    # HEAD, y antes recibían un 405.
+    @destino.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+    async def serve_spa(full_path: str, request: Request):
+        """Todo lo que no es de la API ni un archivo de ``/assets``."""
         # Don't serve the SPA for unknown /api/* paths — return a proper 404 instead
         # so clients get JSON errors rather than the HTML shell.
-        if full_path.startswith("api/"):
+        if full_path == "api" or full_path.startswith("api/"):
+            # HEAD sobre la API sigue siendo 405, como antes de que esta ruta
+            # atendiera HEAD: en FastAPI una ruta GET no contesta HEAD, y
+            # `test_plataforma_ataques` (j) cuenta con que ese verbo no llegue
+            # a ningún handler de `/api`.
+            if request.method == "HEAD":
+                raise HTTPException(status_code=405, detail="Method Not Allowed", headers={"Allow": "GET"})
             raise HTTPException(status_code=404, detail="Not found")
-        return FileResponse(archivo_de_la_spa(dist, full_path))
+        respuesta = sitio_publico.responder(mapa, dist, full_path, archivo_de_la_spa)
+        return sitio_publico.sin_cambios(request.headers.get("if-none-match"), respuesta) or respuesta
 
 
 if _DIST.exists():

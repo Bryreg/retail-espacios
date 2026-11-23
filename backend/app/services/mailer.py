@@ -84,7 +84,12 @@ def app_base_url() -> str:
     Configurable porque el mismo código corre en Render y en una máquina local;
     sin barra final para que quien concatene no genere doble barra.
     """
-    return os.getenv("APP_URL", "https://retail-espacios.onrender.com").rstrip("/")
+    # UNA sola variable para la dirección del sitio (2026-11-23): `SITIO_URL`,
+    # la misma con la que se construyen el canonical y el sitemap. `APP_URL`,
+    # el nombre de antes, se sigue aceptando.
+    from app.sitio_publico import sitio_url
+
+    return sitio_url()
 
 
 def correo_configurado() -> bool:

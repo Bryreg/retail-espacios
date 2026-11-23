@@ -94,6 +94,64 @@ services:
       # Solo aplica a cuentas con sub (el login legado jamás es operador).
       - key: OPERADOR_EMAILS
         sync: false
+      # El SITIO PÚBLICO (2026-11-23): la portada y las páginas de contenido
+      # salen dibujadas en el HTML, con canonical, sitemap, `robots.txt`,
+      # `llms.txt` y datos estructurados. Todas opcionales y ninguna secreta.
+      #
+      # Las de esta primera tanda se leen EN EL BUILD (como las VITE_*): después
+      # de cambiarlas hay que RECONSTRUIR («Manual Deploy → Clear build cache &
+      # deploy»), no alcanza con reiniciar.
+      #   SITIO_URL  la dirección pública, sin barra al final. Es UNA sola para
+      #     todo: canonical, sitemap, Open Graph, datos estructurados y los
+      #     enlaces de los correos (antes `APP_URL`, que se sigue aceptando).
+      #     Sin ella vale https://retail-espacios.onrender.com.
+      #   PLAN_PRECIO_COP y PLAN_PRECIO_UNIDAD  el precio del plan pago: son las
+      #     mismas dos que usa la app (están declaradas más abajo, con el plan
+      #     gratis). Sin la primera, la página dice «El valor se informa al
+      #     pedir la activación» y no publica la oferta paga. Cambiarlas exige
+      #     reconstruir para que la página pública las tome.
+      #   SITIO_CORREO_CONTACTO, SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD,
+      #     SITIO_CORREO_DATOS  el contacto comercial y el pie legal. Sin ellas
+      #     el pie conserva los [COMPLETAR].
+      #   GOOGLE_SITE_VERIFICATION, BING_SITE_VERIFICATION  el `content` de la
+      #     meta que dan Search Console y Bing Webmaster Tools.
+      #   ROBOTS_IA_ENTRENAMIENTO  «permitir» (por defecto) o «bloquear»: los
+      #     rastreadores que juntan texto para ENTRENAR modelos (GPTBot,
+      #     ClaudeBot, Google-Extended…). Los que buscan y responden citando la
+      #     fuente van siempre permitidos.
+      - key: SITIO_URL
+        sync: false
+      - key: SITIO_CORREO_CONTACTO
+        sync: false
+      - key: SITIO_RAZON_SOCIAL
+        sync: false
+      - key: SITIO_NIT
+        sync: false
+      - key: SITIO_CIUDAD
+        sync: false
+      - key: SITIO_CORREO_DATOS
+        sync: false
+      - key: GOOGLE_SITE_VERIFICATION
+        sync: false
+      - key: BING_SITE_VERIFICATION
+        sync: false
+      - key: ROBOTS_IA_ENTRENAMIENTO
+        sync: false
+      # Estas dos se leen AL ARRANCAR (alcanza con reiniciar):
+      #   DOMINIO_CANONICO  el dominio propio («www.ejemplo.com», sin https).
+      #     Con él, las PÁGINAS que lleguen por el dominio viejo se redirigen
+      #     (301) al nuevo, con su ruta y su consulta; `/api/`, `/assets/` y
+      #     `/video/` no. Apagado si falta. DOMINIOS_VIEJOS (opcional, separados
+      #     por coma): desde cuáles; por defecto retail-espacios.onrender.com.
+      #     Antes de prenderlo: el dominio nuevo tiene que estar en Render
+      #     (Custom Domains), en ALLOWED_ORIGINS y en Firebase (Authentication →
+      #     Settings → dominios autorizados). Ver docs/operacion.md.
+      #   INDEXNOW_KEY  la llave de IndexNow (Bing y otros): el servidor la
+      #     publica en `/<llave>.txt`. Se avisa con backend/scripts/indexnow.py.
+      - key: DOMINIO_CANONICO
+        sync: false
+      - key: INDEXNOW_KEY
+        sync: false
       # Cobro de la suscripción (C2). COBRANZA_AUTOMATICA prende la escalera
       # automática (avisos por correo y sólo lectura a los 30 días de vencida la
       # cuenta de cobro —nunca antes de 10 días después del aviso formal

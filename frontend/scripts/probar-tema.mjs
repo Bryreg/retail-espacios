@@ -72,7 +72,12 @@ function archivos(dir, ext) {
   })(abs);
   return out.sort();
 }
-const esLanding = (p) => p.startsWith(LANDING);
+/* La portada y las páginas de contenido del sitio público (`src/publico/`,
+   2026-11-23) son UN solo sistema de diseño: comparten los tokens de `.lp`,
+   donde el amarillo es la señal de toda la página (enlaces, citas, foco). La
+   regla «`--signal` sólo en `btn-principal`» es del interior de la app. */
+const PUBLICO = join("src", "publico");
+const esLanding = (p) => p.startsWith(LANDING) || p.startsWith(PUBLICO);
 /* Los comentarios explican el PR: nombran a Chivo, a Google Fonts y a
    `var(--otro-token)` a propósito. Se quitan antes de buscar, para no fallar
    por la documentación que este mismo PR pide escribir. */

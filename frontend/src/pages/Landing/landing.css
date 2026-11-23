@@ -115,6 +115,12 @@ html.lp-activa body {
   --floor-edge: rgba(255, 255, 255, .10);
   --st-libre: var(--st-libre-d); --st-libera: var(--st-libera-d);
   --st-tomado: var(--st-tomado-d); --st-resto: var(--st-resto-d);
+  /* El color de estado como TEXTO. En oscuro es el mismo del relleno; en claro
+     el relleno no llega a 4,5:1 sobre el papel (el ámbar da 2,9:1) y la letra
+     usa una tinta más oscura del mismo tono. Lo encontró axe el 2026-11-23: el
+     tema claro de la portada nunca se había medido. */
+  --st-libre-ink: var(--st-libre); --st-libera-ink: var(--st-libera);
+  --st-tomado-ink: var(--st-tomado); --st-resto-ink: var(--fg-2);
   --st-libre-soft: rgba(0, 190, 134, .16);
   --st-resto-soft: rgba(91, 105, 128, .18);
   --face-left: .70; --face-right: .48;
@@ -124,8 +130,13 @@ html.lp-activa body {
   --blur: 16px;
 }
 
-/* ---------- CAPA 2 · SEMÁNTICOS · CLARO ---------- */
-.lp[data-lp-tema="claro"] {
+/* ---------- CAPA 2 · SEMÁNTICOS · CLARO ----------
+   El segundo selector lee el tema del `<html>`: `assets/arranque-*.js` lo deja
+   puesto ANTES del primer pintado (el HTML servido trae «oscuro»), así quien
+   eligió el claro no ve un destello mientras llega el resto. La portada
+   mantiene los dos atributos iguales (`Landing.tsx`). */
+.lp[data-lp-tema="claro"],
+html.lp-activa[data-lp-tema="claro"] .lp {
   --bg: var(--p-100);
   --bg-deep: var(--p-200);
   --veil: radial-gradient(1100px 620px at 76% -10%, rgba(224, 176, 0, .10), transparent 62%),
@@ -138,17 +149,20 @@ html.lp-activa body {
   --brd-strong: rgba(11, 17, 22, .28);
   --fg: #0A1014;
   --fg-2: #4A5B65;
-  --fg-3: #5A6B74;
+  --fg-3: #506069; /* era #5A6B74: 4,4:1 sobre el pie (`--bg-deep`); ahora 5,2:1 (axe, 2026-11-23) */
   --signal: #F2B300;
-  /* 5,3:1 sobre la tarjeta clara — el amarillo brillante NO llega a 4,5:1
-     como texto, así que la señal escrita usa el ámbar tostado. */
-  --signal-ink: #8A6100;
+  /* El amarillo brillante NO llega a 4,5:1 como texto, así que la señal
+     escrita usa un ámbar tostado. Era #8A6100 (4,1:1 sobre los recuadros del
+     pie); ahora 5,2:1 ahí y 7:1 sobre la tarjeta. */
+  --signal-ink: #755200;
   --on-signal: #120E00;
-  --ring: #8A6100;
+  --ring: #755200;
   --floor: #F7F8F5;
   --floor-edge: rgba(11, 17, 22, .16);
   --st-libre: var(--st-libre-l); --st-libera: var(--st-libera-l);
   --st-tomado: var(--st-tomado-l); --st-resto: var(--st-resto-l);
+  --st-libre-ink: #006E4D; --st-libera-ink: #855600;
+  --st-tomado-ink: #C22B25; --st-resto-ink: var(--fg-2);
   --st-libre-soft: rgba(0, 128, 90, .13);
   --st-resto-soft: rgba(154, 163, 178, .22);
   --face-left: .86; --face-right: .74;
@@ -479,7 +493,7 @@ html.lp-activa body {
 .lp #lp-fxContrato .tot { display: flex; justify-content: space-between; margin-top: var(--s3); font-size: var(--t-sm); }
 .lp #lp-fxContrato .tot b { color: var(--signal-ink); font-weight: 800; }
 .lp #lp-fxTarifa { padding: var(--s3) var(--s4); font-size: var(--t-xs); font-weight: 700; text-align: center; }
-.lp #lp-fxTarifa .d { color: var(--st-libera); font-size: var(--t-lg); display: block; font-weight: 800; }
+.lp #lp-fxTarifa .d { color: var(--st-libera-ink); font-size: var(--t-lg); display: block; font-weight: 800; }
 .lp #lp-fxCaras { padding: var(--s3) var(--s4); font-size: var(--t-2xs); color: var(--fg-2); line-height: 1.5; width: min(230px, 64%); }
 .lp #lp-fxCaras b { color: var(--fg); display: block; font-size: var(--t-xs); margin-bottom: 3px; }
 .lp #lp-fxTemporada {
@@ -696,7 +710,7 @@ html.lp-activa body {
   padding: 0 10px; min-height: 34px; border-radius: var(--r-sm); font-size: var(--t-xs); font-weight: 700;
   border: var(--hair) solid var(--brd); display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-.lp .fono__b--ok { background: var(--st-libre-soft); color: var(--st-libre); border-color: color-mix(in srgb, var(--st-libre) 45%, transparent); }
+.lp .fono__b--ok { background: var(--st-libre-soft); color: var(--st-libre-ink); border-color: color-mix(in srgb, var(--st-libre) 45%, transparent); }
 .lp .fono__b--no { color: var(--fg-2); }
 .lp .fono__shot {
   border-radius: var(--r-sm); overflow: hidden; border: var(--hair) solid var(--brd); height: 0; opacity: 0;
@@ -852,7 +866,7 @@ html.lp-activa body {
 
 /* precio */
 .lp .precio { display: grid; gap: var(--s5); grid-template-columns: 1fr; }
-@media (min-width: 900px) { .lp .precio { grid-template-columns: minmax(280px, 44fr) 56fr; align-items: start; } }
+@media (min-width: 900px) { .lp .precio { grid-template-columns: minmax(280px, 64fr) 36fr; align-items: start; } }
 .lp .precio__tag { font-family: var(--f-display); font-size: var(--t-2xl); font-weight: 800; letter-spacing: -.03em; color: var(--fg); padding-block: var(--s2); }
 .lp .estados { display: grid; gap: var(--s2); }
 .lp .estado {
@@ -870,8 +884,9 @@ html.lp-activa body {
 .lp .cierre__cta { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: center; }
 .lp .pie { border-top: var(--hair) solid var(--brd); background: var(--bg-deep); padding-block: var(--s8) var(--s6); }
 .lp .pie__grid { display: grid; gap: var(--s6); grid-template-columns: 1fr; }
-@media (min-width: 760px) { .lp .pie__grid { grid-template-columns: 2fr 1fr 1fr 1fr; } }
-.lp .pie__col h4 { font-family: var(--f-mono); font-weight: 700; font-size: var(--t-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); margin-bottom: var(--s3); }
+@media (min-width: 760px) { .lp .pie__grid { grid-template-columns: 1.6fr 1fr 1.2fr 1.4fr; } }
+/* `h2` y no `h4`: después de las secciones (`h2`) no puede venir un `h4` suelto (axe, orden de títulos). */
+.lp .pie__col .pie__t { font-family: var(--f-mono); font-weight: 700; font-size: var(--t-2xs); line-height: 1.6; letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); margin-bottom: var(--s3); }
 .lp .pie__col li { margin-bottom: 8px; }
 .lp .pie__col a { font-size: var(--t-sm); color: var(--fg-2); }
 .lp .pie__col a:hover { color: var(--signal-ink); }
@@ -956,3 +971,38 @@ html.lp-activa body {
   .lp .stage { display: none; }
   .lp .script { margin-top: 0; }
 }
+
+/* ============================================================================
+   2026-11-23 · El sitio público servido como HTML (`scripts/sitio/`)
+   ========================================================================== */
+
+/* el video: la caja guarda su 16:9 desde el primer pintado (CLS 0) */
+.lp .video { display: grid; gap: var(--s3); }
+.lp .video__caja {
+  aspect-ratio: 16 / 9; width: 100%; overflow: hidden; background: #000;
+  border-radius: var(--r-md); border: var(--hair) solid var(--brd);
+}
+.lp .video__caja video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.lp .video__pie { font-size: var(--t-sm); color: var(--fg-2); line-height: 1.55; }
+.lp .video__texto { border-top: var(--hair) solid var(--brd); padding-top: var(--s3); }
+.lp .video__texto summary { cursor: pointer; font-weight: 700; font-size: var(--t-sm); color: var(--fg); }
+.lp .video__texto p { margin-top: var(--s3); color: var(--fg-2); font-size: var(--t-sm); }
+
+/* planes: gratis y pago, uno al lado del otro cuando entran */
+.lp .planes { display: grid; gap: var(--s4); grid-template-columns: 1fr; align-items: stretch; }
+@media (min-width: 620px) { .lp .planes { grid-template-columns: 1fr 1fr; } }
+.lp .precio__tag--texto { font-size: var(--t-lg); line-height: 1.2; letter-spacing: -.02em; }
+
+/* para saber más: los enlaces a las páginas de contenido */
+.lp .guias__lista { display: grid; gap: var(--s3); grid-template-columns: 1fr; }
+@media (min-width: 700px) { .lp .guias__lista { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1080px) { .lp .guias__lista { grid-template-columns: 1fr 1fr 1fr; } }
+.lp .guia {
+  display: grid; gap: var(--s1); align-content: start; height: 100%; padding: var(--s4);
+  border: var(--hair) solid var(--brd); border-radius: var(--r-md); background: var(--panel);
+  transition: border-color var(--dur-2), transform var(--dur-2);
+}
+.lp .guia b { font-family: var(--f-display); font-size: var(--t-md); letter-spacing: -.012em; color: var(--fg); }
+.lp .guia span { font-size: var(--t-sm); color: var(--fg-2); line-height: 1.5; }
+.lp .guia:hover { border-color: var(--signal); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .lp .guia:hover { transform: none; } }

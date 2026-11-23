@@ -100,7 +100,7 @@ prueba("16 espacios alquilables, 10 en CENTRO y 6 en PALMAS", () => {
   assert.equal(D.ALQUILABLES.filter((p) => p.sede === "PALMAS").length, 6);
 });
 
-prueba("la proporción de estados es la elegida: 7 libres, 3 que se liberan, 6 tomados", () => {
+prueba("la proporción de estados es la elegida: 7 libres, 3 disponibles en parte, 6 tomados", () => {
   const c = (e) => D.ALQUILABLES.filter((p) => p.e === e).length;
   assert.equal(c("libre"), 7);
   assert.equal(c("libera"), 3);
@@ -138,6 +138,26 @@ prueba("cada espacio con proveedor lleva plata y fecha; los libres, tarifa", () 
   });
 });
 
+/* Los ejemplos se tienen que parecer a la app de HOY (2026-11-23): el ámbar es
+   «Disponible en parte» y dice POR QUÉ debajo del código —entrepaños, un
+   porcentaje o una fecha—, y las fechas van cortas y con el año. */
+prueba("lo vendido en parte dice qué queda, con las palabras de la aplicación", () => {
+  const enParte = D.ALQUILABLES.filter((p) => p.e === "libera");
+  enParte.forEach((p) => assert.ok(p.detalle, `${p.code} está en parte y no dice qué queda`));
+  const detalles = enParte.map((p) => p.detalle).join(" · ");
+  assert.match(detalles, /\d de \d entrepaños vendidos/);
+  assert.match(detalles, /queda \d+ %/);
+  assert.match(detalles, /libre \d+ [a-z]{3}/);
+  assert.equal(D.ETIQUETA.libera, "Disponible en parte");
+});
+
+prueba("las fechas van como en la aplicación: «28 feb 2027», con el año", () => {
+  D.ALQUILABLES.filter((p) => p.fecha).forEach((p) => {
+    assert.match(p.fecha, /\d{1,2} (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic) 20\d\d$/,
+      `${p.code}: «${p.fecha}» no trae la fecha corta con el año`);
+  });
+});
+
 prueba("NINGÚN proveedor real, ninguna sede de un cliente real", () => {
   const inventados = new Set([
     "Lácteos Monteverde", "Bebidas Zafiro", "Galletas Doña Rita", "Café Alto Bosque",
@@ -156,9 +176,9 @@ console.log("\nlanding · la página se dibuja con el copy");
 const contiene = (t) => assert.ok(html.includes(t), `falta en la página: «${t.slice(0, 60)}»`);
 
 prueba("el titular, la frase de qué es y el problema que resuelve", () => {
-  contiene("Recabre cada metro.");
+  contiene("Recabra cada metro.");
   contiene("Qué mueble está");
-  contiene("RECABRA es el sistema con el que un supermercado administra y comercializa sus");
+  contiene("RECABRA es el sistema con el que un supermercado administra y vende sus");
   contiene("deja de ser administrable.");
 });
 
@@ -169,21 +189,62 @@ prueba("los dos CTA apuntan al login, y el de registro al ancla", () => {
   contiene("Ya tengo cuenta");
 });
 
-prueba("las seis funciones, con la cuenta del plazo verificada", () => {
+prueba("las seis funciones, con la cuenta del contrato verificada", () => {
   contiene("El inventario como plano, no como lista de códigos");
   contiene("El contrato se registra sobre el mueble");
-  contiene("Disponibilidad por temporada comercial");
+  contiene("Disponibilidad por fechas y por temporada");
   contiene("Tarifa de referencia y desviación");
-  contiene("Notificaciones automáticas");
-  contiene("Confirmación de montaje con evidencia fotográfica");
-  contiene("$ 3.050.000");   // el total es la SUMA de lo acordado, no un prorrateo (fase 17)
+  contiene("Avisos automáticos por correo");
+  contiene("Montaje confirmado con foto y verificado");
+  // El valor es mensual y el total es el valor por los meses: 1.300.000 × 3.
+  contiene("$ 1.300.000");
+  contiene("$ 3.900.000");
+  contiene("3 meses");
 });
 
-prueba("los tres perfiles y las tres etapas de implementación", () => {
+prueba("los tres perfiles y las tres etapas para empezar", () => {
   contiene("Tres perfiles, tres vistas distintas del mismo sistema");
-  contiene("Creación de la cuenta y del supermercado");
-  contiene("Levantamiento del plano de cada sede");
-  contiene("Comercialización sobre el plano");
+  contiene("Crear la cuenta y el supermercado");
+  contiene("Dibujar el plano de cada sede");
+  contiene("Vender sobre el plano");
+});
+
+/* Lo que la portada dice tiene que ser cierto HOY. Cada frase de acá es una
+   afirmación que antes estaba mal y se corrigió el 2026-11-23: si vuelve la
+   vieja, la página vuelve a mentir. */
+prueba("la portada cuenta el producto de hoy, con los nombres de hoy", () => {
+  // Los módulos se llaman así ahora; «Vender», «Supervisar» y «Editor 3D» no existen.
+  ["Indicadores", "Montajes", "Pendientes"].forEach(contiene);
+  ["Supervisar", "Editor 3D", "modo Vender", "el tablero"].forEach((viejo) =>
+    assert.ok(!html.includes(viejo), `la portada nombra «${viejo}», que ya no existe`));
+  // El aviso de montaje NO sale al guardar: espera la imagen de cómo debe quedar.
+  assert.ok(!html.includes("se envían tres correos"), "al guardar no salen tres correos: el de montaje espera la planometría");
+  contiene("cuando el espacio ya tiene cargada la");
+  // La pantalla de quien monta dice «Lo monté», no «Montado».
+  contiene("Lo monté");
+  assert.ok(!html.includes(">Montado<") && !html.includes("«Montado»"), "el botón se llama «Lo monté»");
+  // Lo que antes no existía y hoy sí.
+  contiene("por entrepaños o por porcentaje de una cara");
+  contiene("porcentaje de las ventas");
+  contiene("reservar hasta una fecha");
+  contiene("planogramas");
+  contiene("historial de contratos");
+  contiene("mapa de oportunidades");
+  // Códigos y fechas con el formato de la aplicación.
+  contiene("PUN-02·EN2");
+  contiene("1 dic 2026");
+});
+
+/* Español neutro en todo lo público (decisión del dueño, 2026-11-23): sin
+   voseo y sin «usted». Se buscan las formas que la página tuvo alguna vez. */
+prueba("la portada está en español neutro: ni voseo ni «usted»", () => {
+  const texto = html.replace(/<[^>]+>/g, " ");
+  const voseo = texto.match(/\b(vos|tocá|elegí|dibujás|marcás|vendés|podés|tenés|querés|usá|mirá|hacé|pasá|deslizá|pellizcá|arrastrá|escribí|andá|fijate|avisale|recabrá|empezá|sumá|probalo)\b/gi);
+  assert.equal(voseo, null, "quedó voseo en la portada: " + (voseo || []).join(", "));
+  const usted = texto.match(/\b(usted|ustedes|recabre|empiece|comience|toque un|arrastre para|escríbanos|puede probarlo|tendrá dentro)\b/gi);
+  assert.equal(usted, null, "quedó tratamiento de «usted» en la portada: " + (usted || []).join(", "));
+  const regional = texto.match(/\b(plata|acá|recién|al toque)\b/gi);
+  assert.equal(regional, null, "quedó un regionalismo en la portada: " + (regional || []).join(", "));
 });
 
 /* Las secciones de ASESORÍA y de DATOS se quitaron de la landing por decisión
@@ -207,12 +268,39 @@ prueba("la asesoría y el bloque de datos NO volvieron a la página", () => {
   assert.deepEqual(colados, [], "volvieron a la landing: " + colados.join(" · "));
 });
 
-prueba("el precio y el pie legal, con los [COMPLETAR] a la vista", () => {
+/* Sin ninguna variable del build (que es como corre esto): el plan gratis a la
+   vista, el plan pago SIN un número inventado y sin `[COMPLETAR]` en el precio.
+   Los `[COMPLETAR]` que quedan son los legales, que le tocan al abogado. Con
+   las variables puestas lo prueba `probar-sitio.mjs`. */
+prueba("los planes: gratis a la vista y ningún precio inventado", () => {
+  contiene("Plan gratis");
+  contiene("$ 0");
+  contiene("Plan pago");
+  contiene("El valor se informa al pedir la activación");
+  contiene("No se usa pasarela");
+  assert.ok(!html.includes("[COMPLETAR: precio]"), "el precio volvió a ser un [COMPLETAR] a la vista");
+  assert.ok(!html.includes("[COMPLETAR: unidad"), "la unidad volvió a ser un [COMPLETAR] a la vista");
+  assert.ok(!html.includes("[COMPLETAR: correo de contacto]"), "el correo de contacto volvió a ser un [COMPLETAR]");
+  assert.ok(!html.includes("mailto:"), "sin correo configurado no se nombra ninguno");
+});
+
+prueba("el pie legal, con los [COMPLETAR] del abogado a la vista", () => {
   contiene("Ley 1581 de 2012");
-  contiene("[COMPLETAR: precio]");
   contiene("[COMPLETAR: razón social]");
+  contiene("[COMPLETAR: NIT]");
+  contiene("[COMPLETAR: correo de protección de datos]");
   contiene('href="/politica-datos"');
   contiene('href="/politica-datos#derechos"');
+});
+
+prueba("sin los archivos del video, la portada no dibuja la sección", () => {
+  assert.ok(!html.includes("<video"), "hay un <video> sin que los archivos estén en el build");
+  assert.ok(!html.includes("Cómo se usa, en pocos minutos"), "la sección del video se dibujó sin video");
+});
+
+prueba("la portada enlaza las páginas de contenido", () => {
+  ["/que-es-recabra", "/como-funciona", "/guia/espacios-de-exhibicion-en-supermercados",
+    "/glosario", "/preguntas-frecuentes", "/precios"].forEach((r) => contiene(`href="${r}"`));
 });
 
 /* Quitar el bloque de datos NO puede llevarse el acceso a la política: es
@@ -225,14 +313,15 @@ prueba("el enlace a la política sobrevive en el pie, que es su único lugar", (
 });
 
 prueba("el plano se rotula como ejemplo, en texto visible", () => {
-  contiene("Supermercado de ejemplo · Toque un mueble");
+  contiene("Supermercado de ejemplo · Toca un mueble");
   contiene("Los datos del plano son ilustrativos");
   contiene("El plano de esta página corresponde a un supermercado ficticio");
 });
 
 prueba("la leyenda escribe los cuatro estados: el color nunca va solo", () => {
   contiene("Libre todo el periodo");
-  contiene("Se libera en el periodo");
+  contiene("Disponible en parte");
+  assert.ok(!html.includes("Se libera en el periodo"), "la leyenda volvió a decir «Se libera en el periodo»");
   contiene(">Tomado<");
   contiene("Resto de la sala");
 });
@@ -258,7 +347,7 @@ prueba("la página dibujada no trae ni una URL de /api/ ni un origen externo", (
 });
 
 prueba("el código de la landing no llama al servidor ni importa el cliente HTTP", () => {
-  const fuentes = ["datos.ts", "Landing.tsx", "PlanoIsometrico.tsx", "Vista3D.tsx"].map(leer).join("\n");
+  const fuentes = ["datos.ts", "Landing.tsx", "PlanoIsometrico.tsx", "Vista3D.tsx", "SeccionVideo.tsx", "video.ts", "entorno.ts"].map(leer).join("\n");
   assert.ok(!/\bfetch\s*\(/.test(fuentes), "hay un fetch en la landing");
   assert.ok(!/from\s+"[^"]*api\//.test(fuentes), "la landing importa algo de src/api");
   assert.ok(!/XMLHttpRequest|axios/.test(fuentes), "la landing arma una llamada HTTP");
