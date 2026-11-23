@@ -930,7 +930,7 @@ def test_o_un_cliente_inactivo_ocupa_el_slug_y_da_409_no_500(client):
     _usar_verificador(client, {"t2": _claims("uid-otro", "otro@x.co")})
     r = _alta(client, "t2", "dormilona", "Otra Cosa")
     assert r.status_code == 409, f"{r.status_code}: {r.text}"
-    assert r.json()["detail"] == "Ese código ya está tomado. Probá con otro."
+    assert r.json()["detail"] == "Ese código ya está tomado. Prueba con otro."
     assert _bases_en_disco() == bases_antes
 
 

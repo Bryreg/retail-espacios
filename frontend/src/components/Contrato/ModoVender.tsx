@@ -216,7 +216,7 @@ function Fila({
   const segunda = [
     // «Puerta 2 de 3», «2 de 5 entrepaños», «Por porcentaje · queda 40 %».
     l.textoParte,
-    sinFijar ? `por ${claseDe(sinFijar)?.plural ?? "partes"}: fijalos en el plano` : "",
+    sinFijar ? `por ${claseDe(sinFijar)?.plural ?? "partes"}: fíjalos en el plano` : "",
     l.ubicacion,
     l.ref === null && !(l.tipo === "pc" && l.pb <= 0) ? "sin tarifa de referencia" : "",
   ].filter(Boolean).join(" · ");
@@ -323,8 +323,8 @@ function Fila({
             className="repisas"
             data-repisas-vendidas={repisasVendidas}
             title={parteDelRenglon
-              ? `${repisasVendidas === 1 ? "Un espacio interno de este mueble figura vendido" : `${repisasVendidas} espacios internos de este mueble figuran vendidos`} aparte en el plano (3D), sin contrato en la base, y ${repisasVendidas === 1 ? "cae" : "caen"} en lo elegido. Las partes se venden igual: revisá que no caigan encima de lo que se está vendiendo antes de cerrar.`
-              : `${repisasVendidas === 1 ? "Un espacio interno de este mueble figura vendido" : `${repisasVendidas} espacios internos de este mueble figuran vendidos`} aparte en el plano (3D), sin contrato en la base. Son del mueble, no de una cara: valen para las dos. Contratos ofrece la cara entera, y el 3D se la muestra al proveedor libre, sin ellos: revisá si siguen vigentes antes de cerrar.`}
+              ? `${repisasVendidas === 1 ? "Un espacio interno de este mueble figura vendido" : `${repisasVendidas} espacios internos de este mueble figuran vendidos`} aparte en el plano (3D), sin contrato en la base, y ${repisasVendidas === 1 ? "cae" : "caen"} en lo elegido. Las partes se venden igual: revisa que no caigan encima de lo que se está vendiendo antes de cerrar.`
+              : `${repisasVendidas === 1 ? "Un espacio interno de este mueble figura vendido" : `${repisasVendidas} espacios internos de este mueble figuran vendidos`} aparte en el plano (3D), sin contrato en la base. Son del mueble, no de una cara: valen para las dos. Contratos ofrece la cara entera, y el 3D se la muestra al proveedor libre, sin ellos: revisa si siguen vigentes antes de cerrar.`}
           >
             {repisasVendidas === 1 ? "1 interno vendido" : `${repisasVendidas} internos vendidos`}{parteDelRenglon ? " en lo elegido" : ""}
           </span>
@@ -487,7 +487,7 @@ function NoComercializable({ fixture }: { fixture: UnifiedFixture }) {
             caja, en el Plano («Cómo se vende»).</>
           : piezas.includes("forro")
           ? <>no se vende: se vende su forro, cuando se marca en el panel de la columna, en el Plano («Cómo se vende»).</>
-          : <>es parte del local: está marcado como no comercializable y no admite contrato. Para alquilarlo, cambiá su
+          : <>es parte del local: está marcado como no comercializable y no admite contrato. Para alquilarlo, cambia su
             destino desde el Plano.</>}
       </span>
     </div>
@@ -1048,7 +1048,7 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
           y no editando (ahí lo dice «Qué cambia»). */}
       {!edita && c.puedeGuardar && c.lineas.length > 0 && (
         <p className={"frase-contrato" + (fraseEntera ? "" : " plegada")} data-frase-del-contrato
-          title={fraseEntera ? undefined : "Tocá para leerla entera"} onClick={() => setFraseEntera((x) => !x)}
+          title={fraseEntera ? undefined : "Toca para leerla entera"} onClick={() => setFraseEntera((x) => !x)}
           role="button" tabIndex={0} aria-expanded={fraseEntera}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFraseEntera((x) => !x); } }}>
           <b>{c.proveedor.trim()}</b>
@@ -1211,14 +1211,14 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
               vez, con un solo espacio, también dónde está el 3D (el botón de
               la cabecera es chico). Lo que FALTA va en el pie, sobre el botón. */}
           {c.lineas.length === 0 ? (
-            <p className="pista">Elegí el primer espacio <b>tocándolo en el plano</b></p>
+            <p className="pista">Elige el primer espacio <b>tocándolo en el plano</b></p>
           ) : (
             <div className="pistas">
               <p className="sumar-otro" data-pista-sumar>
-                <Plus {...ICONO} /> Sumar otro espacio: tocalo en el plano
+                <Plus {...ICONO} /> Sumar otro espacio: tócalo en el plano
               </p>
               {c.lineas.length === 1 && caraParaVer && !vio3D && (
-                <p className="pista" data-pista-3d>Tocá <b>Ver en 3D</b> para mostrarle cómo queda</p>
+                <p className="pista" data-pista-3d>Toca <b>Ver en 3D</b> para mostrarle cómo queda</p>
               )}
             </div>
           )}
@@ -1269,7 +1269,7 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
           {!edita?.arranco && <AtajosDeFecha c={c} />}
           {!c.fechasEnOrden && (
             <p className="plazo mal">
-              {c.desde && c.hasta ? "La fecha de fin es anterior a la de inicio" : "Elegí las fechas del acuerdo"}
+              {c.desde && c.hasta ? "La fecha de fin es anterior a la de inicio" : "Elige las fechas del acuerdo"}
             </p>
           )}
         </Bloque>
@@ -1283,7 +1283,7 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
               <CalendarClock {...ICONO} />
               <span>
                 {c.avisoCortes}
-                {c.corte === "mensual" && /^Queda/.test(c.avisoCortes) ? ". Si ya los cobraste por fuera, elegí «Al final»." : "."}
+                {c.corte === "mensual" && /^Queda/.test(c.avisoCortes) ? ". Si ya los cobraste por fuera, elige «Al final»." : "."}
               </span>
             </p>
           )}
@@ -1405,7 +1405,7 @@ function FallaDelVisor({ onCerrar }: { onCerrar: () => void }) {
   return createPortal(
     <div className="visor-venta visor-falla" data-cajon-oscuro data-capa-modal role="alertdialog" aria-modal="true" aria-label="No se pudo abrir el 3D">
       <p role="alert">
-        No se pudo abrir el 3D. El contrato sigue como estaba: guardalo y recargá la página para ver el 3D.
+        No se pudo abrir el 3D. El contrato sigue como estaba: guárdalo y recarga la página para ver el 3D.
       </p>
       <button ref={volver} type="button" className="visor-volver" onClick={onCerrar}>
         <X size={14} aria-hidden /> Volver al contrato

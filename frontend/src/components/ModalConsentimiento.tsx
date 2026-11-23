@@ -63,7 +63,7 @@ export default function ModalConsentimiento() {
         setPedirTerminos(null);
       }
     } catch (err) {
-      setError(describeError(err, "No se pudo registrar la aceptación. Probá de nuevo."));
+      setError(describeError(err, "No se pudo registrar la aceptación. Prueba de nuevo."));
     } finally {
       setBusy(false);
     }
@@ -108,7 +108,7 @@ export default function ModalConsentimiento() {
           {versionTerminos
             ? "Como dueña del supermercado, hace falta que los revises y los aceptes en su nombre."
             : "Para seguir usando RECABRA con tu cuenta hace falta que la revises y la aceptes."}{" "}
-          Podés seguir trabajando ahora y hacerlo más tarde — te lo vamos a volver a pedir la
+          Puedes seguir trabajando ahora y hacerlo más tarde — te lo vamos a volver a pedir la
           próxima vez que entres.
         </p>
         {pidePolitica && novedades && (

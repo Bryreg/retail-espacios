@@ -206,7 +206,7 @@ def espera_de_conexion() -> float:
 
 
 SIN_CONEXIONES = (
-    "RECABRA está atendiendo muchos pedidos a la vez. Probá de nuevo en unos segundos."
+    "RECABRA está atendiendo muchos pedidos a la vez. Prueba de nuevo en unos segundos."
 )
 
 
@@ -554,7 +554,7 @@ _degradado_en: dict[str, float] = {}
 
 CLIENTE_DEGRADADO = (
     "La base de este supermercado no está disponible en este momento. "
-    "Probá de nuevo en unos minutos; si sigue, avisale a RECABRA."
+    "Prueba de nuevo en unos minutos; si sigue, avísale a RECABRA."
 )
 
 
@@ -1280,7 +1280,7 @@ def borrar_base(slug: str, db_name: str) -> None:
         raise ErrorDeBaja("El código del cliente no es válido.")
     if db_name != nombre_de_base(slug) or db_name == _db_por_defecto():
         raise ErrorDeBaja(
-            "La base de este cliente no es una base propia: no se borra desde acá."
+            "La base de este cliente no es una base propia: no se borra desde aquí."
         )
 
     soltar_motor(slug)

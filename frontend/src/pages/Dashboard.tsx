@@ -329,9 +329,9 @@ function NombresDeMueblesSection() {
   const familias = familiasConNombre();
   return (
     <div data-seccion="nombres-de-muebles" style={{ padding: "16px 18px", borderTop: "1px solid var(--line-soft)" }}>
-      <div style={sectionLabelStyle}>Cómo se llaman los muebles acá</div>
+      <div style={sectionLabelStyle}>Cómo se llaman los muebles aquí</div>
       <p style={{ fontSize: 11.5, color: "var(--ink-2)", margin: "-4px 0 12px", lineHeight: 1.5 }}>
-        Si en la tienda a la estiba le dicen «mamut» o a la punta «tope de góndola», escribilo
+        Si en la tienda a la estiba le dicen «mamut» o a la punta «tope de góndola», escríbelo
         al lado: sale así en Contratos, Indicadores, Montajes, Tarifas, el Plano de la sede
         (también en 3D) y la lámina que se lleva el proveedor. Vacío, queda el de RECABRA.
         Los informes de RECABRA siguen con el suyo, para poder comparar supermercados. Se
@@ -339,7 +339,7 @@ function NombresDeMueblesSection() {
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.2fr)", gap: "6px 10px", alignItems: "center" }}>
         <div style={{ ...fieldLabelStyle, marginBottom: 0 }}>En RECABRA</div>
-        <div style={{ ...fieldLabelStyle, marginBottom: 0 }}>Acá le dicen</div>
+        <div style={{ ...fieldLabelStyle, marginBottom: 0 }}>Aquí le dicen</div>
         {familias.map((f) => (
           <FilaDeNombre
             key={f.clave}
@@ -577,7 +577,7 @@ function UsuariosSection() {
       <div style={sectionLabelStyle}>Usuarios{clienteNombre ? ` de ${clienteNombre}` : ""}</div>
       <p style={{ fontSize: 12, color: "var(--ink-2)", margin: "-4px 0 12px", lineHeight: 1.5 }}>
         Cuentas individuales con Google o correo, para {clienteNombre ?? "este supermercado"}. La
-        persona tiene que entrar con el correo que escribas acá: si entra con otra cuenta, la
+        persona tiene que entrar con el correo que escribas aquí: si entra con otra cuenta, la
         invitación no la encuentra.
       </p>
 
@@ -625,7 +625,7 @@ function UsuariosSection() {
         <>
           {datos.miembros.length === 0 && datos.invitaciones.length === 0 ? (
             <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 8 }}>
-              Todavía no hay nadie más: invitá a tu equipo con su correo.
+              Todavía no hay nadie más: invita a tu equipo con su correo.
             </div>
           ) : (
             <div
@@ -658,7 +658,7 @@ function UsuariosSection() {
                       overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                     }}>
                       {m.nombre || m.email}
-                      {esYo && <span style={{ fontWeight: 500, color: "var(--ink-3)" }}> · vos</span>}
+                      {esYo && <span style={{ fontWeight: 500, color: "var(--ink-3)" }}> · tú</span>}
                     </div>
                     <div style={{
                       fontSize: 12, color: "var(--ink-3)",
@@ -998,7 +998,7 @@ function CopiaSection() {
     } catch (err) {
       setMsg({
         ok: false,
-        text: describeError(err, "No se pudo armar la copia. Probá de nuevo en un rato."),
+        text: describeError(err, "No se pudo armar la copia. Prueba de nuevo en un rato."),
       });
     } finally {
       setAvance(null);
@@ -1010,7 +1010,7 @@ function CopiaSection() {
       <div style={sectionLabelStyle}>Copia de seguridad</div>
       <div style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 12, lineHeight: 1.5 }}>
         Todo el supermercado en un archivo ZIP: planos, espacios, contratos, proveedores,
-        montajes con sus fotos, documentos y configuración. Bajala cada tanto y guardala
+        montajes con sus fotos, documentos y configuración. Bájala cada tanto y guárdala
         fuera de RECABRA, en tu computador o en Drive.
       </div>
       <ActionButton onClick={bajar} disabled={avance !== null}>
@@ -1019,7 +1019,7 @@ function CopiaSection() {
       </ActionButton>
       <FeedbackNote msg={msg} />
       <div style={{ marginTop: 8, fontSize: 12, color: "var(--ink-3)", lineHeight: 1.4 }}>
-        Trae los valores de los contratos y los datos de contacto: tratala como un documento
+        Trae los valores de los contratos y los datos de contacto: trátala como un documento
         confidencial. Cada descarga queda en la bitácora.
       </div>
     </div>
@@ -1088,7 +1088,7 @@ function TusDatosSection() {
     } catch (err) {
       setExportMsg({
         ok: false,
-        text: describeError(err, "No se pudieron descargar los datos del supermercado. Probá de nuevo en un rato."),
+        text: describeError(err, "No se pudieron descargar los datos del supermercado. Prueba de nuevo en un rato."),
       });
     } finally {
       setDescargando(false);
@@ -1099,7 +1099,7 @@ function TusDatosSection() {
     const seguro = confirm(
       "Esto NO borra nada ahora mismo: registra un pedido de supresión de los datos del " +
         "supermercado que revisa una persona de RECABRA, y, si corresponde, la supresión se " +
-        "hace a mano. ¿Confirmás la solicitud?"
+        "hace a mano. ¿Confirmas la solicitud?"
     );
     if (!seguro) return;
     setPidiendo(true);
@@ -1126,9 +1126,9 @@ function TusDatosSection() {
       <div style={{ padding: "16px 18px", borderTop: "1px solid var(--line-soft)" }} data-tus-datos="persona">
         <div style={sectionLabelStyle}>Tus datos</div>
         <div style={{ fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5 }}>
-          Tus datos personales los bajás vos, desde el menú de tu cuenta, arriba a la derecha:
+          Tus datos personales los bajas tú, desde el menú de tu cuenta, arriba a la derecha:
           «Descargar mis datos». Los datos del supermercado, la solicitud de supresión y el
-          reporte de transparencia son del dueño de la cuenta: si los necesitás, pedíselos.
+          reporte de transparencia son del dueño de la cuenta: si los necesitas, pídeselos.
         </div>
       </div>
     );
@@ -1157,7 +1157,7 @@ function TusDatosSection() {
           type="text"
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
-          placeholder="Por qué querés que se borren los datos del supermercado"
+          placeholder="Por qué quieres que se borren los datos del supermercado"
           style={{ ...inputStyle, marginBottom: 8 }}
         />
         <ActionButton onClick={pedirSupresion} disabled={pidiendo}>
@@ -1455,7 +1455,7 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes }: {
     try {
       await descargarMisDatos();
     } catch (err) {
-      alert(describeError(err, "No se pudieron bajar tus datos. Probá de nuevo en un rato."));
+      alert(describeError(err, "No se pudieron bajar tus datos. Prueba de nuevo en un rato."));
     } finally {
       setBajando(false);
     }
@@ -1521,7 +1521,7 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes }: {
           )}
           {conCuenta && (
             <button type="button" role="menuitem" className="fila" disabled={bajando}
-              title="Un archivo con tu cuenta y lo que te menciona en los supermercados donde tenés acceso"
+              title="Un archivo con tu cuenta y lo que te menciona en los supermercados donde tienes acceso"
               onClick={() => { void bajarMisDatos(); }}>
               <Download {...ICONO_BARRA} /> {bajando ? "Preparando…" : "Descargar mis datos"}
             </button>
@@ -1586,7 +1586,7 @@ function AvisoCambioDeSede({ actual, nueva, borrador, onSeguir, onCambiar }: {
       onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); onSeguir(); } }}>
       <div className="aviso-sede" role="dialog" aria-modal="true" aria-labelledby={titulo} onMouseDown={(e) => e.stopPropagation()} data-aviso-sede>
         <h2 id={titulo}>¿Cambiar a {nueva}?</h2>
-        <p>Tenés un contrato sin guardar en <b>{actual}</b> ({borrador}). Si cambiás de sede, se pierde.</p>
+        <p>Tienes un contrato sin guardar en <b>{actual}</b> ({borrador}). Si cambias de sede, se pierde.</p>
         <div className="botones">
           <button type="button" className="sec" onClick={onCambiar}>Cambiar y descartarlo</button>
           <button type="button" className="btn-principal" onClick={onSeguir} autoFocus>Seguir en {actual}</button>

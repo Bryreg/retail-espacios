@@ -45,7 +45,7 @@ POR_DEFECTO = {
     "GRATIS_MAX_ARCHIVOS_MB": 100,
 }
 
-COMO_SEGUIR = "Para seguir, activá el plan: lo pide el dueño desde Ajustes › Cuenta."
+COMO_SEGUIR = "Para seguir, activa el plan: lo pide el dueño desde Ajustes › Cuenta."
 CLAVE_DE_CORREOS = "gratis_correos_del_dia"
 
 #: Las tablas que guardan archivos en la base, con su columna de tamaño.

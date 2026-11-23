@@ -124,7 +124,7 @@ Qué hay adentro
 Qué no trae, a propósito: las claves compartidas, que ya no abren nada, y los
 intentos de ingreso con su IP.
 
-Guardala fuera de RECABRA: en tu computador, en Drive, en un disco aparte.
+Guárdala fuera de RECABRA: en tu computador, en Drive, en un disco aparte.
 Para volver a cargarla en una base nueva, quien administra la plataforma usa
 backend/scripts/restaurar_copia.py.
 """

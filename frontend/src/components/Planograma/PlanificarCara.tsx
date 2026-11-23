@@ -212,7 +212,7 @@ function Pantalla() {
   const soltar = (id: number, rect: Rect | null, pisa: number | null) => {
     const p = porId.get(id);
     if (!p || !rect || !puedeEditar || p.bloqueada) return;
-    if (pisa !== null) { st().decir(`Ahí ya está ${nombreDe(pisa)}: soltala en lo verde.`); return; }
+    if (pisa !== null) { st().decir(`Ahí ya está ${nombreDe(pisa)}: suéltala en lo verde.`); return; }
     st().poner(id, poligonoDeRect(rect));
     st().elegir(id);
     st().decir(`${p.corto} quedó ubicada: ${pct(p.pb)} justo.`);
@@ -228,7 +228,7 @@ function Pantalla() {
     if (!cara || !puedeEditar || p.forma === "a_mano") return;
     const r = ubicarSinArrastrar(cara, p.pb, p.forma, ocupadosDelPlano(p.id, piezas), p.estado === "sin_ubicar" ? null : p.rect, como);
     if (!r) {
-      st().decir(como === "primero" ? `${p.corto} no entra entera en ningún hueco libre: probá en Estantes o a mano.` : `${p.corto}: no hay más lugar libre a la ${como}.`);
+      st().decir(como === "primero" ? `${p.corto} no entra entera en ningún hueco libre: prueba en Estantes o a mano.` : `${p.corto}: no hay más lugar libre a la ${como}.`);
       return;
     }
     mostrarLaCara();
@@ -248,7 +248,7 @@ function Pantalla() {
     }
     const faltan = sin.filter((p) => !puestas.has(p.id));
     st().decir(faltan.length > 0
-      ? `${faltan.map((p) => p.corto).join(", ")} no ${faltan.length === 1 ? "entra" : "entran"} como franja: ubicala en Estantes o a mano.`
+      ? `${faltan.map((p) => p.corto).join(", ")} no ${faltan.length === 1 ? "entra" : "entran"} como franja: ubícala en Estantes o a mano.`
       : `${puestas.size === 1 ? "Quedó ubicado" : "Quedaron ubicados"} en franjas, uno al lado del otro.`);
   };
 
@@ -281,7 +281,7 @@ function Pantalla() {
       arrastrada.current = true;
       if (!a.movida) { elegirPieza(p); return; }
       if (a.rect) soltar(p.id, a.rect, a.pisa);
-      else st().decir(`Soltá «${p.corto}» sobre la cara (lo verde está libre).`);
+      else st().decir(`Suelta «${p.corto}» sobre la cara (lo verde está libre).`);
     };
     const cancelar = () => { quitar(); setArrastre(null); };
     boton.addEventListener("pointermove", mover);
@@ -297,8 +297,8 @@ function Pantalla() {
     st().elegir(p.id);
     st().ponerTrazo([]);
     st().decir(p.poligonos.length > 0
-      ? `Rehacé ${p.corto}: tocá un punto por cada esquina. Lo de antes queda hasta que cierres la forma nueva.`
-      : "A mano: tocá un punto por cada esquina. Se pegan a los estantes y a los bordes; el círculo grande es el primero: tocalo (o Enter) para cerrar.");
+      ? `Rehaz ${p.corto}: toca un punto por cada esquina. Lo de antes queda hasta que cierres la forma nueva.`
+      : "A mano: toca un punto por cada esquina. Se pegan a los estantes y a los bordes; el círculo grande es el primero: tócalo (o Enter) para cerrar.");
   };
   /** Cerrar la forma «A mano». Si quedó a ±3 %, se deja JUSTA sola corriendo
    *  un lado suelto (el que se puso a ojo). */
@@ -308,7 +308,7 @@ function Pantalla() {
     const p = piezaElegida;
     if (!cara || !t || t.length < 3 || !p) return;
     const v = validarZona(t, cara.ancho, cara.alto);
-    if (v.codigo !== null || !v.vertices) { st().decir("Esa forma se cruza consigo misma: mové o sacá el último punto."); return; }
+    if (v.codigo !== null || !v.vertices) { st().decir("Esa forma se cruza consigo misma: mueve o saca el último punto."); return; }
     const lleva = llevaAMano(t, cara);
     const otras = ocupadosDelPlano(p.id, piezas);
     const l = lineasDeLaCara(cara), o = lineasDeOcupados(otras);
@@ -334,9 +334,9 @@ function Pantalla() {
     const pisa = r ? primeraQuePisa([poligonoDeRect(r)], ocupados, cara) : null;
     if (r && pisa === null) {
       st().poner(p.id, poligonoDeRect(r));
-      st().decir(f === "franja" ? `${p.corto}: de arriba a abajo, ${pct(p.pb)} justo.` : `${p.corto}: a lo ancho, apoyado en un estante. Estiralo y se acomoda solo.`);
+      st().decir(f === "franja" ? `${p.corto}: de arriba a abajo, ${pct(p.pb)} justo.` : `${p.corto}: a lo ancho, apoyado en un estante. Estíralo y se acomoda solo.`);
     } else {
-      st().decir(`Ahí no entra como ${f === "franja" ? "franja" : "estantes"}: arrastralo a lo verde.`);
+      st().decir(`Ahí no entra como ${f === "franja" ? "franja" : "estantes"}: arrástralo a lo verde.`);
     }
   };
   const dejarJusta = (p: PiezaDelPlano) => {
@@ -352,7 +352,7 @@ function Pantalla() {
       const l = lineasDeLaCara(cara), o = lineasDeOcupados(otras);
       const justa = dejarJustaAMano(p.poligonos[0], cara, p.pb, otras.flatMap((x) => [...x.poligonos]), { us: [...l.us, ...o.us], vs: [...l.vs, ...o.vs] });
       if (justa) st().poner(p.id, justa);
-      else st().decir(`${p.corto}: no se llega a ${pct(p.pb)} corriendo un lado. Rehacelo con más puntos o pasalo a Franja.`);
+      else st().decir(`${p.corto}: no se llega a ${pct(p.pb)} corriendo un lado. Rehazlo con más puntos o pásalo a Franja.`);
     }
   };
 
@@ -367,7 +367,7 @@ function Pantalla() {
   async function seguir(guardar: boolean) {
     const p = pregunta;
     if (!p || p.tipo === "descartar") return;
-    if (guardar && !(await st().guardarBorrador(false))) { setMensajeDePregunta("No se pudo guardar: tu trabajo sigue acá. Probá de nuevo o salí sin guardar."); return; }
+    if (guardar && !(await st().guardarBorrador(false))) { setMensajeDePregunta("No se pudo guardar: tu trabajo sigue aquí. Prueba de nuevo o sal sin guardar."); return; }
     setPregunta(null);
     setMensajeDePregunta(null);
     if (p.tipo === "salir") st().cerrar();
@@ -381,10 +381,10 @@ function Pantalla() {
   const publicadaSinCambios = !!vigente && !sucio && !hayBorrador;
   const motivo = !datos ? null
     : !datos.permisos.planificar ? (datos.comercializable ? "Un mueble que se vende lo planifica sólo quien administra." : "Sólo quien administra planifica y publica.")
-    : propias.length === 0 ? "Agregá al menos un destino."
+    : propias.length === 0 ? "Agrega al menos un destino."
     : sinUbicar.length > 0 ? `Falta ubicar ${sinUbicar.map((p) => p.corto).join(", ")}.`
-    : conProblema.length > 0 ? `Revisá ${conProblema[0].corto}: ${textoDelEstadoDelPlano(conProblema[0], conProblema[0].choca !== null ? nombreDe(conProblema[0].choca) : null).toLowerCase()}.`
-    : guardado.estado === "version_vieja" ? "Otra sesión cambió este planograma: tocá «Traer lo nuevo»."
+    : conProblema.length > 0 ? `Revisa ${conProblema[0].corto}: ${textoDelEstadoDelPlano(conProblema[0], conProblema[0].choca !== null ? nombreDe(conProblema[0].choca) : null).toLowerCase()}.`
+    : guardado.estado === "version_vieja" ? "Otra sesión cambió este planograma: toca «Traer lo nuevo»."
     : publicadaSinCambios ? "Publicada, sin cambios."
     : null;
   const bloqueado = motivo !== null || guardado.estado === "guardando";
@@ -392,14 +392,14 @@ function Pantalla() {
   const lleva = aMano && cara ? (trazo ? llevaAMano(trazo, cara) : piezaElegida!.dibujado) : null;
   const contador = aMano && piezaElegida ? contadorAMano(lleva, piezaElegida.pb, !trazo && piezaElegida.poligonos.length > 0) : null;
 
-  const pistaQueSeVe = mirando ? `Mirando la versión ${mirando.numero}: desde acá no se cambia.`
-    : !datos?.permisos.planificar ? "Sólo quien administra planifica y publica: acá se ve lo que hay que montar."
+  const pistaQueSeVe = mirando ? `Mirando la versión ${mirando.numero}: desde aquí no se cambia.`
+    : !datos?.permisos.planificar ? "Sólo quien administra planifica y publica: aquí se ve lo que hay que montar."
     : pista
-    ?? (trazo ? (trazo.length < 3 ? "Tocá un punto por cada esquina." : "Tocá el círculo grande (o Enter) para cerrar la forma.") : null)
-    ?? (piezaElegida && !piezaElegida.bloqueada && piezaElegida.estado === "sin_ubicar" ? `Arrastrá «${piezaElegida.corto}» a lo verde, o tocá lo verde donde va.` : null)
-    ?? (sinUbicar[0] ? `Arrastrá «${sinUbicar[0].corto}» a lo verde, o tocalo en la lista y después tocá lo verde.` : null)
-    ?? (propias.length === 0 ? "Agregá un destino: una categoría, la marca propia, una promoción…" : null)
-    ?? "Arrastrá una pieza para moverla; las manijas la estiran sin cambiar su %.";
+    ?? (trazo ? (trazo.length < 3 ? "Toca un punto por cada esquina." : "Toca el círculo grande (o Enter) para cerrar la forma.") : null)
+    ?? (piezaElegida && !piezaElegida.bloqueada && piezaElegida.estado === "sin_ubicar" ? `Arrastra «${piezaElegida.corto}» a lo verde, o toca lo verde donde va.` : null)
+    ?? (sinUbicar[0] ? `Arrastra «${sinUbicar[0].corto}» a lo verde, o tócalo en la lista y después toca lo verde.` : null)
+    ?? (propias.length === 0 ? "Agrega un destino: una categoría, la marca propia, una promoción…" : null)
+    ?? "Arrastra una pieza para moverla; las manijas la estiran sin cambiar su %.";
 
   /** Los 3 pasos de arriba (el dueño, 2026-10-29: «no se entiende por dónde
    *  comenzar»): elegir qué va, dibujarlo, publicar. El que toca es el primero
@@ -475,7 +475,7 @@ function Pantalla() {
                       <button role="menuitem" type="button" className={ITEM_MENU} disabled={!puedeEditar || adelante.length === 0}
                         onClick={() => { setMas(false); st().rehacer(); }}><Redo2 {...ICONO} />Rehacer</button>
                       <button role="menuitem" type="button" className={ITEM_MENU} disabled={!puedeEditar || !propias.some((p) => p.poligonos.length > 0)}
-                        onClick={() => { setMas(false); st().vaciar(); st().decir("Sacaste todas las piezas: arrastralas de nuevo o tocá «Acomodar solos»."); }}>
+                        onClick={() => { setMas(false); st().vaciar(); st().decir("Sacaste todas las piezas: arrástralas de nuevo o toca «Acomodar solos»."); }}>
                         <Eraser {...ICONO} />Sacar todas las piezas</button>
                       <button role="menuitem" type="button" className={ITEM_MENU} disabled={!puedeEditar || !sucio}
                         onClick={() => { setMas(false); st().descartarCambios(); }}><RotateCcw {...ICONO} />Descartar mis cambios</button>
@@ -549,14 +549,14 @@ function Pantalla() {
           )}
           {vigente?.para_revisar && !mirando && (
             <p role="status" className="rounded-xl border px-3 py-2.5 text-xs" style={AVISO} data-para-revisar>
-              El mueble cambió desde que se publicó la versión {vigente.numero} (medidas, estantes o tipo): revisá las piezas y publicá la siguiente.
+              El mueble cambió desde que se publicó la versión {vigente.numero} (medidas, estantes o tipo): revisa las piezas y publica la siguiente.
             </p>
           )}
           {!!vigente?.choca_con_lo_vendido?.length && !mirando && (
             <div role="status" className="rounded-xl border px-3 py-2.5 text-xs" style={AVISO} data-lo-vendido-cambio>
               <p className="font-semibold">Lo vendido cambió después de publicar la versión {vigente.numero}:</p>
               <ul className="mt-0.5 list-disc pl-4">{vigente.choca_con_lo_vendido.map((f) => <li key={f}>{f}</li>)}</ul>
-              <p className="mt-0.5">Lo vendido manda: corregilo y publicá la siguiente.</p>
+              <p className="mt-0.5">Lo vendido manda: corrígelo y publica la siguiente.</p>
             </div>
           )}
           {programada && !mirando && (
@@ -571,7 +571,7 @@ function Pantalla() {
           )}
           {!enteraHoy && enteraDespues && (
             <p className="rounded-xl border px-3 py-2.5 text-xs" style={AVISO}>
-              Desde el {fechaLegible(enteraDespues.desde, datos?.hoy)} la cara está vendida entera: al publicar, ponele «hasta» antes de esa fecha.
+              Desde el {fechaLegible(enteraDespues.desde, datos?.hoy)} la cara está vendida entera: al publicar, ponle «hasta» antes de esa fecha.
             </p>
           )}
           {mirando && (
@@ -604,7 +604,7 @@ function Pantalla() {
                 <div ref={caraRef} className="w-full scroll-mt-4">
                   <CaraDelPlanograma cara={cara} piezas={piezas} puedeEditar={puedeEditar} libre={libre}
                     fantasmaDeLista={arrastre && arrastre.movida ? arrastre : null} onSoltar={soltar} onCerrarAMano={() => cerrarAMano.current()}
-                    titulo={`La cara ${abierta.cara} de ${datos.fixture.code ?? ""} de frente: arrastrá cada destino a su lugar`} />
+                    titulo={`La cara ${abierta.cara} de ${datos.fixture.code ?? ""} de frente: arrastra cada destino a su lugar`} />
                 </div>
                 <p className="min-h-[1.4em] text-center text-xs text-ink-2" aria-live="polite" data-pista>{pistaQueSeVe}</p>
               </div>
@@ -700,7 +700,7 @@ function Pantalla() {
                                 <PenLine {...ICONO} />Cambiar nombre, % o color
                               </button>
                               {p.poligonos.length > 0 && (
-                                <button type="button" className={BOTON} onClick={() => { setMenuDe(null); st().poner(p.id, null); st().decir(`${p.corto} salió de la cara: arrastralo de nuevo cuando quieras.`); }}>Sacar de la cara</button>
+                                <button type="button" className={BOTON} onClick={() => { setMenuDe(null); st().poner(p.id, null); st().decir(`${p.corto} salió de la cara: arrástralo de nuevo cuando quieras.`); }}>Sacar de la cara</button>
                               )}
                               <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO}
                                 onClick={() => { setMenuDe(null); st().quitar(p.id); st().decir(`${p.corto} ya no está en esta cara.`); }}>Quitar de la cara</button>
@@ -820,11 +820,11 @@ function Pantalla() {
             setFormulario(null);
             st().anotarDestino(d);
             if (cambiando) {
-              if (cambiando.pb !== pb) { st().cambiarPb(d.id, pb); st().decir(`${d.nombre} ahora es de ${pct(pb)}: ubicalo de nuevo.`); }
+              if (cambiando.pb !== pb) { st().cambiarPb(d.id, pb); st().decir(`${d.nombre} ahora es de ${pct(pb)}: ubícalo de nuevo.`); }
               else st().decir(`${d.nombre}: listo.`);
             } else {
               st().agregar(d, pb);
-              st().decir(`Arrastrá «${d.nombre}» a lo verde, o tocá «Acomodar solos».`);
+              st().decir(`Arrastra «${d.nombre}» a lo verde, o toca «Acomodar solos».`);
             }
             if (d.en_la_sede) void API.leerDestinos(abierta.sede).then((b) => usePlanograma.setState((s) => (s.datos ? { datos: { ...s.datos, biblioteca: b } } : {}))).catch(() => {});
           }} />
@@ -855,11 +855,11 @@ function Pantalla() {
       {pregunta && pregunta.tipo !== "descartar" && (
         <Dialogo titulo={pregunta.tipo === "salir" ? "¿Salir de esta cara?" : `¿Pasar a la cara ${pregunta.cara}?`} onCerrar={() => { setPregunta(null); setMensajeDePregunta(null); }}>
           <p className="text-sm leading-relaxed text-ink-2">
-            Tenés cambios que todavía no se guardaron. Si los guardás, quedan como borrador para seguir después; para que valgan, publicá la versión.
+            Tienes cambios que todavía no se guardaron. Si los guardas, quedan como borrador para seguir después; para que valgan, publica la versión.
           </p>
           {mensajeDePregunta && <p role="alert" className="mt-2 text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{mensajeDePregunta}</p>}
           <div data-pie-del-dialogo className="mt-3 flex flex-wrap justify-end gap-2">
-            <button type="button" className={BOTON} onClick={() => { setPregunta(null); setMensajeDePregunta(null); }}>Seguir acá</button>
+            <button type="button" className={BOTON} onClick={() => { setPregunta(null); setMensajeDePregunta(null); }}>Seguir aquí</button>
             <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO} onClick={() => void seguir(false)}>
               {pregunta.tipo === "salir" ? "Salir sin guardar" : "Cambiar sin guardar"}
             </button>

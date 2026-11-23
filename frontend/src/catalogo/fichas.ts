@@ -201,7 +201,7 @@ export function problemasDeLaFicha(ficha: unknown, { nueva = true }: { nueva?: b
     const tarifa = ficha.tarifa;
     if (tarifa != null) {
       const propias = tarifasDeFicha(tipo as string);
-      if (tarifa === familia.tarifa) no("tarifa", "es la tarifa de su familia: dejala vacía");
+      if (tarifa === familia.tarifa) no("tarifa", "es la tarifa de su familia: déjala vacía");
       else if (typeof tarifa !== "string" || !propias.includes(tarifa)) {
         no("tarifa", `la tarifa propia tiene que ser una de las de su familia (${propias.join(", ") || "ninguna"})`);
       }
@@ -227,7 +227,7 @@ export function problemasDeLaFicha(ficha: unknown, { nueva = true }: { nueva?: b
     }
     if (nota != null && typeof nota !== "string") no("fuente.nota", "la nota tiene que ser un texto");
     else if (texto(nota) && largo(nota) > largos.nota) no("fuente.nota", `la nota tiene hasta ${largos.nota} letras`);
-    if (!texto(url) && !texto(nota)) no("fuente", "decí de dónde salió: la URL de la ficha o una nota");
+    if (!texto(url) && !texto(nota)) no("fuente", "di de dónde salió: la URL de la ficha o una nota");
   }
   return mal;
 }

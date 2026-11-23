@@ -29,12 +29,12 @@ export default function CortarEnlace() {
 
   return (
     <div data-cortar-enlace>
-      <p className="aj-nota">Si un enlace de montaje o de guía llegó a quien no debía, pegalo acá y deja de abrir. Los demás siguen andando.</p>
+      <p className="aj-nota">Si un enlace de montaje o de guía llegó a quien no debía, pégalo aquí y deja de abrir. Los demás siguen andando.</p>
       <div className="aj-agregar">
         <label style={{ flex: "1 1 260px", display: "flex" }}>
           <span className="sr-only">Enlace a cortar</span>
           <input className="aj-campo" style={{ flex: 1 }} value={enlace} onChange={(e) => setEnlace(e.target.value)}
-            placeholder="Pegá acá el enlace del correo de montaje o de la guía" />
+            placeholder="Pega aquí el enlace del correo de montaje o de la guía" />
         </label>
         <button type="button" className="aj-btn" onClick={() => void cortar()} disabled={haciendo || !enlace.trim()}>
           {haciendo ? "Cortando…" : "Cortar el enlace"}

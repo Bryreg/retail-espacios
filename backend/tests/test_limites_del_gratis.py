@@ -51,7 +51,7 @@ def test_sedes_la_de_ejemplo_no_cuenta_y_con_el_plan_activo_no_hay_tope(gratis, 
     assert _guardar(gratis, duena, "UNO", 2).status_code == 200
     assert _guardar(gratis, duena, "DOS", 2).status_code == 200
     r = _guardar(gratis, duena, "TRES", 2)
-    assert r.status_code == 409 and "hasta 2 sedes" in r.json()["detail"] and "activá el plan" in r.json()["detail"]
+    assert r.status_code == 409 and "hasta 2 sedes" in r.json()["detail"] and "activa el plan" in r.json()["detail"]
     # Las que ya tiene se siguen guardando, y un plano vacío no es una sede.
     revision = gratis.get("/api/layout/UNO", headers=duena).json()["updated_at"]
     assert _guardar(gratis, duena, "UNO", 3, revision).status_code == 200

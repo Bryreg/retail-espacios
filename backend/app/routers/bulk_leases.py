@@ -245,7 +245,7 @@ def _rechazo_ambiguo(a: Ambiguedad, sede: str) -> str:
     )
     return (
         f"«{a.texto}» es ambiguo en {sede}. "
-        f"Escribí {a.codigo_dibujado} para el mueble que el plano dibuja «{a.texto}», "
+        f"Escribe {a.codigo_dibujado} para el mueble que el plano dibuja «{a.texto}», "
         f"o {a.codigo_tecleado} para el que {el_del_codigo}."
     )
 
@@ -352,7 +352,7 @@ def _revisar(
         raise HTTPException(
             status_code=400,
             detail=f"La planilla trae {len(lote.filas)} filas y el tope es {MAX_FILAS}. "
-                   "Partila en varias: un archivo que no se puede revisar en pantalla "
+                   "Pártela en varias: un archivo que no se puede revisar en pantalla "
                    "no se puede aprobar con criterio.",
         )
 
@@ -522,7 +522,7 @@ def _revisar(
                                 f"El mueble tiene {internos} espacio{'s' if internos != 1 else ''} interno"
                                 f"{'s' if internos != 1 else ''} marcado{'s' if internos != 1 else ''} vendido"
                                 f"{'s' if internos != 1 else ''} en el 3D del plano, sin contrato: "
-                                "revisá que no caigan en lo que se vende."
+                                "revisa que no caigan en lo que se vende."
                             )
                     # El texto resolvió sin dudas, pero el MUEBLE puede tener un
                     # gemelo de nombre: es el residuo que dejaba abierta la doble
@@ -941,7 +941,7 @@ def _avisar(
             background_tasks, db, send_mail_to_bg, [supplier.email], asunto,
             html_shell(
                 asunto, rows,
-                f"Cualquier ajuste sobre lo acordado, comunicate con {escape(cliente.nombre)}.",
+                f"Cualquier ajuste sobre lo acordado, comunícate con {escape(cliente.nombre)}.",
             ),
         )
 

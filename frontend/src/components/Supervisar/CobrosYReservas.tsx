@@ -220,7 +220,7 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
       });
       onCargado(r.monto);
     } catch (e) {
-      setError(describeError(e, "No se pudo guardar lo vendido: probá de nuevo en un momento."));
+      setError(describeError(e, "No se pudo guardar lo vendido: prueba de nuevo en un momento."));
     } finally {
       setGuardando(false);
     }
@@ -359,8 +359,8 @@ export function FilaDeReserva({ r, sede, onCambio }: {
       }
     } catch (e) {
       setError(describeError(e, que === "confirmar"
-        ? "No se pudo confirmar la reserva: probá de nuevo en un momento."
-        : "No se pudo cancelar la reserva: probá de nuevo en un momento."));
+        ? "No se pudo confirmar la reserva: prueba de nuevo en un momento."
+        : "No se pudo cancelar la reserva: prueba de nuevo en un momento."));
       setEnCurso(null);
     }
   }

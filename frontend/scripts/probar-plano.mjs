@@ -699,7 +699,7 @@ prueba("el panel B y el lienzo: códigos ocultables, entrepaños en una cuenta, 
   assert.match(archivos, /onDrop=\{isAdmin && editMode \?/, "soltar un archivo sube en Mirar");
   assert.equal((archivos.match(/isAdmin && editMode/g) ?? []).length, 4);
   // La pista del pie: la del dibujo, y baja de renglón en vez de cortarse.
-  assert.ok(fp2d.includes('"Arrastrá para mover · rueda para acercar · espacio + arrastre para desplazar"'));
+  assert.ok(fp2d.includes('"Arrastra para mover · rueda para acercar · espacio + arrastre para desplazar"'));
   assert.doesNotMatch(fuenteDe("plano.css"), /\.p2-pista span \{[^}]*text-overflow: ellipsis/, "la pista se vuelve a cortar con «…»");
   // Abrir el panel de un espacio que nunca se vendió no da 404: `si_existe=1`.
   const api = sinComentPR3(fuenteDe("api/spaces.ts"));

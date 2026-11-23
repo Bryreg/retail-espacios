@@ -176,7 +176,7 @@ export default function Inicio({
           definicion="Contratos con proveedor que terminan en los próximos 30 días."
           valor={String(cifras.porVencer)}
           // Quien no administra no renueva: le toca avisar, no «actuar».
-          nota={cifras.porVencer > 0 ? (esAdmin ? "Requieren acción" : "Avisale a quien administra") : "Nada vence este mes"}
+          nota={cifras.porVencer > 0 ? (esAdmin ? "Requieren acción" : "Avísale a quien administra") : "Nada vence este mes"}
           alarma={cifras.porVencer > 0}
           accion={cifras.porVencer > 0 ? { texto: "Ver cuáles", onClick: onVerPorVencer } : undefined}
         />

@@ -479,7 +479,7 @@ function Hoja({
             evidencia={evidenciaRec(r, ctx, "cliente")}
             valor={{
               cifra: r.valor_estimado_mensual > 0 ? plata(r.valor_estimado_mensual) : "—",
-              pie: r.valor_estimado_mensual > 0 ? "al mes" : "sin plata asociada",
+              pie: r.valor_estimado_mensual > 0 ? "al mes" : "sin dinero asociado",
             }}
           >
             <CandidatosCliente rec={r} ctx={ctx} />
@@ -489,13 +489,13 @@ function Hoja({
 
       {der.valor.ingresoEnRiesgo > 0 ? (
         <Nota>
-          Estos valores no se suman entre sí: {plata(der.valor.espaciosLibres)} es plata que podría entrar si se vende
-          el espacio libre, y {plata(der.valor.ingresoEnRiesgo)} es plata que podría salir si no se renuevan los
+          Estos valores no se suman entre sí: {plata(der.valor.espaciosLibres)} es dinero que podría entrar si se vende
+          el espacio libre, y {plata(der.valor.ingresoEnRiesgo)} es dinero que podría salir si no se renuevan los
           contratos que vencen. Son dos cosas distintas.
         </Nota>
       ) : (
         <Nota>
-          {plata(der.valor.espaciosLibres)} es plata que podría entrar si se vende el espacio libre. Ningún contrato
+          {plata(der.valor.espaciosLibres)} es dinero que podría entrar si se vende el espacio libre. Ningún contrato
           vence en los próximos 60 días, así que este mes no hay nada que se pueda caer.
         </Nota>
       )}

@@ -164,7 +164,7 @@ def cargar_corte(db: Session, lease_id: int, periodo_desde: date, periodo_hasta:
     if periodo_hasta >= hoy():
         raise _error(422, "periodo_abierto", "Ese período todavía no terminó: se carga cuando termine.")
     if ventas is None or ventas < 0:
-        raise _error(422, "ventas", "Escribí lo vendido en el período (0 o más).")
+        raise _error(422, "ventas", "Escribe lo vendido en el período (0 o más).")
     ya = (db.query(CorteDeVenta.id)
           .filter(CorteDeVenta.lease_id == lease_id, CorteDeVenta.periodo_desde == periodo_desde).first())
     if ya is not None:

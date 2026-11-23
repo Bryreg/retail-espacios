@@ -341,7 +341,7 @@ def _el_mas_nuevo(vivos):
     return mejor
 
 
-_YA_NO_RIGE = "Esa participación ya no rige: cargala de nuevo con «Nueva participación» (se prellena)."
+_YA_NO_RIGE = "Esa participación ya no rige: cárgala de nuevo con «Nueva participación» (se prellena)."
 _NO_EDITABLE = "Sólo se cambia una reserva provisional viva: un contrato se cancela o se renueva."
 _NO_CONFIRMABLE = "Sólo se confirma una reserva provisional viva."
 
@@ -375,7 +375,7 @@ def revisar_terminos(de, cambio, hoy):
         if t is None or not vivo(t, hoy):
             return "no_renovable", _YA_NO_RIGE, {}
         if t["estado"] != "contrato":
-            return ("no_renovable", "Una reserva provisional no se renueva: confirmala como contrato o cambiá sus "
+            return ("no_renovable", "Una reserva provisional no se renueva: confírmala como contrato o cambia sus "
                     "fechas.", {})
         ultimo = _el_mas_nuevo(vivos)
         if ultimo is not None and ultimo["id"] != t["id"]:
@@ -384,9 +384,9 @@ def revisar_terminos(de, cambio, hoy):
             # Una reserva no se renueva: decirle «renová ése» la mandaba a otro «no».
             if ultimo["estado"] == "reserva":
                 return ("no_renovable", f"La participación {t['numero']} ya tiene una reserva provisional más nueva "
-                        f"{cuando}: confirmala como contrato y renová ése.", {})
+                        f"{cuando}: confírmala como contrato y renueva ése.", {})
             return ("no_renovable", f"La participación {t['numero']} ya tiene un término más nuevo {cuando}: "
-                    "renová ése.", {})
+                    "renueva ése.", {})
         nuevo = {"desde": _d(cambio["desde"]), "hasta": _d(cambio["hasta"]), "pb": cambio["pb"],
                  "supplier_id": cambio["supplier_id"], "marca": cambio.get("marca")}
         otros = list(de)
@@ -401,8 +401,8 @@ def revisar_terminos(de, cambio, hoy):
                 return "no_editable", _NO_CONFIRMABLE, {}
             if not _se_sostiene(t, hoy):
                 caduca = _d(t.get("caduca"))
-                return ("reserva_caducada", f"La reserva caducó el {_fecha_corta(caduca)}: cargá una nueva."
-                        if caduca is not None else "La reserva caducó: cargá una nueva.", {})
+                return ("reserva_caducada", f"La reserva caducó el {_fecha_corta(caduca)}: carga una nueva."
+                        if caduca is not None else "La reserva caducó: carga una nueva.", {})
             if not vivo(t, hoy):
                 return "no_editable", _NO_CONFIRMABLE, {}
         d0, h0 = _fechas_de(t)
@@ -420,14 +420,14 @@ def revisar_terminos(de, cambio, hoy):
     if mira_marca:
         for o in otros:
             if o.get("supplier_id") != nuevo["supplier_id"] or _marca_normal(o.get("marca")) != _marca_normal(nuevo["marca"]):
-                return ("otro_proveedor", "Otro proveedor u otra marca es otra participación: cargala con «Nueva "
+                return ("otro_proveedor", "Otro proveedor u otra marca es otra participación: cárgala con «Nueva "
                         "participación».", {})
     # I3: el mismo porcentaje que los otros vivos.
     if mira_pb:
         for o in otros:
             if vivo(o, hoy) and o["pb"] != nuevo["pb"]:
-                return ("otro_porcentaje", "Con otro porcentaje es una participación nueva: cargala con «Nueva "
-                        "participación» (podés dibujarla en el mismo lugar desde que empiece).", {})
+                return ("otro_porcentaje", "Con otro porcentaje es una participación nueva: cárgala con «Nueva "
+                        "participación» (puedes dibujarla en el mismo lugar desde que empiece).", {})
     # I1: los vivos no se pisan en fechas. Al renovar, el nuevo empieza después
     # de todos (§4.7).
     n = de[0]["numero"] if de else None
@@ -541,17 +541,17 @@ def _frase_de_zona(codigo: str, k: int, superficie: str) -> str:
     """«La zona 1…»: a la persona se le cuenta desde 1 (``zona`` sigue 0-based)."""
     z = f"La zona {k + 1}"
     return {
-        "ZONA_MALFORMADA": f"{z} no es una lista de puntos: borrala y dibujala de nuevo.",
-        "ZONA_POCOS_VERTICES": f"{z} tiene menos de tres puntos: agregale puntos o borrala.",
-        "ZONA_DEMASIADOS_VERTICES": f"{z} tiene más de 24 puntos: simplificala o partila en dos.",
+        "ZONA_MALFORMADA": f"{z} no es una lista de puntos: bórrala y dibújala de nuevo.",
+        "ZONA_POCOS_VERTICES": f"{z} tiene menos de tres puntos: agrégale puntos o bórrala.",
+        "ZONA_DEMASIADOS_VERTICES": f"{z} tiene más de 24 puntos: simplifícala o pártela en dos.",
         "ZONA_FUERA": f"{z} se sale de {superficie}: tiene que quedar adentro.",
-        "ZONA_SE_CRUZA": f"{z} se cruza consigo misma: dibujala sin que sus bordes se crucen.",
+        "ZONA_SE_CRUZA": f"{z} se cruza consigo misma: dibújala sin que sus bordes se crucen.",
         "ZONA_SIN_AREA": f"{z} es demasiado chica (menos de 1 cm²).",
     }[codigo]
 
 
 _PARA_REVISAR_FRASE = ("El mueble cambió desde que se confirmó esta distribución (medidas, entrepaños o tipo): "
-                       "revisala y volvé a confirmar.")
+                       "revísala y vuelve a confirmar.")
 
 
 def _problema(codigo, frase, zona, participaciones) -> dict:
@@ -618,12 +618,12 @@ def juzgar(medidas, terminos_por_s, hoy, *, confirmada=False, firma_cambio=False
             errores.append(_problema(v["codigo"], _frase_de_zona(v["codigo"], k, superficie), k, ns))
         elif not conocida:
             errores.append(_problema("ZONA_AJENA", f"La zona {k + 1} no es de ninguna participación de esta cara: "
-                                     "borrala.", k, []))
+                                     "bórrala.", k, []))
         elif cu is not None and not cu["viva"]:
             errores.append(_problema(
                 "ZONA_DE_PARTICIPACION_TERMINADA",
                 f"La zona {k + 1} es de la participación {cu['numero']}, que ya no rige (vencida, cancelada o "
-                "caducada): borrala; queda en el historial.", k, ns))
+                "caducada): bórrala; queda en el historial.", k, ns))
         elif k in con_lugar:
             avisos.append(_problema(
                 "ZONA_SIN_SUPERFICIE_UTIL",
@@ -636,7 +636,7 @@ def juzgar(medidas, terminos_por_s, hoy, *, confirmada=False, firma_cambio=False
             errores.append(_problema(
                 "EXCESO",
                 f"La participación {cu['numero']} tiene dibujado {pct(cu['dibujado'])} y contratado "
-                f"{pct(cu['contratado'])}: achicá sus zonas (o usá «Ajustar al contratado»).",
+                f"{pct(cu['contratado'])}: achica sus zonas (o usa «Ajustar al contratado»).",
                 None, [cu["numero"]]))
     # 3. Dos participaciones que se pisan y rigen a la vez.
     for p in medidas["pisadas"]:
@@ -650,7 +650,7 @@ def juzgar(medidas, terminos_por_s, hoy, *, confirmada=False, firma_cambio=False
         errores.append(_problema(
             "SOLAPE",
             f"Las zonas de las participaciones {ns[0]} y {ns[1]} se pisan "
-            f"({_entero(math.floor(p['m2'] * 10000 + 0.5))} cm²) y sus fechas se cruzan: separalas.",
+            f"({_entero(math.floor(p['m2'] * 10000 + 0.5))} cm²) y sus fechas se cruzan: sepáralas.",
             None, ns))
     # 4. Lo que falta dibujar (y los datos viejos desparejos).
     for s, cu in cuentas.items():
@@ -701,13 +701,13 @@ def rompe_distribucion(medidas, antes, despues, hoy) -> list[dict]:
             n1, n2 = p["participaciones"]
             dia = _primer_cruce(despues[por_numero[n1]], despues[por_numero[n2]], hoy)
             nuevos.append({**p, "frase": f"Con esas fechas, las zonas de la participación {n1} pisan las de la {n2} "
-                           f"desde el {_fecha_corta(dia)}: corregí la distribución (o elegí otras fechas) y volvé a "
+                           f"desde el {_fecha_corta(dia)}: corrige la distribución (o elige otras fechas) y vuelve a "
                            "intentar."})
         else:
             cu = juicio["cuentas"][por_numero[p["participaciones"][0]]]
             nuevos.append({**p, "frase": f"Con ese porcentaje, la participación {cu['numero']} queda con "
-                           f"{pct(cu['dibujado'])} dibujado y {pct(cu['contratado'])} contratado: achicá sus zonas "
-                           "(o elegí otro porcentaje) y volvé a intentar."})
+                           f"{pct(cu['dibujado'])} dibujado y {pct(cu['contratado'])} contratado: achica sus zonas "
+                           "(o elige otro porcentaje) y vuelve a intentar."})
     return nuevos
 
 

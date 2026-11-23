@@ -259,7 +259,7 @@ export default function Miniatura3D({ id, cara, onAbrir3D }: {
         )}
       </div>
       <div className="p2-mini3d-pie">
-        <span>{alcance === "mueble" ? `Cara ${cara} · arrastrá para girarlo` : "La sede entera · el elegido, marcado"}</span>
+        <span>{alcance === "mueble" ? `Cara ${cara} · arrastra para girarlo` : "La sede entera · el elegido, marcado"}</span>
         <button type="button" className="p2-enlace" onClick={() => setVuelta((v) => v + 1)} data-centrar-miniatura
           title="Volver a la vista de frente">Centrar</button>
         <button type="button" className="p2-enlace" onClick={onAbrir3D} data-abrir-en-3d>Abrir en 3D ↗</button>

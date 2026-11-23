@@ -152,7 +152,7 @@ export function PrecioSinForma({ filas, titulo, onCambio }: {
       setPorVentas(null);
       despues();
     } catch (e) {
-      setAviso({ texto: describeError(e, "No se pudo corregir. Recargá y volvé a intentar."), deshacer: null, error: true });
+      setAviso({ texto: describeError(e, "No se pudo corregir. Recarga y vuelve a intentar."), deshacer: null, error: true });
     } finally {
       setHaciendo(false);
     }
@@ -203,7 +203,7 @@ export function PrecioSinForma({ filas, titulo, onCambio }: {
         <>
           <p style={{ margin: "2px 18px 8px", fontSize: "var(--t-2xs)", color: "var(--ink-3)", lineHeight: 1.45 }}>
             Se cargaron antes de que existiera Contratos y hoy se leen como el total del contrato. Si el valor es el de cada mes, el total pasa a
-            ser el valor × los meses. Si se cobra por un % de las ventas, elegí «Por % de ventas». No se manda ningún correo.
+            ser el valor × los meses. Si se cobra por un % de las ventas, elige «Por % de ventas». No se manda ningún correo.
           </p>
           <div style={{ margin: "0 10px 6px", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             {!preguntando ? (

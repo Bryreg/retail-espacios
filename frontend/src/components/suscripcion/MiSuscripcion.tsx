@@ -289,7 +289,7 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
               {datos.instrucciones_transferencia}
             </div>
           ) : (
-            <div style={s.nota}>Para los datos de la transferencia, comunicate con RECABRA.</div>
+            <div style={s.nota}>Para los datos de la transferencia, comunícate con RECABRA.</div>
           )}
           <div style={{ ...s.nota, marginTop: 4 }}>
             RECABRA registra el pago cuando lo ve en el banco, y desde ahí sale de las cuentas pendientes.

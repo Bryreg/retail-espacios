@@ -150,8 +150,8 @@ export default function Montaje({ sinToken = false }: {
         titulo="Este enlace ya no sirve"
         texto={
           "Los enlaces de montaje vencen para que no queden dando vueltas por correo. " +
-          "Si tenés cuenta en RECABRA, entrá y confirmalo desde «Montajes»; si no, " +
-          "pedile a quien administra el supermercado que te invite con tu correo."
+          "Si tienes cuenta en RECABRA, entra y confírmalo desde «Montajes»; si no, " +
+          "pídele a quien administra el supermercado que te invite con tu correo."
         }
       >
         <a href="/login" style={{ ...BOTON, textDecoration: "none" }}>Entrar a RECABRA</a>
@@ -165,8 +165,8 @@ export default function Montaje({ sinToken = false }: {
         titulo="Este enlace está incompleto"
         texto={
           "Le falta un pedazo: a veces el correo lo corta al abrirlo o al copiarlo. " +
-          "Volvé al correo y tocá el botón «Ver dónde queda y confirmar». Si sigue igual, " +
-          "pedile a quien administra el supermercado que te lo mande de nuevo."
+          "Vuelve al correo y toca el botón «Ver dónde queda y confirmar». Si sigue igual, " +
+          "pídele a quien administra el supermercado que te lo mande de nuevo."
         }
       />
     );
@@ -176,14 +176,14 @@ export default function Montaje({ sinToken = false }: {
     return (
       <Aviso
         titulo="Este contrato se canceló"
-        texto="Ya no hay nada que montar con este enlace. Si te parece un error, avisale a quien administra el supermercado."
+        texto="Ya no hay nada que montar con este enlace. Si te parece un error, avísale a quien administra el supermercado."
       />
     );
   }
 
   if (estado === "error" || !espacio || !item) {
     return (
-      <Aviso titulo="No se pudo cargar" texto={error || "Probá de nuevo cuando tengas señal."}>
+      <Aviso titulo="No se pudo cargar" texto={error || "Prueba de nuevo cuando tengas señal."}>
         <button onClick={cargar} style={BOTON}>
           <RefreshCw size={15} /> Reintentar
         </button>

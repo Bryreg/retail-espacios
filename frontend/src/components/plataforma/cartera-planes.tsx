@@ -59,8 +59,8 @@ function EditorActivar({ fila, precio, onHecho, onCancelar }: {
 
   const guardar = async () => {
     if (busy) return;
-    if (!referencia.trim()) { setError("Escribí la referencia del pago (la de la transferencia)."); return; }
-    if (conSuscripcion && (pesos === null || pesos <= 0)) { setError("Escribí el valor pactado al mes, en pesos."); return; }
+    if (!referencia.trim()) { setError("Escribe la referencia del pago (la de la transferencia)."); return; }
+    if (conSuscripcion && (pesos === null || pesos <= 0)) { setError("Escribe el valor pactado al mes, en pesos."); return; }
     setBusy(true);
     setError(null);
     try {
@@ -133,7 +133,7 @@ function EditorCambiar({ fila, a, onHecho, onCancelar }: {
   const [error, setError] = useState<string | null>(null);
   const guardar = async () => {
     if (busy) return;
-    if (!motivo.trim()) { setError("Escribí el motivo: queda en el historial."); return; }
+    if (!motivo.trim()) { setError("Escribe el motivo: queda en el historial."); return; }
     setBusy(true);
     setError(null);
     try {

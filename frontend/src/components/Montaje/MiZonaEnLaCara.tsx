@@ -51,8 +51,8 @@ export function tituloDeMiZona(cara: "A" | "B"): string {
 /** El pie: cómo se mira el dibujo, para no armar al revés. */
 export function pieDeMiZona(orientacion: "frente" | "arriba"): string {
   return orientacion === "arriba"
-    ? "Vista desde arriba: el borde de abajo es el frente. Armá sólo en lo pintado."
-    : "Vista de frente, como la ves parada delante del mueble. Armá sólo en lo pintado; lo gris es el resto de la cara.";
+    ? "Vista desde arriba: el borde de abajo es el frente. Arma sólo en lo pintado."
+    : "Vista de frente, como la ves parada delante del mueble. Arma sólo en lo pintado; lo gris es el resto de la cara.";
 }
 
 /**

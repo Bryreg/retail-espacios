@@ -119,13 +119,13 @@ await prueba("lo que falta para guardar una revisión: las reglas del servidor",
   assert.match(SU.faltaParaRevisar({ ...base, resultado: "coincide" }), /viste en la tienda/);
   assert.equal(SU.faltaParaRevisar({ ...base, resultado: "coincide", hayFotoNueva: true }), null);
   assert.equal(SU.faltaParaRevisar({ ...base, resultado: "coincide", enLaTienda: true }), null);
-  assert.match(SU.faltaParaRevisar({ ...base, resultado: "no_coincide" }), /Tocá los números/);
+  assert.match(SU.faltaParaRevisar({ ...base, resultado: "no_coincide" }), /Toca los números/);
   assert.match(SU.faltaParaRevisar({ ...base, resultado: "no_coincide", numeros: [4] }), /del 1 al 3/);
-  assert.match(SU.faltaParaRevisar({ ...base, resultado: "no_coincide", otraCosa: true }), /escribí qué hay que corregir/);
+  assert.match(SU.faltaParaRevisar({ ...base, resultado: "no_coincide", otraCosa: true }), /escribe qué hay que corregir/);
   assert.equal(SU.faltaParaRevisar({ ...base, resultado: "no_coincide", numeros: [2] }), null);
   // Las mismas frases que el servidor.
   const servicio = leerPy("services/supervision_planogramas.py");
-  for (const f of ["Tocá los números que quedaron mal (o «Otra cosa»).", "Con «Otra cosa», escribí qué hay que corregir.",
+  for (const f of ["Toca los números que quedaron mal (o «Otra cosa»).", "Con «Otra cosa», escribe qué hay que corregir.",
     "No hay foto nueva: sólo se da por buena si la viste en la tienda."]) assert.ok(servicio.includes(f), `el servidor no dice «${f}»`);
 });
 
@@ -185,7 +185,7 @@ await prueba("confirmar una reserva dice a quiénes salió el aviso (2026-11-20)
   assert.equal(SU.textoDeLaConfirmacion("PUN-09", av({ montaje: ["m@x.co"], montaje_pendiente: [] })),
     "PUN-09 pasó a contrato. Salió el aviso al área comercial, al proveedor y a quien monta.");
   assert.equal(SU.textoDeLaConfirmacion("PUN-09", av({ proveedor: [], proveedor_sin_correo: ["Lácteos"], montaje_pendiente: [] })),
-    "PUN-09 pasó a contrato. Salió el aviso al área comercial. El proveedor no tiene correo: avisale vos.");
+    "PUN-09 pasó a contrato. Salió el aviso al área comercial. El proveedor no tiene correo: avísale tú.");
   assert.match(SU.textoDeLaConfirmacion("PUN-09", av({ smtp_listo: false })), /No salió ningún correo: el correo no está configurado/);
   assert.equal(SU.textoDeLaConfirmacion("PUN-09", null), "PUN-09 pasó a contrato.");
   // Ni direcciones ni plata en el texto.

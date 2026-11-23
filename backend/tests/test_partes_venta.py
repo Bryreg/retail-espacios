@@ -266,7 +266,7 @@ def test_el_contrato_suelto_exige_el_codigo_completo_de_lo_que_se_vende_por_part
                               ("NEV-03", "NAVE-NEV-03")]:
         r = _suelto(client, admin, escrito)
         assert r.status_code == 409, (escrito, r.text)
-        assert f"Escribilo «{canonico}»" in r.json()["detail"], (escrito, r.text)
+        assert f"Escríbelo «{canonico}»" in r.json()["detail"], (escrito, r.text)
     assert client.get("/api/spaces/comercial", headers=admin).json() == {}
     # Con espacios de más o en minúsculas ya no hace falta pedirlo: find-or-create
     # guarda el código en su forma completa (fase 2), así que la fila es la misma

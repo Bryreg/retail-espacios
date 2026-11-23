@@ -530,7 +530,7 @@ export default function MountView({
       </header>
       {!cargando && layoutListo && cuenta.sin_montar === 0 && sinConexion && (
         <p className="mj-aviso">
-          La lista no se pudo actualizar. Buscá señal y volvé a entrar antes de dar por
+          La lista no se pudo actualizar. Busca señal y vuelve a entrar antes de dar por
           hecho que no hay nada.
         </p>
       )}

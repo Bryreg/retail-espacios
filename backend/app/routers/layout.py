@@ -401,7 +401,7 @@ def participaciones_vivas(db: Session, sede: str, previas: list, nuevas: list) -
         ) if x)
         frases.append(
             f"{_cara_corta(cara, sede)} tiene {_plural(n, 'participación viva', 'participaciones vivas')} "
-            f"({cuales}). {'Cancelala o dejá que venza' if len(vivos) == 1 else 'Cancelalas o dejá que venzan'} "
+            f"({cuales}). {'Cancélala o deja que venza' if len(vivos) == 1 else 'Cancélalas o deja que venzan'} "
             "antes de cambiar cómo se vende."
         )
     return frases
@@ -1300,7 +1300,7 @@ def renombrar_sede(
     if sede_de_ejemplo.es_de_ejemplo(db, sede):
         raise HTTPException(
             status_code=409,
-            detail="La sede de ejemplo no se renombra: cuando no la necesites, borrala desde Ajustes › Sedes.",
+            detail="La sede de ejemplo no se renombra: cuando no la necesites, bórrala desde Ajustes › Sedes.",
         )
     snap = plano_de_la_sede(db, sede)
     leido = snap.updated_at if snap else None
@@ -1319,7 +1319,7 @@ def renombrar_sede(
                     "code": "layout_conflict",
                     "message": (
                         f"Otro equipo guardó cambios en «{sede}» mientras editabas. "
-                        "Actualizá para ver la versión del servidor antes de renombrar."
+                        "Actualiza para ver la versión del servidor antes de renombrar."
                     ),
                     "server_updated_at": guardada.isoformat(),
                 },
@@ -1339,7 +1339,7 @@ def renombrar_sede(
             status_code=409,
             detail={"code": "renombre_bloqueado",
                     "message": f"Otro equipo creó algo con el nombre «{payload.nuevo}» mientras renombrabas: "
-                               "actualizá y volvé a intentar.",
+                               "actualiza y vuelve a intentar.",
                     "motivos": []},
         )
     except Exception:
@@ -1403,7 +1403,7 @@ def renombrar_sede(
         db.rollback()
         raise HTTPException(
             status_code=409,
-            detail={"code": "sede_existe", "message": f"Ya hay una sede «{hecho.nuevo}»: elegí otro nombre.",
+            detail={"code": "sede_existe", "message": f"Ya hay una sede «{hecho.nuevo}»: elige otro nombre.",
                     "motivos": []},
         )
     fila = db.get(LayoutSnapshot, snap_id) if snap_id is not None else None
@@ -1435,7 +1435,7 @@ def _repisa(db: Session, sede: str, fixture_id: str, slot_id: str):
         fixtures = []
     mueble = next((f for f in fixtures if isinstance(f, dict) and f.get("id") == fixture_id), None)
     if mueble is None:
-        raise HTTPException(status_code=404, detail="Ese mueble no está en el plano guardado: guardá el plano y volvé a intentar.")
+        raise HTTPException(status_code=404, detail="Ese mueble no está en el plano guardado: guarda el plano y vuelve a intentar.")
     repisa = next((x for x in mueble.get("slots") or [] if isinstance(x, dict) and x.get("id") == slot_id), None)
     if repisa is None:
         raise HTTPException(status_code=404, detail="Esa repisa no está en el plano guardado.")
@@ -1471,12 +1471,12 @@ def repisa_a_contrato(
     leido = snap.updated_at
     proveedor = str(repisa.get("supplierName") or "").strip()
     if not proveedor:
-        raise HTTPException(status_code=409, detail="La repisa no tiene proveedor: no hay qué pasar a contrato. Liberala.")
+        raise HTTPException(status_code=409, detail="La repisa no tiene proveedor: no hay qué pasar a contrato. Libérala.")
     desde = _fecha_iso(repisa.get("startDate"))
     hasta = _fecha_iso(repisa.get("endDate"))
     if desde is None or hasta is None or hasta < desde:
         raise HTTPException(status_code=409, detail=(
-            "A la repisa le faltan las fechas (o están al revés): así no es un contrato. Liberala y vendé "
+            "A la repisa le faltan las fechas (o están al revés): así no es un contrato. Libérala y vende "
             "lo suyo en Contratos."))
     try:
         al_mes = al_peso(float(repisa.get("negotiatedValue") or 0))
@@ -1518,7 +1518,7 @@ def repisa_a_contrato(
                              LayoutSnapshot.updated_at: datetime.now(timezone.utc)}, synchronize_session=False))
         if escritas == 0:
             raise HTTPException(status_code=409, detail=(
-                f"El plano de «{sede}» cambió mientras se pasaba la repisa: recargá y volvé a intentar."))
+                f"El plano de «{sede}» cambió mientras se pasaba la repisa: recarga y vuelve a intentar."))
 
     try:
         hecho = confirmar_lote(db, lote, background_tasks, cliente, planilla=False, request=request, rol=rol,
@@ -1602,7 +1602,7 @@ def _escritura_perdida(db: Session, sede: str) -> HTTPException:
             "code": "layout_conflict",
             "message": (
                 f"Otro equipo guardó cambios en «{sede}» mientras editabas. "
-                "Actualizá para ver la versión del servidor antes de volver a guardar."
+                "Actualiza para ver la versión del servidor antes de volver a guardar."
             ),
             "server_updated_at": guardada.isoformat() if guardada else None,
         },
@@ -1651,7 +1651,7 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                     "code": "layout_conflict",
                     "message": (
                         f"Otro equipo guardó cambios en «{sede}» mientras editabas. "
-                        "Actualizá para ver la versión del servidor antes de volver a guardar."
+                        "Actualiza para ver la versión del servidor antes de volver a guardar."
                     ),
                     "server_updated_at": stored.isoformat(),
                 },

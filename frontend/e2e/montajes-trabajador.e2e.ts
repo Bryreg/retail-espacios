@@ -248,8 +248,8 @@ test("al trabajador: la ayuda del Inicio sin «Canon» y el «no realizado» le 
   await page.goto("/montajes");
   await page.locator('[data-montaje="contrato"]').getByRole("button", { name: "Ver registro" }).click();
   const resolver = page.locator("[data-resolver-montaje]");
-  await expect(resolver).toContainText("Avisale a quien administra la sede que falta el material del proveedor");
-  await expect(resolver).not.toContainText("Reclamale");
+  await expect(resolver).toContainText("Avísale a quien administra la sede que falta el material del proveedor");
+  await expect(resolver).not.toContainText("Reclámale");
 });
 
 test("«Pendientes» lleva el mismo número en Montajes que en el Inicio, entrando directo", async ({ page, request }) => {

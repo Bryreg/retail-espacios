@@ -694,7 +694,7 @@ def create_lease(
         raise HTTPException(
             status_code=409,
             detail=(f"«{codigo_del_candado}» cambió de código mientras se guardaba (ahora es «{space.code}»): "
-                    "recargá y volvé a intentar."),
+                    "recarga y vuelve a intentar."),
         )
 
     # The UI hides the contract form for infrastructure, but the rule belongs
@@ -731,7 +731,7 @@ def create_lease(
         else:
             detalle = (
                 f"«{space.code}» está marcado como no comercializable. "
-                "Cambiá su destino a «Comercializable» en el plano para poder asignarle un contrato."
+                "Cambia su destino a «Comercializable» en el plano para poder asignarle un contrato."
             )
         raise HTTPException(status_code=409, detail=detalle)
     if motivo:
@@ -761,7 +761,7 @@ def create_lease(
         raise HTTPException(
             status_code=409,
             detail=(
-                f"Escribilo «{canonico}», con la sede y sin espacios: un mueble que se vende "
+                f"Escríbelo «{canonico}», con la sede y sin espacios: un mueble que se vende "
                 "por partes se reconoce por su código completo, y así nunca se vende entero "
                 "y por partes a la vez."
             ),
@@ -784,7 +784,7 @@ def create_lease(
         elif otro_space.id == space.id:
             detalle = (
                 f"El espacio ya tiene un contrato activo del {overlapping.start_date}"
-                f" al {overlapping.end_date}. Cancelalo primero o ajustá las fechas."
+                f" al {overlapping.end_date}. Cancélalo primero o ajusta las fechas."
             )
         else:
             detalle = frase_de_choque(space.code, otro_space.code or "", overlapping)
@@ -900,7 +900,7 @@ def create_lease(
         ]
         if fila_parte:
             rows.insert(1, fila_parte)
-        footer = "Cualquier ajuste sobre lo acordado, respondé este correo."
+        footer = "Cualquier ajuste sobre lo acordado, responde este correo."
         encolar_correo(
             background_tasks, db, send_mail_to_bg, [supplier.email], subject, html_shell(subject, rows, footer)
         )

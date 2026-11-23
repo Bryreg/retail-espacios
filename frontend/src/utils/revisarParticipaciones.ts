@@ -272,8 +272,8 @@ export function paraRevisarDeResumen(
       clave: `sinmueble|${x.codigo_cara}`, rotulo: rotuloDeCara(x.fixture_code || x.codigo_cara, x.cara, mueble),
       abrir: mueble ? { fixtureId: mueble.id, cara: x.cara } : null,
       frase: x.en_el_plano
-        ? `ya no se vende por participación y tiene ${vivas}: volvé a venderla así o cancelá lo que quede vivo.`
-        : `ya no está en el plano y tiene ${vivas}: volvé a poner el mueble o cancelá lo que quede vivo.`,
+        ? `ya no se vende por participación y tiene ${vivas}: vuelve a venderla así o cancela lo que quede vivo.`
+        : `ya no está en el plano y tiene ${vivas}: vuelve a poner el mueble o cancela lo que quede vivo.`,
     });
   }
 

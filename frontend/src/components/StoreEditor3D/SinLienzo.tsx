@@ -40,7 +40,7 @@ const TEXTOS: Record<CausaSinLienzo, { titulo: string; cuerpo: string }> = {
   sin_webgl: {
     titulo: "Este navegador no puede mostrar el 3D",
     cuerpo:
-      "Le falta WebGL: la aceleración gráfica está apagada o el equipo no la tiene. Todo lo del plano se hace en el 2D. Para ver el 3D, prendé «Usar aceleración por hardware» en la configuración del navegador o probá con otro (Chrome, Edge o Firefox al día).",
+      "Le falta WebGL: la aceleración gráfica está apagada o el equipo no la tiene. Todo lo del plano se hace en el 2D. Para ver el 3D, activa «Usar aceleración por hardware» en la configuración del navegador o prueba con otro (Chrome, Edge o Firefox al día).",
   },
   perdido: {
     titulo: "El 3D se detuvo",

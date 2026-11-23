@@ -184,7 +184,7 @@ export default function ParticipacionesDeLaCara({
 
       {datos && !datos.por_participacion && (
         <div className="nota">
-          En el plano guardado esta cara todavía no se vende por participación: esperá a que se guarde el plano.
+          En el plano guardado esta cara todavía no se vende por participación: espera a que se guarde el plano.
         </div>
       )}
 

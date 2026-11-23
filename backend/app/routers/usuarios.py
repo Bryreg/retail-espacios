@@ -44,7 +44,7 @@ ULTIMO_DUENIO = "No se puede dejar al supermercado sin dueño: primero dale el r
 # acceso en el acto, y quien se baja de rol puede quedarse sin poder volver.
 # Lo hace otra persona: a un dueño, otro dueño; a un administrador, también
 # otro administrador.
-NO_A_VOS_MISMO = "No podés desactivarte ni cambiarte el rol a vos mismo: pedíselo a otra persona que maneje el equipo."
+NO_A_VOS_MISMO = "No puedes desactivarte ni cambiarte el rol a ti mismo: pídeselo a otra persona que maneje el equipo."
 
 
 def _actor_es_duenio(reg, sub, cliente_slug: str) -> bool:
@@ -187,7 +187,7 @@ def invitar_usuario(
                 .first()
             )
             if ya_miembro is not None:
-                raise HTTPException(status_code=409, detail="Esa persona ya es miembro de este supermercado: cambiale el rol desde la lista.")
+                raise HTTPException(status_code=409, detail="Esa persona ya es miembro de este supermercado: cámbiale el rol desde la lista.")
 
         ahora = datetime.now(timezone.utc)
         expira = ahora + timedelta(days=INVITACION_TTL_DIAS)
@@ -239,7 +239,7 @@ def invitar_usuario(
         filas = [
             ("Supermercado", nombre),
             ("Rol", ROL_EN_EL_CORREO.get(rol_nuevo, rol_nuevo)),
-            ("Entrá con", escape(email)),
+            ("Entra con", escape(email)),
         ]
         if quien:
             filas.insert(0, ("Te invitó", escape(quien)))
@@ -248,9 +248,9 @@ def invitar_usuario(
             f"Invitación a {cliente.nombre}",
             filas,
             footer=(
-                f'Entrá desde <a href="{enlace}">{enlace}</a> con la cuenta '
+                f'Entra desde <a href="{enlace}">{enlace}</a> con la cuenta '
                 f'<b>{escape(email)}</b>: con Google, si es una cuenta de Google, o creando '
-                f'una cuenta de correo con esa misma dirección. Si entrás con otra cuenta, la '
+                f'una cuenta de correo con esa misma dirección. Si entras con otra cuenta, la '
                 f'invitación no la va a encontrar. El enlace vence en {INVITACION_TTL_DIAS} días.'
             ),
         )

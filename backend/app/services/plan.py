@@ -500,7 +500,7 @@ def correo_de_solicitud(nombre: str, slug: str, email: str) -> tuple[str, str]:
     asunto = "RECABRA · piden activar el plan"
     filas = [("Supermercado", escape(nombre)), ("Código", escape(slug)), ("Lo pidió", escape(email))]
     pie = ("Está en plan gratis y su dueño pidió pasar al plan pago. Cuando llegue el pago, "
-           "activalo desde la consola: Lo operativo › Planes › «Activar plan».")
+           "actívalo desde la consola: Lo operativo › Planes › «Activar plan».")
     return asunto, html_shell(asunto, filas, pie)
 
 

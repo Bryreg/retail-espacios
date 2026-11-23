@@ -6997,13 +6997,13 @@ prueba("los rechazos del guardado de las participaciones y la entrada a Distribu
   assert.match(enEditor, /const mirada = caraDelPanel\.current\?\.fixtureId === fixtureId \? caraDelPanel\.current\.cara : "A";/);
   assert.match(enEditor, /entrar\(\{ sede, fixtureId, codigo: fix\.code, cara: carasDe\(fix\) === 2 \? mirada : "A" \}\)/,
     "«Distribuir esta cara» entra siempre en la A aunque se esté mirando la B");
-  assert.match(enEditor, /if \(enReunion \|\| presentationMode\) \{ setWarning\("Terminá la reunión \(o Presentar\) para distribuir\."\); return; \}/);
+  assert.match(enEditor, /if \(enReunion \|\| presentationMode\) \{ setWarning\("Termina la reunión \(o Presentar\) para distribuir\."\); return; \}/);
   assert.match(enEditor, /st\.abrirFormulario\(\{ modo: "renovar", terminoId: renovar \}\)/);
   // El botón del panel, con el mismo bloqueo.
   const panel = cuerpoDe("function CommercialPanel(", "export class CanvasErrorBoundary");
   assert.match(panel, /\{isAdmin && onDistribuir && tieneSuperficie\(fix\.type\) && \(/);
   assert.match(panel, /motivo=\{motivoSinDistribuir\} \/>/);
-  assert.match(editorCodigo, /return c\.enReunion \|\| c\.presentationMode \|\| c\.privadoPara !== undefined \|\| c\.firstPerson\s*\? "Terminá la reunión \(o Presentar\) para distribuir\."/);
+  assert.match(editorCodigo, /return c\.enReunion \|\| c\.presentationMode \|\| c\.privadoPara !== undefined \|\| c\.firstPerson\s*\? "Termina la reunión \(o Presentar\) para distribuir\."/);
 });
 
 // ── Distribución: arreglos del Editor 3D tras la revisión final ────────────

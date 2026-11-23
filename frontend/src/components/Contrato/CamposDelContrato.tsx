@@ -51,7 +51,7 @@ export function CampoProveedor({ valor, onCambio }: { valor: string; onCambio: (
           onKeyDown={(e) => {
             if (e.key === "Tab" && !e.shiftKey && resto && sugerido) { e.preventDefault(); onCambio(sugerido); }
           }}
-          placeholder="Escribí el nombre"
+          placeholder="Escribe el nombre"
           aria-label="Proveedor"
           autoComplete="off"
           spellCheck={false}
@@ -121,7 +121,7 @@ export function ComoSeCobra({ c }: { c: Contrato }) {
 /** El total con cobro por ventas: no se sabe todavía, y se dice así. */
 export function totalPorVentas(c: Contrato): { cifra: string; detalle: string } {
   const cifra = c.ventasPb !== null ? `${pct(c.ventasPb)} de las ventas` : "% de las ventas";
-  const detalle = c.cortes.length === 0 ? "Elegí las fechas para ver los cortes."
+  const detalle = c.cortes.length === 0 ? "Elige las fechas para ver los cortes."
     : c.corte === "al_final" ? `Se calcula al final: ${textoDeCortes(c.cortes)}.`
     : `Se calcula en cada corte: ${textoDeCortes(c.cortes)}.`;
   return { cifra, detalle };

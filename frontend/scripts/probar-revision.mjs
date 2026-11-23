@@ -435,7 +435,7 @@ prueba("una doble a 0,30 m de otra: avisa, nombra a la otra y dice cuánto queda
   assert.equal(h.length, 2);
   assert.equal(h[0].severidad, "aviso");
   assert.deepEqual(h[0].ids, ["gon-01", "gon-02"]);
-  assert.equal(h[0].texto, "Una cara de GON-01 queda a 0,30 m de GON-02: nadie se para a mirarla. Si va contra la pared o contra otra, hacela mural.");
+  assert.equal(h[0].texto, "Una cara de GON-01 queda a 0,30 m de GON-02: nadie se para a mirarla. Si va contra la pared o contra otra, hazla mural.");
 });
 
 prueba("con 1,20 m de pasillo, nada; con 0,56 m (un hombro), nada; con 0,55 m, aviso", () => {
@@ -473,7 +473,7 @@ prueba("la normal sigue al giro: girada 90°, la A mira a −x; un mueble bajo (
 
 prueba("el texto del borde del plano, y nunca cambia el tipo ni nada del mueble", () => {
   assert.equal(R.textoDeCaraInaccesible("GON-07", 0.123, null),
-    "Una cara de GON-07 queda a 0,12 m del borde del plano: nadie se para a mirarla. Si va contra la pared o contra otra, hacela mural.");
+    "Una cara de GON-07 queda a 0,12 m del borde del plano: nadie se para a mirarla. Si va contra la pared o contra otra, hazla mural.");
   const plano = [doble("gon-01", 0), doble("gon-02", 1.2)];
   const antes = JSON.stringify(plano);
   R.revisarPlano(plano);

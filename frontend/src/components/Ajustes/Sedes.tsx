@@ -116,7 +116,7 @@ export default function SedesDeAjustes() {
       {(papelera.length > 0 || avisoPapelera) && (
         <section className="aj-papelera" data-papelera-de-sedes aria-label="Papelera de sedes">
           <h4 className="aj-sub">Papelera</h4>
-          <p className="aj-nota">Una sede borrada queda acá 30 días. Restaurarla devuelve su plano, sus códigos y los contratos que siguen en fecha.</p>
+          <p className="aj-nota">Una sede borrada queda aquí 30 días. Restaurarla devuelve su plano, sus códigos y los contratos que siguen en fecha.</p>
           {avisoPapelera && <p className="aj-nota" role="status">{avisoPapelera}</p>}
           <ul className="aj-lista">
             {papelera.map((p) => (

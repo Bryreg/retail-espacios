@@ -831,7 +831,7 @@ def guardar_suscripcion(slug: str, datos: dict, actor: str) -> dict:
         except IntegrityError as e:
             reg.rollback()
             raise Conflicto(
-                "Alguien acaba de cargar la suscripción de este cliente: recargá la cartera y volvé a intentar."
+                "Alguien acaba de cargar la suscripción de este cliente: recarga la cartera y vuelve a intentar."
             ) from e
         return _suscripcion_dict(sus)
     finally:
@@ -878,14 +878,14 @@ def emitir_factura(slug: str, datos: dict, actor: str, *, hoy: date | None = Non
         if sus is None:
             raise Conflicto(
                 "Este cliente no tiene suscripción: está exento de la cobranza. "
-                "Cargá su suscripción antes de emitirle una cuenta de cobro."
+                "Carga su suscripción antes de emitirle una cuenta de cobro."
             )
         if datos.get("subtotal_cop") is None:
             subtotal = sus.valor_cop * sus.cantidad * meses
             if subtotal > TOPE_COP:
                 raise DatoInvalido(
                     f"Lo pactado por {meses} meses da {_miles(subtotal)} pesos: pasa el tope de "
-                    f"{_miles(TOPE_COP)} de una cuenta de cobro. Partila en períodos más cortos."
+                    f"{_miles(TOPE_COP)} de una cuenta de cobro. Pártela en períodos más cortos."
                 )
         else:
             subtotal = _entero(datos.get("subtotal_cop"), 0, TOPE_COP, "El subtotal")
@@ -911,7 +911,7 @@ def emitir_factura(slug: str, datos: dict, actor: str, *, hoy: date | None = Non
                 raise Conflicto(
                     f"Ya hay una cuenta de cobro viva que cubre meses de {periodo} para este cliente "
                     f"({viva.numero}, {viva.periodo}): un mes se cobra una sola vez. Si salió mal, "
-                    "anulala primero."
+                    "anúlala primero."
                 )
         if reg.query(FacturaCobro.id).filter(FacturaCobro.numero == numero).first() is not None:
             raise Conflicto(f"El número {numero} ya está usado: los números no se repiten, ni los de una anulada.")
@@ -946,7 +946,7 @@ def emitir_factura(slug: str, datos: dict, actor: str, *, hoy: date | None = Non
         except IntegrityError as e:
             reg.rollback()
             raise Conflicto(
-                "Otra cuenta de cobro con ese período o ese número acaba de registrarse: recargá la cartera."
+                "Otra cuenta de cobro con ese período o ese número acaba de registrarse: recarga la cartera."
             ) from e
         return _factura_dict(factura, [], dia)
     finally:
@@ -995,7 +995,7 @@ def registrar_pago(factura_id: int, datos: dict, actor: str, *, hoy: date | None
         if recibido + retefuente + reteica + reteiva > falta + TOLERANCIA_COP:
             raise Conflicto(
                 f"El pago supera lo que falta de esta cuenta de cobro ({_miles(falta)} pesos). Si la "
-                "transferencia pagó varias, registrá en cada una la parte que le toca, con la misma "
+                "transferencia pagó varias, registra en cada una la parte que le toca, con la misma "
                 "referencia."
             )
         pago = PagoCobro(

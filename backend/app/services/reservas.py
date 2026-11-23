@@ -78,7 +78,7 @@ def _exigir_viva(r: ReservaDeEspacio) -> None:
         raise _error(409, "no_viva", "Esa reserva ya se confirmó o se canceló.")
     if r.caduca < hoy():
         raise _error(409, "reserva_caducada",
-                     f"La reserva caducó el {r.caduca.isoformat()}: cargá una nueva desde Contratos.")
+                     f"La reserva caducó el {r.caduca.isoformat()}: carga una nueva desde Contratos.")
 
 
 def confirmar(db: Session, reserva_id: int, e: dict, actor: str) -> tuple[ReservaDeEspacio, FilaOut]:
@@ -99,12 +99,12 @@ def confirmar(db: Session, reserva_id: int, e: dict, actor: str) -> tuple[Reserv
     if por_ventas:
         if not cobro.get("porcentaje") or not (0 < cobro["porcentaje"] <= 100) \
                 or cobro.get("corte") not in ("mensual", "al_final"):
-            raise _error(422, "cobro", "Escribí el porcentaje de las ventas y cada cuánto se carga lo vendido.")
+            raise _error(422, "cobro", "Escribe el porcentaje de las ventas y cada cuánto se carga lo vendido.")
         valor = 0.0
     else:
         valor = e.get("valor") if e.get("valor") is not None else r.valor
         if not valor or valor <= 0:
-            raise _error(422, "valor", "Escribí el valor del contrato.")
+            raise _error(422, "valor", "Escribe el valor del contrato.")
     space = r.space
     # Revisa como la planilla (el plano, la compuerta, los choques y las
     # participaciones vivas), con la reserva ya fuera de la cuenta: si no,

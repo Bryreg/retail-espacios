@@ -679,7 +679,7 @@ export default function Analisis({ datos, manejo }: { datos: DatosDelAnalisis; m
               {datos.preparacion.sinDistribuir !== null && <tr><td>Caras con participaciones sin distribuir</td><td className="n">{datos.preparacion.sinDistribuir}</td><td>{datos.preparacion.sinDistribuir ? <Estado tono="aviso">Por distribuir</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>}
               {datos.preparacion.sinPlanometria !== null && <tr><td>Contratos sin planometría</td><td className="n">{datos.preparacion.sinPlanometria}</td><td>{datos.preparacion.sinPlanometria ? <Estado tono="aviso">Por cargar</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>}
               <tr><td>Montajes que no coinciden</td><td className="n">{datos.preparacion.noCoinciden}</td><td>{datos.preparacion.noCoinciden ? <Estado tono="aviso">Esperando corrección</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>
-              <tr><td>Montajes que no se pudieron hacer</td><td className="n">{datos.preparacion.noRealizados}</td><td>{datos.preparacion.noRealizados ? <Estado tono="critico">{plata ? "Requieren gestión" : "Avisale a quien administra"}</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>
+              <tr><td>Montajes que no se pudieron hacer</td><td className="n">{datos.preparacion.noRealizados}</td><td>{datos.preparacion.noRealizados ? <Estado tono="critico">{plata ? "Requieren gestión" : "Avísale a quien administra"}</Estado> : <Estado tono="bien">Al día</Estado>}</td></tr>
             </tbody>
           </table>
           <div className="an-cta"><button type="button" className="mo-accion sec" onClick={manejo.onPendientes}>{plata ? "Resolver en Pendientes" : "Ver en Pendientes"}</button></div>

@@ -322,9 +322,9 @@ def enviar_la_guia(
     guia_servicio.puede_compartir(db, rol, cuerpo.version_id)
     correos = clean_recipients(cuerpo.correos)
     if not correos:
-        raise servicio._error(422, "sin_correos", "Escribí al menos un correo válido.")
+        raise servicio._error(422, "sin_correos", "Escribe al menos un correo válido.")
     if not correo_configurado():
-        raise servicio._error(409, "sin_correo", "El correo de RECABRA no está configurado: copiá el enlace y mandalo vos.")
+        raise servicio._error(409, "sin_correo", "El correo de RECABRA no está configurado: copia el enlace y mándalo tú.")
     nombre, _sede, v, _pl = guia_servicio.titulo(db, cuerpo.version_id)
     # La sede de ejemplo no manda un solo correo (2026-11-23): el enlace se
     # puede copiar y abrir, pero no sale a ninguna dirección.
@@ -332,7 +332,7 @@ def enviar_la_guia(
 
     if sede_de_ejemplo.es_de_ejemplo(db, _sede):
         raise servicio._error(409, "sede_de_ejemplo",
-                              "La sede de ejemplo no manda correos: copiá el enlace si querés verlo.")
+                              "La sede de ejemplo no manda correos: copia el enlace si quieres verlo.")
     from app.services import limites_del_gratis
 
     limites_del_gratis.anotar_correos(db, cliente, len(correos))
@@ -362,7 +362,7 @@ def _correo_de_la_guia(db: Session, version_id: int, cliente: Cliente, corregir:
     ]
     # Un botón grande y no una línea de texto: se abre en el celular.
     pie = (f'{boton_de_correo(url, "Abrir la guía")}<br>Se abre sin contraseña, '
-           "para imprimir o para seguirla en el teléfono. Al terminar, avisá cómo quedó (la foto no es obligatoria).<br><br>"
+           "para imprimir o para seguirla en el teléfono. Al terminar, avisa cómo quedó (la foto no es obligatoria).<br><br>"
            '<span style="color:#94A3B8;font-size:12px;">Si en el mueble hay otra versión impresa, vale ésta. '
            "El enlace es para quien monta: no lo reenvíes.</span>")
     return asunto, html_shell(asunto, rows, pie)

@@ -244,8 +244,8 @@ export function PartesDelMueble({ id, puedeEditar, sinTitulo = false, enElTema =
     const tope = campo === "tramos" ? tramosQueEntran(f) : 6;
     if (n < clase.minimo || n > tope) {
       setProblema(campo === "tramos"
-        ? `Los tramos van de ${clase.minimo} a ${tope} en este ancho (uno cada 60 cm como mínimo). Para venderlo entero, elegí «Entera».`
-        : `Por ${clase.plural}, de ${clase.minimo} a ${tope}. Para dejarla de una, elegí «Entera».`);
+        ? `Los tramos van de ${clase.minimo} a ${tope} en este ancho (uno cada 60 cm como mínimo). Para venderlo entero, elige «Entera».`
+        : `Por ${clase.plural}, de ${clase.minimo} a ${tope}. Para dejarla de una, elige «Entera».`);
       volver();
       return;
     }
@@ -426,7 +426,7 @@ export function PartesDelMueble({ id, puedeEditar, sinTitulo = false, enElTema =
       })()}
       {enParticipacion && (
         <p className={cl.nota} data-partes-participacion>
-          Se vende por partes de la cara: el porcentaje de cada marca se vende en Contratos (podés darle el 100 %),
+          Se vende por partes de la cara: el porcentaje de cada marca se vende en Contratos (puedes darle el 100 %),
           y dónde va cada una se ubica en Plano de la sede › 3D → «Distribuir la cara». Ni entera ni por partes, mientras se venda así.
         </p>
       )}

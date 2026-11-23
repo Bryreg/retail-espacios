@@ -393,7 +393,7 @@ function SeccionAccesos({ reporte }: { reporte: ReporteTransparencia }) {
       {reporte.accesos.total === 0 ? (
         <p style={parrafo} data-accesos="0">
           Nadie de RECABRA consultó los datos de tu supermercado en la ventana mostrada. Si
-          alguien lo hace, acá aparece la fecha (sin hora), el correo de quien consultó, qué hizo
+          alguien lo hace, aquí aparece la fecha (sin hora), el correo de quien consultó, qué hizo
           y el período; nunca qué miró exactamente.
         </p>
       ) : (

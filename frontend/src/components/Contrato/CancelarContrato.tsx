@@ -101,8 +101,8 @@ export default function CancelarContrato({
           {enLaBase.supplier?.name || "Sin proveedor"} · del{" "}
           {fechaCorta(enLaBase.start_date)} al {fechaCorta(enLaBase.end_date)}.
           <br />
-          Por eso el espacio no se deja vender en esas fechas, aunque acá arriba
-          figure libre. Si ese contrato ya no va, cancelalo.
+          Por eso el espacio no se deja vender en esas fechas, aunque aquí arriba
+          figure libre. Si ese contrato ya no va, cancélalo.
         </div>
       </div>
     </div>

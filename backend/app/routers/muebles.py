@@ -152,10 +152,10 @@ def cambiar(
     antes = datos_de(fila)
     fijos = []
     if datos["tipo"] != fila.tipo:
-        fijos.append(("tipo", "la familia de una ficha no cambia: retirala y armá otra"))
+        fijos.append(("tipo", "la familia de una ficha no cambia: retírala y arma otra"))
     if datos.get("tarifa") != antes.get("tarifa"):
         fijos.append(("tarifa", "la tarifa de una ficha no cambia: lo colocado la busca por la clave. "
-                                "Retirala y armá otra"))
+                                "Retírala y arma otra"))
     if fijos:
         raise _rechazo(fijos)
 

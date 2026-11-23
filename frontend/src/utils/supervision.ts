@@ -119,8 +119,8 @@ export function faltaParaRevisar(e: {
     return e.hayFotoNueva || e.enLaTienda ? null : "No hay foto nueva: sólo se da por buena si la viste en la tienda.";
   }
   if (e.numeros.some((n) => n < 1 || n > e.total)) return `Los números van del 1 al ${e.total}, como en la guía.`;
-  if (e.numeros.length === 0 && !e.otraCosa) return "Tocá los números que quedaron mal (o «Otra cosa»).";
-  if (e.otraCosa && !e.nota.trim()) return "Con «Otra cosa», escribí qué hay que corregir.";
+  if (e.numeros.length === 0 && !e.otraCosa) return "Toca los números que quedaron mal (o «Otra cosa»).";
+  if (e.otraCosa && !e.nota.trim()) return "Con «Otra cosa», escribe qué hay que corregir.";
   if (e.nota.length > 1000) return "La nota pasa de 1000 letras.";
   return null;
 }
@@ -151,7 +151,7 @@ export function textoDeLaConfirmacion(codigo: string, avisos: AvisosContrato | n
   return [
     hecho,
     quienes ? `Salió el aviso ${quienes}.` : "No salió ningún aviso: no hay contactos cargados para esta sede.",
-    avisos.proveedor.length === 0 && (avisos.proveedor_sin_correo?.length ?? 0) > 0 ? "El proveedor no tiene correo: avisale vos." : "",
+    avisos.proveedor.length === 0 && (avisos.proveedor_sin_correo?.length ?? 0) > 0 ? "El proveedor no tiene correo: avísale tú." : "",
     avisos.montaje.length === 0 && (avisos.montaje_pendiente?.length ?? 0) > 0
       ? "El de montaje sale cuando el espacio tenga su planometría." : "",
   ].filter(Boolean).join(" ");

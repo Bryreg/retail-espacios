@@ -25,7 +25,7 @@ class ProveedorQueFallaYDespuesAnda:
     def __call__(self, destinatarios, asunto, html):
         self.llamadas.append((list(destinatarios), asunto, html))
         if len(self.llamadas) <= self.fallas:
-            return False, ("Brevo rechazó la credencial o el remitente (HTTP 401). Revisá que EMAIL_API_KEY "
+            return False, ("Brevo rechazó la credencial o el remitente (HTTP 401). Revisa que EMAIL_API_KEY "
                            "sea válida. Respuesta: {\"to\": \"ana@alpina.com\"}"), 0.1
         return True, "Enviado.", 0.1
 

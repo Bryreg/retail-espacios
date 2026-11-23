@@ -23,8 +23,8 @@ export default function PublicarVersion({ numero, vigente, antes, despues, nombr
   const cambios = queCambia(antes, despues, nombre);
   const CAMPO = "w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm text-ink-1 focus:border-accent focus:outline-none";
   const ETIQUETA = "mb-1 block text-[10px] font-medium uppercase tracking-widest text-ink-3";
-  const problema = !desde ? "Elegí desde cuándo rige." : desde < hoy ? "«Rige desde» no puede ser antes de hoy."
-    : conFin && !hasta ? "Elegí hasta cuándo, o sacá «Tiene fin»." : conFin && hasta < desde ? "«Hasta» no puede ser antes de «Rige desde»." : null;
+  const problema = !desde ? "Elige desde cuándo rige." : desde < hoy ? "«Rige desde» no puede ser antes de hoy."
+    : conFin && !hasta ? "Elige hasta cuándo, o saca «Tiene fin»." : conFin && hasta < desde ? "«Hasta» no puede ser antes de «Rige desde»." : null;
   async function publicar() {
     if (problema || haciendo) return;
     setHaciendo(true);

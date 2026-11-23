@@ -38,7 +38,7 @@ CABECERA_PLAN = "X-Plan"
 #: Lo que lee la persona. Sin montos: lo ve cualquier administrador, y la
 #: pantalla de Contratos se usa delante de proveedores.
 CONTRATOS_SON_DEL_PLAN_PAGO = (
-    "Los contratos y las reservas son del plan pago: activá el plan para guardarlos. "
+    "Los contratos y las reservas son del plan pago: activa el plan para guardarlos. "
     "Lo que armaste sigue en pantalla."
 )
 

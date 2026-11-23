@@ -125,7 +125,7 @@ def require_operador(request: Request, rol: str = Depends(require_auth)) -> str:
     if (os.getenv("OPERADOR_EXIGE_MFA") or "").strip() == "1" and not getattr(request.state, "actor_mfa", False):
         raise HTTPException(
             status_code=403,
-            detail="La consola pide verificación en dos pasos: activala en tu cuenta y volvé a entrar.",
+            detail="La consola pide verificación en dos pasos: actívala en tu cuenta y vuelve a entrar.",
         )
     return email
 
@@ -310,7 +310,7 @@ def correr_cobranza(
             status_code=409,
             detail=(
                 f"La cobranza automática está apagada ({cobranza_automatica.INTERRUPTOR}): "
-                "desde acá sólo se puede ensayar."
+                "desde aquí sólo se puede ensayar."
             ),
         )
     if not ensayo and fecha is not None:
@@ -694,7 +694,7 @@ def renombrar_cliente(slug: str, payload: NombreIn, email: str = Depends(require
                     detail=(
                         f"Ya hay un cliente activo que se llama así ({otro.slug}). "
                         "Dos clientes con el mismo nombre se confunden en la pantalla de ingreso: "
-                        "renombrá o archivá el otro primero."
+                        "renombra o archiva el otro primero."
                     ),
                 )
         fila.nombre = nombre
@@ -753,7 +753,7 @@ def reactivar_cliente(slug: str, payload: MotivoIn, email: str = Depends(require
                 status_code=409,
                 detail=(
                     f"Ya hay un cliente activo que se llama «{otro.nombre}» ({otro.slug}). "
-                    "Renombrá uno de los dos antes de reactivar este."
+                    "Renombra uno de los dos antes de reactivar este."
                 ),
             )
         fila.activo = True
@@ -822,12 +822,12 @@ def borrar_cliente(slug: str, payload: BorrarIn, email: str = Depends(require_op
         if fila.activo:
             raise HTTPException(
                 status_code=409,
-                detail="Primero archivalo: un cliente activo no se borra. El archivo se puede deshacer; el borrado no.",
+                detail="Primero archívalo: un cliente activo no se borra. El archivo se puede deshacer; el borrado no.",
             )
         if (payload.confirmacion or "").strip().lower() != slug_real:
             raise HTTPException(
                 status_code=422,
-                detail=f"Para borrarlo, escribí su código exacto: {slug_real}",
+                detail=f"Para borrarlo, escribe su código exacto: {slug_real}",
             )
     finally:
         reg.close()

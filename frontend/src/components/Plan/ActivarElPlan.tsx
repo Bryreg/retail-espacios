@@ -99,7 +99,7 @@ export default function ActivarElPlan({ onCerrar }: { onCerrar: () => void }) {
       // El botón que tenía el foco se va: el foco pasa a «Cerrar».
       window.setTimeout(() => salida.current?.focus(), 0);
     } catch (e) {
-      setError(describeError(e, "No se pudo enviar la solicitud. Probá de nuevo en un rato."));
+      setError(describeError(e, "No se pudo enviar la solicitud. Prueba de nuevo en un rato."));
     } finally {
       setPidiendo(false);
     }
@@ -121,12 +121,12 @@ export default function ActivarElPlan({ onCerrar }: { onCerrar: () => void }) {
         </header>
 
         {activo ? (
-          <p data-plan-activo>Ya podés guardar contratos y reservas: volvé a tocar el botón.</p>
+          <p data-plan-activo>Ya puedes guardar contratos y reservas: vuelve a tocar el botón.</p>
         ) : (
           <>
             <p>
               Los <b>contratos</b> y las <b>reservas</b> son del plan pago. Lo que armaste sigue en pantalla:
-              cerrá esta ventana y lo encontrás como lo dejaste.
+              cierra esta ventana y lo encuentras como lo dejaste.
             </p>
             {plan?.incluye_gratis && plan.incluye_pago && (
               <div className="plan-incluye">
@@ -160,7 +160,7 @@ export default function ActivarElPlan({ onCerrar }: { onCerrar: () => void }) {
                     {pago.instrucciones
                       ? <pre className="plan-transferencia" data-transferencia>{pago.instrucciones}</pre>
                       : pago.instrucciones_al_pedir
-                        ? " Los datos para transferir aparecen acá al pedir la activación."
+                        ? " Los datos para transferir aparecen aquí al pedir la activación."
                         : " RECABRA te escribe con los datos para transferir."}
                   </dd>
                 </div>
@@ -189,7 +189,7 @@ export default function ActivarElPlan({ onCerrar }: { onCerrar: () => void }) {
             )}
             {error && <div className="plan-error" role="alert">{error}</div>}
             {!plan && !leyendo && (
-              <div className="plan-error" role="alert">No se pudo leer el plan. Cerrá esta ventana y probá de nuevo.</div>
+              <div className="plan-error" role="alert">No se pudo leer el plan. Cierra esta ventana y prueba de nuevo.</div>
             )}
           </>
         )}

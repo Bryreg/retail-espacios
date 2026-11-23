@@ -179,7 +179,7 @@ function MarcoDeLaCara({ titulo, children }: { titulo: string; children: ReactNo
     <>
       <div className="guia-cara-marco" ref={marco}>{children}</div>
       <div className="guia-cara-acciones guia-solo-pantalla">
-        {desborda && <span>Deslizá de costado para ver toda la cara →</span>}
+        {desborda && <span>Desliza de costado para ver toda la cara →</span>}
         <button type="button" className="guia-btn" onClick={() => setGrande(true)} data-cara-en-grande>
           <Maximize2 {...ICONO} />Ver en grande
         </button>
@@ -252,7 +252,7 @@ export default function HojaDeGuia({ guia, marcable = false, generada, onMarcado
             ))}
             <li><Minus {...ICONO} />Lo que no está en esta hoja, se saca.</li>
           </ul>
-        ) : <p className="guia-nota">Todo lo de esta hoja es nuevo. Lo que no está acá, se saca.</p>}
+        ) : <p className="guia-nota">Todo lo de esta hoja es nuevo. Lo que no está aquí, se saca.</p>}
       </section>
 
       <section className="guia-paso">

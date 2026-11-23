@@ -115,7 +115,7 @@ export default function CopiarZonas({ caras, onCerrar }: { caras: number; onCerr
     );
   }, [origen, datos, zonasOrigen, zonas, espejo, elegidas, quitarLasDemas]);
   const frases = copia?.compatible && origen && datos ? frasesDeLaCopia(copia, origen, datos, { sucio }) : null;
-  const bloqueo = copia ? bloqueoDeLaCopia(copia) : "Elegí la cara de la que querés copiar.";
+  const bloqueo = copia ? bloqueoDeLaCopia(copia) : "Elige la cara de la que quieres copiar.";
 
   if (!activa || !datos) return null;
   const estampasOrigen = origen ? datosDeLaCara(origen).estampas : null;
@@ -162,7 +162,7 @@ export default function CopiarZonas({ caras, onCerrar }: { caras: number; onCerr
         {errorResumen && <p role="alert" style={{ color: ROJO }}>{errorResumen}</p>}
         {leyendo && <p>Leyendo la cara…</p>}
         {errorOrigen && <p role="alert" style={{ color: ROJO }}>{errorOrigen}</p>}
-        {sinNada && <p data-sin-nada-para-copiar>Esa cara no tiene piezas ubicadas para copiar. Elegí otra.</p>}
+        {sinNada && <p data-sin-nada-para-copiar>Esa cara no tiene piezas ubicadas para copiar. Elige otra.</p>}
 
         {/* Qué copiar (sólo si el origen tiene las dos capas) */}
         {origen && conConfirmada && conBorrador && (
@@ -179,7 +179,7 @@ export default function CopiarZonas({ caras, onCerrar }: { caras: number; onCerr
           </div>
         )}
         {origen?.distribucion?.para_revisar && capa === "confirmada" && conConfirmada && (
-          <p style={{ color: AMBAR }}>El mueble de origen cambió desde que se confirmó: revisá cómo queda.</p>
+          <p style={{ color: AMBAR }}>El mueble de origen cambió desde que se confirmó: revisa cómo queda.</p>
         )}
 
         {!sinNada && (
@@ -208,7 +208,7 @@ export default function CopiarZonas({ caras, onCerrar }: { caras: number; onCerr
                     <div>
                       <select className={CAMPO} value={valor} onChange={(e) => elegir(g.origen, e.target.value)} disabled={pegando}
                         aria-label={`A qué marca de esta cara va ${f.titulo}`}>
-                        {valor === "" && <option value="" disabled>Elegí a qué marca va…</option>}
+                        {valor === "" && <option value="" disabled>Elige a qué marca va…</option>}
                         {destinosEnOrden(g, datos).map((d) => <option key={d.space_id} value={String(d.space_id)}>{nombreDeDestino(d)}</option>)}
                         <option value="no">No copiar</option>
                       </select>

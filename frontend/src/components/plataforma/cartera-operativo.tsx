@@ -197,7 +197,7 @@ function EditorCiclo({
       return;
     }
     if (!codigoOk) {
-      setError(`Escribí el código exacto: ${fila.slug}`);
+      setError(`Escribe el código exacto: ${fila.slug}`);
       return;
     }
     if (!confirm(confirmacionDe(accion, fila, valor))) return;
@@ -220,7 +220,7 @@ function EditorCiclo({
 
   const placeholder =
     accion === "renombrar" ? "Nombre visible del cliente"
-    : accion === "borrar" ? `Escribí ${fila.slug} para confirmar`
+    : accion === "borrar" ? `Escribe ${fila.slug} para confirmar`
     : "Motivo (obligatorio)";
   const boton =
     accion === "renombrar" ? "Guardar nombre"

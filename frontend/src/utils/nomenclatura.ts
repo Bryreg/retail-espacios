@@ -348,7 +348,7 @@ export function textoDelChoque<T extends MuebleNombrable>(
   if (rechazo.razon === "reservado") {
     return (
       `«${n}» termina como el código de una parte o de la cara B (-B, -PU2…): ` +
-      "se confundiría con una parte de otro mueble. Elegí otro nombre."
+      "se confundiría con una parte de otro mueble. Elige otro nombre."
     );
   }
   const quien = ((rotuloDe ? rotuloDe(rechazo.ocupa) : "") || rechazo.ocupa.label || "").trim();
@@ -444,7 +444,7 @@ export function choqueDeRotulo(
     marca: `×${veces}`,
     texto:
       `«${nombre}» lo llevan ${veces} muebles de esta sede. Un nombre por mueble: ` +
-      `renombrá uno de los dos para que un contrato pueda decir a cuál va.`,
+      `renombra uno de los dos para que un contrato pueda decir a cuál va.`,
   };
 }
 

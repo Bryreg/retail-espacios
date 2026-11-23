@@ -52,7 +52,7 @@ export default function VerGuia({ versionId, puedeCompartir, mandar = false, onC
     try {
       const { url } = await enlaceDeLaGuia(versionId);
       try { await navigator.clipboard.writeText(url); setAviso("Enlace copiado: abre la guía sin contraseña. Es para quien monta."); }
-      catch { window.prompt("Copiá el enlace de la guía:", url); }
+      catch { window.prompt("Copia el enlace de la guía:", url); }
     } catch (e) {
       setAviso(describeError(e, "No se pudo sacar el enlace."));
     }

@@ -123,7 +123,7 @@ def _escapar_like(texto: str) -> str:
 def _version_vieja_termino(actual: Optional[int]) -> HTTPException:
     return _error(
         409, "version_vieja",
-        "Otra sesión cambió esta participación mientras la editabas: traé lo nuevo y volvé a intentar.",
+        "Otra sesión cambió esta participación mientras la editabas: trae lo nuevo y vuelve a intentar.",
         version_actual=actual,
     )
 
@@ -131,7 +131,7 @@ def _version_vieja_termino(actual: Optional[int]) -> HTTPException:
 def _version_vieja_distribucion(actual: Optional[int]) -> HTTPException:
     return _error(
         409, "version_vieja",
-        "Otra sesión cambió esta distribución mientras la editabas. Tu trabajo sigue en pantalla: traé lo "
+        "Otra sesión cambió esta distribución mientras la editabas. Tu trabajo sigue en pantalla: trae lo "
         "nuevo y se combina con lo tuyo.",
         version_actual=actual,
     )
@@ -139,7 +139,7 @@ def _version_vieja_distribucion(actual: Optional[int]) -> HTTPException:
 
 def _reintentar() -> HTTPException:
     return _error(409, "reintentar",
-                  "Otra sesión creó una participación en esta cara al mismo tiempo. Probá de nuevo.")
+                  "Otra sesión creó una participación en esta cara al mismo tiempo. Prueba de nuevo.")
 
 
 # ─── La cara: del texto (o del término) al mueble del plano ──────────────────
@@ -227,7 +227,7 @@ def resolver_cara(db: Session, sede: str, espacio: str, plano: Optional[PlanoInd
         # La B se nombra sólo si existe (``caras_de``: la única respuesta a
         # «¿tiene cara B?»); a una nevera de una cara no se le ofrece «NEV-03-B».
         caras = f"{corto} o {corto}-B" if caras_de(r.fixture) == 2 else corto
-        raise _error(422, "pide_una_parte", f"Pedí la cara ({caras}), no una parte.")
+        raise _error(422, "pide_una_parte", f"Pide la cara ({caras}), no una parte.")
     return _armar_cara(s, r.fixture, r.partido.cara)
 
 
@@ -544,7 +544,7 @@ def validar_tipo(tipo: str, caduca, valor, *, admite_precio: bool = False) -> No
         if caduca is not None:
             raise _error(422, "caduca", "Un contrato no caduca: la caducidad es de la reserva provisional.")
         if valor is None or not _valor_valido(valor):
-            raise _error(422, "valor_mensual", "Escribí el valor del contrato.")
+            raise _error(422, "valor_mensual", "Escribe el valor del contrato.")
     elif admite_precio:
         if valor is not None and not _valor_valido(valor):
             raise _error(422, "valor_mensual", "El precio acordado de la reserva tiene que ser un número de 0 o más.")
@@ -702,7 +702,7 @@ def _misma_cara(antes: Cara, despues: Cara) -> None:
     """El candado se tomó con el código de afuera: si adentro la cara es otra
     (el plano cambió en el medio), no se escribe."""
     if antes.codigo != despues.codigo:
-        raise _error(409, "plano_cambio", "El plano cambió mientras guardabas: recargá la cara y volvé a intentar.")
+        raise _error(409, "plano_cambio", "El plano cambió mientras guardabas: recarga la cara y vuelve a intentar.")
 
 
 def siguiente_numero(db: Session, cara_space: Space, cara: Cara) -> int:
@@ -1105,7 +1105,7 @@ def _exigir_distribuible(cara: Cara) -> None:
         if cara.fixture is not None and not tiene_superficie(str(cara.fixture.get("type") or "")):
             raise _error(409, "cara_no_distribuible", TIPO_SIN_PARTICIPACION)
         raise _error(409, "cara_no_distribuible",
-                     f"«{cara.corto}» no se vende por participación: elegí «por participación» en «Cómo se vende» "
+                     f"«{cara.corto}» no se vende por participación: elige «por participación» en «Cómo se vende» "
                      "del mueble, en el Plano de la sede.")
     if cara.superficie is None:
         raise _error(409, "cara_no_distribuible", f"«{cara.corto}» no tiene superficie para dibujar zonas.")
@@ -1131,7 +1131,7 @@ def _validar_zonas(datos: Datos, zonas: list[dict]) -> None:
         vertices, codigo = geo.validar_zona(z["vertices"], 1.0, 1.0)
         if codigo == "ZONA_MALFORMADA" or any(not math.isfinite(x) for q in (vertices or []) for x in q):
             raise _error(422, "zona_malformada",
-                         f"La zona {k + 1} no es una lista de puntos: borrala y dibujala de nuevo.", zona=k)
+                         f"La zona {k + 1} no es una lista de puntos: bórrala y dibújala de nuevo.", zona=k)
         if z["participacion_space_id"] not in propias:
             raise _error(422, "espacio_ajeno", f"La zona {k + 1} no es de ninguna participación de esta cara.",
                          zona=k)
@@ -1255,7 +1255,7 @@ def _origen_de_copia(db: Session, origen: dict, cara: Cara) -> dict:
     except HTTPException:
         codigo, en_el_plano = codigo_cara(sede, espacio), False
     if codigo == cara.codigo:
-        raise _error(422, "copia_de_la_misma_cara", "Elegí otra cara para copiar: ésta es la misma.")
+        raise _error(422, "copia_de_la_misma_cara", "Elige otra cara para copiar: ésta es la misma.")
     fila = (db.query(Distribucion.id).join(Space, Space.id == Distribucion.cara_space_id)
             .filter(Space.code == codigo).first())
     return {
@@ -1364,7 +1364,7 @@ def confirmar_distribucion(db: Session, e: dict, actor: str) -> HechoDistribucio
         fresca = None
     if fresca is None or fresca.codigo != cara.codigo or fresca.firma != cara.firma or not fresca.distribuible \
             or fresca.fixture_id != cara.fixture_id:
-        raise _error(409, "plano_cambio", "El mueble cambió mientras confirmabas: recargá la cara y volvé a confirmar.")
+        raise _error(409, "plano_cambio", "El mueble cambió mientras confirmabas: recarga la cara y vuelve a confirmar.")
     datos = leer(db, fresca.codigo)
     juicio = juzgar_capa(medidas, datos.por_s, hoy(), confirmada=False, firma_cambio=False,
                          orientacion=fresca.superficie["orientacion"])
@@ -1866,7 +1866,7 @@ def historial(db: Session, sede: Optional[str] = None, espacio: Optional[str] = 
         filtro = HistorialParticipacion.cara_space_id == cara_space.id
         terminos = db.query(Participacion).filter(Participacion.cara_space_id == cara_space.id).all()
     else:
-        raise _error(422, "historial_sin_filtro", "Pedí el historial de una cara (sede y espacio) o de una participación.")
+        raise _error(422, "historial_sin_filtro", "Pide el historial de una cara (sede y espacio) o de una participación.")
     filas = (db.query(HistorialParticipacion).filter(filtro)
              .order_by(HistorialParticipacion.en.desc(), HistorialParticipacion.id.desc()).limit(limite).all())
     ids = {f.participacion_space_id for f in filas if f.participacion_space_id is not None}

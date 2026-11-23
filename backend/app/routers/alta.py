@@ -57,7 +57,7 @@ SLUGS_RESERVADOS = {
     "app", "auth", "login", "oauth", "test", "demo", "soporte", "status", "render",
 }
 
-MENSAJE_SLUG_TOMADO = "Ese código ya está tomado. Probá con otro."
+MENSAJE_SLUG_TOMADO = "Ese código ya está tomado. Prueba con otro."
 # Un supermercado con el nombre de otro que ya usa el sistema es, casi
 # siempre, alguien de ESE supermercado que no encontró su invitación: fundar
 # acá lo deja trabajando en una base vacía creyendo que es la de su empresa
@@ -65,9 +65,9 @@ MENSAJE_SLUG_TOMADO = "Ese código ya está tomado. Probá con otro."
 # en vez de crearlo. Decir que el nombre existe no es contar un secreto: está
 # en la fachada de la tienda, y sólo lo ve quien ya entró con una cuenta.
 MENSAJE_NOMBRE_TOMADO = (
-    "Ya hay un supermercado con ese nombre en RECABRA. Si trabajás allí, no lo crees "
-    "de nuevo: pedile a su dueño una invitación a tu correo. Si es otro supermercado, "
-    "agregá la ciudad o la sede al nombre."
+    "Ya hay un supermercado con ese nombre en RECABRA. Si trabajas allí, no lo crees "
+    "de nuevo: pídele a su dueño una invitación a tu correo. Si es otro supermercado, "
+    "agrega la ciudad o la sede al nombre."
 )
 # Los tres topes del alta, los tres por entorno (2026-11-23, antes de salir a
 # hacer publicidad): cuántos supermercados puede fundar una cuenta, cuántos se
@@ -105,9 +105,9 @@ MENSAJE_EN_ESPERA_POR_CONEXION = (
 # «dalo de alta desde la consola», y la consola no tiene con qué: el alta la
 # hace la persona, con su cuenta.
 COMO_HABILITARLO = (
-    "Quedó anotado en la consola (Lo operativo › Altas en espera). Para habilitarlo, avisale a la "
-    "persona que vuelva a intentarlo mañana, o subí el tope en Render (ALTAS_POR_DIA, ALTAS_POR_IP_DIA) "
-    "y avisale que lo intente de nuevo."
+    "Quedó anotado en la consola (Lo operativo › Altas en espera). Para habilitarlo, avísale a la "
+    "persona que vuelva a intentarlo mañana, o sube el tope en Render (ALTAS_POR_DIA, ALTAS_POR_IP_DIA) "
+    "y avísale que lo intente de nuevo."
 )
 
 
@@ -201,7 +201,7 @@ def alta_self_service(
         correo_confiable = claims.email_verificado or claims.proveedor == "google.com"
         if not correo_confiable:
             anotar_fallo(reg, ip, modelo=IntentoAlta)
-            raise HTTPException(status_code=401, detail="Verificá tu correo antes de entrar")
+            raise HTTPException(status_code=401, detail="Verifica tu correo antes de entrar")
 
         email = (claims.email or "").strip().lower()
         if not email:
@@ -262,7 +262,7 @@ def alta_self_service(
             if (payload.version_terminos or "").strip() != terminos_vigentes:
                 raise HTTPException(
                     status_code=409,
-                    detail="Los términos del servicio cambiaron mientras leías: volvé a abrirlos y aceptá la versión nueva.",
+                    detail="Los términos del servicio cambiaron mientras leías: vuelve a abrirlos y acepta la versión nueva.",
                 )
 
         # 9) Resolver/crear Usuario -- MISMAS reglas de vinculación que
@@ -287,7 +287,7 @@ def alta_self_service(
                 status_code=403,
                 detail=(
                     f"Con esta cuenta ya creaste {fundadas} {'supermercado' if fundadas == 1 else 'supermercados'}, que es el máximo. "
-                    "Si necesitás otro, avisale a RECABRA."
+                    "Si necesitas otro, avísale a RECABRA."
                 ),
             )
 

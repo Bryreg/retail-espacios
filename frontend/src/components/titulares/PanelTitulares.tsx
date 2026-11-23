@@ -68,7 +68,7 @@ export function PanelTitulares() {
     } else if (correo.replace(/\D/g, "").length >= 7) {
       p.telefono = correo.trim();
     } else {
-      setMensaje("Escribí el correo o el teléfono de la persona, o el supermercado y el número del proveedor.");
+      setMensaje("Escribe el correo o el teléfono de la persona, o el supermercado y el número del proveedor.");
       return null;
     }
     return p;
@@ -94,7 +94,7 @@ export function PanelTitulares() {
     const p = pedido();
     if (!p || busy) return;
     if (!p.referencia) {
-      setMensaje("Para suprimir, escribí la referencia de la solicitud (el radicado o la fecha del correo).");
+      setMensaje("Para suprimir, escribe la referencia de la solicitud (el radicado o la fecha del correo).");
       return;
     }
     if (!aunqueSeaLaUnicaDuena && !confirm(
@@ -110,7 +110,7 @@ export function PanelTitulares() {
       setMensaje(
         `Listo. Constancia #${r.constancia}. ` +
           (donde.length ? `Anonimizada en ${donde.join(", ")}. ` : "No aparecía en ningún supermercado. ") +
-          (r.no_revisados.length ? `No se pudieron revisar: ${r.no_revisados.join(", ")} (volvé a intentarlo). ` : "") +
+          (r.no_revisados.length ? `No se pudieron revisar: ${r.no_revisados.join(", ")} (vuelve a intentarlo). ` : "") +
           "Falta borrar la cuenta en Firebase, a mano.",
       );
       setCorreo("");

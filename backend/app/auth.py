@@ -53,7 +53,7 @@ if not JWT_SECRET:
     if not _MODO_DESARROLLO:
         raise RuntimeError(
             "Falta JWT_SECRET. En producción es obligatorio (32 bytes o más al azar); "
-            "para desarrollo local declará ENV=dev."
+            "para desarrollo local declara ENV=dev."
         )
     JWT_SECRET = "dev-secret-change-me"
 elif len(JWT_SECRET.encode()) < 32 and not _MODO_DESARROLLO:
@@ -61,7 +61,7 @@ elif len(JWT_SECRET.encode()) < 32 and not _MODO_DESARROLLO:
     # corto, y cambiarlo cierra todas las sesiones —eso lo decide quien opera—.
     logging.getLogger(__name__).error(
         "JWT_SECRET tiene %d bytes: con menos de 32 se puede adivinar por fuerza bruta. "
-        "Rotalo por uno de 64 caracteres al azar.", len(JWT_SECRET.encode()),
+        "Rótalo por uno de 64 caracteres al azar.", len(JWT_SECRET.encode()),
     )
 JWT_ALGORITHM = "HS256"
 TOKEN_TTL_HOURS = 12

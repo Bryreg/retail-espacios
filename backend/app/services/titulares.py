@@ -410,7 +410,7 @@ def _sin_contenido_de_otros(lista: list[dict], *, plata: bool) -> list[dict]:
     fuera = []
     for o in lista:
         oculto = (o["tabla"], o["columna"]) in CONTENIDO_DE_OTROS or (plata and o["tabla"] in TABLAS_CON_PLATA)
-        fuera.append({**o, "valor": None, "nota": "Aparece acá; el texto es de otras personas o lleva montos."}
+        fuera.append({**o, "valor": None, "nota": "Aparece aquí; el texto es de otras personas o lleva montos."}
                      if oculto else o)
     return fuera
 
@@ -661,8 +661,8 @@ def suprimir(persona: Persona, *, aunque_sea_la_unica_duena: bool = False) -> di
             raise ErrorDeTitular(
                 "unica_duena",
                 "Esta persona es la única dueña de un supermercado activo: si se la suprime, nadie "
-                "queda a cargo. Pasá la dueña a otra persona, o tramitá la supresión del supermercado; "
-                "si igual corresponde, confirmalo.",
+                "queda a cargo. Pasa la dueña a otra persona, o tramita la supresión del supermercado; "
+                "si igual corresponde, confírmalo.",
                 {"supermercados": unica},
             )
 

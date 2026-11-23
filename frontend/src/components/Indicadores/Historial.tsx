@@ -171,7 +171,7 @@ export default function Historial({ sede, esAdmin, cara, onQuitarCara, onAbrirFi
     const t = setTimeout(() => {
       getHistorialDeLaSede(sede, { proveedor, espacio, cara: cara ?? undefined, desde, hasta, estado: estado ?? undefined })
         .then((r) => { if (vivo) { setDatos(r); setCuantos(DE_A); } })
-        .catch(() => { if (vivo) setError("No se pudo leer el historial. Probá de nuevo en un momento."); });
+        .catch(() => { if (vivo) setError("No se pudo leer el historial. Prueba de nuevo en un momento."); });
     }, 250);
     return () => { vivo = false; clearTimeout(t); };
   }, [sede, proveedor, espacio, cara, desde, hasta, estado, alReves, version]);
@@ -193,7 +193,7 @@ export default function Historial({ sede, esAdmin, cara, onQuitarCara, onAbrirFi
       const sello = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
       await bajarExcel(`historial-contratos-${sede}-${sello}.xlsx`, filasDelExcel(filas, esAdmin, sede));
     } catch {
-      setError("No se pudo armar el Excel. Probá de nuevo.");
+      setError("No se pudo armar el Excel. Prueba de nuevo.");
     } finally {
       setBajando(false);
     }
@@ -260,14 +260,14 @@ export default function Historial({ sede, esAdmin, cara, onQuitarCara, onAbrirFi
           <div className="hist-vacio" data-historial-vacio="filtros">
             <SearchX size={32} strokeWidth={1.5} aria-hidden />
             <h3>Ningún contrato cerrado coincide</h3>
-            <p>Probá con otras fechas u otro estado. «Exportar a Excel» se prende cuando hay algo para bajar.</p>
+            <p>Prueba con otras fechas u otro estado. «Exportar a Excel» se prende cuando hay algo para bajar.</p>
             <button type="button" className="ind-csv" onClick={limpiar}>Limpiar filtros</button>
           </div>
         ) : (
           <div className="hist-vacio" data-historial-vacio="sede">
             <FileText size={32} strokeWidth={1.5} aria-hidden />
             <h3>Todavía no hay contratos cerrados</h3>
-            <p>Cuando un contrato llegue a su fecha, se cancele o se reemplace al editarlo, aparece acá. No se borra nunca.</p>
+            <p>Cuando un contrato llegue a su fecha, se cancele o se reemplace al editarlo, aparece aquí. No se borra nunca.</p>
           </div>
         )
       ) : (
@@ -338,7 +338,7 @@ export default function Historial({ sede, esAdmin, cara, onQuitarCara, onAbrirFi
             )}
           </div>
           <p className="hist-nota">
-            Tocá el código de un espacio para abrir su ficha. El Excel baja los {filas.length} con estos filtros
+            Toca el código de un espacio para abrir su ficha. El Excel baja los {filas.length} con estos filtros
             {esAdmin ? ", con lo que pagaba cada uno." : "."}
           </p>
         </div>

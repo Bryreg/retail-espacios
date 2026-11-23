@@ -292,7 +292,7 @@ export default function Renumerar() {
         <div className="renum-portada">
           <h2>Renumeración del plano</h2>
           <p>
-            El nombre de un mueble es su código, y hay uno solo. Acá el sistema lo
+            El nombre de un mueble es su código, y hay uno solo. Aquí el sistema lo
             reasigna siguiendo el recorrido del plano, de modo que caminar la tienda y
             leer los números vayan en el mismo orden. <b>Ningún mueble se agrega ni se
             borra y no se mueve una sola coordenada</b>: lo único que cambia es cómo se
@@ -315,7 +315,7 @@ export default function Renumerar() {
                   <b>Aplicado.</b> Los nombres de abajo ya son los del sistema. Los
                   espacios, sus contratos y las confirmaciones de montaje se mudaron con su
                   mueble, todo dentro de una misma transacción.{" "}
-                  <b>Falta la tienda</b>: imprimí esto y cambiá la cartelería.
+                  <b>Falta la tienda</b>: imprime esto y cambia la cartelería.
                 </>
               ) : (
                 <>
@@ -419,7 +419,7 @@ function ConfirmarRenumeracion({ informe, onCancelar, onAplicar }: {
         </p>
         <p>
           <b>Qué no cambia solo:</b> los letreros de la tienda, las guías impresas y los correos
-          que ya salieron siguen diciendo el código de antes. Imprimí este informe y cambialos
+          que ya salieron siguen diciendo el código de antes. Imprime este informe y cámbialos
           en la tienda.
         </p>
         <p className="renum-confirmar-ojo"><AlertTriangle size={14} aria-hidden /> No se deshace: no hay un botón para volver a los códigos de antes.</p>
@@ -496,7 +496,7 @@ function Cuenta({ conteo, titulo }: { conteo: Conteo; titulo: string }) {
       {!conteo.comparable && (
         <div style={{ gridColumn: "1 / -1", fontSize: "var(--t-xs)", color: "var(--ink-3)", lineHeight: 1.55 }}>
           Este navegador no tiene el plano de esa sede descargado, así que la cuenta de
-          agregados y borrados no se pudo comprobar contra una segunda fuente. Volvé a
+          agregados y borrados no se pudo comprobar contra una segunda fuente. Vuelve a
           calcular con el plano abierto.
         </div>
       )}

@@ -347,10 +347,10 @@ export function frasesDeLaCopia(c: CopiaCompatible, origen: Pick<LadoDeCopia, "p
       else if (d && marcaNormal(marcaDe(d)) !== marcaNormal(g.marca)) nota = `Va a otra marca del mismo proveedor (${marcaDe(d) ?? "sin marca"}).`;
       else nota = "Elegida a mano.";
     } else if (g.como === "ambiguo") {
-      nota = `Hay ${cuantas(g.candidatos.length)} piezas de ${quien} en esta cara: elegí a cuál va.`;
+      nota = `Hay ${cuantas(g.candidatos.length)} piezas de ${quien} en esta cara: elige a cuál va.`;
       tono = "ambar";
     } else if (g.como === "sin_destino") {
-      nota = `${quien} no está en esta cara: elegí otra marca o no la copies.`;
+      nota = `${quien} no está en esta cara: elige otra marca o no la copies.`;
       tono = "ambar";
     } else {
       nota = "No se copia.";
@@ -366,7 +366,7 @@ export function frasesDeLaCopia(c: CopiaCompatible, origen: Pick<LadoDeCopia, "p
       if (!yaDicho.has(g.destino)) {
         yaDicho.add(g.destino);
         const n = c.reemplazadasPor.get(g.destino) ?? 0;
-        if (n > 0) reemplaza = `Ya tenía ${plural(n, "pieza", "piezas")} acá: ${n === 1 ? "se reemplaza" : "se reemplazan"}.`;
+        if (n > 0) reemplaza = `Ya tenía ${plural(n, "pieza", "piezas")} aquí: ${n === 1 ? "se reemplaza" : "se reemplazan"}.`;
         const juntos = porDestino.get(g.destino) ?? [];
         if (juntos.length > 1) {
           const ns = juntos.slice().sort((a, b) => a.numeroOrigen - b.numeroOrigen).map((x) => quienEs(x.proveedor, x.marca));
@@ -408,7 +408,7 @@ export function frasesDeLaCopia(c: CopiaCompatible, origen: Pick<LadoDeCopia, "p
         noSeCopia.push(`${zonas} de ${de}: elegiste no ${uno ? "copiarla" : "copiarlas"}.`);
         break;
       case "sin_area":
-        noSeCopia.push(`${zonas} de ${de}: acá ${uno ? "queda" : "quedan"} de menos de 1 cm².`);
+        noSeCopia.push(`${zonas} de ${de}: aquí ${uno ? "queda" : "quedan"} de menos de 1 cm².`);
         break;
       case "sin_superficie_util":
         noSeCopia.push(`${zonas} de ${de}: ${uno ? "cae entera" : "caen enteras"} sobre lo que no se vende de esta cara (zócalo, parantes, copete).`);
@@ -440,14 +440,14 @@ export function frasesDeLaCopia(c: CopiaCompatible, origen: Pick<LadoDeCopia, "p
       bloquea: false,
     });
   }
-  if (o.sucio) avisos.push({ texto: "Tenés cambios sin guardar en esta cara: se guardan junto con la copia, en el mismo borrador.", bloquea: false });
+  if (o.sucio) avisos.push({ texto: "Tienes cambios sin guardar en esta cara: se guardan junto con la copia, en el mismo borrador.", bloquea: false });
   if (!c.enLosTopes) {
     const total = c.quedan.length + c.nuevas.length;
     avisos.push({
       texto: (total > MAX_ZONAS_POR_CARA
         ? `Con la copia la cara tendría ${total} formas: el tope es ${MAX_ZONAS_POR_CARA}.`
         : "Con la copia la cara pasaría de 240 puntos (o tendría una forma de más de 24).")
-        + " Sacá algunas o marcá «Sacar las piezas de las marcas que no reciben nada».",
+        + " Saca algunas o marca «Sacar las piezas de las marcas que no reciben nada».",
       bloquea: true,
     });
   }
@@ -465,9 +465,9 @@ function faltaElegir(c: CopiaCompatible): boolean {
 /** Por qué «Copiar como borrador» espera, o null si se puede copiar. */
 export function bloqueoDeLaCopia(c: Copia): string | null {
   if (!c.compatible) return c.motivo;
-  if (c.grupos.some((g) => g.como === "ambiguo")) return "Elegí a qué marca va cada fila marcada antes de copiar.";
+  if (c.grupos.some((g) => g.como === "ambiguo")) return "Elige a qué marca va cada fila marcada antes de copiar.";
   if (!c.enLosTopes) return `Con la copia la cara pasaría los topes (${MAX_ZONAS_POR_CARA} formas, 240 puntos).`;
-  if (c.nuevas.length === 0) return faltaElegir(c) ? "Elegí a qué marca de esta cara va cada una." : "No queda ninguna pieza para copiar.";
+  if (c.nuevas.length === 0) return faltaElegir(c) ? "Elige a qué marca de esta cara va cada una." : "No queda ninguna pieza para copiar.";
   return null;
 }
 
@@ -477,11 +477,11 @@ export function motivoParaNoCopiar(e: {
   conSuperficie: boolean; alDia: boolean; enMirar: boolean; guardando: boolean; versionVieja: boolean; vivas: number;
 }): string | null {
   if (!e.conSuperficie) return "Esta cara no tiene una cara para ubicar piezas.";
-  if (!e.alDia) return "El plano tiene cambios sin guardar: esperá un momento.";
-  if (e.enMirar) return "Esperá a que el plano termine de guardarse para copiar.";
-  if (e.versionVieja) return "Traé lo nuevo antes de copiar.";
-  if (e.guardando) return "Esperá a que termine de guardar.";
-  if (e.vivas === 0) return "Esta cara no tiene marcas vendidas: vendelas en Contratos y después copiá.";
+  if (!e.alDia) return "El plano tiene cambios sin guardar: espera un momento.";
+  if (e.enMirar) return "Espera a que el plano termine de guardarse para copiar.";
+  if (e.versionVieja) return "Trae lo nuevo antes de copiar.";
+  if (e.guardando) return "Espera a que termine de guardar.";
+  if (e.vivas === 0) return "Esta cara no tiene marcas vendidas: véndelas en Contratos y después copia.";
   return null;
 }
 
@@ -494,14 +494,14 @@ export function rotuloDeCara(sede: string, codigo: string, cara: "A" | "B"): str
 export function encabezadoDeLaCopia(destino: { sede: string; codigo: string; cara: "A" | "B" }): string {
   return `Las piezas se copian como borrador a ${rotuloDeCara(destino.sede, destino.codigo, destino.cara)}. `
     + "No se copia ningún contrato ni reserva: cada pieza va a una marca que esta cara ya tiene, "
-    + "y para que valga tenés que tocar «Listo, guardar la cara».";
+    + "y para que valga tienes que tocar «Listo, guardar la cara».";
 }
 
 /** La franja del panel después de copiar (mientras lo copiado siga a la vista). */
 export function franjaDeLaCopia(rotulo: string, guardada: boolean): string {
   return guardada
-    ? `Copiaste las piezas de ${rotulo}: quedaron como borrador. Revisalas y tocá «Listo» cuando estén bien. Ctrl+Z deshace la copia.`
-    : `Pegaste las piezas de ${rotulo}, pero todavía no se guardaron: probá de nuevo (o traé lo nuevo). Ctrl+Z deshace la copia.`;
+    ? `Copiaste las piezas de ${rotulo}: quedaron como borrador. Revísalas y toca «Listo» cuando estén bien. Ctrl+Z deshace la copia.`
+    : `Pegaste las piezas de ${rotulo}, pero todavía no se guardaron: prueba de nuevo (o trae lo nuevo). Ctrl+Z deshace la copia.`;
 }
 
 /* ── De qué cara ───────────────────────────────────────────────────────────── */

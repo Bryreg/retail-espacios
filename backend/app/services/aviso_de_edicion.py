@@ -158,7 +158,7 @@ def avisar_edicion(db: Session, background_tasks: BackgroundTasks, cliente: Clie
             background_tasks, db, bl.send_mail_to_bg, [supplier.email], asunto,
             _correo(asunto, f"Hola, {escape(supplier.name or despues[0].proveedor)}. Actualizamos tu contrato con "
                             f"{escape(cliente.nombre)}:", cuerpo,
-                    f"Cualquier ajuste sobre lo acordado, comunicate con {escape(cliente.nombre)}."),
+                    f"Cualquier ajuste sobre lo acordado, comunícate con {escape(cliente.nombre)}."),
         )
 
     # ── Montaje: sin plata, con su enlace ───────────────────────────────────
@@ -186,6 +186,6 @@ def avisar_edicion(db: Session, background_tasks: BackgroundTasks, cliente: Clie
                "Los enlaces son personales: no los reenvíes.</span>")
         encolar_correo(
             background_tasks, db, bl.send_mail_to_bg, who["montaje"], asunto,
-            html_de_montaje(asunto, espacios, pie, intro="Cambió el contrato de un espacio que montás. Sin precios.",
+            html_de_montaje(asunto, espacios, pie, intro="Cambió el contrato de un espacio que montas. Sin precios.",
                             boton="Abrir el montaje"))
     return encolados

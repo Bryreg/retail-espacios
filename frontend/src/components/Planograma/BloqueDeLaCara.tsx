@@ -67,7 +67,7 @@ export default function BloqueDeLaCara({
     return (
       <div data-bloque-de-la-cara="porcentaje" className="flex flex-col gap-1.5">
         <p className={texto}>
-          Se vende por porcentaje: cada marca compra su % en Contratos y acá se ubica dónde va.
+          Se vende por porcentaje: cada marca compra su % en Contratos y aquí se ubica dónde va.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           <button type="button" className={boton} onClick={() => onPorcentaje?.(caraMirada)} disabled={!onPorcentaje || !!motivo}
@@ -88,7 +88,7 @@ export default function BloqueDeLaCara({
 
   return (
     <div data-bloque-de-la-cara={comercializable ? "lo_libre" : "interna"} className="flex flex-col gap-2">
-      {comercializable && <p className={texto}>Lo vendido manda: acá se reparte lo que queda libre.</p>}
+      {comercializable && <p className={texto}>Lo vendido manda: aquí se reparte lo que queda libre.</p>}
       {letras.map((c) => {
         const e = resumen?.caras.find((x) => x.fixture_id === fixtureId && x.cara === c);
         const como = comoEstaLaCara({ borrador: !!e?.borrador, vigente: e?.vigente ?? null, programada: e?.programada ?? null });
@@ -107,7 +107,7 @@ export default function BloqueDeLaCara({
                 style={oscuro ? undefined : { margin: 0, display: "flex", alignItems: "center", gap: 6, fontSize: "var(--t-xs)", fontWeight: 700, color: "rgb(var(--ink-1-rgb))" }}>
                 <LayoutGrid {...ICONO} />{caras === 2 ? `Cara ${c} · ` : ""}Vendida entera hasta el {fechaCorta(vendida.hasta)}
               </p>
-              <p className={texto} style={oscuro ? undefined : { margin: 0 }}>Lo vendido entero no se reparte. Cuando termine, acá se reparte lo que quede libre.</p>
+              <p className={texto} style={oscuro ? undefined : { margin: 0 }}>Lo vendido entero no se reparte. Cuando termine, aquí se reparte lo que quede libre.</p>
             </div>
           );
         }

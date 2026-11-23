@@ -114,7 +114,7 @@ export async function obtenerIdTokenFresco(): Promise<string> {
   const instancia = await auth();
   const usuario = instancia.currentUser;
   if (!usuario) {
-    throw new Error("Se cerró la sesión. Volvé a entrar con Google o tu correo.");
+    throw new Error("Se cerró la sesión. Vuelve a entrar con Google o tu correo.");
   }
   return usuario.getIdToken(true);
 }
@@ -164,18 +164,18 @@ export function describirErrorFirebase(err: unknown): string {
     case "auth/user-not-found":
       return "No existe una cuenta con ese correo.";
     case "auth/email-already-in-use":
-      return "Ya existe una cuenta con ese correo. Iniciá sesión en vez de registrarte.";
+      return "Ya existe una cuenta con ese correo. Inicia sesión en vez de registrarte.";
     case "auth/weak-password":
       return "La contraseña debe tener al menos 6 caracteres.";
     case "auth/invalid-email":
       return "Ese correo no es válido.";
     case "auth/too-many-requests":
-      return "Demasiados intentos. Probá de nuevo en unos minutos.";
+      return "Demasiados intentos. Prueba de nuevo en unos minutos.";
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return "Se cerró la ventana de Google antes de terminar.";
     case "auth/network-request-failed":
-      return "No se pudo conectar con Google. Revisá tu conexión.";
+      return "No se pudo conectar con Google. Revisa tu conexión.";
     default:
       return "No se pudo completar la operación con Google/correo.";
   }

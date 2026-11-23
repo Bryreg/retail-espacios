@@ -89,7 +89,7 @@ test("un supermercado nuevo: sede de ejemplo → arma un contrato → «Activar 
   expect(await dialogo.locator("[data-plata]").innerText()).not.toMatch(/\$\s?\d/);
   // Cómo se paga; los datos para transferir, recién al pedir la activación.
   await expect(dialogo).toContainText("Por transferencia");
-  await expect(dialogo).toContainText("aparecen acá al pedir la activación");
+  await expect(dialogo).toContainText("aparecen aquí al pedir la activación");
   await expect(dialogo.locator("[data-transferencia]")).toHaveCount(0);
   expect(await graves(page, "[data-activar-plan]")).toEqual([]);
   const comercial = async () => (await request.get("/api/spaces/comercial", { headers: cabecera(duenia) })).json();

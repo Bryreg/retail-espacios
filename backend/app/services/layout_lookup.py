@@ -343,7 +343,7 @@ def motivo_para_no_vender_parte(fixture: dict, partido: CodigoPartido) -> tuple[
         if parte is None:
             return POR_PARTICIPACION, (
                 f"«{corto}» se vende por participación: el porcentaje se vende en Contratos "
-                "(podés darle el 100 %)."
+                "(puedes darle el 100 %)."
             )
         if not es_participacion(parte):
             return PARTE_INEXISTENTE, f"«{corto}» se vende por participación: no hay {parte.sufijo}."
@@ -358,7 +358,7 @@ def motivo_para_no_vender_parte(fixture: dict, partido: CodigoPartido) -> tuple[
         if not (TIPOS.get(tipo_base(str(fixture.get("type") or ""))) or {}).get("superficie"):
             return PARTE_INEXISTENTE, f"«{corto}»: {TIPO_SIN_PARTICIPACION}"
         return PARTE_INEXISTENTE, (
-            f"«{corto}» no se vende por participación: elegí «por participación» en «Cómo se vende» "
+            f"«{corto}» no se vende por participación: elige «por participación» en «Cómo se vende» "
             "del mueble, en el Plano de la sede."
         )
     if parte is None:
@@ -384,11 +384,11 @@ def motivo_para_no_vender_parte(fixture: dict, partido: CodigoPartido) -> tuple[
         if div is None and pedida == parte.clase:
             return PARTE_INEXISTENTE, (
                 f"«{corto}» se vende por {regla['plural']}, pero no tiene fijado cuánt"
-                f"{concordancia(parte.clase)['o']}s: fijalo en el panel del plano («Cómo se vende»)."
+                f"{concordancia(parte.clase)['o']}s: fíjalo en el panel del plano («Cómo se vende»)."
             )
         if div is None:
             return PARTE_INEXISTENTE, (
-                f"«{corto}» se vende entera: para venderla por {regla['plural']}, elegí "
+                f"«{corto}» se vende entera: para venderla por {regla['plural']}, elige "
                 f"«por {regla['plural']}» en el panel del plano."
             )
         if parte.n is None or parte.n > div[1]:
@@ -1469,14 +1469,14 @@ def contratos_que_quedarian_sin_mueble(
         if getattr(lease, "es_reserva", False):
             frases.append(
                 f"«{corto}» tiene una reserva de {quien} hasta el "
-                f"{dia_corto(lease.end_date)}. Cancelala primero, o volvé a poner "
+                f"{dia_corto(lease.end_date)}. Cancélala primero, o vuelve a poner "
                 f"el mueble: si se va del plano, la reserva queda viva y sin nada "
                 f"que la muestre."
             )
             continue
         frases.append(
             f"«{corto}» tiene un contrato de {quien} hasta el "
-            f"{dia_corto(lease.end_date)}. Cancelalo primero, o volvé a poner "
+            f"{dia_corto(lease.end_date)}. Cancélalo primero, o vuelve a poner "
             f"el mueble: si se va del plano, el contrato queda vivo y sin nada "
             f"que lo muestre."
         )
@@ -1686,7 +1686,7 @@ def frase_tomada(otro_codigo: str, lease, sede: str = "") -> str:
     ``frase_de_choque``."""
     from app.fechas import dia_corto
     return (f"«{sin_prefijo_de_sede(otro_codigo, sede)}» está tomado del {dia_corto(lease.start_date)} "
-            f"al {dia_corto(lease.end_date)}: ajustá las fechas.")
+            f"al {dia_corto(lease.end_date)}: ajusta las fechas.")
 
 
 def frase_de_choque(codigo: str, otro_codigo: str, lease) -> str:
@@ -1698,8 +1698,8 @@ def frase_de_choque(codigo: str, otro_codigo: str, lease) -> str:
         if getattr(lease, "es_reserva", False):
             # Una reserva viva: tomado, sin decir que es una reserva ni de quién
             # (§8 de docs/rediseno/vender-api.md).
-            return f"«{codigo}» está tomado {fechas}: ajustá las fechas."
-        return f"«{codigo}» ya tiene un contrato {fechas}. Cancelalo primero o ajustá las fechas."
+            return f"«{codigo}» está tomado {fechas}: ajusta las fechas."
+        return f"«{codigo}» ya tiene un contrato {fechas}. Cancélalo primero o ajusta las fechas."
     yo, otro = partir_codigo(codigo), partir_codigo(otro_codigo)
     if yo.parte is not None and otro.parte is None:
         regla = CLASES_DE_PARTE[yo.parte.clase]
@@ -1735,7 +1735,7 @@ def nombres_reservados_nuevos(previas: list[dict], nuevas: list[dict]) -> list[s
     })
     return [
         f"«{c}» termina como el código de una parte o de la cara B (-B, -PU2…): ese código se "
-        "confundiría con el de una parte de otro mueble. Elegí otro nombre."
+        "confundiría con el de una parte de otro mueble. Elige otro nombre."
         for c in malos
     ]
 
@@ -1815,6 +1815,6 @@ def partes_que_se_moverian(db: Session, sede: str, previas: list[dict], nuevas: 
         frases.append(
             f"«{sin_prefijo_de_sede(space.code or '', sede)}» tiene {_que_tiene(lease)} de {quien} hasta el "
             f"{lease.end_date.isoformat()}: con {g['un']} {regla['singular']} vendid{g['o']}, «{corto_mueble}» {cambio}"
-            f" ({g['el']} {regla['singular']} vendid{g['o']} quedaría en otro lugar). Esperá a que termine o cancelalo primero."
+            f" ({g['el']} {regla['singular']} vendid{g['o']} quedaría en otro lugar). Espera a que termine o cancélalo primero."
         )
     return sorted(frases)

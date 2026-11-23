@@ -20,8 +20,8 @@ import type { UnidadDePlata } from "./plata";
 export function SelectorDePlata({ unidad, onCambio }: { unidad: UnidadDePlata; onCambio: (u: UnidadDePlata) => void }) {
   return (
     <span className="selector-plata">
-      <span className="rotulo">Plata</span>
-      <span className="seg" role="group" aria-label="Plata al mes o en total">
+      <span className="rotulo">Dinero</span>
+      <span className="seg" role="group" aria-label="Dinero al mes o en total">
         {([["mes", "Al mes"], ["total", "Total"]] as const).map(([u, texto]) => (
           <button key={u} type="button" aria-pressed={unidad === u} onClick={() => onCambio(u)}>{texto}</button>
         ))}

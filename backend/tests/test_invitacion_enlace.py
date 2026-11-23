@@ -503,7 +503,7 @@ def test_el_correo_dice_con_que_cuenta_entrar_y_escapa_el_nombre(client, monkeyp
 
     html = capturado["html"]
     assert "invitada@e.co" in html
-    assert "Entrá desde" in html and "?invitacion=" in html
+    assert "Entra desde" in html and "?invitacion=" in html
     assert "&lt;i&gt;Uno&lt;/i&gt;" in html
     assert "<i>Uno</i>" not in html
     # Escapado UNA vez: el título lo escapa `html_shell` (2026-10-02), así que

@@ -60,8 +60,8 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
     setElegido(d); setNombre(d.nombre); setTipo(d.tipo); setColor(d.color); setComo(d.como_se_monta ?? ""); setCodigo(d.codigo_externo ?? "");
     setGuardar(true);
   };
-  const problema = !nombre.trim() ? "Ponele un nombre."
-    : pb === null ? "Escribí cuánto de la cara: un número entre 0,01 y 100."
+  const problema = !nombre.trim() ? "Ponle un nombre."
+    : pb === null ? "Escribe cuánto de la cara: un número entre 0,01 y 100."
     : pb > tope ? `Queda ${pct(tope)} para planificar: no entra ${pct(pb)}.`
     : null;
 

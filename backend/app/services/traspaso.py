@@ -281,8 +281,8 @@ def traspasar_al_principal(slug_origen: str) -> dict:
             # propósito.
             raise ErrorDeTraspaso(
                 "Ese cliente está archivado: si es el respaldo de un traspaso, pasarlo otra vez "
-                "pisaría todo lo que se trabajó desde entonces en el principal. Reactivalo primero "
-                "si de verdad querés usarlo."
+                "pisaría todo lo que se trabajó desde entonces en el principal. Reactívalo primero "
+                "si de verdad quieres usarlo."
             )
         cliente_origen = Cliente(
             slug=origen.slug, nombre=origen.nombre, db_name=origen.db_name, activo=origen.activo,

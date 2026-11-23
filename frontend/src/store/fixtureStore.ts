@@ -726,7 +726,7 @@ export const useFixtureStore = create<FixtureStore>()(
         const yaExiste = (st: FixtureStore) =>
           [...st.sedes, ...Object.keys(st.fixturesBySede)]
             .some((s) => s !== oldName && normalizeSede(s) === newName);
-        if (yaExiste(get())) return { ok: false, error: `Ya hay una sede «${newName}»: elegí otro nombre.` };
+        if (yaExiste(get())) return { ok: false, error: `Ya hay una sede «${newName}»: elige otro nombre.` };
 
         // Sin permiso de escritura no hay servidor que renombre: sólo acá,
         // como siempre (el `PUT` de la lista tampoco sale).
@@ -744,7 +744,7 @@ export const useFixtureStore = create<FixtureStore>()(
           if (st.dirty[oldName] || st.conflicts[oldName] || st.rechazos[oldName]) {
             return {
               ok: false,
-              error: `«${oldName}» tiene cambios que el servidor todavía no guardó: resolvelos antes de renombrar.`,
+              error: `«${oldName}» tiene cambios que el servidor todavía no guardó: resuélvelos antes de renombrar.`,
             };
           }
         }
@@ -764,7 +764,7 @@ export const useFixtureStore = create<FixtureStore>()(
           const rechazo = servidorDeSedes.rechazoDelRenombre(err);
           const error =
             status === 401 || status === 403
-              ? `No tenés permiso para renombrar «${oldName}».`
+              ? `No tienes permiso para renombrar «${oldName}».`
               : rechazo?.message || `No se pudo renombrar «${oldName}» en el servidor. Sigue con el nombre de antes.`;
           return { ok: false, error, motivos: rechazo?.motivos ?? [] };
         }
@@ -822,7 +822,7 @@ export const useFixtureStore = create<FixtureStore>()(
             const status = err?.response?.status;
             const error =
               status === 401 || status === 403
-                ? `No tenés permiso para eliminar «${target}».`
+                ? `No tienes permiso para eliminar «${target}».`
                 : `No se pudo eliminar «${target}» en el servidor. Sigue disponible para los demás equipos.`;
             set({ syncState: "error", syncMessage: error });
             return { ok: false, error };
@@ -1261,7 +1261,7 @@ export const useFixtureStore = create<FixtureStore>()(
               set({
                 syncState: "error",
                 syncMessage:
-                  "Otro equipo cambió la lista de sedes. Actualizá para ver la versión del servidor.",
+                  "Otro equipo cambió la lista de sedes. Actualiza para ver la versión del servidor.",
               });
               return;
             }
@@ -1305,7 +1305,7 @@ export const useFixtureStore = create<FixtureStore>()(
             } catch { /* se queda con lo que tenía; el próximo pull trae lo de ella */ }
             set({
               syncState: "error",
-              syncMessage: "Otra persona cambió las tarifas mientras editabas: se cargaron las suyas. Revisalas y volvé a escribir lo tuyo.",
+              syncMessage: "Otra persona cambió las tarifas mientras editabas: se cargaron las suyas. Revísalas y vuelve a escribir lo tuyo.",
             });
             return;
           }

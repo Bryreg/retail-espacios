@@ -67,14 +67,14 @@ export default function Mas({ modulo, esAdmin, quien, ctx }: { modulo: Modulo; e
                       <b>{a.texto}</b><small>{detalleDe(a, esAdmin)}</small>
                     </button>
                     <button type="button" className="mas-pin" aria-pressed={fija} disabled={lleno} onClick={() => fijar(a.id)}
-                      title={fija ? "Quitar de la barra" : lleno ? `Ya hay ${MAXIMO_FIJADAS} fijadas: quitá una` : "Fijar en la barra"}
+                      title={fija ? "Quitar de la barra" : lleno ? `Ya hay ${MAXIMO_FIJADAS} fijadas: quita una` : "Fijar en la barra"}
                       aria-label={fija ? `Quitar «${a.texto}» de la barra` : `Fijar «${a.texto}» en la barra`}>
                       {fija ? <PinOff {...ICONO} /> : <Pin {...ICONO} />}
                     </button>
                   </div>
                 );
               })}
-              <p className="mas-nota">Fijá hasta {MAXIMO_FIJADAS} en tu barra. Sólo cambia lo que ves vos.</p>
+              <p className="mas-nota">Fija hasta {MAXIMO_FIJADAS} en tu barra. Sólo cambia lo que ves tú.</p>
             </div>
           )}
         </div>

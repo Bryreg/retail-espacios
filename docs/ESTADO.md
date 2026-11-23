@@ -568,7 +568,8 @@ supermercados*). Antes de eso se cerró la revisión de punta a punta (*Pulido p
 **Cómo trabaja el dueño** (vale para todo lo que sigue): responde en español; no revisa código, lee
 el resumen; decide con preguntas concretas. Se le pide la orden para mergear («mergea») y se mergea
 sólo con CI en verde. Reglas suyas vigentes: montos completos («$ 1.800.000», nunca «M»); el
-trabajador nunca ve plata; el interior de la app en voseo y **todo lo público en español neutro**;
+trabajador nunca ve plata; **toda la app en español neutro** (de «tú», sin voseo ni regionalismos:
+lo público desde el #127 y el interior desde el 2026-11-23, ver *El interior en español neutro*);
 nada de datos, cifras ni testimonios inventados; los `[COMPLETAR]` legales son del abogado y no se
 toca el texto de la política ni `VERSION_POLITICA`; nunca tocar `backend/retail_espacios.db`; la base
 no se abre a internet; capturas y revisión sólo de computador, salvo el enlace de montaje y la guía
@@ -583,9 +584,10 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   con confirmación, invitaciones, formulario de montaje en dos columnas) y con el plan gratis (rótulo
   «Plan gratis», «Activar el plan», sede de ejemplo). Cómo se hace: `docs/manuales/herramientas/
   COMO-SE-HACE.md` (levanta una copia sembrada, captura con Playwright, arma los PDF con `pdf.cjs`;
-  la versión está en `herramientas/version.json`). **Antes de rehacerlos, preguntarle al dueño si el
-  interior de la app pasa a lenguaje neutro** (lo dejó sin contestar): si dice que sí, es un cambio
-  de todos los textos de la app y los manuales se hacen después.
+  la versión está en `herramientas/version.json`). **Se escriben en español neutro**, como la app
+  desde el 2026-11-23: `COMO-SE-HACE.md` todavía dice «voseo, como la app» y los textos de la 1.1
+  citan botones y mensajes que ya no dicen eso («Tocá» es «Toca», «Probá de nuevo» es «Prueba de
+  nuevo»). Al retomarlos hay que corregir esa regla y recapturar todo.
 - **Video explicativo de la portada.** Guion aprobado; el video no está hecho. Sin voz: la locución
   la pone el dueño con ElevenLabs. Todo lo necesario está en `docs/manuales/video/README.md` (guion
   literal, encargo, grabador a medio hacer, y los nombres de archivo que espera la portada). Se graba
@@ -611,11 +613,20 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
 7. **Operación del plan gratis:** cuando llega «RECABRA · piden activar el plan», esperar la
    transferencia y activar en Consola › Lo operativo › Planes (`docs/operacion.md` §13).
 
-**Decisiones abiertas** (preguntar, no asumir): si el interior de la app pasa a español neutro; qué
-se hace con las cuentas gratis sin uso (archivar con aviso está listo y apagado:
-`ARCHIVAR_INACTIVAS`); si los rastreadores de IA de entrenamiento siguen permitidos
-(`ROBOTS_IA_ENTRENAMIENTO`); si se avisa en Contratos al vender por debajo de la tarifa (hoy no,
-por la regla que vigila `probar-vender`); cuándo se hace la mudanza de P2-4.
+**Decisiones del dueño del 2026-11-23** (ya no se preguntan): el interior de la app pasa a español
+neutro (hecho, ver *El interior en español neutro*); los rastreadores de IA de entrenamiento siguen
+permitidos (`ROBOTS_IA_ENTRENAMIENTO` queda como está); en Contratos **no** se avisa al vender por
+debajo de la tarifa (queda como está); **las cuentas gratis sin uso se eliminan a los 30 días** —
+decidido pero **sin programar**: hoy `services/cuentas_inactivas.py` sólo archiva (90 días sin uso
++ 30 de aviso, apagado) y su regla escrita es «acá no se borra nada». Falta que el dueño confirme
+el detalle (con qué aviso previo por correo y desde cuándo se cuentan los 30 días) y que los
+Términos y §6 de la Política lo digan antes de prenderlo (`docs/legal/para-el-abogado.md`, puntos
+21 y 29).
+
+**Decisiones abiertas** (preguntar, no asumir): el precio del plan pago y su unidad (se le propuso
+cobrar por sede y por mes, sin instalación obligatoria; falta su número); los datos de persona
+natural para completar los textos legales (el dueño pidió completarlos con sus datos, no con una
+sociedad); cuándo se hace la mudanza de P2-4.
 
 **Pendientes técnicos conocidos, ninguno bloquea:** P2-4 (la base de Galerías es también la del
 registro; plan escrito en *Varios supermercados*); la portada todavía carga el paquete de la app para
@@ -940,6 +951,15 @@ que ya existía que gana una línea `Column(`/`mapped_column(` sólo pasa si una
 agrega a ESA tabla (`agregar_columna_si_falta`). Corre sola al arrancar, en el registro y
 en cada base de cliente (`app/migraciones.py`). Ver *Operación y despliegue (2026-10-30)*.
 Para guardar algo chico, `app_config` (clave/valor) o el JSON del layout siguen valiendo.
+
+**El interior en español neutro, y CI lo vigila** (desde el 2026-11-23, decisión del dueño). Todo
+texto que ve una persona —pantalla, `detail` de un error, aviso, correo— va de «tú», sin voseo
+(«Tocá», «podés», «avisale») y sin regionalismos («acá», «plata», «computadora»). Los comentarios
+del código no cuentan. Lo vigilan `frontend/scripts/probar-neutro.mjs` (los textos de `src/`) y
+`backend/tests/test_espanol_neutro.py` (las cadenas de `app/`), con las mismas listas:
+`frontend/scripts/casos/neutro.json`. Una palabra legítima que termina en á/é/í (un futuro, un
+pasado en primera persona como «Lo monté», un nombre propio) se agrega ahí, en `permitidas`. Lo
+público lo sigue vigilando `probar-sitio.mjs`. Ver *El interior en español neutro (2026-11-23)*.
 
 **Los motores de cliente salen de un solo lugar.** Toda sesión o motor de la base de un cliente
 sale de `sesion_de` o `motor_de` (`app/clientes.py`); nunca se arma un motor de cliente por fuera: ahí
@@ -1903,6 +1923,32 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El interior en español neutro (2026-11-23)
+
+Decisión del dueño antes de rehacer los manuales: el interior de la app deja el voseo y queda en
+español neutro, como lo público. Unos 900 textos en 145 archivos de `frontend/src` y `backend/app`
+(pantallas, errores del servidor, avisos y correos): «Tocá» → «Toca», «Probá de nuevo» → «Prueba
+de nuevo», «Volvé a intentar» → «Vuelve a intentar», «podés» → «puedes», «avisale» → «avísale»,
+«vos» → «tú» / «ti» / «contigo», «acá» → «aquí», «plata» → «dinero» (sólo en lo que se lee; las
+claves y los nombres del código —`plata()`, `data-plata`, `selector-plata`— no cambian),
+«computadora» → «computador», «destildar» → «desmarcar».
+
+**Qué no cambió:** ningún comportamiento, ninguna ruta, ninguna clave; los comentarios del código;
+la Política y los Términos (`src/legal`, `app/legal`); lo público, que ya estaba; las notas de
+`catalogo/muebles.json`. Lo escrito en primera persona se queda («Lo monté», «Leí y acepto»,
+«Olvidé mi contraseña», «Las medí en la tienda»).
+
+**Lo guardado de antes.** Un texto que ya quedó escrito en una base (una línea de la bitácora, un
+correo en la cola, un motivo) sigue como se escribió: no se reescribe lo guardado.
+
+**Las pruebas** que esperaban el texto viejo se cambiaron con el mismo diccionario (scripts
+`probar-*`, E2E, pytest y los `casos/*.json` compartidos). Dos vigilantes nuevos, uno por lado,
+con las listas en `frontend/scripts/casos/neutro.json` (regla dura, arriba).
+
+**Lo que queda con el texto de antes, fuera de `main`:** los manuales 1.1 y el grabador del video
+(rama `claude/vibrant-wozniak-1ny6q4`): citan botones en voseo y buscan algunos por su texto. Se
+corrigen al retomarlos.
 
 ### Varios supermercados (2026-11-23)
 

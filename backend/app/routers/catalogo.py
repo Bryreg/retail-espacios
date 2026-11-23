@@ -255,7 +255,7 @@ async def subir(
                 detail={
                     "codigo": "proveedor_nuevo",
                     "mensaje": f"No hay ningún proveedor «{nombre_del_proveedor}». "
-                               "Revisá cómo está escrito; si es nuevo, confirmá el alta.",
+                               "Revisa cómo está escrito; si es nuevo, confirma el alta.",
                 },
             )
 
@@ -277,7 +277,7 @@ async def subir(
 
     limpio = (nombre or "").strip()
     if not limpio:
-        raise HTTPException(status_code=422, detail="Ponele nombre al producto: es lo que se elige de la lista")
+        raise HTTPException(status_code=422, detail="Ponle nombre al producto: es lo que se elige de la lista")
 
     # La extensión manda; si no viene —una imagen pegada desde el portapapeles
     # llega sin nombre— vale el tipo declarado, contra la misma lista cerrada.
@@ -318,7 +318,7 @@ async def subir(
             db.rollback()
             duenio = _proveedor_por_nombre(db, nombre_del_proveedor)
             if duenio is None:
-                raise HTTPException(status_code=409, detail="No se pudo dar de alta al proveedor; probá de nuevo")
+                raise HTTPException(status_code=409, detail="No se pudo dar de alta al proveedor; prueba de nuevo")
 
     fila = SupplierAsset(
         supplier_id=duenio.id,

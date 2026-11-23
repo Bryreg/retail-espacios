@@ -37,8 +37,8 @@ export function textoDeLaRevision(r: Revisada, nombre: string, sede: string): st
   if (r.revision.resultado === "coincide") return `Listo: ${nombre} quedó como la guía.`;
   switch (r.reenvio) {
     case "enviada": return `Guardado: no coincide. La guía salió a ${r.reenviada_a.join(", ")} con la nota.`;
-    case "sin_contactos": return `Guardado: no coincide. No hay a quién mandarle la guía en ${sede} (Configuración → Contactos): avisale vos.`;
-    case "sin_correo": return "Guardado: no coincide. El correo de RECABRA no está configurado: avisale vos (Copiar el enlace, en la guía).";
+    case "sin_contactos": return `Guardado: no coincide. No hay a quién mandarle la guía en ${sede} (Configuración → Contactos): avísale tú.`;
+    case "sin_correo": return "Guardado: no coincide. El correo de RECABRA no está configurado: avísale tú (Copiar el enlace, en la guía).";
     default: return "Guardado: no coincide. Queda en Pendientes hasta que vuelvan a avisar.";
   }
 }
@@ -175,7 +175,7 @@ export default function RevisarMontaje({ versionId, onCerrar, onRevisada }: {
                 {aviso?.estado === "no_se_pudo" ? (
                   <>
                     <b className="text-sm" data-pregunta-no-se-pudo>No se pudo montar. ¿Ya quedó montada después?</b>
-                    <span className="-mt-1.5 text-xs text-ink-3">Si la viste en la tienda como en la guía, marcala. Si todavía no, resolvé el motivo y esperá el aviso de quien monta.</span>
+                    <span className="-mt-1.5 text-xs text-ink-3">Si la viste en la tienda como en la guía, márcala. Si todavía no, resuelve el motivo y espera el aviso de quien monta.</span>
                   </>
                 ) : (
                   <b className="text-sm">¿Quedó como la guía?</b>
@@ -184,7 +184,7 @@ export default function RevisarMontaje({ versionId, onCerrar, onRevisada }: {
             ) : (
               <div className="flex flex-col gap-2.5 border-t border-line pt-3" data-que-quedo-mal>
                 <b className="text-sm">¿Qué no está como en la guía?</b>
-                <span className="-mt-1.5 text-xs text-ink-3">Tocá los números que quedaron mal. Lo que no toques, quedó bien.</span>
+                <span className="-mt-1.5 text-xs text-ink-3">Toca los números que quedaron mal. Lo que no toques, quedó bien.</span>
                 <div className="flex flex-wrap gap-2">
                   {destinos.map((d) => {
                     const mal = numeros.has(d.numero);

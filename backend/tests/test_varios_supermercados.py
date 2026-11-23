@@ -683,7 +683,7 @@ def test_el_tope_de_supermercados_por_cuenta_se_configura_y_dice_que_paso(client
     r = _fundar(client, "segundo", uid="uid-a")
     assert r.status_code == 403
     assert r.json()["detail"] == (
-        "Con esta cuenta ya creaste 1 supermercado, que es el máximo. Si necesitás otro, avisale a RECABRA."
+        "Con esta cuenta ya creaste 1 supermercado, que es el máximo. Si necesitas otro, avísale a RECABRA."
     )
     monkeypatch.setenv("ALTAS_POR_USUARIO", "2")
     assert _fundar(client, "segundo", uid="uid-a").status_code == 200

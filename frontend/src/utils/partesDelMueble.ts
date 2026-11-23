@@ -271,7 +271,7 @@ function participacionesVivas(f: Mueble, estado: EstadoPorEspacio, sede: string,
   });
   if (contratos.length === 0 && !enLaOcupacion) return null;
   return `${f.code} tiene participaciones vivas (contratos o reservas provisionales). `
-    + "Cancelalas o dejá que venzan antes de cambiar cómo se vende.";
+    + "Cancélalas o deja que venzan antes de cambiar cómo se vende.";
 }
 
 /** «la puerta vendida quedaría» / «las puertas vendidas quedarían»: con tres
@@ -333,10 +333,10 @@ export function revisarCambioDePartes(
     if (vendidas.length === 0) continue;
     return {
       bloqueo: regla.unico
-        ? `Con ${g.el} ${regla.singular} vendid${g.o} (contrato vivo o firmado), no se puede sacar. Esperá a que termine o cancelá su contrato.`
+        ? `Con ${g.el} ${regla.singular} vendid${g.o} (contrato vivo o firmado), no se puede sacar. Espera a que termine o cancela su contrato.`
         : `Con ${vendidas.length === 1 ? `${g.un} ${regla.singular} vendid${g.o}` : `${vendidas.length} ${regla.plural} vendid${g.o}s`} ` +
           `(contrato vivo o firmado), la cantidad de ${regla.plural} no cambia: ${loVendidoSeMoveria(regla, g, vendidas.length)} ` +
-          "en otro lugar. Esperá a que termine o cancelá su contrato.",
+          "en otro lugar. Espera a que termine o cancela su contrato.",
       aviso: null,
     };
   }
@@ -351,7 +351,7 @@ export function revisarCambioDePartes(
       return {
         bloqueo: `Con ${vendidas.length === 1 ? `${g.un} ${clase.singular} vendid${g.o}` : `${vendidas.length} ${clase.plural} vendid${g.o}s`} ` +
           `(contrato vivo o firmado), la cantidad de ${clase.plural} no cambia ni deja de venderse por ` +
-          `${clase.plural}: ${loVendidoSeMoveria(clase, g, vendidas.length)} en otro lugar. Esperá a que termine o cancelá su contrato.`,
+          `${clase.plural}: ${loVendidoSeMoveria(clase, g, vendidas.length)} en otro lugar. Espera a que termine o cancela su contrato.`,
         aviso: null,
       };
     }
@@ -373,7 +373,7 @@ export function revisarCambioDePartes(
     return {
       bloqueo: null,
       aviso: `Tiene ${internos === 1 ? "1 espacio interno vendido" : `${internos} espacios internos vendidos`} en el 3D del plano, ` +
-        `sin contrato. Los ${clase.plural} se venden igual: revisá que no caigan encima de lo que ya se vendió.`,
+        `sin contrato. Los ${clase.plural} se venden igual: revisa que no caigan encima de lo que ya se vendió.`,
     };
   }
   if (!porParticipacionAntes && porParticipacionDespues && entera) {
@@ -410,7 +410,7 @@ export function cambioParaDividir(f: Mueble, clase: string): { cambio: CambioDeP
     }
     const cambio: CambioDePartes = { division: POR_PARTICIPACION };
     if (!porParticipacion(conElCambio(f, cambio))) {
-      return { problema: "Este mueble no se alquila: marcalo como comercializable para venderlo por participación." };
+      return { problema: "Este mueble no se alquila: márcalo como comercializable para venderlo por participación." };
     }
     return { cambio };
   }
@@ -426,7 +426,7 @@ export function cambioParaDividir(f: Mueble, clase: string): { cambio: CambioDeP
     // solo módulo dibujado no hay tramos que vender, se estira primero. Antes
     // proponía partir ese módulo en dos.
     if (seCuentaEnElPlano(f.type, clase) && tramosDibujados(f) < regla.minimo) {
-      return { problema: `Tiene un solo módulo: para venderla por ${regla.plural} (uno por módulo), estirala en el plano a ${regla.minimo} módulos o más.` };
+      return { problema: `Tiene un solo módulo: para venderla por ${regla.plural} (uno por módulo), estírala en el plano a ${regla.minimo} módulos o más.` };
     }
     const n = Math.min(tramosQueEntran(f), Math.max(regla.minimo, tramosDibujados(f)));
     if (n < regla.minimo) {

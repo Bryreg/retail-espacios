@@ -504,7 +504,7 @@ export default function CaraDePiezas({ fixtureId, sede, onSoltar }: {
       <svg
         ref={(el) => { svgRef.current = el; svgDeLaCara = el; }}
         role="application" tabIndex={0}
-        aria-label={`La cara ${activa.cara} de ${activa.codigo} de frente: arrastrá cada marca a su lugar, o elegila con Tab y movela con las flechas`}
+        aria-label={`La cara ${activa.cara} de ${activa.codigo} de frente: arrastra cada marca a su lugar, o elígela con Tab y muévela con las flechas`}
         viewBox={`${-margen} ${-margen} ${W + 2 * margen} ${H + 2 * margen}`}
         className="block h-auto w-full touch-none select-none outline-none"
         style={{ maxHeight: "min(62vh, 560px)", cursor: aMano ? "crosshair" : undefined }}
@@ -572,7 +572,7 @@ export default function CaraDePiezas({ fixtureId, sede, onSoltar }: {
         {fantasma?.rect && piezaDelFantasma &&
           dibujoDePieza(piezaDelFantasma, [poligonoDeRect(fantasma.rect)], {
             fantasma: true, rojo: fantasma.pisa !== null,
-            rotulo: fantasma.pisa !== null ? `Ahí ya está ${porS.get(fantasma.pisa)?.corto ?? "otra marca"}` : "Soltá acá",
+            rotulo: fantasma.pisa !== null ? `Ahí ya está ${porS.get(fantasma.pisa)?.corto ?? "otra marca"}` : "Suelta aquí",
           })}
 
         {/* Las manijas de la elegida: estirarla conserva el %. */}
@@ -582,7 +582,7 @@ export default function CaraDePiezas({ fixtureId, sede, onSoltar }: {
         ] as const).map(([m, u, v, cur]) => (
           <rect key={m} data-manija={m} x={u * W - px(7)} y={(1 - v) * H - px(7)} width={px(14)} height={px(14)} rx={px(3)}
             fill={C.cara} stroke={piezaElegida!.tono} strokeWidth={px(2.5)} style={{ cursor: cur }}>
-            <title>Estirala: el % no cambia</title>
+            <title>Estírala: el % no cambia</title>
           </rect>
         ))}
 

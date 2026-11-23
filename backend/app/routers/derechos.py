@@ -136,12 +136,12 @@ def _mensaje_de_freno(tipo: str | None, tope: int, desde: datetime) -> str:
     if tipo == TIPO_REPORTE:
         return (
             f"Abriste el reporte de transparencia {tope} veces en la última hora, el máximo que "
-            f"permite RECABRA para proteger la cuenta. Podés volver a abrirlo desde las {cuando}."
+            f"permite RECABRA para proteger la cuenta. Puedes volver a abrirlo desde las {cuando}."
         )
     return (
         f"Ya hiciste {tope} descargas de datos en la última hora (los del supermercado y los "
         f"tuyos cuentan juntas), el máximo que permite RECABRA para proteger la cuenta. "
-        f"Podés volver a descargar desde las {cuando}."
+        f"Puedes volver a descargar desde las {cuando}."
     )
 
 

@@ -118,16 +118,16 @@ await prueba("UNA regla de qué cuenta: lo sin montar que empieza en más de 7 d
 });
 
 await prueba("qué hacer con un no realizado, según el motivo", () => {
-  assert.match(M.queHacerSegunElMotivo("sin_material"), /Reclamale el material al proveedor/);
-  assert.match(M.queHacerSegunElMotivo("sin_producto"), /Reclamale el producto/);
-  assert.match(M.queHacerSegunElMotivo("espacio_ocupado"), /Liberá el espacio/);
-  assert.match(M.queHacerSegunElMotivo(null), /registrá el montaje de nuevo/);
+  assert.match(M.queHacerSegunElMotivo("sin_material"), /Reclámale el material al proveedor/);
+  assert.match(M.queHacerSegunElMotivo("sin_producto"), /Reclámale el producto/);
+  assert.match(M.queHacerSegunElMotivo("espacio_ocupado"), /Libera el espacio/);
+  assert.match(M.queHacerSegunElMotivo(null), /registra el montaje de nuevo/);
   // Al trabajador: reclamarle al proveedor es de administración, él avisa.
   for (const m of ["sin_material", "sin_producto"]) {
-    assert.match(M.queHacerSegunElMotivo(m, false), /^Avisale a quien administra la sede/);
-    assert.doesNotMatch(M.queHacerSegunElMotivo(m, false), /Reclamale/);
+    assert.match(M.queHacerSegunElMotivo(m, false), /^Avísale a quien administra la sede/);
+    assert.doesNotMatch(M.queHacerSegunElMotivo(m, false), /Reclámale/);
   }
-  assert.match(M.queHacerSegunElMotivo("sin_material", true), /^Reclamale el material al proveedor/);
+  assert.match(M.queHacerSegunElMotivo("sin_material", true), /^Reclámale el material al proveedor/);
 });
 
 const vista = sinComentarios(leer("pages/MountView.tsx"));

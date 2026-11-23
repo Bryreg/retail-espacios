@@ -316,8 +316,8 @@ prueba("«Tu zona»: el título dice la cara y el pie cómo se mira el dibujo (e
   assert.equal(Z.tituloDeMiZona("A"), "Tu zona en la cara A");
   assert.equal(Z.tituloDeMiZona("B"), "Tu zona en la cara B");
   assert.equal(Z.pieDeMiZona("frente"),
-    "Vista de frente, como la ves parada delante del mueble. Armá sólo en lo pintado; lo gris es el resto de la cara.");
-  assert.equal(Z.pieDeMiZona("arriba"), "Vista desde arriba: el borde de abajo es el frente. Armá sólo en lo pintado.");
+    "Vista de frente, como la ves parada delante del mueble. Arma sólo en lo pintado; lo gris es el resto de la cara.");
+  assert.equal(Z.pieDeMiZona("arriba"), "Vista desde arriba: el borde de abajo es el frente. Arma sólo en lo pintado.");
 });
 
 prueba("«Archivos del contrato» no lista las fotos de montaje (2026-11-20)", () => {
