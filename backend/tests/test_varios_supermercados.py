@@ -683,7 +683,7 @@ def test_el_tope_de_supermercados_por_cuenta_se_configura_y_dice_que_paso(client
     r = _fundar(client, "segundo", uid="uid-a")
     assert r.status_code == 403
     assert r.json()["detail"] == (
-        "Con esta cuenta ya creaste 1 supermercados, que es el máximo. Si necesitás otro, avisale a RECABRA."
+        "Con esta cuenta ya creaste 1 supermercado, que es el máximo. Si necesitás otro, avisale a RECABRA."
     )
     monkeypatch.setenv("ALTAS_POR_USUARIO", "2")
     assert _fundar(client, "segundo", uid="uid-a").status_code == 200
@@ -967,6 +967,37 @@ def test_quien_paga_o_tiene_la_cuenta_cortada_no_entra_en_esto(client, tres, mon
     plataforma_estado.limpiar_cache_estado()
     plan = cuentas_inactivas.correr(_senales(client, SLUGS))
     assert plan.sin_uso == ["oeste"] and plan.avisadas == ["oeste"]
+
+
+def test_el_plan_pago_puesto_a_mano_no_es_una_cuenta_sin_uso(client, tres, monkeypatch):
+    """Una cuenta con el plan pago puesto por la operadora («pasar a pago sin
+    pago»: no tiene suscripción) no se avisa ni se archiva; las del plan gratis
+    y las de antes (sin fila de plan) siguen la regla de siempre."""
+    from datetime import datetime, timezone
+
+    from app.clientes import sesion_registro
+    from app.models.plan import PlanDeCliente
+    from app.services import cuentas_inactivas, mailer
+
+    monkeypatch.setenv("ARCHIVAR_INACTIVAS", "1")
+    monkeypatch.setattr(mailer, "send_mail_to", lambda *a, **k: True)
+    esperar_mantenimiento()
+    for slug in SLUGS:
+        _alta_hace(slug, 200)
+        _ultimo_login(f"duenia@{slug}.co", 150)
+        _vaciar_bitacora(slug)
+    reg = sesion_registro()
+    try:
+        ahora = datetime.now(timezone.utc)
+        reg.merge(PlanDeCliente(slug="norte", plan="pago", cambiado_en=ahora, cambiado_por="op@recabra.co"))
+        reg.merge(PlanDeCliente(slug="sur", plan="gratis", cambiado_en=ahora, cambiado_por="alta"))
+        reg.commit()
+    finally:
+        reg.close()
+
+    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy_en_colombia())
+    assert "norte" not in plan.avisadas and "norte" not in plan.sin_uso
+    assert "sur" in plan.avisadas and "oeste" in plan.avisadas
 
 
 def test_sin_poder_leer_su_base_o_sin_a_quien_escribirle_no_se_archiva(client, tres, monkeypatch):

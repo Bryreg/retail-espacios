@@ -289,6 +289,10 @@ def correr(
     try:
         uso = uso_por_cliente(reg, dia)
         con_suscripcion = {s for (s,) in reg.query(Suscripcion.cliente_slug).all()}
+        # Y quien tiene el plan pago puesto a mano por la operadora («pasar a
+        # pago sin pago», `models/plan.py`): paga o es invitado, no se archiva.
+        from app.models.plan import PlanDeCliente
+        con_plan_pago = {s for (s,) in reg.query(PlanDeCliente.slug).filter(PlanDeCliente.plan == "pago").all()}
         estados = {e.slug: e.estado for e in reg.query(EstadoCliente).all()}
         avisos = {a.cliente_slug: a for a in reg.query(AvisoDeInactividad).all()}
         filas = reg.query(ClienteRow).order_by(ClienteRow.slug).all()
@@ -315,6 +319,7 @@ def correr(
                     continue
                 elegible = (
                     slug not in con_suscripcion
+                    and slug not in con_plan_pago
                     and (estados.get(slug) or "activo") == "activo"
                     and _candidata(slug, uso.get(slug) or {}, senales.get(slug), dia)
                 )

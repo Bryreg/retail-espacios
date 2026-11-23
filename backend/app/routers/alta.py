@@ -286,7 +286,7 @@ def alta_self_service(
             raise HTTPException(
                 status_code=403,
                 detail=(
-                    f"Con esta cuenta ya creaste {fundadas} supermercados, que es el máximo. "
+                    f"Con esta cuenta ya creaste {fundadas} {'supermercado' if fundadas == 1 else 'supermercados'}, que es el máximo. "
                     "Si necesitás otro, avisale a RECABRA."
                 ),
             )

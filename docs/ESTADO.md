@@ -1,7 +1,12 @@
 # RECABRA — estado del proyecto
 
 Documento de referencia para retomar el trabajo sin tener que reconstruir el contexto.
-Última actualización: 2026-11-23: **plan gratis** — un supermercado que se funda por el alta nace
+Última actualización: 2026-11-23: **varios supermercados** — las conexiones a las bases de los
+clientes tienen tope y se sueltan solas, el arranque ya no prepara la base de cada cliente, y la
+consola aguanta cientos de cuentas. Medido con 200 supermercados: 37 conexiones de pico y arranque en
+1,4 s (antes el cliente 51 ya no se podía fundar). Ver *Varios supermercados (2026-11-23)*.
+
+Ese mismo día: **plan gratis** — un supermercado que se funda por el alta nace
 en plan gratis (todo menos contratos y reservas, con una sede de ejemplo); al querer guardar un
 contrato o una reserva se abre «Activar el plan», el dueño pide la activación y la operadora la
 activa desde la consola cuando llega la transferencia. Galerías y los clientes de antes no cambian.
@@ -856,6 +861,13 @@ que ya existía que gana una línea `Column(`/`mapped_column(` sólo pasa si una
 agrega a ESA tabla (`agregar_columna_si_falta`). Corre sola al arrancar, en el registro y
 en cada base de cliente (`app/migraciones.py`). Ver *Operación y despliegue (2026-10-30)*.
 Para guardar algo chico, `app_config` (clave/valor) o el JSON del layout siguen valiendo.
+
+**Los motores de cliente salen de un solo lugar.** Toda sesión o motor de la base de un cliente
+sale de `sesion_de` o `motor_de` (`app/clientes.py`); nunca se arma un motor de cliente por fuera: ahí
+están el tope de conexiones, la preparación de la base al primer uso y lo que se suelta por falta de
+uso. Las tareas que recorren clientes usan `sesion_de_paso` o `motor_de_paso`. La cuenta de
+conexiones, los clientes preparados y `main._con_correos` viven en memoria (se suma a «Un solo
+proceso»). Ver *Varios supermercados (2026-11-23)*.
 
 **La compuerta del plan.** Toda ruta que crea, renueva, edita, confirma o cancela un contrato o
 una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `/contratos/vender`; o
@@ -1812,6 +1824,59 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Varios supermercados (2026-11-23)
+
+Para el lanzamiento: con plan gratis y publicidad van a entrar decenas o cientos de cuentas. En
+producción sólo corría un cliente.
+
+**Motores con tope** (`app/clientes.py`, «Motores, uno por cliente… mientras se usa»).
+`DB_CONEXIONES_CLIENTES` (30), `DB_MOTORES_MAX` (300) y los ociosos se sueltan a los 300 s
+(`soltar_motores_ociosos`, cada 60 s). El servicio usa a lo sumo 15 + 30 conexiones por instancia,
+haya los clientes que haya; con el tope lleno espera 10 s y contesta 503 con `Retry-After`. Soltar un
+motor no rompe un pedido en vuelo. En Postgres los motores de cliente comparten dialecto y caché de
+consultas (`_motor_de_postgres`): arma a mano lo que hace `create_engine` de SQLAlchemy 2.0.31 y, si
+falla, cae a `create_engine` con un WARNING. **Al subir SQLAlchemy, correr
+`test_varios_supermercados.py` con `DATABASE_URL_PG_PRUEBA`.**
+
+**El arranque ya no prepara la base de cada cliente:** sólo el registro y el de siempre. La de los
+demás se prepara al primer uso (`_asegurar_preparado`), con candado por cliente y
+`pg_advisory_xact_lock` por base. Un cliente roto queda degradado al primer toque (503 sólo para él)
+y se reintenta solo a los 60 s. La cola de correos de cada 5 min mira sólo a quien hizo un pedido o
+quedó con pendientes.
+
+**Revisado «al activar el segundo cliente».** Con 2 o más clientes, una credencial sin `cliente` no
+abre nada, a propósito (un enlace sin cliente podría abrir un espacio de otro supermercado con el
+mismo código). Todo token lo lleva desde el 2026-08-30 y lo emitido antes ya venció: las sesiones y
+enlaces de Galerías no cambian. `LOGIN_LEGADO` pide `cliente` en el cuerpo. `unico()` ya no lista
+clientes. `test_varios_supermercados.py` prueba el aislamiento con 3 clientes más Galerías (datos,
+archivos, bitácora, enlaces, exportaciones, correos) y que uno roto o suspendido no afecta a los
+demás.
+
+**Alta.** `ALTAS_POR_USUARIO` (2) y `ALTAS_POR_IP_DIA` (3, con la IP que ya guarda el consentimiento
+del alta) se suman a `ALTAS_POR_DIA` (10). Pasado un tope: lista de espera, correo a la operadora y
+Consola › Lo operativo › Capacidad y altas en espera.
+
+**Cuentas sin uso.** La consola muestra el último ingreso y marca «sin uso» a los 90 días. Archivar
+con aviso previo por correo está listo y APAGADO (`ARCHIVAR_INACTIVAS`,
+`services/cuentas_inactivas.py`, tabla nueva `avisos_de_inactividad`): alcanza sólo a cuentas sin
+suscripción, sin el plan pago puesto a mano, sin contratos vivos y sin movimiento; archiva, nunca
+borra. Prenderlo y con qué plazos lo decide el dueño.
+
+**Consola con muchos clientes.** Listas de a 25 con buscador (`components/plataforma/lista-larga.tsx`);
+con 25 o menos, igual que antes. Las métricas caras se sirven del caché y se recalculan aparte.
+
+**Medido** (`backend/scripts/prueba_de_carga.py`, Postgres 16 con 100 conexiones, 200 clientes):
+arranque 1,4 s; pico de 37 conexiones; 150–200 MB de memoria; mantenimiento 9–18 s; respaldo de 201
+bases en 17–34 s. En `main` el cliente 51 ya no se podía fundar («too many clients»). **Lo primero que
+se acaba es el disco: 11 MB por cuenta vacía**, así que una base de 1 GB alcanza para unas 80 cuentas.
+Techo estimado con Postgres pago y disco comprado: varios cientos de cuentas, hasta ~1000. No prender
+el pooler de Render sin revisar (los candados de sesión no funcionan con un pooler por transacción).
+Operación: `docs/operacion.md` §15.
+
+**P2-4 sigue pendiente** (la base de Galerías es también la del registro), con plan escrito: traspaso
+inverso a `recabra_galerias` y redefinir «el de siempre» por slug. No bloquea el lanzamiento; conviene
+antes del primer simulacro de restauración en serio.
 
 ### Plan gratis (2026-11-23)
 
