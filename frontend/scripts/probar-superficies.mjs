@@ -617,9 +617,9 @@ Object.assign(PUNTOS, { nevera_puertas: puntosDeNeveraDePuertas, nevera_refresco
 await prueba("las neveras: el editor dibuja `NeveraReal` con las MISMAS puertas y tramos que mide la receta", () => {
   const editor = FUENTE.editor;
   assert.match(editor, /case "nevera_puertas":\s+return <NeveraRefrescosMesh\s+\{\.\.\.base\} facePaint=\{facePaint\} puertas=\{puertasDe\(fixture\.w, geometria\.puertas\)\} \/>;/,
-    "la nevera de puertas ya no se dibuja con `puertasDe(w, partes.puertas)`: revisá la receta");
+    "la nevera de puertas ya no se dibuja con `puertasDe(w, partes.puertas)`: revisa la receta");
   assert.match(editor, /case "nevera_refrescos":\s+return <NeveraRefrescosMesh\s+\{\.\.\.base\} facePaint=\{facePaint\} tramos=\{geometria\.tramos\} \/>;/,
-    "la nevera de bebidas ya no se dibuja con sus tramos guardados: revisá la receta");
+    "la nevera de bebidas ya no se dibuja con sus tramos guardados: revisa la receta");
   tiene(editor, 'variante={conPuertas ? "puertas" : "multideck"}', "NeveraRefrescosMesh");
   tiene(editor, "tramos={conPuertas ? undefined : tramos}", "NeveraRefrescosMesh");
   // El interior de los montantes, el de la receta.
@@ -1137,7 +1137,7 @@ await prueba("el tres cuartos de Distribución es el de MENOR giro que abarca la
     f("GON-03", 11, 9, 3, 0.9, 1.8), f("GON-05", 11, 14, 3, 0.9, 1.8)];
   // Los controles del editor: `minPolarAngle = π/6`, `maxPolarAngle = π/2,1` (StoreEditor3D.tsx).
   const editor = leer(join(raiz, "src", "components", "StoreEditor3D", "StoreEditor3D.tsx"));
-  assert.match(editor, /ctrl\.minPolarAngle = Math\.PI \/ 6;\s*ctrl\.maxPolarAngle = Math\.PI \/ 2\.1;/, "cambió el rango polar de los controles: revisá la subida mínima del encuadre");
+  assert.match(editor, /ctrl\.minPolarAngle = Math\.PI \/ 6;\s*ctrl\.maxPolarAngle = Math\.PI \/ 2\.1;/, "cambió el rango polar de los controles: revisa la subida mínima del encuadre");
   const polar = (v) => Math.atan2(Math.hypot(v.posX - v.targetX, v.posZ - v.targetZ), v.posY - v.targetY);
   const SUBIDA = Math.tan(Math.PI / 2 - Math.PI / 2.1) * 1.08;
   /** La referencia: el menor giro de la lista con alguna toma que abarque la cara (la misma cuenta). */

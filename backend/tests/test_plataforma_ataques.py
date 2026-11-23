@@ -542,6 +542,8 @@ def test_e_el_operador_no_ve_ni_toca_datos_de_negocio_de_nadie(client, monkeypat
         # día que entró alguien —sin decir quién—, días sin ingresos, si está
         # sin uso y si se le avisó que se archiva). Nada de la base del cliente.
         "alta", "ultimo_ingreso", "dias_sin_ingreso", "sin_uso", "archivar_desde",
+        # Dónde viven sus datos (P2-4): un sí o no, nada de negocio.
+        "en_base_principal",
     }
     for fila in r.json()["clientes"]:
         assert set(fila) == esperadas, fila
@@ -930,7 +932,7 @@ def test_o_un_cliente_inactivo_ocupa_el_slug_y_da_409_no_500(client):
     _usar_verificador(client, {"t2": _claims("uid-otro", "otro@x.co")})
     r = _alta(client, "t2", "dormilona", "Otra Cosa")
     assert r.status_code == 409, f"{r.status_code}: {r.text}"
-    assert r.json()["detail"] == "Ese código ya está tomado. Probá con otro."
+    assert r.json()["detail"] == "Ese código ya está tomado. Prueba con otro."
     assert _bases_en_disco() == bases_antes
 
 

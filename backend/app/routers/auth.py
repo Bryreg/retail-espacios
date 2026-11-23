@@ -89,7 +89,7 @@ def frenar_si_hay_muchos_fallos(db: Session, ip: str, modelo=LoginAttempt) -> No
     if fallos >= LOGIN_MAX_ATTEMPTS:
         raise HTTPException(
             status_code=429,
-            detail="Demasiados intentos. Esperá unos minutos e intentá de nuevo.",
+            detail="Demasiados intentos. Espera unos minutos e intenta de nuevo.",
         )
     # `/oauth` no: ahí la identidad la verifica Firebase, que tiene su propio
     # freno por cuenta, y un tope global sería una puerta para dejar a todos
@@ -97,7 +97,7 @@ def frenar_si_hay_muchos_fallos(db: Session, ip: str, modelo=LoginAttempt) -> No
     if modelo is LoginAttempt and db.query(modelo).filter(modelo.at >= corte).count() >= LOGIN_MAX_TOTAL:
         raise HTTPException(
             status_code=429,
-            detail="Demasiados intentos. Esperá unos minutos e intentá de nuevo.",
+            detail="Demasiados intentos. Espera unos minutos e intenta de nuevo.",
         )
 
 
@@ -187,7 +187,7 @@ def _cliente_para_entrar(slug: Optional[str]) -> Cliente:
     solo = unico()
     if solo is not None:
         return solo
-    raise HTTPException(status_code=422, detail="Elegí el supermercado antes de entrar")
+    raise HTTPException(status_code=422, detail="Elige el supermercado antes de entrar")
 
 
 CUENTA_SUSPENDIDA = "La cuenta de este cliente está suspendida."
@@ -389,7 +389,7 @@ def _fecha_corta(momento: datetime) -> str:
 
 
 INVITACION_INVALIDA = (
-    "Este enlace de invitación no es válido. Pedile uno nuevo a quien te invitó."
+    "Este enlace de invitación no es válido. Pídele uno nuevo a quien te invitó."
 )
 
 
@@ -403,7 +403,7 @@ def _acceso_desactivado(nombre_cliente: str) -> HTTPException:
             "cliente_nombre": nombre_cliente,
             "mensaje": (
                 f"Tu acceso a {nombre_cliente} está desactivado. "
-                "Pedile a quien te invitó que lo reactive."
+                "Pídele a quien te invitó que lo reactive."
             ),
         },
     )
@@ -414,11 +414,11 @@ def _mensaje_de_invitacion_anulada(inv, nombre_cliente: str) -> str:
     if inv.anulada_por == "reemplazada":
         return (
             f"Esta invitación a {nombre_cliente} se reemplazó por una más nueva. "
-            "Entrá desde el enlace del último correo que te llegó."
+            "Entra desde el enlace del último correo que te llegó."
         )
     return (
         f"Esta invitación a {nombre_cliente} se canceló. "
-        "Si tenías que entrar, pedile una nueva a quien te invitó."
+        "Si tenías que entrar, pídele una nueva a quien te invitó."
     )
 
 
@@ -596,7 +596,7 @@ def oauth_login(
         correo_confiable = claims.email_verificado or claims.proveedor == "google.com"
         if not correo_confiable:
             anotar_fallo(reg, ip, modelo=IntentoOauth)
-            raise HTTPException(status_code=401, detail="Verificá tu correo antes de entrar")
+            raise HTTPException(status_code=401, detail="Verifica tu correo antes de entrar")
 
         email = (claims.email or "").strip().lower()
         if not email:
@@ -633,7 +633,7 @@ def oauth_login(
                         "mensaje": (
                             f"La invitación a {cliente_del_enlace.nombre} es para "
                             f"{enmascarar_correo(del_enlace.email)} y entraste con {email}. "
-                            "Cerrá esta sesión y entrá con la cuenta invitada."
+                            "Cierra esta sesión y entra con la cuenta invitada."
                         ),
                     },
                 )
@@ -655,7 +655,7 @@ def oauth_login(
                         "mensaje": (
                             f"La invitación a {cliente_del_enlace.nombre} venció el "
                             f"{_fecha_corta(_con_zona(del_enlace.expira_en))}. "
-                            "Pedile una nueva a quien te invitó."
+                            "Pídele una nueva a quien te invitó."
                         ),
                     },
                 )
@@ -708,7 +708,7 @@ def oauth_login(
             anotar_fallo(reg, ip, modelo=IntentoOauth)
             raise HTTPException(
                 status_code=403,
-                detail="Tu cuenta no tiene acceso a ningún cliente. Pedí una invitación.",
+                detail="Tu cuenta no tiene acceso a ningún cliente. Pide una invitación.",
             )
 
         if usuario is None:
@@ -784,7 +784,7 @@ def oauth_login(
             anotar_fallo(reg, ip, modelo=IntentoOauth)
             raise HTTPException(
                 status_code=403,
-                detail="Tu cuenta no tiene acceso a ningún cliente. Pedí una invitación.",
+                detail="Tu cuenta no tiene acceso a ningún cliente. Pide una invitación.",
             )
 
         elegida: Membresia | None = None
@@ -793,7 +793,7 @@ def oauth_login(
             elegida = next((m for m in membresias if m.cliente_slug == slug_pedido), None)
             if elegida is None:
                 anotar_fallo(reg, ip, modelo=IntentoOauth)
-                raise HTTPException(status_code=403, detail="No tenés acceso a ese cliente.")
+                raise HTTPException(status_code=403, detail="No tienes acceso a ese cliente.")
         elif del_enlace is not None:
             # Llegó por el enlace de ESTE supermercado: entra ahí, aunque tenga
             # otros — el selector está para cuando nadie dijo adónde iba.
@@ -827,7 +827,7 @@ def oauth_login(
             anotar_fallo(reg, ip, modelo=IntentoOauth)
             raise HTTPException(
                 status_code=403,
-                detail="Tu cuenta no tiene acceso a ningún cliente. Pedí una invitación.",
+                detail="Tu cuenta no tiene acceso a ningún cliente. Pide una invitación.",
             )
 
         # El interruptor de estado, otra vez explícito: `/oauth` tampoco pasa

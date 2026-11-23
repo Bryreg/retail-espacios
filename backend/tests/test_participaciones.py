@@ -243,9 +243,9 @@ def test_la_capacidad_suma_lo_que_cuenta_cada_dia_y_nada_mas(client, admin):
         ({**base, "tipo": "reserva", "desde": D(2026, 11, 1), "hasta": D(2026, 11, 30), "caduca": D(2026, 12, 1)},
          "La reserva tiene que caducar entre hoy y el último día que reserva."),
         ({**base, "tipo": "contrato", "desde": D(2026, 11, 1), "hasta": D(2026, 11, 30)},
-         "Escribí el valor del contrato."),
+         "Escribe el valor del contrato."),
         ({**base, "tipo": "contrato", "desde": D(2026, 11, 1), "hasta": D(2026, 11, 30), "valor_mensual": -1},
-         "Escribí el valor del contrato."),
+         "Escribe el valor del contrato."),
         ({**base, "espacio": "GON-09", "tipo": "contrato", "desde": D(2026, 11, 2), "hasta": D(2026, 11, 1),
           "valor_mensual": 1}, "La fecha de inicio no puede ser posterior a la de fin"),
     ):
@@ -532,7 +532,7 @@ def test_una_cara_que_dejo_de_venderse_por_participacion_con_terminos_vivos_no_s
     assert r.status_code == 409 and r.json()["detail"] == frase, r.text
     # Con el código corto, la forma completa primero: la misma clave de candado que sus participaciones.
     r = _suelto(client, admin, "GON-01")
-    assert r.status_code == 409 and "Escribilo «NAVE-GON-01»" in r.json()["detail"], r.text
+    assert r.status_code == 409 and "Escríbelo «NAVE-GON-01»" in r.json()["detail"], r.text
 
     r = client.get("/api/layout/importacion/previo", headers=admin)
     incompletos = {x["espacio"]: x["motivo"] for x in r.json()["incompletos"]}
@@ -608,7 +608,7 @@ def test_casos_d_y_e_el_solape_y_el_exceso_no_se_confirman_y_el_borrador_queda(c
     r = _distribuir(client, admin, "borrador", "MET-01", 0, pisadas)
     assert _codigos(r["revision"]["errores"]) == ["SOLAPE"]
     assert r["revision"]["errores"][0]["frase"] == (
-        "Las zonas de las participaciones 1 y 2 se pisan (500 cm²) y sus fechas se cruzan: separalas.")
+        "Las zonas de las participaciones 1 y 2 se pisan (500 cm²) y sus fechas se cruzan: sepáralas.")
     r = client.post("/api/participaciones/distribucion/confirmar", headers=admin,
                     json={"sede": "NAVE", "espacio": "MET-01", "version": 1, "zonas": pisadas})
     assert r.status_code == 409, r.text
@@ -634,7 +634,7 @@ def test_casos_d_y_e_el_solape_y_el_exceso_no_se_confirman_y_el_borrador_queda(c
     s = _alta(client, admin, espacio="MET-02", pb=2000, desde=D(2026, 10, 1), hasta=D(2026, 12, 31))["termino"]
     r = _distribuir(client, admin, "borrador", "MET-02", 0, _zonas((s["space_id"], _rect(0, 0.25))))
     assert [x["frase"] for x in r["revision"]["errores"]] == [
-        "La participación 1 tiene dibujado 25 % y contratado 20 %: achicá sus zonas (o usá «Ajustar al contratado»)."]
+        "La participación 1 tiene dibujado 25 % y contratado 20 %: achica sus zonas (o usa «Ajustar al contratado»)."]
     r = client.post("/api/participaciones/distribucion/confirmar", headers=admin, json={
         "sede": "NAVE", "espacio": "MET-02", "version": 1, "zonas": _zonas((s["space_id"], _rect(0, 0.25)))})
     assert r.status_code == 409 and _codigos(r.json()["detail"]["errores"]) == ["EXCESO"], r.text
@@ -671,9 +671,9 @@ def test_caso_f_las_dos_caras_son_independientes_y_el_robatope_dibuja_girado(cli
     # Una parte no es una cara; la B de una punta no existe; un mueble que no está, 404.
     r = client.get("/api/participaciones/cara", headers=admin, params={"sede": "NAVE", "espacio": "NEV-03-PU2"})
     # La nevera tiene una sola cara: la frase no le ofrece una B que no existe.
-    assert r.status_code == 422 and r.json()["detail"]["message"] == "Pedí la cara (NEV-03), no una parte."
+    assert r.status_code == 422 and r.json()["detail"]["message"] == "Pide la cara (NEV-03), no una parte."
     r = client.get("/api/participaciones/cara", headers=admin, params={"sede": "NAVE", "espacio": "GON-01-PC1"})
-    assert r.status_code == 422 and r.json()["detail"]["message"] == "Pedí la cara (GON-01 o GON-01-B), no una parte."
+    assert r.status_code == 422 and r.json()["detail"]["message"] == "Pide la cara (GON-01 o GON-01-B), no una parte."
     r = client.get("/api/participaciones/cara", headers=admin, params={"sede": "NAVE", "espacio": "PUN-01-B"})
     assert r.status_code == 409 and r.json()["detail"]["code"] == "sin_cara_b"
     r = client.get("/api/participaciones/cara", headers=admin, params={"sede": "NAVE", "espacio": "GON-09"})
@@ -785,7 +785,7 @@ def test_caso_f_las_dos_caras_son_independientes_y_el_robatope_dibuja_girado(cli
     for misma in ("GON-01-B", "nave-gon-01-b"):
         r = con_origen({**copia, "espacio": misma}, 3)
         assert (r.status_code, r.json()["detail"]["code"]) == (422, "copia_de_la_misma_cara"), r.text
-        assert r.json()["detail"]["message"] == "Elegí otra cara para copiar: ésta es la misma."
+        assert r.json()["detail"]["message"] == "Elige otra cara para copiar: ésta es la misma."
     for de_mas in ({**copia, "proveedor": "Postobón"}, {**copia, "mapa": [{"origen": 1, "destino": 1, "valor_mensual": 1}]},
                    {**copia, "capa": "historia"}, {**copia, "mapa": [{"origen": 0, "destino": 1}]}):
         assert con_origen(de_mas, 3).status_code == 422, de_mas
@@ -802,7 +802,7 @@ def test_caso_f_las_dos_caras_son_independientes_y_el_robatope_dibuja_girado(cli
     # manda ahí. Uno que sí la tiene, sí.
     r = borrador("GON-02", 0, [])
     assert r.json()["detail"]["message"] == (
-        "«GON-02» no se vende por participación: elegí «por participación» en «Cómo se vende» del mueble, en el Plano de la sede.")
+        "«GON-02» no se vende por participación: elige «por participación» en «Cómo se vende» del mueble, en el Plano de la sede.")
     _plano(client, admin, PLANO + [_mueble("EXP-01", "isla", 1.2, 0.8, 1.4, 16, division=None, label="Estiba")])
     r = borrador("EXP-01", 0, [])
     assert (r.status_code, r.json()["detail"]) == (409, {
@@ -1144,8 +1144,8 @@ def test_el_guardado_del_plano_no_rompe_lo_vendido_por_participacion(client, adm
     # Sacar la división con una reserva viva (no es un lease: la guarda de contratos vivos no la ve).
     d = _rechazo(client, admin, _con("GON-01", partes=None))
     assert d["code"] == "participaciones_vivas"
-    assert d["choques"] == ["GON-01 · cara A tiene 1 participación viva (1 reserva provisional). Cancelala o "
-                            "dejá que venza antes de cambiar cómo se vende."]
+    assert d["choques"] == ["GON-01 · cara A tiene 1 participación viva (1 reserva provisional). Cancélala o "
+                            "deja que venza antes de cambiar cómo se vende."]
     # Borrar el mueble, renombrarlo sin la renumeración o cambiarle el tipo a uno sin superficie (la estiba;
     # la nevera de bebidas ya tiene receta): lo mismo.
     for fixtures in ([f for f in PLANO if f["code"] != "GON-01"], _con("GON-01", code="GON-09"),
@@ -1157,7 +1157,7 @@ def test_el_guardado_del_plano_no_rompe_lo_vendido_por_participacion(client, adm
     d = _rechazo(client, admin, _con("GON-01", gondolaType="wall"))
     assert d["code"] == "participaciones_vivas" and len(d["choques"]) == 1
     assert d["choques"][0] == ("GON-01 · cara B tiene 2 participaciones vivas (2 reservas provisionales). "
-                               "Cancelalas o dejá que venzan antes de cambiar cómo se vende.")
+                               "Cancélalas o deja que venzan antes de cambiar cómo se vende.")
     # Con un contrato de participación ya la frena la guarda de siempre (un lease que dejaría de estar en el
     # plano, `ofrece`), que corre antes: es la que se ve.
     _alta(client, admin, espacio="GON-01-B", pb=1000, proveedor="Colombina")

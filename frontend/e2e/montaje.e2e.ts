@@ -137,7 +137,7 @@ test("por enlace: una corrección que quedó sin mandar se ofrece apenas se vuel
   await page.goto(enlace);
   const guardado = page.locator("[data-reporte-guardado]");
   await expect(guardado).toBeVisible();
-  await expect(guardado).toContainText("Tenés un reporte sin mandar");
+  await expect(guardado).toContainText("Tienes un reporte sin mandar");
   await expect(guardado).toContainText("«Lo monté» · con foto");
   await expect(page.getByText("Este espacio ya se reportó como no montado")).toHaveCount(0);
 

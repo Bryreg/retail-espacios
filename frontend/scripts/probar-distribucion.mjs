@@ -757,7 +757,7 @@ await prueba("otra sesión guardó (409 version_vieja): deja de autoguardar; «T
   D().despachar({ tipo: "moverZona", clave: "z1", du: 0.05, dv: 0 });
   D().despachar({ tipo: "moverZona", clave: "z2", du: 0, dv: 0.05 });
   servidor.pedidos = [];
-  servidor.responder = async () => { throw rechazo(409, { detail: { code: "version_vieja", message: "Otra sesión cambió esta distribución mientras la editabas. Tu trabajo sigue en pantalla: traé lo nuevo y se combina con lo tuyo.", version_actual: 5 } }); };
+  servidor.responder = async () => { throw rechazo(409, { detail: { code: "version_vieja", message: "Otra sesión cambió esta distribución mientras la editabas. Tu trabajo sigue en pantalla: trae lo nuevo y se combina con lo tuyo.", version_actual: 5 } }); };
   assert.equal(await D().guardarBorrador(true), false);
   assert.equal(D().guardado.estado, "version_vieja");
   assert.match(D().guardado.mensaje, /Otra sesión cambió esta distribución/);
@@ -813,7 +813,7 @@ await prueba("salir: sin forzar, con un guardado que falla, se queda; forzado, s
   assert.equal(await D().salir(), false);
   assert.ok(D().activa, "salió sin guardar");
   assert.equal(D().guardado.estado, "error");
-  assert.equal(D().guardado.mensaje, "No se pudo guardar: Servicio no disponible. Tu trabajo sigue acá.");
+  assert.equal(D().guardado.mensaje, "No se pudo guardar: Servicio no disponible. Tu trabajo sigue aquí.");
   assert.equal(await D().salir({ forzado: true }), true);
   assert.equal(D().activa, null);
   assert.equal(D().edicion.zonas.length, 0, "quedó dibujado al salir");
@@ -912,7 +912,7 @@ await prueba("descartar con el autoguardado a punto de saltar: no se vuelve a es
   await D().salir({ forzado: true });
 });
 
-await prueba("«Usar lo mío» en Mirar no se pierde: el conflicto sigue en la lista (y lo de acá también) hasta volver a Editar", async () => {
+await prueba("«Usar lo mío» en Mirar no se pierde: el conflicto sigue en la lista (y lo de aquí también) hasta volver a Editar", async () => {
   D().reiniciar();
   const base = [zo(1, 812, cuadradoZ(0.1, 0.1, 0.3, 0.3)), zo(2, 813, cuadradoZ(0.5, 0.1, 0.7, 0.3), 1)];
   await entrarA(caraOut({ distribucion: distribucion(4, base) }));
@@ -1307,7 +1307,7 @@ await prueba("colores: un botón principal por archivo, tokens que existen (escr
     // El único nombre armado en el momento es el tono de la estampa (--marca-1..3).
     for (const m of t.matchAll(/var\(\s*(--[\w-]*)\$\{/g)) assert.equal(m[1], "--marca-", `${n}: var(${m[1]}…) armado a mano`);
     const raiz1 = /var\(--(surface|surface-2|surface-3|ink-[1-4]|danger|warning|success|line|line-strong|accent|bg)\)/.exec(t);
-    assert.equal(raiz1, null, `${n}: ${raiz1?.[0]} (usá rgb(var(--x-rgb)) o la clase del token)`);
+    assert.equal(raiz1, null, `${n}: ${raiz1?.[0]} (usa rgb(var(--x-rgb)) o la clase del token)`);
     assert.ok(!/--superficie|--tinta\b|prefers-color-scheme/.test(t), `${n}: token inventado o prefers-color-scheme`);
     assert.ok(!/localStorage|sessionStorage|indexedDB/.test(t), `${n} guarda algo en el navegador`);
     // Distribuir va en el tema de la app (claro u oscuro): nada del cajón oscuro congelado.
@@ -1398,11 +1398,11 @@ await prueba("el formulario frena antes de mandar lo que el servidor rechazaría
   const base = { tipo: "contrato", proveedor: "Postobón", correo: "", marca: "", porcentaje: "25", desde: "2026-10-17", hasta: "2026-12-31", caduca: "2026-10-24", valor: "900.000", notas: "" };
   const hoy = "2026-10-17";
   assert.equal(F.problemaDeLosCampos("alta", base, hoy), null);
-  assert.equal(F.problemaDeLosCampos("alta", { ...base, porcentaje: "0" }, hoy), "Escribí un porcentaje entre 0,01 y 100.");
-  assert.equal(F.problemaDeLosCampos("alta", { ...base, porcentaje: "120" }, hoy), "Escribí un porcentaje entre 0,01 y 100.");
-  assert.equal(F.problemaDeLosCampos("alta", { ...base, proveedor: "  " }, hoy), "Escribí el proveedor.");
+  assert.equal(F.problemaDeLosCampos("alta", { ...base, porcentaje: "0" }, hoy), "Escribe un porcentaje entre 0,01 y 100.");
+  assert.equal(F.problemaDeLosCampos("alta", { ...base, porcentaje: "120" }, hoy), "Escribe un porcentaje entre 0,01 y 100.");
+  assert.equal(F.problemaDeLosCampos("alta", { ...base, proveedor: "  " }, hoy), "Escribe el proveedor.");
   assert.equal(F.problemaDeLosCampos("alta", { ...base, desde: "2027-01-01" }, hoy), "La fecha de inicio no puede ser posterior a la de fin.");
-  assert.match(F.problemaDeLosCampos("alta", { ...base, valor: "" }, hoy), /^Escribí el valor de cada mes del contrato/);
+  assert.match(F.problemaDeLosCampos("alta", { ...base, valor: "" }, hoy), /^Escribe el valor de cada mes del contrato/);
   assert.equal(F.problemaDeLosCampos("alta", { ...base, valor: "0" }, hoy), null, "un contrato de $ 0 es válido");
   const reserva = { ...base, tipo: "reserva", valor: "" };
   assert.equal(F.problemaDeLosCampos("alta", reserva, hoy), null);
@@ -1412,7 +1412,7 @@ await prueba("el formulario frena antes de mandar lo que el servidor rechazaría
     "Una reserva provisional tiene que terminar hoy o después.");
   // Renovar no pide proveedor (es el de la participación); confirmar pide el valor.
   assert.equal(F.problemaDeLosCampos("renovar", { ...base, proveedor: "" }, hoy), null);
-  assert.match(F.problemaDeLosCampos("confirmar", { ...reserva, valor: "" }, hoy), /^Escribí el valor de cada mes/);
+  assert.match(F.problemaDeLosCampos("confirmar", { ...reserva, valor: "" }, hoy), /^Escribe el valor de cada mes/);
   assert.equal(F.valorDeTexto("900.000"), 900000);
   assert.equal(F.valorDeTexto("$ 1.250.000"), 1250000);
   assert.equal(F.valorDeTexto("900000,5"), 900000.5);
@@ -1428,7 +1428,7 @@ await prueba("el formulario frena antes de mandar lo que el servidor rechazaría
 await prueba("la caducidad de una reserva la elige quien opera: el formulario no la propone en ningún modo y sin ella no se guarda (ejecutado)", () => {
   const F = P6.FORM;
   const hoy = "2026-10-17";
-  const ELEGI = "Elegí hasta cuándo se sostiene la reserva.";
+  const ELEGI = "Elige hasta cuándo se sostiene la reserva.";
   const RANGO = "La reserva tiene que caducar entre hoy y el último día que reserva.";
   const reserva = { tipo: "reserva", proveedor: "Postobón", correo: "", marca: "", porcentaje: "25", desde: "2026-10-17", hasta: "2026-12-31",
     caduca: "", valor: "", notas: "" };
@@ -1466,7 +1466,7 @@ await prueba("la caducidad de una reserva la elige quien opera: el formulario no
   assert.doesNotMatch(form, /caduca \?\? sumarDias\(/);
   assert.match(form, /<input id="part-caduca" type="date" className=\{CAMPO\} value=\{c\.caduca\} min=\{hoy\} max=\{c\.hasta \|\| undefined\}/,
     "el campo de la caducidad no ofrece sólo entre hoy y el último día que reserva");
-  assert.match(form, /if \(!c\.caduca\) return "Elegí hasta cuándo se sostiene la reserva\.";/);
+  assert.match(form, /if \(!c\.caduca\) return "Elige hasta cuándo se sostiene la reserva\.";/);
 });
 
 // ── Verificación del paso 6b ─────────────────────────────────────────────────
@@ -1572,7 +1572,7 @@ await prueba("pantalla (verificación 6b, con piezas): lo que sólo se ve en pan
   const cuerpo = panel.slice(i, panel.indexOf("\n  };", i));
   const choca = cuerpo.indexOf("if (pisa !== null) {"), pone = cuerpo.indexOf('tipo: "ponerPiezas"');
   assert.ok(choca >= 0 && pone > choca && cuerpo.slice(choca, pone).includes("return;"), "soltar encima de otra marca la ubica igual");
-  assert.match(cuerpo, /ui\(\)\.decir\(`Ahí ya está \$\{nombreDe\(pisa\)\}: soltala en lo verde\.`\);/);
+  assert.match(cuerpo, /ui\(\)\.decir\(`Ahí ya está \$\{nombreDe\(pisa\)\}: suéltala en lo verde\.`\);/);
 });
 
 
@@ -1629,7 +1629,7 @@ await prueba("cada pieza dice su marca (sin número), su %, su estado en palabra
   ]);
   assert.equal(ps[0].detalle, "Contrato vigente · del 1 oct 2026 al 31 mar 2027");
   const nombre = (s) => ps.find((p) => p.spaceId === s)?.corto ?? "?";
-  assert.deepEqual(ps.map((p) => Z.textoDelEstado(p, nombre, p.choca)), ["Ubicada", "Arrastrala a la cara"]);
+  assert.deepEqual(ps.map((p) => Z.textoDelEstado(p, nombre, p.choca)), ["Ubicada", "Arrástrala a la cara"]);
   for (const p of ps) assert.ok(!/\b4\b|\b5\b|participaci/i.test(`${p.nombre} ${p.corto} ${Z.textoDelEstado(p, nombre, p.choca)}`), `una pieza dice el número interno: ${p.nombre}`);
   // Una pieza encima de la otra (fechas que se cruzan): «Pisa a Marca 2», y no está ubicada.
   const encima = { clave: "n1", participacionSpaceId: 63, vertices: [[0.3, 0], [0.6, 0], [0.6, 1], [0.3, 1]] };
@@ -1854,7 +1854,7 @@ await prueba("fase 2 · I5: renombrar una sede es UN pedido al servidor —ning�
     assert.deepEqual(st().referenceRates.by_sede, { "NAVE NORTE": { gondola: 900000 } }, "las tarifas quedaron con el nombre viejo");
 
     // 2 · El servidor se niega: nada cambia, ni acá ni allá, y se dice por qué.
-    const MOTIVO = "«SUR NORTE-GON-01» ya es el código del espacio #9, que no es de «NAVE NORTE»: archivalo o cambiale el código antes de renombrar.";
+    const MOTIVO = "«SUR NORTE-GON-01» ya es el código del espacio #9, que no es de «NAVE NORTE»: archívalo o cámbiale el código antes de renombrar.";
     servidor.pedidos = [];
     servidor.responder = async (cfg) => {
       if (cfg.method === "post" && cfg.url.endsWith("/renombrar")) {
@@ -1872,7 +1872,7 @@ await prueba("fase 2 · I5: renombrar una sede es UN pedido al servidor —ning�
 
     // 3 · Un nombre que ya existe ni se pregunta; con cambios sin guardar, tampoco.
     servidor.pedidos = [];
-    assert.deepEqual(await st().renameSede("NAVE NORTE", "sur"), { ok: false, error: "Ya hay una sede «SUR»: elegí otro nombre." });
+    assert.deepEqual(await st().renameSede("NAVE NORTE", "sur"), { ok: false, error: "Ya hay una sede «SUR»: elige otro nombre." });
     S.useFixtureStore.setState({ conflicts: { "NAVE NORTE": true } });
     const conCambios = await st().renameSede("NAVE NORTE", "OESTE");
     assert.equal(conCambios.ok, false);
@@ -2108,7 +2108,7 @@ await prueba("un 409 de una escritura de términos (otra sesión vendió en el m
   const escrito = { tipo: "contrato", proveedor: "Lácteos B", correo: "", marca: "", porcentaje: "60", desde: "2026-10-17", hasta: "2027-01-14",
     caduca: "2026-10-24", valor: "500.000", notas: "" };
   const vista = () => P6.FORM.fraseDeLaVistaPrevia(P6.FORM.vistaPrevia("alta", escrito, D().datos, null, null, "A"));
-  assert.equal(vista(), "En esas fechas queda 100 % y pedís 60 %.");
+  assert.equal(vista(), "En esas fechas queda 100 % y pides 60 %.");
   assert.equal(P6.LEY.capacidadDe(D().datos, "2026-10-17").queda, 10000);
 
   // Lo que no es un 409 no relee nada (ni un 422 de validación, ni una caída, ni la red).
@@ -2443,7 +2443,7 @@ await prueba("guardas de la copia: el diálogo con los tokens del cajón, UN bot
   assert.match(crudo, /className="btn-principal[^"]*"[\s\S]{0,260}Copiar como borrador/);
   for (const m of t.matchAll(/var\(\s*(--[\w-]+)\s*[,)]/g)) assert.ok(new RegExp(`${m[1]}\\s*:`).test(css), `CopiarZonas: ${m[1]} no existe en el tema`);
   const raiz1 = /var\(--(surface|surface-2|surface-3|ink-[1-4]|danger|warning|success|line|line-strong|accent|bg)\)/.exec(t);
-  assert.equal(raiz1, null, `CopiarZonas: ${raiz1?.[0]} se resuelve en :root (usá rgb(var(--x-rgb)))`);
+  assert.equal(raiz1, null, `CopiarZonas: ${raiz1?.[0]} se resuelve en :root (usa rgb(var(--x-rgb)))`);
   assert.ok(!/--superficie|--tinta\b|prefers-color-scheme/.test(t), "CopiarZonas: token inventado o prefers-color-scheme");
   assert.ok(!/localStorage|sessionStorage|indexedDB/.test(t), "CopiarZonas guarda algo en el navegador");
   assert.ok(!/useDistribucionStore\.setState\(/.test(t), "CopiarZonas escribe el store de edición por fuera de sus acciones");
@@ -2586,7 +2586,7 @@ await prueba("el 3D de Distribuir es el del editor: el Canvas vive en un anfitri
   assert.match(panel, /Se actualiza al soltar cada pieza/);
   assert.match(panel, /data-ver-en-3d><Box \{\.\.\.ICONO\} \/>Ver en 3D<\/button>/);
   assert.match(panel, /onClick=\{\(\) => ui\(\)\.verEn3D\(false\)\} data-volver-a-ubicar><ArrowLeft \{\.\.\.ICONO\} \/>Volver a ubicar<\/button>/);
-  assert.match(panel, /Desde acá no se edita\./);
+  assert.match(panel, /Desde aquí no se edita\./);
   // La ranura muda el anfitrión con el DOM (appendChild) y sólo lo suelta si todavía lo tiene.
   assert.match(ranura, /el\.appendChild\(anfitrion\);\s*return \(\) => \{ if \(anfitrion\.parentNode === el\) el\.removeChild\(anfitrion\); \};/);
   // La pantalla va en el tema de la app: el editor deja de ser cajón oscuro mientras se distribuye.
@@ -2649,7 +2649,7 @@ await prueba("sin números internos ni palabras de antes en la pantalla de Distr
   // Que la cuenta de los textos no esté vacía (si el extractor se rompe, la prueba no prueba nada).
   assert.match(textosVisibles(codigo6b("DistribuirCara")), /Listo, guardar la cara/);
   assert.match(textosVisibles(codigo6b("DistribuirCara")), /marcas ubicadas/);
-  assert.match(textosVisibles(sinComentTs2(fuente(`${DIST}/piezasDeLaCara.ts`))), /Arrastrala a la cara/);
+  assert.match(textosVisibles(sinComentTs2(fuente(`${DIST}/piezasDeLaCara.ts`))), /Arrástrala a la cara/);
   const archivos = [["DistribuirCara", codigo6b("DistribuirCara")], ["CaraDePiezas", codigo6b("CaraDePiezas")], ["ResumenDeCambios", codigo6b("ResumenDeCambios")],
     ["CopiarZonas", codigo6b("CopiarZonas")], ["piezasDeLaCara", sinComentTs2(fuente(`${DIST}/piezasDeLaCara.ts`))]];
   for (const [n, t] of archivos) {
@@ -2797,7 +2797,7 @@ await prueba("nombre accesible de cada pieza y anuncio al moverla («Café A, 30
   assert.match(panel, /ubicarSinArrastrar\(cara, p\.pb, p\.forma, ocupadosPara\(p\.spaceId, piezas, hoy\), p\.estado === "sin_ubicar" \? null : p\.rect, como\)/);
   assert.match(panel, /aria-live="polite" data-pista/);
   // La pista dice que en una pantalla angosta alcanza con tocar (sin arrastrar).
-  assert.match(panel, /o tocala en la lista y después tocá lo verde/);
+  assert.match(panel, /o tócala en la lista y después toca lo verde/);
 });
 
 await prueba("«A mano» ya hecha: elegirla NO entra a dibujar; «Rehacer a mano» sí; Enter cierra con el MISMO ajuste que el primer punto (ejecutado)", () => {
@@ -2811,12 +2811,12 @@ await prueba("«A mano» ya hecha: elegirla NO entra a dibujar; «Rehacer a mano
   assert.match(panel, /data-dejar-como-estaba>/);
   // Las pistas por estado: nunca «Tocá un punto…» con la forma ya cerrada.
   const A = P6.PANEL.pistaDeAMano;
-  for (const estado of ["ubicada", "sobra", "falta", "choca", "rehacer"]) assert.ok(!/Tocá un punto/.test(A({ corto: "Café A", estado, pb: 3000, dibujado: 4242 })), `${estado}: dice «Tocá un punto»`);
-  assert.equal(A({ corto: "Café A", estado: "sobra", pb: 3000, dibujado: 4242 }), "Café A se pasa 12,42 %: tocá «Achicar a 30 %» o «Rehacer a mano».");
+  for (const estado of ["ubicada", "sobra", "falta", "choca", "rehacer"]) assert.ok(!/Toca un punto/.test(A({ corto: "Café A", estado, pb: 3000, dibujado: 4242 })), `${estado}: dice «Toca un punto»`);
+  assert.equal(A({ corto: "Café A", estado: "sobra", pb: 3000, dibujado: 4242 }), "Café A se pasa 12,42 %: toca «Achicar a 30 %» o «Rehacer a mano».");
   assert.equal(A({ corto: "Café A", estado: "ubicada", pb: 3000, dibujado: 3000 }), "Café A está hecha a mano, con 30 % justo. Para cambiarla, «Rehacer a mano».");
-  assert.match(P6.PANEL.pistaDelTrazo(0, false), /^Tocá un punto por cada esquina/);
+  assert.match(P6.PANEL.pistaDelTrazo(0, false), /^Toca un punto por cada esquina/);
   assert.match(P6.PANEL.pistaDelTrazo(4, false), /Enter para cerrar la forma\.$/);
-  assert.match(P6.PANEL.pistaDelTrazo(0, true), /^Rehacela/);
+  assert.match(P6.PANEL.pistaDelTrazo(0, true), /^Rehazla/);
   // Enter: el oyente cierra con `alCerrarAMano` (el mismo que tocar el primer punto), no con el reductor pelado.
   enElModo({ herramienta: "poligono", activa: 7, seleccion: null, trazo: [[0.1, 0.1], [0.3, 0.1], [0.3, 0.3]] });
   let cierres = 0;

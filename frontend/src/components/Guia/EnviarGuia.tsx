@@ -43,7 +43,7 @@ export default function EnviarGuia({ versionId, titulo, onCerrar, onEnviada }: {
   const todos = [...new Set([...marcados, ...escritos.validos])];
   const alternar = (c: string) => setMarcados((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
   const problema = escritos.malos.length > 0 ? `No parece un correo: ${escritos.malos.join(", ")}.`
-    : todos.length === 0 ? "Elegí o escribí al menos un correo." : null;
+    : todos.length === 0 ? "Elige o escribe al menos un correo." : null;
 
   async function enviar() {
     setIntento(true);
@@ -77,7 +77,7 @@ export default function EnviarGuia({ versionId, titulo, onCerrar, onEnviada }: {
             {d.montaje.map((c) => <Fila key={c} c={c} quien={`Monta en ${d.sede}`} />)}
             {d.comercial.filter((c) => !d.montaje.includes(c)).map((c) => <Fila key={c} c={c} quien="Administración" />)}
             {d.montaje.length === 0 && (
-              <p className="text-xs text-ink-3">No hay nadie cargado para montar en {d.sede} (Configuración → Contactos). Escribí el correo abajo.</p>
+              <p className="text-xs text-ink-3">No hay nadie cargado para montar en {d.sede} (Configuración → Contactos). Escribe el correo abajo.</p>
             )}
           </div>
         )}
@@ -87,7 +87,7 @@ export default function EnviarGuia({ versionId, titulo, onCerrar, onEnviada }: {
             onChange={(e) => setOtros(e.target.value)} />
         </div>
         {d && !d.correo_listo && (
-          <p className="text-xs" style={{ color: "rgb(var(--entra-txt-rgb))" }}>El correo de RECABRA no está configurado: copiá el enlace y mandalo vos.</p>
+          <p className="text-xs" style={{ color: "rgb(var(--entra-txt-rgb))" }}>El correo de RECABRA no está configurado: copia el enlace y mándalo tú.</p>
         )}
         {error || (problema && (intento || escritos.malos.length > 0)) ? (
           <p role="alert" className="text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{error ?? problema}</p>

@@ -161,7 +161,7 @@ def send_test_notification(db: Session = Depends(get_db), cliente: Cliente = Dep
         return {
             "ok": False,
             "detail": (
-                "No hay destinatarios configurados. Cargá los contactos de la sede "
+                "No hay destinatarios configurados. Carga los contactos de la sede "
                 "—o la lista de notificación— antes de enviar la prueba."
             ),
         }

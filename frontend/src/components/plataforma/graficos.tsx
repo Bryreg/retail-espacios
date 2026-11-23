@@ -1970,9 +1970,9 @@ export function BarrasDivergentes({
               cols: [
                 { k: "m", t: "Mes" },
                 { k: "e", t: "Entradas", num: true },
-                { k: "ev", t: "Plata que entró", num: true },
+                { k: "ev", t: "Dinero que entró", num: true },
                 { k: "s", t: "Salidas", num: true },
-                { k: "sv", t: "Plata que salió", num: true },
+                { k: "sv", t: "Dinero que salió", num: true },
                 { k: "n", t: "Saldo", num: true },
               ],
               filas: movimientos.map((m) => ({

@@ -216,7 +216,7 @@ export const usePlanograma = create<Estado>()((set, get) => {
         if (r?.code === "version_vieja") {
           set({ guardado: { estado: "version_vieja", mensaje: "Otra sesión cambió este planograma mientras lo editabas." } });
         } else {
-          set({ guardado: { estado: "error", mensaje: describeError(e, "No se pudo guardar. Tu trabajo sigue acá.") } });
+          set({ guardado: { estado: "error", mensaje: describeError(e, "No se pudo guardar. Tu trabajo sigue aquí.") } });
         }
         return false;
       }

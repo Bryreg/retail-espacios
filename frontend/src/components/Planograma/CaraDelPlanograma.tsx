@@ -399,7 +399,7 @@ export default function CaraDelPlanograma({ cara, piezas, puedeEditar, libre, fa
         {fantasma?.rect && piezaDelFantasma &&
           dibujo(piezaDelFantasma, [poligonoDeRect(fantasma.rect)], {
             fantasma: true, rojo: fantasma.pisa !== null,
-            rotulo: fantasma.pisa !== null ? `Ahí ya está ${porId.get(fantasma.pisa)?.corto ?? "otra pieza"}` : "Soltá acá",
+            rotulo: fantasma.pisa !== null ? `Ahí ya está ${porId.get(fantasma.pisa)?.corto ?? "otra pieza"}` : "Suelta aquí",
           })}
 
         {manijas && ([
@@ -408,7 +408,7 @@ export default function CaraDelPlanograma({ cara, piezas, puedeEditar, libre, fa
         ] as const).map(([m, u, v, cur]) => (
           <rect key={m} data-manija={m} x={u * W - px(7)} y={(1 - v) * H - px(7)} width={px(14)} height={px(14)} rx={px(3)}
             fill={C.cara} stroke={piezaElegida!.tono} strokeWidth={px(2.5)} style={{ cursor: cur }}>
-            <title>Estirala: el % no cambia</title>
+            <title>Estírala: el % no cambia</title>
           </rect>
         ))}
 

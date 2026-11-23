@@ -180,8 +180,8 @@ def planificar(db: Session, viejo: str, nuevo: str) -> PlanDeRenombre:
             duena = codigos.get(normalizar(e.ahora))
             if duena is not None:
                 plan.bloqueos.append(
-                    f"«{e.ahora}» ya es el código del espacio #{duena.id}, que no es de «{v}»: archivalo o "
-                    "cambiale el código antes de renombrar."
+                    f"«{e.ahora}» ya es el código del espacio #{duena.id}, que no es de «{v}»: archívalo o "
+                    "cámbiale el código antes de renombrar."
                 )
             duena_svg = svgs.get(normalizar(e.svg_ahora)) if (e.svg_ahora or "").strip() else None
             if duena_svg is not None and duena_svg is not duena:
@@ -250,7 +250,7 @@ def _escribir_plano(db: Session, snap_id: int, leido, valores: dict, nombre: str
     if escritas == 0:
         raise RenombreRechazado(
             "renombre_bloqueado",
-            f"Otro equipo guardó el plano de «{nombre}» mientras se renombraba: probá otra vez.",
+            f"Otro equipo guardó el plano de «{nombre}» mientras se renombraba: prueba otra vez.",
         )
 
 
@@ -265,12 +265,12 @@ def renombrar(db: Session, viejo: str, nuevo: str, leido=None, snap_id: int | No
     se mudan las filas y nada más."""
     v, n = normalizar(viejo), normalizar(nuevo)
     if not n:
-        raise RenombreRechazado("sede_vacia", "Escribí el nombre nuevo de la sede.", status=422)
+        raise RenombreRechazado("sede_vacia", "Escribe el nombre nuevo de la sede.", status=422)
     if n == v:
         raise RenombreRechazado("mismo_nombre", f"«{v}» ya se llama así.", status=422)
     conocidas = sedes_conocidas(db)
     if n in conocidas:
-        raise RenombreRechazado("sede_existe", f"Ya hay una sede «{n}»: elegí otro nombre.")
+        raise RenombreRechazado("sede_existe", f"Ya hay una sede «{n}»: elige otro nombre.")
     if snap_id is None and v not in conocidas:
         raise RenombreRechazado("sede_inexistente", f"No hay ninguna sede «{v}».", status=404)
 
@@ -285,7 +285,7 @@ def renombrar(db: Session, viejo: str, nuevo: str, leido=None, snap_id: int | No
     if sin_candado:
         raise RenombreRechazado(
             "renombre_bloqueado",
-            f"La sede «{v}» cambió mientras se renombraba: probá otra vez.",
+            f"La sede «{v}» cambió mientras se renombraba: prueba otra vez.",
             ["Cambiaron " + _y(sorted(sin_candado)[:5]) + "."],
         )
     if plan.bloqueos:

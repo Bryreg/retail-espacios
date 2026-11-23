@@ -228,7 +228,7 @@ const OPCIONES_DE_LECTURA = { cellDates: true, raw: true } as const;
  *  columna de valor que dice «total» no se lee: tomarla como lo de cada mes
  *  multiplicaría el contrato por sus meses sin que nadie lo note. */
 export const ENCABEZADO_TOTAL =
-  "La planilla va con el valor por mes: cambiá la columna «{col}» por lo que se paga cada mes " +
+  "La planilla va con el valor por mes: cambia la columna «{col}» por lo que se paga cada mes " +
   "(el total lo calcula el sistema con los meses del contrato).";
 
 /** El texto de un CSV. Sin la marca BOM, la librería lo lee como Windows-1252,
@@ -277,7 +277,7 @@ export async function leerPlanilla(archivo: File): Promise<LecturaPlanilla> {
   if (indiceEncabezado === -1) {
     throw new Error(
       "No encontré la fila de encabezados. Tiene que haber una con al menos " +
-      "«Espacio» y «Proveedor». Descargá la plantilla si querés el formato exacto.",
+      "«Espacio» y «Proveedor». Descarga la plantilla si quieres el formato exacto.",
     );
   }
 
@@ -366,11 +366,11 @@ export function filasDeContratosDePlantilla(sede: string): unknown[][] {
   luego.setDate(luego.getDate() + 30);
   const tienda = sede || "NAVE";
   return [
-    ["CONTRATOS — escribí uno por fila, debajo de los títulos. " +
+    ["CONTRATOS — escribe uno por fila, debajo de los títulos. " +
      "Las instrucciones completas están en la pestaña «Cómo llenarla»."],
     ["Las fechas van DÍA PRIMERO (15/09/2026 es el 15 de septiembre) · " +
      "El valor es POR MES · Sólo muebles que se venden ENTEROS (partes y porcentajes, en Contratos) · " +
-     "Borrá las dos filas de EJEMPLO."],
+     "Borra las dos filas de EJEMPLO."],
     [],
     // «Valor al mes» (decisión del dueño, 2026-10-26): así se negocia en las
     // tiendas, y el sistema saca el total con los meses del contrato, como
@@ -385,9 +385,9 @@ export function filasDeContratosDePlantilla(sede: string): unknown[][] {
     // un correo reales en la plantilla parecen datos y se pueden subir.
     ["EJEMPLO-01", tienda, "Proveedor de ejemplo", "compras@ejemplo.com", "Chocolatinas",
      650000, diaPrimero(hoy), diaPrimero(luego),
-     "Borrá esta fila: es un ejemplo del formato"],
+     "Borra esta fila: es un ejemplo del formato"],
     ["EJEMPLO-02", tienda, "Otro proveedor de ejemplo", "", "Lácteos",
-     400000, diaPrimero(hoy), diaPrimero(luego), "Borrá esta fila también"],
+     400000, diaPrimero(hoy), diaPrimero(luego), "Borra esta fila también"],
   ];
 }
 
@@ -431,13 +431,13 @@ function filasDeInstrucciones(sede: string): unknown[][] {
     ["Nota", "Opcional. Queda guardada en el contrato."],
     [],
     ["ANTES DE SUBIRLA"],
-    ["1.", "Borrá las dos filas que dicen EJEMPLO."],
+    ["1.", "Borra las dos filas que dicen EJEMPLO."],
     ["2.", "No hace falta borrar estas instrucciones: el sistema lee sólo"],
     ["", "la pestaña «Contratos»."],
     [],
     ["AL SUBIRLA"],
     ["", "Vas a ver fila por fila qué se va a crear, con sus errores si los"],
-    ["", "hay, y podés destildar las que no quieras. Nada se guarda hasta"],
+    ["", "hay, y puedes desmarcar las que no quieras. Nada se guarda hasta"],
     ["", "que confirmes."],
   ];
 }

@@ -259,13 +259,13 @@ prueba("los archivos de Vender existen: un renombre falla, no se saltea", () => 
   // Antes un archivo de la lista que no estaba (renombrado, movido) se
   // salteaba sin decir nada, y sus guardas dejaban de correr con todo verde.
   const faltan = [...ARCHIVOS_VENDER, ...CSS_VENDER].filter((f) => !hay(f));
-  assert.deepEqual(faltan, [], `no están: ${faltan.join(", ")}. Si se movieron, actualizá ARCHIVOS_VENDER / CSS_VENDER`);
+  assert.deepEqual(faltan, [], `no están: ${faltan.join(", ")}. Si se movieron, actualiza ARCHIVOS_VENDER / CSS_VENDER`);
 });
 
 prueba("el test sabe qué es Vender: la rama del ternario de modo está donde dice", () => {
   assert.ok(RAMA, `no se encontró \`modoEfectivo === "vender" ? (\` en ${VISTA}. `
     + "Sin ese anclaje el recorte de la superficie de Vender es una adivinanza y "
-    + "este archivo no puede afirmar nada: arreglá el anclaje o reescribí el recorte.");
+    + "este archivo no puede afirmar nada: arregla el anclaje o reescribí el recorte.");
   assert.ok(DEF_TOP.size > 20, `sólo ${DEF_TOP.size} definiciones de nivel 0: cambió el formato del archivo`);
   assert.ok(SUP.regiones.length > 5, "la superficie de Vender salió vacía");
 });
@@ -470,7 +470,7 @@ prueba("ningún componente de Vender pinta dos botones principales", () => {
   if (unicos.length > 1) {
     aviso(`${unicos.length} botones principales en la superficie de Vender: ${unicos.map((d) => `${d.a}:${d.n}`).join(" · ")}. `
       + "Si son estados excluyentes no hay dos amarillos a la vez —lo confirma el conteo del DOM, más abajo— "
-      + "pero sí hay dos acciones distintas pintadas con la señal que significa «acá está el trabajo».");
+      + "pero sí hay dos acciones distintas pintadas con la señal que significa «aquí está el trabajo».");
   }
   // Dos en el MISMO componente sí es siempre un error: se ven juntos.
   const porComponente = new Map();
@@ -1215,7 +1215,7 @@ console.log("\nvender · las participaciones de cara");
     // reserva: en Vender, una frase genérica y nunca su texto.
     assert.doesNotMatch(va, /rechazo\.(message|choques)|\.message\b|choques|describeError/, "Vender muestra el texto del rechazo del plano");
     assert.match(va, /if \(useFixtureStore\.getState\(\)\.rechazos\[sede\]\) return NO_SE_CAMBIO_LA_FORMA;/);
-    assert.match(codigo("src/pages/DashboardView.tsx"), /const NO_SE_CAMBIO_LA_FORMA = "No se pudo cambiar cómo se vende: tiene algo vendido o tomado\. Revisalo en el Plano\.";/);
+    assert.match(codigo("src/pages/DashboardView.tsx"), /const NO_SE_CAMBIO_LA_FORMA = "No se pudo cambiar cómo se vende: tiene algo vendido o tomado\. Revísalo en el Plano\.";/);
     const linea = codigo("src/components/Contrato/LineaDelContrato.tsx");
     assert.match(linea, /Cambia cómo se vende \{l\.fixture\.code\} en toda la tienda\{l\.doble \? " \(las dos caras\)" : ""\}\./, "no se confirma en la línea");
     // (Rediseño de Supervisar, PR 2: apagada con `aria-disabled` y su porqué
@@ -1540,7 +1540,7 @@ console.log("\nvender · el contrato del rediseño (todo o nada)");
   prueba("«Reservar hasta…»: para cualquier línea, la fecha arranca vacía y el amarillo es uno solo", () => {
     const contratoTs = codigo("src/components/Contrato/Contrato.tsx");
     assert.match(contratoTs, /const \[caduca, setCaduca\] = useState\(""\);/, "la reserva arranca con una fecha");
-    assert.match(contratoTs, /const faltaReserva = !caduca\s*\? "Elegí hasta cuándo se sostiene la reserva\."/, "sin fecha, la reserva no lo dice");
+    assert.match(contratoTs, /const faltaReserva = !caduca\s*\? "Elige hasta cuándo se sostiene la reserva\."/, "sin fecha, la reserva no lo dice");
     assert.match(contratoTs, /caduca > hasta\s*\? "La reserva no puede durar más que el contrato\."/, "la reserva puede durar más que el contrato");
     // Para cualquier línea y con cualquier cobro (el dueño, 2026-10-19 y
     // 2026-10-20): lo mismo que pide el contrato, ni más ni menos.
@@ -1708,7 +1708,7 @@ console.log("\nvender · rediseño 2026-10: barras, íconos, plata entera y lo q
       assert.ok(t, `no hay una tarjeta con ${titulo}`);
       assert.match(t.slice(0, t.indexOf(titulo)), new RegExp(`icon=\\{<${icono} \\{\\.\\.\\.ICONO_TARJETA\\} />\\}`), `la tarjeta ${titulo} no lleva el ícono ${icono}`);
     }
-    assert.equal(tags.length, ESPERADO.length, `hay ${tags.length} encabezados de tarjeta y se esperaban ${ESPERADO.length}: una tarjeta nueva tiene que decir su ícono acá`);
+    assert.equal(tags.length, ESPERADO.length, `hay ${tags.length} encabezados de tarjeta y se esperaban ${ESPERADO.length}: una tarjeta nueva tiene que decir su ícono aquí`);
     // Vender: el ícono donde iba el número del panel.
     // (Etapa 4 del rediseño UX: en Contratos el mismo panel dice «Línea de
     // tiempo de …» cuando se ve como línea.)
@@ -1722,9 +1722,9 @@ console.log("\nvender · rediseño 2026-10: barras, íconos, plata entera y lo q
     // (Las cifras de la franja —`<Cifra>` con su ícono— vivían en el Detalle;
     // la versión B de Indicadores, 2026-10-28, las pasó a las tarjetas del
     // Mapa de oportunidades y del Análisis.)
-    assert.equal((vista.match(/<Cifra\b/g) || []).length, 0, "volvió una cifra de la franja: tiene que decir su ícono acá");
+    assert.equal((vista.match(/<Cifra\b/g) || []).length, 0, "volvió una cifra de la franja: tiene que decir su ícono aquí");
     // La pista del plano lleva el mouse, y el ícono no va en la ayuda del dedo.
-    assert.match(vista, /<span className="con-mouse"><Mouse \{\.\.\.ICONO_TARJETA\} \/>Arrastrá para girar/, "la pista del plano no lleva el ícono `Mouse`");
+    assert.match(vista, /<span className="con-mouse"><Mouse \{\.\.\.ICONO_TARJETA\} \/>Arrastra para girar/, "la pista del plano no lleva el ícono `Mouse`");
   });
 
   prueba("la plata se escribe entera en Vender y en Supervisar: ni «M», ni «k», ni `compactCOP`", () => {
@@ -2061,12 +2061,12 @@ console.log("\nvender · aire y pines: tres bloques y el pie fijo");
     assert.match(b1, /\{c\.lineas\.map\(\(l\) => \(\s*<Fila\b/, "las líneas no están en el bloque 1");
     assert.match(b1, /<NoComercializable fixture=\{ultimo\} \/>/);
     // Vacío: la pista de siempre; con algo: la punteada. Nunca las dos.
-    assert.match(b1, /\{c\.lineas\.length === 0 \? \(\s*<p className="pista">Elegí el primer espacio <b>tocándolo en el plano<\/b><\/p>\s*\) : \(/);
-    assert.match(b1, /<p className="sumar-otro" data-pista-sumar>\s*<Plus \{\.\.\.ICONO\} \/> Sumar otro espacio: tocalo en el plano\s*<\/p>/);
-    assert.ok(b1.indexOf("Elegí el primer espacio") < b1.indexOf("data-pista-sumar"), "la pista punteada no es la rama de un contrato con algo");
+    assert.match(b1, /\{c\.lineas\.length === 0 \? \(\s*<p className="pista">Elige el primer espacio <b>tocándolo en el plano<\/b><\/p>\s*\) : \(/);
+    assert.match(b1, /<p className="sumar-otro" data-pista-sumar>\s*<Plus \{\.\.\.ICONO\} \/> Sumar otro espacio: tócalo en el plano\s*<\/p>/);
+    assert.ok(b1.indexOf("Elige el primer espacio") < b1.indexOf("data-pista-sumar"), "la pista punteada no es la rama de un contrato con algo");
     // Una pista, no un control: ni botón ni `onClick`.
     assert.doesNotMatch(entre(b1, '<p className="sumar-otro"', "</p>"), /<button|onClick/);
-    assert.equal((modoCodigo.match(/Agregá otro espacio/g) || []).length, 0, "quedó la pista vieja además de la nueva");
+    assert.equal((modoCodigo.match(/Agrega otro espacio/g) || []).length, 0, "quedó la pista vieja además de la nueva");
     // Lo que falta ya no va en el cuerpo (va en el pie, sobre el botón).
     assert.doesNotMatch(cuerpo, /c\.falta\b/, "lo que falta sigue arriba, en el cuerpo");
     // Cada botonera de la línea con su rótulo arriba.
@@ -2180,7 +2180,7 @@ if (!URL_VENDER) {
   try { ({ chromium } = await import("playwright-core")); }
   catch {
     const alt = process.env.PROBAR_VENDER_PLAYWRIGHT;
-    if (!alt) throw new Error("falta playwright-core: instalala o pasá PROBAR_VENDER_PLAYWRIGHT=/ruta/a/playwright-core/index.js");
+    if (!alt) throw new Error("falta playwright-core: instalala o pasa PROBAR_VENDER_PLAYWRIGHT=/ruta/a/playwright-core/index.js");
     ({ chromium } = await import(alt.startsWith("file:") ? alt : "file://" + alt));
   }
   const CHROME = process.env.PROBAR_VENDER_CHROME
@@ -2264,7 +2264,7 @@ if (!URL_VENDER) {
   const pantallaLista = /Piso de|Tarifa de referencia/i.test(texto);
   const exigirPantalla = () => {
     if (!pantallaLista) throw new Error("Vender no llegó a dibujarse: este resultado NO vale como medición. "
-      + "Arreglá el render y volvé a correr.");
+      + "Arregla el render y vuelve a correr.");
   };
   prueba("navegador · Vender abrió de verdad (hay plano y contrato en pantalla)", () => {
     assert.ok(pantallaLista, "no se reconoce la pantalla de Vender:\n         " + texto.slice(0, 400).replace(/\n/g, " ⏎ "));
@@ -2811,7 +2811,7 @@ if (!URL_VENDER) {
       }
       await ce.close();
       prueba("navegador · «Editar contrato» con cuatro cambios a 1366×768 y 1440×900: el pie ≤ 200 px, «Qué cambia» en una línea, «Guardar cambios y reenviar» a la vista y el % de las ventas alcanzable arriba del pie", () => {
-        assert.ok(abierta, `no se pudo abrir «Editar contrato» desde Corregir${EDITA ? ` (${EDITA})` : ""}: sembrá un contrato con el botón y pasá PROBAR_VENDER_EDITA`);
+        assert.ok(abierta, `no se pudo abrir «Editar contrato» desde Corregir${EDITA ? ` (${EDITA})` : ""}: sembrá un contrato con el botón y pasa PROBAR_VENDER_EDITA`);
         const malas = [];
         for (const { ancho, alto, m, rueda, linea, lineaAlto, pct } of medidas) {
           const t = `${ancho}×${alto}`;

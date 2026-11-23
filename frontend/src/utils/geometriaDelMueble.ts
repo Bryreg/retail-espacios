@@ -214,7 +214,7 @@ export function problemaDelCambio(f: MuebleConGeometria, cambio: CambioDeGeometr
   if (typeof entrepanos === "number" && entrepanos > entrepanosQueEntran(f.type, h)) {
     const caben = entrepanosQueEntran(f.type, h);
     return cambio.entrepanos === undefined
-      ? `Con ${metros(h)} m de alto no entran los ${entrepanos} entrepaños que tiene (caben ${caben}): bajá primero los entrepaños.`
+      ? `Con ${metros(h)} m de alto no entran los ${entrepanos} entrepaños que tiene (caben ${caben}): baja primero los entrepaños.`
       : `Con ${metros(h)} m de alto entran hasta ${caben} entrepaños, uno cada ${Math.round(PASO_ENTRE_ENTREPANOS.minimo * 100)} cm como mínimo.`;
   }
   if (typeof cambio.modulo === "number") {

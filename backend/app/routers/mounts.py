@@ -163,7 +163,7 @@ def verificar_montaje(
         raise HTTPException(status_code=422, detail=f"resultado debe ser uno de {RESULTADOS_DE_VERIFICACION}")
     nota = (cuerpo.nota or "").strip() or None
     if cuerpo.resultado == "no_coincide" and not nota:
-        raise HTTPException(status_code=422, detail="Escribí qué hay que corregir: quien monta lo necesita")
+        raise HTTPException(status_code=422, detail="Escribe qué hay que corregir: quien monta lo necesita")
     v = VerificacionDeMontaje(montaje_id=conf.id, resultado=cuerpo.resultado, nota=nota,
                               verificada_por=_quien_es(identidad) or role)
     db.add(v)

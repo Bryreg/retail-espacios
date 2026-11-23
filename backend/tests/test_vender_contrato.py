@@ -406,9 +406,9 @@ def test_un_choque_en_vender_se_dice_tomado_sin_decir_contrato_ni_reserva(client
     r = _vender(client, admin, _pedido(_entera("GON-02"), _entera("NEV-03"), _entera("GON-02-B")), codigo=409)
     mensajes = [f["mensaje"] for f in r["detail"]["filas"]]
     assert mensajes == [
-        "«GON-02» está tomado del 1 nov al 30 nov: ajustá las fechas.",
-        "«NEV-03-PU1» está tomado del 1 nov al 30 nov: ajustá las fechas.",
-        "«GON-02-B» está tomado del 1 nov al 30 nov: ajustá las fechas.",
+        "«GON-02» está tomado del 1 nov al 30 nov: ajusta las fechas.",
+        "«NEV-03-PU1» está tomado del 1 nov al 30 nov: ajusta las fechas.",
+        "«GON-02-B» está tomado del 1 nov al 30 nov: ajusta las fechas.",
     ], mensajes
     todo = " ".join(m for f in r["detail"]["filas"] for m in [f["mensaje"], *f.get("mensajes", [])])
     for prohibido in ("contrato", "reserv", "Postobón", "vendid", "2026-11"):
@@ -418,7 +418,7 @@ def test_un_choque_en_vender_se_dice_tomado_sin_decir_contrato_ni_reserva(client
     # mientras se arma el contrato y cada 409 quedaba en la consola.
     previa = _vender(client, admin, _pedido(_entera("GON-02")), validar=True)
     assert previa["ok"] is False
-    assert previa["filas"][0]["mensaje"] == "«GON-02» está tomado del 1 nov al 30 nov: ajustá las fechas."
+    assert previa["filas"][0]["mensaje"] == "«GON-02» está tomado del 1 nov al 30 nov: ajusta las fechas."
     # La planilla de administración no cambia.
     fila = tp._planilla(client, admin, "GON-02")["filas"][0]
     assert any("ya tiene un contrato" in m for m in fila["mensajes"]), fila
@@ -434,5 +434,5 @@ def test_rompe_distribucion_no_nombra_participaciones_en_vender():
     e = HTTPException(409, detail={"code": "rompe_distribucion", "message":
                                    "Con esas fechas, las zonas de la participación 3 pisan las de la 2 desde el 1 nov."})
     fila = _fila_de_rechazo(0, "NAVE-GON-01", 2500, e)
-    assert fila["mensaje"] == "Con esas fechas no entra: revisá la distribución en Plano de la sede › 3D."
+    assert fila["mensaje"] == "Con esas fechas no entra: revisa la distribución en Plano de la sede › 3D."
     assert "participación" not in fila["mensaje"] and "problemas" not in fila

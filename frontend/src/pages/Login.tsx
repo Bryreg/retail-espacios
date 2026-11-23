@@ -143,7 +143,7 @@ function AvisoInvitacion({ vista }: { vista: InvitacionVista | "invalida" }) {
   if (vista === "invalida") {
     return (
       <div style={cajaAvisoStyle} role="status">
-        Este enlace de invitación no es válido. Pedile uno nuevo a quien te invitó.
+        Este enlace de invitación no es válido. Pídele uno nuevo a quien te invitó.
       </div>
     );
   }
@@ -153,12 +153,12 @@ function AvisoInvitacion({ vista }: { vista: InvitacionVista | "invalida" }) {
         {vista.estado === "reemplazada" ? (
           <>
             Esta invitación a <b style={{ color: "var(--ink-1)" }}>{vista.cliente_nombre}</b> se
-            reemplazó por una más nueva. Entrá desde el enlace del último correo que te llegó.
+            reemplazó por una más nueva. Entra desde el enlace del último correo que te llegó.
           </>
         ) : (
           <>
             Esta invitación a <b style={{ color: "var(--ink-1)" }}>{vista.cliente_nombre}</b> se
-            canceló. Si tenías que entrar, pedile una nueva a quien te invitó.
+            canceló. Si tenías que entrar, pídele una nueva a quien te invitó.
           </>
         )}
       </div>
@@ -169,7 +169,7 @@ function AvisoInvitacion({ vista }: { vista: InvitacionVista | "invalida" }) {
     return (
       <div style={cajaAvisoStyle} role="status">
         La invitación a <b style={{ color: "var(--ink-1)" }}>{vista.cliente_nombre}</b> venció
-        el {fecha}. Pedile una nueva a quien te invitó.
+        el {fecha}. Pídele una nueva a quien te invitó.
       </div>
     );
   }
@@ -181,7 +181,7 @@ function AvisoInvitacion({ vista }: { vista: InvitacionVista | "invalida" }) {
       {vista.estado === "usada"
         ? "Esta invitación ya fue aceptada. "
         : `Rol: ${rolLabel(vista.rol)}. `}
-      Entrá con la cuenta{" "}
+      Entra con la cuenta{" "}
       <b style={{ color: "var(--ink-1)", fontFamily: "var(--font-mono)" }}>{vista.correo}</b>: con
       Google, si es una cuenta de Google, o con correo y contraseña, si creaste la cuenta con esa
       dirección.
@@ -205,7 +205,7 @@ function errorDeIdentidad(err: unknown, porDefecto: string): string {
   if (status === 401) {
     const texto = describeError(err, "");
     if (!texto || /token/i.test(texto)) {
-      return "No pudimos confirmar tu cuenta: la sesión de Google o de correo venció. Volvé a ingresar y probá de nuevo.";
+      return "No pudimos confirmar tu cuenta: la sesión de Google o de correo venció. Vuelve a ingresar y prueba de nuevo.";
     }
     return texto;
   }
@@ -385,7 +385,7 @@ export default function Login({ enHoja = false, modoInicial }: {
     e.preventDefault();
     if (altaBusy) return;
     if (!altaNombre.trim()) {
-      setAltaError("Escribí el nombre del supermercado.");
+      setAltaError("Escribe el nombre del supermercado.");
       return;
     }
     if (!SLUG_VALIDO.test(altaSlug)) {
@@ -537,7 +537,7 @@ export default function Login({ enHoja = false, modoInicial }: {
         setNeedsVerification(true);
         setFbInfo(
           fbMode === "registro"
-            ? "Te mandamos un correo para verificar tu cuenta. Confirmalo y volvé a entrar."
+            ? "Te mandamos un correo para verificar tu cuenta. Confírmalo y vuelve a entrar."
             : "Tu correo todavía no está verificado."
         );
         return;
@@ -568,7 +568,7 @@ export default function Login({ enHoja = false, modoInicial }: {
   const [resetEnviado, setResetEnviado] = useState(false);
   const olvideClave = async () => {
     if (!fbEmail) {
-      setFbError("Escribí tu correo arriba para poder mandarte el enlace.");
+      setFbError("Escribe tu correo arriba para poder mandarte el enlace.");
       return;
     }
     setFbBusy(true);
@@ -677,7 +677,7 @@ export default function Login({ enHoja = false, modoInicial }: {
         {sesionCerrada && !membresias && !errorInvitacion && (
           <div style={cajaAvisoStyle} role="status" data-sesion-cerrada>
             <div style={{ fontWeight: 700, color: "var(--ink-1)", marginBottom: 2 }}>Tu sesión se cerró</div>
-            Venció, se cerró desde otro lado o cambiaron tu acceso. Volvé a entrar para seguir.
+            Venció, se cerró desde otro lado o cambiaron tu acceso. Vuelve a entrar para seguir.
           </div>
         )}
         {firebaseDisponible && (
@@ -695,7 +695,7 @@ export default function Login({ enHoja = false, modoInicial }: {
                 }}
               >
                 El ingreso con Google o correo no está disponible en este
-                servidor todavía. Escribinos para que lo revisemos.
+                servidor todavía. Escríbenos para que lo revisemos.
               </div>
             ) : errorInvitacion ? (
               // ── El enlace no lleva a ninguna parte con esta cuenta ───────
@@ -737,8 +737,8 @@ export default function Login({ enHoja = false, modoInicial }: {
                   )}
                 </p>
                 <p style={{ margin: "0 0 14px", fontSize: 12, color: "var(--ink-2)", lineHeight: 1.55 }}>
-                  Si te invitaron, entrá con la misma cuenta a la que llegó la invitación.
-                  Si no la encontrás, pedile a quien te invitó que te la mande de nuevo: la
+                  Si te invitaron, entra con la misma cuenta a la que llegó la invitación.
+                  Si no la encuentras, pídele a quien te invitó que te la mande de nuevo: la
                   invitación vence a los 7 días.
                 </p>
                 <button
@@ -772,9 +772,9 @@ export default function Login({ enHoja = false, modoInicial }: {
               // ── Fase 2: fundar el supermercado, ahora a pedido ──────────
               <div style={{ width: "100%", marginBottom: 18 }}>
                 <p style={{ margin: "0 0 14px", fontSize: 12, color: "var(--ink-2)", lineHeight: 1.5 }}>
-                  Esto crea un supermercado <b>nuevo y vacío</b>, con vos como dueño,
-                  separado de cualquier otro. Si trabajás para un supermercado que ya usa
-                  RECABRA, no lo crees: pedile a su dueño una invitación a tu correo.
+                  Esto crea un supermercado <b>nuevo y vacío</b>, contigo como dueño,
+                  separado de cualquier otro. Si trabajas para un supermercado que ya usa
+                  RECABRA, no lo crees: pídele a su dueño una invitación a tu correo.
                 </p>
                 <form onSubmit={fundarCliente}>
                   <div style={{ marginBottom: 10 }}>
@@ -900,7 +900,7 @@ export default function Login({ enHoja = false, modoInicial }: {
               // ── Selector de cliente: varias membresías activas ──────────
               <div style={{ width: "100%", marginBottom: 18 }}>
                 <label htmlFor="login-cliente-fb" style={etiquetaStyle}>
-                  Tu cuenta entra a varios supermercados — elegí uno
+                  Tu cuenta entra a varios supermercados — elige uno
                 </label>
                 <select
                   id="login-cliente-fb"
@@ -910,7 +910,7 @@ export default function Login({ enHoja = false, modoInicial }: {
                 >
                   {/* Vacío salvo que se recuerde el último: elegir el primero
                       de la lista por la persona era mandarla al que tocara. */}
-                  {!clienteElegido && <option value="">Elegí un supermercado…</option>}
+                  {!clienteElegido && <option value="">Elige un supermercado…</option>}
                   {membresias.map((m) => (
                     <option key={m.cliente} value={m.cliente}>
                       {etiquetaDeMembresia(m, membresias, rolLabel)}
@@ -1069,7 +1069,7 @@ export default function Login({ enHoja = false, modoInicial }: {
               fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5,
             }}
           >
-            El ingreso no está configurado en este servidor. Escribinos para que
+            El ingreso no está configurado en este servidor. Escríbenos para que
             lo revisemos.
           </div>
         )}
@@ -1116,7 +1116,7 @@ export default function Login({ enHoja = false, modoInicial }: {
             }}
           >
             <h2 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 700, color: "var(--ink-1)" }}>
-              Aceptá la Política de Tratamiento de Datos
+              Acepta la Política de Tratamiento de Datos
             </h2>
             <p style={{ margin: "0 0 16px", fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.55 }}>
               Para sumarte a este supermercado hace falta aceptar la política antes

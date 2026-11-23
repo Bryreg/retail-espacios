@@ -136,11 +136,11 @@ def corregir(db: Session, modo: str, contratos: list[dict], actor: str,
     if modo == "ventas":
         pct = (cobro or {}).get("porcentaje")
         if not isinstance(pct, (int, float)) or not (0 < float(pct) <= 100):
-            raise _error(422, "cobro", "Escribí el porcentaje de las ventas (más de 0 y hasta 100).")
+            raise _error(422, "cobro", "Escribe el porcentaje de las ventas (más de 0 y hasta 100).")
         if (cobro or {}).get("corte") not in CORTES:
-            raise _error(422, "cobro", "Elegí si el corte es cada mes o al final.")
+            raise _error(422, "cobro", "Elige si el corte es cada mes o al final.")
     if not contratos:
-        raise _error(422, "sin_contratos", "Elegí al menos un contrato.")
+        raise _error(422, "sin_contratos", "Elige al menos un contrato.")
     if len(contratos) > MAX_POR_VEZ:
         raise _error(422, "demasiados", f"Se corrigen hasta {MAX_POR_VEZ} contratos de una vez.")
     esperado = {int(c["lease_id"]): al_centavo(c["valor"]) for c in contratos}
@@ -149,7 +149,7 @@ def corregir(db: Session, modo: str, contratos: list[dict], actor: str,
         x = leases.get(lease_id)
         if x is None or al_centavo(x.monthly_rent) != valor:
             raise _error(409, "contrato_cambio",
-                         "Un contrato cambió mientras lo mirabas (o ya se corrigió): recargá y volvé a intentar.")
+                         "Un contrato cambió mientras lo mirabas (o ya se corrigió): recarga y vuelve a intentar.")
     hechos = []
     for lease_id in esperado:
         x = leases[lease_id]
@@ -177,7 +177,7 @@ def deshacer(db: Session, lease_ids: list[int]) -> list[PrecioCorregido]:
     """Vuelve esos contratos a como estaban: el valor de antes y sin forma.
     Sólo si nadie los tocó después (el valor sigue siendo el que quedó)."""
     if not lease_ids:
-        raise _error(422, "sin_contratos", "Elegí al menos un contrato.")
+        raise _error(422, "sin_contratos", "Elige al menos un contrato.")
     filas = {f.lease_id: f for f in db.query(PrecioCorregido).filter(PrecioCorregido.lease_id.in_(lease_ids)).all()}
     leases = {x.id: x for x in db.query(SpaceLease).filter(SpaceLease.id.in_(lease_ids)).with_for_update().all()}
     for lease_id in lease_ids:
@@ -189,13 +189,13 @@ def deshacer(db: Session, lease_ids: list[int]) -> list[PrecioCorregido]:
             cortes = db.query(CorteDeVenta.id).filter(CorteDeVenta.lease_id == lease_id).first() is not None
             if not sigue or cortes:
                 raise _error(409, "contrato_cambio",
-                             "Ese contrato se editó o ya tiene ventas cargadas: ya no se puede deshacer desde acá.")
+                             "Ese contrato se editó o ya tiene ventas cargadas: ya no se puede deshacer desde aquí.")
             continue
         c = db.get(CondicionesDeContrato, lease_id)
         if f is None or x is None or c is None or al_centavo(x.monthly_rent) != al_centavo(f.total_despues) \
                 or c.modo_precio != f.modo_precio:
             raise _error(409, "contrato_cambio",
-                         "Ese contrato se editó después de corregirlo: ya no se puede deshacer desde acá.")
+                         "Ese contrato se editó después de corregirlo: ya no se puede deshacer desde aquí.")
     hechos = []
     for lease_id in lease_ids:
         f, x = filas[lease_id], leases[lease_id]

@@ -179,7 +179,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
           [["por_verificar"], "montada sin verificar", "montadas sin verificar"]] as const)
           .map(([ks, uno, varios]) => [ks.reduce((t, k) => t + cuentaMontaje(k), 0), uno, varios] as const)
           .filter(([n]) => n > 0).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`).join(" · "),
-      estado: cuentaMontaje("no_realizado") > 0 ? { tono: "critico", texto: plata ? "Requieren gestión" : "Avisale a quien administra" } : montajes.length > 0 ? { tono: "aviso", texto: "Por resolver" } : { tono: "bien", texto: "Al día" },
+      estado: cuentaMontaje("no_realizado") > 0 ? { tono: "critico", texto: plata ? "Requieren gestión" : "Avísale a quien administra" } : montajes.length > 0 ? { tono: "aviso", texto: "Por resolver" } : { tono: "bien", texto: "Al día" },
     },
   ];
   const der: Indicador[] = [
@@ -323,7 +323,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
         <span className="v">{ind.valor}</span>
         <span className="d">{ind.detalle}</span>
         {ind.estado && <Estado {...ind.estado} />}
-        {on && <span className="mostrando">{fija === ind.capa ? "Fijo en el mapa · tocá de nuevo para soltar" : "Resaltado en el mapa"}</span>}
+        {on && <span className="mostrando">{fija === ind.capa ? "Fijo en el mapa · toca de nuevo para soltar" : "Resaltado en el mapa"}</span>}
       </button>
     );
   };

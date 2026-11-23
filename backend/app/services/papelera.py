@@ -114,7 +114,7 @@ def restaurar(db: Session, papelera_id: int, actor: str | None) -> dict:
     from app.services.sede_archive import sedes_conocidas
 
     if normalizar(fila.sede) in sedes_conocidas(db):
-        raise _conflicto(f"Ya hay una sede «{fila.sede}». Renombrala o borrala antes de restaurar ésta.")
+        raise _conflicto(f"Ya hay una sede «{fila.sede}». Renómbrala o bórrala antes de restaurar ésta.")
 
     cerrado = json.loads(fila.cerrado_json or "{}")
     archivos = (db.query(ArchivedSpace).filter(ArchivedSpace.space_id.in_(cerrado.get("espacios") or [])).all()

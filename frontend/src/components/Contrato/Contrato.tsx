@@ -871,7 +871,7 @@ export function useContrato({
    *  ofrece volver a Supervisar, que relee la base. */
   const [cambioAjeno, setCambioAjeno] = useState(false);
   const faltaEdicion = edita
-    ? (cambioAjeno ? "Ese contrato cambió mientras lo editabas: volvé a Indicadores y abrilo de nuevo" : null)
+    ? (cambioAjeno ? "Ese contrato cambió mientras lo editabas: vuelve a Indicadores y ábrelo de nuevo" : null)
       ?? (fotoAhora ? faltaDeLaEdicion(edita, fotoAhora, lineasReales.length) : null) ?? (sinCambios ? "No cambiaste nada" : null)
     : null;
   /** Cuántos contratos nacen si se reemplaza: uno por parte, o uno. */
@@ -908,21 +908,21 @@ export function useContrato({
   /** Qué falta para poder guardar, dicho antes de que alguien busque el botón.
    *  Nombra la línea: con tres, «falta el valor» obliga a buscar cuál. */
   const falta = lineas.length === 0
-    ? "Tocá un espacio en el plano"
+    ? "Toca un espacio en el plano"
     : !proveedor.trim()
     ? "Falta el proveedor"
     : sinElegir.length > 0
-    ? `Elegí qué ${claseDe(sinElegir[0].clase ?? "")?.plural ?? "partes"} de ${sinElegir[0].visible}`
+    ? `Elige qué ${claseDe(sinElegir[0].clase ?? "")?.plural ?? "partes"} de ${sinElegir[0].visible}`
     : sinPorcentaje.length > 0
-    ? `Elegí cuánto de ${sinPorcentaje[0].visible}`
+    ? `Elige cuánto de ${sinPorcentaje[0].visible}`
     : ventasMal
-    ? "Escribí el % de las ventas"
+    ? "Escribe el % de las ventas"
     : sinValor.length > 0
     ? sinValor.length === 1
       ? `Falta el valor de ${sinValor[0].visible}`
       : `Faltan ${sinValor.length} valores`
     : !fechasEnOrden
-    ? "Revisá las fechas"
+    ? "Revisa las fechas"
     : chocan.length > 0
     // Nombra la línea, igual que con el valor que falta.
     ? chocan.length === 1
@@ -940,7 +940,7 @@ export function useContrato({
    *  corte (decisión del dueño, 2026-10-20), y al confirmarla el contrato
    *  queda cobrando igual. */
   const faltaReserva = !caduca
-    ? "Elegí hasta cuándo se sostiene la reserva."
+    ? "Elige hasta cuándo se sostiene la reserva."
     : caduca < hoy
     ? "La reserva no puede terminar antes de hoy."
     : caduca > hasta
@@ -1018,11 +1018,11 @@ export function useContrato({
       const planoQuedoCambiado = planoEscrito && !!planoPendiente
         && !(await planoPendiente.deshacer().catch(() => false));
       const nada = planoQuedoCambiado
-        ? "El contrato no se guardó, pero el plano quedó con la forma nueva y no se pudo volver atrás: revisalo en Plano de la sede antes de seguir."
+        ? "El contrato no se guardó, pero el plano quedó con la forma nueva y no se pudo volver atrás: revísalo en Plano de la sede antes de seguir."
         : "No se guardó nada.";
       if (edita && codigoDelRechazo(e) === "contrato_cambio") {
         setCambioAjeno(true);
-        setError(`Ese contrato cambió mientras lo editabas (lo guardó otra pestaña o alguien más). ${nada} Volvé a Indicadores y abrilo de nuevo.`);
+        setError(`Ese contrato cambió mientras lo editabas (lo guardó otra pestaña o alguien más). ${nada} Vuelve a Indicadores y ábrelo de nuevo.`);
         setEstado("error");
         return;
       }
@@ -1041,7 +1041,7 @@ export function useContrato({
           void recargarOcupacion(sede);
         }
         setError(Object.keys(porLlave).length === filas.length
-          ? `${nada} Revisá las líneas marcadas.`
+          ? `${nada} Revisa las líneas marcadas.`
           : `${nada} ${filas.map((f) => f.mensaje).filter(Boolean).join(" ")}`);
       } else {
         setError(planoQuedoCambiado ? `No se pudo guardar el contrato. ${nada}` : describeError(e, "No se pudo guardar el contrato. No se guardó nada."));

@@ -93,7 +93,7 @@ try {
     assert.ok(html.includes("Último ingreso") && html.includes("20 nov 2026"));
     assert.ok(!html.includes('type="search"') && !html.includes("sin uso"));
   });
-  probar("una cuenta sin uso lo dice con sus días, y la avisada dice cuándo se archiva", () => {
+  probar("una cuenta sin uso lo dice con sus días, y la avisada dice cuándo se elimina", () => {
     const html = estados([
       cliente(1),
       cliente(2, { ultimo_ingreso: "2026-07-01", dias_sin_ingreso: 145, sin_uso: true, archivar_desde: "2026-12-23" }),
@@ -101,7 +101,7 @@ try {
     ]);
     assert.ok(html.includes("sin uso") && html.includes("145 días"));
     assert.ok(html.includes("Nadie entró todavía"));
-    assert.ok(html.includes("Avisado: se archiva el 23 dic 2026"));
+    assert.ok(html.includes("Avisado: se elimina el 23 dic 2026"));
     assert.ok(html.includes("sin uso (2)"), "falta el filtro de las que están sin uso");
   });
   probar("con 300 se ven 25 y la fila abierta desde la cola se ve aunque sea la 280", () => {

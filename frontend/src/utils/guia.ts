@@ -122,7 +122,7 @@ export function vigenciaDeLaGuia(v: Pick<Guia["version"], "rige_desde" | "hasta"
 
 /** El aviso de arriba de la hoja si no es la que hay que montar hoy. */
 export function avisoDeLaGuia(v: Guia["version"]): string | null {
-  if (v.estado === "reemplazada" || v.hay_una_mas_nueva) return `Ésta es la versión ${v.numero} y ya hay una más nueva: pedí la guía nueva antes de montar.`;
+  if (v.estado === "reemplazada" || v.hay_una_mas_nueva) return `Ésta es la versión ${v.numero} y ya hay una más nueva: pide la guía nueva antes de montar.`;
   if (v.estado === "programada") return `La versión ${v.numero} todavía no rige: se monta a partir de su fecha.`;
   if (v.vencida_hace_dias != null) return `La versión ${v.numero} venció, pero sigue vigente hasta que se publique otra.`;
   return null;

@@ -12,7 +12,7 @@ from tests.test_vender_contrato import _correos, _entera, _pct, _pedido, _planom
 
 RELOJ = tp.RELOJ
 D = tp.D
-CAMBIO = "Ese contrato cambió mientras lo editabas: recargá y volvé a intentar."
+CAMBIO = "Ese contrato cambió mientras lo editabas: recarga y vuelve a intentar."
 VENTAS = {"modo": "ventas", "porcentaje": 8, "corte": "mensual"}
 
 

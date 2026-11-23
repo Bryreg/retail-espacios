@@ -1053,7 +1053,7 @@ def test_l14_three_js_no_entra_en_el_camino_de_la_landing():
         }
         assert set(hay_3d) & (dinamicos | lazy), (
             f"{[_rel(p) for p in hay_3d]} importa three.js pero nadie lo carga "
-            "con `import()`: revisá que la vista 3D sea de verdad bajo demanda"
+            "con `import()`: revisa que la vista 3D sea de verdad bajo demanda"
         )
 
 
@@ -1788,7 +1788,7 @@ def test_l23_los_titulos_y_los_conectores_no_inventan_copy():
     assert not delitos, (
         f"textos que no están en {_rel(COPY_MD)}:\n  " + "\n  ".join(delitos)
         + "\n\nEl copy tiene una sola fuente. Si el texto hace falta, se "
-          "agrega allá y se copia acá; las únicas licencias de esta ronda son "
+          "agrega allá y se copia aquí; las únicas licencias de esta ronda son "
           f"el H1 {TITULAR_E!r} y el subtítulo que baja del titular viejo."
     )
 

@@ -178,7 +178,7 @@ export default function RatesModal({ onClose }: { onClose: () => void }) {
           // P2-15: «no se pudo leer» no es «cargando». Sin las tarifas no hay
           // tabla que editar (escribir sobre nada pisaría las guardadas).
           <div role="alert" data-tarifas-sin-leer style={{ padding: "18px", fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.5 }}>
-            No se pudieron leer las tarifas. Revisá la conexión y probá de nuevo.{" "}
+            No se pudieron leer las tarifas. Revisa la conexión y prueba de nuevo.{" "}
             <button type="button" onClick={() => void loadRates()} data-reintentar
               style={{ marginLeft: 6, height: 28, padding: "0 12px", borderRadius: "var(--r-md)", border: "1px solid var(--line-strong)", background: "var(--surface)", color: "var(--ink-1)", fontSize: 12, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}>
               Reintentar
@@ -269,7 +269,7 @@ export default function RatesModal({ onClose }: { onClose: () => void }) {
           }}
         >
           Los cambios se guardan solos y los ven los demás computadores.
-          Escribí el monto con o sin puntos (450.000); dejá un campo vacío para quitar la tarifa.
+          Escribe el monto con o sin puntos (450.000); deja un campo vacío para quitar la tarifa.
         </div>
       </div>
     </div>

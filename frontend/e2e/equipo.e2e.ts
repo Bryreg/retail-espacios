@@ -79,7 +79,7 @@ test("la dueña cambia el rol de una persona y no se ve «Desactivar» en su pro
 
   // Su fila: dice «vos» y su rol, sin «Desactivar» ni selector.
   const yo = page.locator(`[data-miembro="${DIANA}"]`);
-  await expect(yo).toContainText("vos");
+  await expect(yo).toContainText("tú");
   await expect(yo).toContainText("Dueño");
   await expect(yo.getByRole("button")).toHaveCount(0);
   await expect(yo.locator("select")).toHaveCount(0);

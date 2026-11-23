@@ -843,7 +843,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
 
       const desplazo = buscarHuecoGrupo(sources, items);
       if (!desplazo) {
-        setAviso("No hay lugar libre cerca para la copia — hacé espacio y probá de nuevo");
+        setAviso("No hay lugar libre cerca para la copia — haz espacio y prueba de nuevo");
         return;
       }
 
@@ -872,7 +872,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
   /** Copy selected items to clipboard. */
   const copySelected = useCallback(() => {
     const selected = items.filter((i) => selectedIds.has(i.id));
-    if (selected.length === 0) { setAviso("Elegí un mueble primero"); return; }
+    if (selected.length === 0) { setAviso("Elige un mueble primero"); return; }
     setClipboard(selected);
     setAviso(`${selected.length} ${selected.length === 1 ? "mueble copiado" : "muebles copiados"}`);
   }, [items, selectedIds]);
@@ -891,7 +891,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     }
     const desplazo = buscarHuecoGrupo(clipboard, items);
     if (!desplazo) {
-      setAviso("No hay lugar libre cerca para pegar — hacé espacio y probá de nuevo");
+      setAviso("No hay lugar libre cerca para pegar — haz espacio y prueba de nuevo");
       return;
     }
     const nextItems = [...items];
@@ -1666,11 +1666,11 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
 
   /** La línea de ayuda del pie: lo que se puede hacer ahora. */
   const pista = activeTool === "place"
-    ? "Hacé clic en el lienzo para colocar · Esc para cancelar"
+    ? "Haz clic en el lienzo para colocar · Esc para cancelar"
     : selectedIds.size > 1
-    ? `${selectedIds.size} elementos seleccionados · Shift+clic suma o quita · arrastrá uno para mover el grupo`
+    ? `${selectedIds.size} elementos seleccionados · Shift+clic suma o quita · arrastra uno para mover el grupo`
     : editMode
-    ? "Arrastrá para mover · rueda para acercar · espacio + arrastre para desplazar"
+    ? "Arrastra para mover · rueda para acercar · espacio + arrastre para desplazar"
     : "Clic en un mueble para ver su ficha · rueda para acercar · espacio + arrastre para desplazar";
 
 
@@ -1856,7 +1856,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
               return (
                 <button key={def.type} type="button" className={"p2-pieza" + (nuevaFamilia ? " corte" : "")}
                   data-pieza-2d={def.type} data-activo={activo || undefined} draggable
-                  title={`${nombrePropio(def.type, catalogLabels) ?? def.label} · ${enLaSede} en la sede · clic y después en el plano, o arrastrá`}
+                  title={`${nombrePropio(def.type, catalogLabels) ?? def.label} · ${enLaSede} en la sede · clic y después en el plano, o arrastra`}
                   onDragStart={(e) => { arrastreRef.current = { type: def.type, modelo: null }; e.dataTransfer.setData("text/plain", def.type); e.dataTransfer.effectAllowed = "copy"; }}
                   onDragEnd={() => { arrastreRef.current = null; }}
                   onClick={() => { setActiveTool("place"); setPendingType(def.type); setPendingModelo(null); }}>
@@ -1891,7 +1891,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
             <div className="p2-cat-h">
               <Shapes {...ICONO} />
               <h3>Catálogo</h3>
-              <span className="sub">clic o arrastrá al plano</span>
+              <span className="sub">clic o arrastra al plano</span>
               <button type="button" className="p2-icobtn chico" title="Cerrar el catálogo completo" aria-label="Cerrar el catálogo completo"
                 onClick={() => setCatalogoAbierto(false)}>
                 <X {...ICONO} />
@@ -1905,7 +1905,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                 <section className="p2-mios" data-mis-muebles aria-label="Mis muebles">
                   <h4>Mis muebles · {misMuebles.length}</h4>
                   {misMuebles.length === 0 ? (
-                    <p>Uno de cada tipo, con las medidas más comunes. Si el tuyo mide otra cosa, armalo una vez y queda acá.</p>
+                    <p>Uno de cada tipo, con las medidas más comunes. Si el tuyo mide otra cosa, ármalo una vez y queda aquí.</p>
                   ) : (
                     <div className="p2-mios-l">
                       {misMuebles.map(({ tipo, modelo: m }) => {
@@ -1913,7 +1913,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                         const activo = pendingModelo?.id === m.id && activeTool === "place";
                         return (
                           <button key={m.id} data-modelo={m.id} data-mi-mueble={tipo} type="button" className="p2-modelo" data-activo={activo || undefined} draggable
-                            title={`${m.nombre} · clic y después en el plano, o arrastrá`}
+                            title={`${m.nombre} · clic y después en el plano, o arrastra`}
                             onDragStart={(e) => { arrastreRef.current = { type: tipo, modelo: m }; e.dataTransfer.setData("text/plain", tipo); e.dataTransfer.effectAllowed = "copy"; }}
                             onDragEnd={() => { arrastreRef.current = null; }}
                             onClick={() => { setActiveTool("place"); setPendingType(tipo); setPendingModelo(m); }}>
@@ -2732,8 +2732,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
               </p>
               <p style={{ fontSize: 12, color: "var(--ink-3)", maxWidth: 280 }}>
                 {editMode
-                  ? "Elegí un mueble del catálogo para empezar a dibujar el plano."
-                  : "Pasá a «Editar» para agregar muebles."}
+                  ? "Elige un mueble del catálogo para empezar a dibujar el plano."
+                  : "Pasa a «Editar» para agregar muebles."}
               </p>
             </div>
           )}
@@ -2995,7 +2995,7 @@ function SyncButton() {
         rechazado
           ? [rechazado.message, ...rechazado.choques].join(" ")
           : lastSyncedAt
-            ? `Última sincronización ${horaEnColombia(new Date(lastSyncedAt).toISOString())}. Tocá para sincronizar.`
+            ? `Última sincronización ${horaEnColombia(new Date(lastSyncedAt).toISOString())}. Toca para sincronizar.`
             : "Sincronizar con el servidor"
       }
     >
@@ -3061,7 +3061,7 @@ function AtajosPanel({ onClose }: { onClose: () => void }) {
     <aside className="p2-panel" aria-label="Atajos de teclado" data-panel-atajos>
       <div className="p2-panel-h">
         <Keyboard {...ICONO} />
-        <div><h3>Atajos</h3><span className="sub">Casi todo pide «Editar». Deshacer y rehacer andan siempre.</span></div>
+        <div><h3>Atajos</h3><span className="sub">Casi todo pide «Editar». Deshacer y rehacer funcionan siempre.</span></div>
         <button type="button" className="p2-icobtn" onClick={onClose} title="Cerrar" aria-label="Cerrar"><X {...ICONO} /></button>
       </div>
       <div className="p2-panel-b">
@@ -3181,7 +3181,7 @@ function RevisionPanel({
                 disabled={h.ids.length === 0}
               >
                 {h.texto}
-                {h.ids.length > 0 && <span className="ir">Tocá para ir</span>}
+                {h.ids.length > 0 && <span className="ir">Toca para ir</span>}
               </button>
             ))}
           </>
@@ -3809,7 +3809,7 @@ function AssignmentPanel({
       // El mapa se pinta de la base: se vuelve a leer y la nota llega sola.
       await useFixtureStore.getState().refrescarComercial();
     } catch {
-      setNotaError("No se pudo guardar la nota. Probá de nuevo.");
+      setNotaError("No se pudo guardar la nota. Prueba de nuevo.");
     } finally {
       setGuardandoNota(false);
     }
@@ -3841,7 +3841,7 @@ function AssignmentPanel({
       // El mapa se pinta de la base: se vuelve a leer y aparece solo.
       await useFixtureStore.getState().refrescarComercial();
     } catch {
-      setEstadoError("No se pudo guardar el estado. Probá de nuevo.");
+      setEstadoError("No se pudo guardar el estado. Prueba de nuevo.");
     } finally {
       setGuardandoEstado(false);
     }
@@ -3896,7 +3896,7 @@ function AssignmentPanel({
             {/* La sede y su candado no se separan: si la línea no entra, baja
                 el pasillo, nunca el candado solo. */}
             <span className="p2-sede-candado">
-              <span className="mono" data-sede-del-plano title="La sede la define el plano: no se cambia acá">{sede}</span>
+              <span className="mono" data-sede-del-plano title="La sede la define el plano: no se cambia aquí">{sede}</span>
               <Lock size={12} strokeWidth={1.75} aria-label="sólo lectura" />
             </span>
             {/* Nadie dice «PUN-07» en una reunión: dice «la punta del pasillo 4».
@@ -3967,7 +3967,7 @@ function AssignmentPanel({
             <p className="p2-msj ojo">
               Ojo: otro mueble de esta sede también se llama «{normalizarNombre(item.code)}»
               {choqueGuardado.label ? ` (${conNombrePropio(choqueGuardado, nombresPropios, choqueGuardado.label)})` : ""}.
-              {editMode ? " Renombrá uno de los dos para que un contrato pueda decir a cuál va." : ""}
+              {editMode ? " Renombra uno de los dos para que un contrato pueda decir a cuál va." : ""}
             </p>
           )}
           {/* El nombre viejo. No se edita ni se dibuja: está para reconciliar con
@@ -3989,7 +3989,7 @@ function AssignmentPanel({
       {item.sede && normalizeSede(item.sede) !== normalizeSede(sede) && (
         <p className="p2-msj ojo" data-sede-ajena>
           Este mueble guardó la sede «{item.sede}», que no es la de su plano: sus espacios se arman como
-          «{fullCode}». Si es un error, pasalo a «{sede}»; lo vendido con «{fullCode}» no se muda solo.
+          «{fullCode}». Si es un error, pásalo a «{sede}»; lo vendido con «{fullCode}» no se muda solo.
           {editMode && isAdmin && (
             <button type="button" data-usar-sede-del-plano onClick={() => onUpdate({ sede })} className="p2-enlace" style={{ display: "block" }}>
               Usar la sede del plano
@@ -4117,7 +4117,7 @@ function AssignmentPanel({
                   {face.status === "reserved" ? (
                     <p className="p2-msj ojo" data-reservado-a-mano>
                       Está marcado «Reservado» a mano, sin proveedor ni fecha, y ya no se marca así:
-                      pasalo a Disponible o reservalo de verdad en Contratos. Está también en
+                      pásalo a Disponible o resérvalo de verdad en Contratos. Está también en
                       Pendientes › Corregir.
                     </p>
                   ) : (
@@ -4271,7 +4271,7 @@ function AssignmentPanel({
                   || vendidas.length > 0 || (dispoPc !== null && dispoPc.dispo !== "libre")) && (
                   <p className="p2-msj ojo" data-medidas-con-contrato>
                     Este mueble tiene algo vendido o reservado: el proveedor firmó por un mueble con estas medidas.
-                    Si las cambiás, avisale y revisá su planometría.
+                    Si las cambias, avísale y revisa su planometría.
                   </p>
                 )}
               </FilaDelPanel>

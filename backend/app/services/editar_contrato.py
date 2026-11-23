@@ -94,7 +94,7 @@ def _error(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "message": message})
 
 
-CAMBIO = ("contrato_cambio", "Ese contrato cambió mientras lo editabas: recargá y volvé a intentar.")
+CAMBIO = ("contrato_cambio", "Ese contrato cambió mientras lo editabas: recarga y vuelve a intentar.")
 
 
 def _ahora() -> datetime:
@@ -276,12 +276,12 @@ def cambios(antes: Foto, despues: list[Foto]) -> list[tuple[str, str, str, bool]
 def _validar_edicion(p: dict) -> None:
     """Lo que una edición no puede traer (422, antes de mirar la base)."""
     if p.get("tipo") != "contrato":
-        raise _error(422, "edita_tipo", "Una edición guarda un contrato: una reserva no se edita por acá.")
+        raise _error(422, "edita_tipo", "Una edición guarda un contrato: una reserva no se edita por aquí.")
     if (p.get("nota") or "").strip():
         raise _error(422, "edita_nota", "La nota interna del contrato no se cambia desde Contratos.")
     lineas = p.get("lineas") or []
     if any((x.get("participacion") or {}).get("renueva") is not None for x in lineas):
-        raise _error(422, "edita_renueva", "Una edición no renueva: para el período siguiente, usá «Renovar».")
+        raise _error(422, "edita_renueva", "Una edición no renueva: para el período siguiente, usa «Renovar».")
     if len(lineas) > 1:
         sede = normalizar(p.get("sede"))
         if any(x.get("participacion") for x in lineas):
@@ -361,7 +361,7 @@ def _reglas_de_fechas(lease: SpaceLease, p: dict, cortes: list[CorteDeVenta]) ->
     if lease.start_date <= dia and p["desde"] != lease.start_date:
         raise _error(422, "desde_arrancado",
                      f"El contrato arrancó el {_fecha(lease.start_date)}: su «Desde» no se mueve. "
-                     "Para otro arranque, renovalo o cancelalo.")
+                     "Para otro arranque, renuévalo o cancélalo.")
     # Primero el corte: un corte cargado siempre terminó antes de hoy, así que
     # un «Hasta» antes del corte también es antes de hoy, y esta frase dice más.
     if cortes:
@@ -399,7 +399,7 @@ def _reglas_de_cobro(db: Session, lease: SpaceLease, p: dict, cortes: list[Corte
     if not en_lugar:
         raise _error(409, "tiene_cortes",
                      "Este contrato ya tiene ventas cargadas: no cambia de forma ni de espacio. "
-                     "Editalo en su lugar, o cancelalo y vendé de nuevo.")
+                     "Edítalo en su lugar, o cancélalo y vende de nuevo.")
     if nuevo.get("modo") != "ventas":
         raise _error(409, "tiene_cortes",
                      "Este contrato ya tiene ventas cargadas: sigue cobrándose por % de las ventas.")
@@ -458,7 +458,7 @@ def _revisar_termino(db: Session, termino: Participacion, linea: venta.Linea, p:
             # Delante del proveedor (Vender): sin nombrar participaciones.
             raise _error(409, "rompe_distribucion",
                          "Con ese porcentaje o esas fechas no entra en la distribución de la cara: "
-                         "revisala en Plano de la sede › 3D.")
+                         "revísala en Plano de la sede › 3D.")
 
 
 # ─── Revisar y escribir ──────────────────────────────────────────────────────
@@ -563,7 +563,7 @@ def editar(db: Session, p: dict, actor: str, validar: bool = False) -> Optional[
     p = _sin_el_correo_del_anterior(p, lease)
     rev, en_lugar = _revisar(db, p, lease, termino)
     if any(clave_de_candado(c) not in tomados for c in rev.codigos):
-        raise _error(409, "plano_cambio", "El plano cambió mientras guardabas: recargá y volvé a intentar.")
+        raise _error(409, "plano_cambio", "El plano cambió mientras guardabas: recarga y vuelve a intentar.")
     antes = foto_de(db, lease, termino)
     if en_lugar:
         return _corregir(db, p, lease, termino, rev, actor, antes)

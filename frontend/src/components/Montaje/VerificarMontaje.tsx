@@ -83,12 +83,12 @@ export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCe
       const r = m.verificacion?.aviso_reenviado;
       setHecho(resultado === "coincide" ? "Quedó verificado: coincide."
         : r === true ? "Quedó verificado: no coincide. El aviso de montaje salió de nuevo con lo que hay que corregir."
-        : r === false ? "Quedó verificado: no coincide. El aviso no salió (no hay correo configurado o el contrato ya no corre): avisale a quien monta."
+        : r === false ? "Quedó verificado: no coincide. El aviso no salió (no hay correo configurado o el contrato ya no corre): avísale a quien monta."
         : "Quedó verificado: no coincide. Quien monta lo lee al abrir su enlace.");
       onVerificado(m);
     } catch (e) {
       const d = (e as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
-      setError(typeof d === "string" ? d : "No se pudo guardar la verificación. Probá de nuevo.");
+      setError(typeof d === "string" ? d : "No se pudo guardar la verificación. Prueba de nuevo.");
     } finally {
       setGuardando(false);
     }

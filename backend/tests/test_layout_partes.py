@@ -281,7 +281,7 @@ def test_la_cara_por_participacion_se_escribe_completa(client, admin):
     r = client.post(f"/api/spaces/{space['id']}/leases", headers=admin, json={
         "supplier_id": sup, "start_date": _d(1), "end_date": _d(30), "monthly_rent": 1})
     assert space["code"] == "GON-02"
-    assert r.status_code == 409 and "Escribilo «NAVE-GON-02»" in r.json()["detail"], r.text
+    assert r.status_code == 409 and "Escríbelo «NAVE-GON-02»" in r.json()["detail"], r.text
 
 
 def test_un_mueble_viejo_que_se_llama_como_una_participacion_sigue_cuidado(client, admin):

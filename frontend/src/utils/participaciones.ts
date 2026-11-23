@@ -365,7 +365,7 @@ function elMasNuevo(vivos: readonly Termino[]): Termino | null {
   return mejor;
 }
 
-const YA_NO_RIGE = "Esa participación ya no rige: cargala de nuevo con «Nueva participación» (se prellena).";
+const YA_NO_RIGE = "Esa participación ya no rige: cárgala de nuevo con «Nueva participación» (se prellena).";
 const NO_EDITABLE = "Sólo se cambia una reserva provisional viva: un contrato se cancela o se renueva.";
 
 /**
@@ -390,7 +390,7 @@ export function revisarTerminos(de: readonly Termino[], cambio: CambioDeTermino,
     const t = de.find((x) => x.id === cambio.renuevaA);
     if (!t || !vivo(t, hoy)) return rechazo("no_renovable", YA_NO_RIGE);
     if (t.estado !== "contrato") {
-      return rechazo("no_renovable", "Una reserva provisional no se renueva: confirmala como contrato o cambiá sus fechas.");
+      return rechazo("no_renovable", "Una reserva provisional no se renueva: confírmala como contrato o cambia sus fechas.");
     }
     const ultimo = elMasNuevo(vivos);
     if (ultimo && ultimo.id !== t.id) {
@@ -398,8 +398,8 @@ export function revisarTerminos(de: readonly Termino[], cambio: CambioDeTermino,
       const cuando = `(del ${fechaCorta(a)} al ${fechaCorta(b)})`;
       // Una reserva no se renueva: decirle «renová ése» la mandaba a otro «no».
       return rechazo("no_renovable", ultimo.estado === "reserva"
-        ? `La participación ${t.numero} ya tiene una reserva provisional más nueva ${cuando}: confirmala como contrato y renová ése.`
-        : `La participación ${t.numero} ya tiene un término más nuevo ${cuando}: renová ése.`);
+        ? `La participación ${t.numero} ya tiene una reserva provisional más nueva ${cuando}: confírmala como contrato y renueva ése.`
+        : `La participación ${t.numero} ya tiene un término más nuevo ${cuando}: renueva ése.`);
     }
     nuevo = { desde: cambio.desde, hasta: cambio.hasta, pb: cambio.pb, supplierId: cambio.supplierId, marca: cambio.marca };
     otros = [...de];
@@ -412,8 +412,8 @@ export function revisarTerminos(de: readonly Termino[], cambio: CambioDeTermino,
       if (!t || t.estado !== "reserva") return rechazo("no_editable", "Sólo se confirma una reserva provisional viva.");
       if (!seSostiene(t, hoy)) {
         return rechazo("reserva_caducada", t.caduca != null
-          ? `La reserva caducó el ${fechaCorta(t.caduca)}: cargá una nueva.`
-          : "La reserva caducó: cargá una nueva.");
+          ? `La reserva caducó el ${fechaCorta(t.caduca)}: carga una nueva.`
+          : "La reserva caducó: carga una nueva.");
       }
       if (!vivo(t, hoy)) return rechazo("no_editable", "Sólo se confirma una reserva provisional viva.");
     }
@@ -430,7 +430,7 @@ export function revisarTerminos(de: readonly Termino[], cambio: CambioDeTermino,
   if (miraMarca) {
     for (const o of otros) {
       if (o.supplierId !== nuevo.supplierId || marcaNormal(o.marca) !== marcaNormal(nuevo.marca)) {
-        return rechazo("otro_proveedor", "Otro proveedor u otra marca es otra participación: cargala con «Nueva participación».");
+        return rechazo("otro_proveedor", "Otro proveedor u otra marca es otra participación: cárgala con «Nueva participación».");
       }
     }
   }
@@ -438,8 +438,8 @@ export function revisarTerminos(de: readonly Termino[], cambio: CambioDeTermino,
   if (miraPb) {
     for (const o of otros) {
       if (vivo(o, hoy) && o.pb !== nuevo.pb) {
-        return rechazo("otro_porcentaje", "Con otro porcentaje es una participación nueva: cargala con «Nueva participación» "
-          + "(podés dibujarla en el mismo lugar desde que empiece).");
+        return rechazo("otro_porcentaje", "Con otro porcentaje es una participación nueva: cárgala con «Nueva participación» "
+          + "(puedes dibujarla en el mismo lugar desde que empiece).");
       }
     }
   }
@@ -541,17 +541,17 @@ export function seCruzanEnFechas(t1: readonly Termino[], t2: readonly Termino[],
 function fraseDeZona(codigo: CodigoDeZona, k: number, superficie: string): string {
   const z = `La zona ${k + 1}`;
   switch (codigo) {
-    case "ZONA_MALFORMADA": return `${z} no es una lista de puntos: borrala y dibujala de nuevo.`;
-    case "ZONA_POCOS_VERTICES": return `${z} tiene menos de tres puntos: agregale puntos o borrala.`;
-    case "ZONA_DEMASIADOS_VERTICES": return `${z} tiene más de 24 puntos: simplificala o partila en dos.`;
+    case "ZONA_MALFORMADA": return `${z} no es una lista de puntos: bórrala y dibújala de nuevo.`;
+    case "ZONA_POCOS_VERTICES": return `${z} tiene menos de tres puntos: agrégale puntos o bórrala.`;
+    case "ZONA_DEMASIADOS_VERTICES": return `${z} tiene más de 24 puntos: simplifícala o pártela en dos.`;
     case "ZONA_FUERA": return `${z} se sale de ${superficie}: tiene que quedar adentro.`;
-    case "ZONA_SE_CRUZA": return `${z} se cruza consigo misma: dibujala sin que sus bordes se crucen.`;
+    case "ZONA_SE_CRUZA": return `${z} se cruza consigo misma: dibújala sin que sus bordes se crucen.`;
     case "ZONA_SIN_AREA": return `${z} es demasiado chica (menos de 1 cm²).`;
   }
 }
 
 const PARA_REVISAR_FRASE = "El mueble cambió desde que se confirmó esta distribución (medidas, entrepaños o tipo): "
-  + "revisala y volvé a confirmar.";
+  + "revísala y vuelve a confirmar.";
 
 /** Las participaciones de la cara y las que aparecen en lo medido, por id. */
 function participacionesDe(m: Medidas, terminosPorS: ReadonlyMap<number, readonly Termino[]>): number[] {
@@ -607,12 +607,12 @@ export function juzgar(m: Medidas, terminosPorS: ReadonlyMap<number, readonly Te
     if (v.codigo !== null) {
       errores.push({ codigo: v.codigo, frase: fraseDeZona(v.codigo, v.k, superficie), zona: v.k, participaciones: ns });
     } else if (!conocida) {
-      errores.push({ codigo: "ZONA_AJENA", frase: `La zona ${v.k + 1} no es de ninguna participación de esta cara: borrala.`,
+      errores.push({ codigo: "ZONA_AJENA", frase: `La zona ${v.k + 1} no es de ninguna participación de esta cara: bórrala.`,
         zona: v.k, participaciones: [] });
     } else if (cu && !cu.viva) {
       errores.push({ codigo: "ZONA_DE_PARTICIPACION_TERMINADA",
         frase: `La zona ${v.k + 1} es de la participación ${cu.numero}, que ya no rige (vencida, cancelada o caducada): `
-          + "borrala; queda en el historial.",
+          + "bórrala; queda en el historial.",
         zona: v.k, participaciones: ns });
     } else if (conLugar.has(v.k)) {
       avisos.push({ codigo: "ZONA_SIN_SUPERFICIE_UTIL",
@@ -626,7 +626,7 @@ export function juzgar(m: Medidas, terminosPorS: ReadonlyMap<number, readonly Te
     if (cu.exceso > TOLERANCIA_EXCESO_PB) {
       errores.push({ codigo: "EXCESO",
         frase: `La participación ${cu.numero} tiene dibujado ${pct(cu.dibujado)} y contratado ${pct(cu.contratado)}: `
-          + "achicá sus zonas (o usá «Ajustar al contratado»).",
+          + "achica sus zonas (o usa «Ajustar al contratado»).",
         zona: null, participaciones: [cu.numero] });
     }
   }
@@ -639,7 +639,7 @@ export function juzgar(m: Medidas, terminosPorS: ReadonlyMap<number, readonly Te
     const ns = n1 < n2 ? [n1, n2] : [n2, n1];
     errores.push({ codigo: "SOLAPE",
       frase: `Las zonas de las participaciones ${ns[0]} y ${ns[1]} se pisan (${entero(Math.floor(p.m2 * 10000 + 0.5))} cm²) `
-        + "y sus fechas se cruzan: separalas.",
+        + "y sus fechas se cruzan: sepáralas.",
       zona: null, participaciones: ns });
   }
   // 4. Lo que falta dibujar (y los datos viejos desparejos).
@@ -686,11 +686,11 @@ export function rompeDistribucion(m: Medidas, antes: ReadonlyMap<number, readonl
       const [n1, n2] = p.participaciones;
       const dia = primerCruce(despues.get(porNumero.get(n1)!)!, despues.get(porNumero.get(n2)!)!, hoy)!;
       nuevos.push({ ...p, frase: `Con esas fechas, las zonas de la participación ${n1} pisan las de la ${n2} desde el `
-        + `${fechaCorta(dia)}: corregí la distribución (o elegí otras fechas) y volvé a intentar.` });
+        + `${fechaCorta(dia)}: corrige la distribución (o elige otras fechas) y vuelve a intentar.` });
     } else {
       const cu = juicio.cuentas.get(porNumero.get(p.participaciones[0])!)!;
       nuevos.push({ ...p, frase: `Con ese porcentaje, la participación ${cu.numero} queda con ${pct(cu.dibujado)} dibujado y `
-        + `${pct(cu.contratado)} contratado: achicá sus zonas (o elegí otro porcentaje) y volvé a intentar.` });
+        + `${pct(cu.contratado)} contratado: achica sus zonas (o elige otro porcentaje) y vuelve a intentar.` });
     }
   }
   return nuevos;

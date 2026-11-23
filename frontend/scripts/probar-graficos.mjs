@@ -171,7 +171,7 @@ try {
   if (alt) ({ chromium } = await import(alt));
 }
 if (!chromium) {
-  console.log("\n[navegador] SALTADO: no se pudo cargar playwright-core (pasá PROBAR_GRAFICOS_PLAYWRIGHT=/ruta).");
+  console.log("\n[navegador] SALTADO: no se pudo cargar playwright-core (pasa PROBAR_GRAFICOS_PLAYWRIGHT=/ruta).");
   console.log(fallas ? `\n${fallas} falla(s).` : "\nSin fallas en lo estático.");
   process.exit(fallas ? 1 : 0);
 }

@@ -95,7 +95,7 @@ export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuar
     return [...visibles, ...delServidor]
       .filter((p) => (CAMPO_DEL_FORMULARIO[p.campo] ?? null) === campo)
       // En el asistente la confiabilidad es «de dónde salieron».
-      .map((p) => (campo === "confiabilidad" && !form.confiabilidad ? "elegí de dónde salieron las medidas" : p.problema));
+      .map((p) => (campo === "confiabilidad" && !form.confiabilidad ? "elige de dónde salieron las medidas" : p.problema));
   };
   const generales = delServidor.filter((p) => !CAMPO_DEL_FORMULARIO[p.campo]).map((p) => p.problema);
 
@@ -204,7 +204,7 @@ export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuar
       {desdePlano && (
         <div className="mm-aviso-plano" role="note" data-taller-desde-plano>
           <span>
-            Desde el plano de <b>{desdePlano.sede || "la sede"}</b>: armá el mueble y al guardarlo queda en
+            Desde el plano de <b>{desdePlano.sede || "la sede"}</b>: arma el mueble y al guardarlo queda en
             «Mis muebles», listo para colocar.
           </span>
           <button type="button" className="mm-bt chico" onClick={onVolverAlPlano} data-volver-al-plano>
@@ -284,7 +284,7 @@ function Candado() {
     <div className="mm-candado" data-candado>
       <Lock size={15} strokeWidth={1.75} aria-hidden />
       <span>
-        Qué mueble es, la clave y la tarifa no cambian: lo ya colocado las usa. Para otra familia, retiralo y armá
+        Qué mueble es, la clave y la tarifa no cambian: lo ya colocado las usa. Para otra familia, retíralo y arma
         otro. Las medidas nuevas valen para lo que se coloque desde ahora; lo ya colocado se cambia en su ficha del
         plano («Usar lo de la ficha»).
       </span>
@@ -309,7 +309,7 @@ function PasoQueEs({ form, familia, nueva, desde, onFamilia, onDesde, problemas 
     <>
       <h2>¿Qué mueble es?</h2>
       {nueva
-        ? <p className="mm-sub">Elegí el más parecido. Las medidas y cómo se vende se ajustan en los pasos que siguen.</p>
+        ? <p className="mm-sub">Elige el más parecido. Las medidas y cómo se vende se ajustan en los pasos que siguen.</p>
         : <Candado />}
       <div className="mm-familias" role="radiogroup" aria-label="Qué mueble es">
         {FAMILIAS_DEL_FORMULARIO.map((f) => (
@@ -386,7 +386,7 @@ function PasoMedidas({ form, familia, nueva, de, cambiar }: {
     <>
       <h2>¿Cuánto mide?</h2>
       {nueva
-        ? <p className="mm-sub">En centímetros, como lo medís con el metro. El dibujo de la derecha cambia mientras escribís.</p>
+        ? <p className="mm-sub">En centímetros, como lo mides con el metro. El dibujo de la derecha cambia mientras escribes.</p>
         : <Candado />}
       {([
         ["anchoCm", familia.tipo === "gondola" ? "Ancho de un módulo" : "Ancho", familia.rango.w],
@@ -402,7 +402,7 @@ function PasoMedidas({ form, familia, nueva, de, cambiar }: {
           {geo.puertas && (
             <Medida campo="puertas" rotulo="Puertas" min={geo.puertas[0]} max={geo.puertas[1]} paso={1}
               valor={form.puertas} problemas={de("puertas")} onCambio={(v) => cambiar("puertas", v)}
-              automatico={{ valor: puertasDeNevera(wM), texto: `${puertasDeNevera(wM)}, las que salen del ancho. Cambialo si la tuya tiene otras.` }} />
+              automatico={{ valor: puertasDeNevera(wM), texto: `${puertasDeNevera(wM)}, las que salen del ancho. Cámbialo si la tuya tiene otras.` }} />
           )}
           {tramosEnFicha && geo.tramos && (
             <Medida campo="tramos" rotulo="Tramos" min={geo.tramos[0]} max={geo.tramos[1]} paso={1}

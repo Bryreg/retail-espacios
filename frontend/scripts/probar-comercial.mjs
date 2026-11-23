@@ -800,9 +800,9 @@ prueba("«Para revisar» con fecha y nombre: la LISTA `sin_mueble` (sólo lo viv
   assert.deepEqual(por.sin_termino.map((i) => [i.rotulo, i.frase]), [
     ["NAVE-GON-01-PC9", "contrato del 1 ene 2027 al 31 ene 2027 sin término: cuenta como la cara entera hasta que se aclare."]]);
   assert.deepEqual(por.sin_mueble.map((i) => [i.rotulo, i.frase, i.abrir]), [
-    ["PUN-03", "ya no se vende por participación y tiene 1 participación viva hasta el 30 nov: volvé a venderla así o cancelá lo que quede vivo.",
+    ["PUN-03", "ya no se vende por participación y tiene 1 participación viva hasta el 30 nov: vuelve a venderla así o cancela lo que quede vivo.",
       { fixtureId: "f2", cara: "A" }],
-    ["GON-07 · B", "ya no está en el plano y tiene 2 participaciones vivas hasta el 31 ene 2027: volvé a poner el mueble o cancelá lo que quede vivo.", null],
+    ["GON-07 · B", "ya no está en el plano y tiene 2 participaciones vivas hasta el 31 ene 2027: vuelve a poner el mueble o cancela lo que quede vivo.", null],
   ]);
   assert.deepEqual(por.borradores.map((i) => [i.rotulo, i.frase]), [
     ["GON-01 · A", "tiene un borrador de hace 3 días."],
@@ -1927,7 +1927,7 @@ prueba("Vender en edición: manda `edita` con el leaseId y `esperado`, sin la no
   assert.doesNotMatch(c.slice(c.lastIndexOf("return {")), /\bsinCambios\b/, "`sinCambios` vuelve al hook y nadie lo lee");
   // Un 409 `contrato_cambio`: el principal queda apagado y se ofrece volver.
   assert.match(c, /if \(edita && codigoDelRechazo\(e\) === "contrato_cambio"\) \{\s*setCambioAjeno\(true\);/);
-  assert.match(c, /\(cambioAjeno \? "Ese contrato cambió mientras lo editabas: volvé a Indicadores y abrilo de nuevo" : null\)/);
+  assert.match(c, /\(cambioAjeno \? "Ese contrato cambió mientras lo editabas: vuelve a Indicadores y ábrelo de nuevo" : null\)/);
   const m = sinComent(fuenteDe("components/Contrato/ModoVender.tsx"));
   assert.match(m, /const estadoComercial = c\.estadoComercial;/, "la línea mira el mapa con el propio contrato");
   assert.doesNotMatch(m, /useFixtureStore\(\(s\) => s\.estadoComercial\)/, "ModoVender lee el mapa crudo");

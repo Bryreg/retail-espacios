@@ -51,7 +51,7 @@ def _frenar(usuario_id: int) -> None:
         if len(cola) >= COPIAS_POR_HORA:
             raise HTTPException(
                 status_code=429,
-                detail="Ya bajaste tres copias en la última hora. Probá de nuevo más tarde.",
+                detail="Ya bajaste tres copias en la última hora. Prueba de nuevo más tarde.",
             )
         cola.append(ya)
 

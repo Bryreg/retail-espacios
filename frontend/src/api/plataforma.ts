@@ -24,9 +24,13 @@ export interface ClientePlataforma {
   /** `false` = archivado: nadie entra, no sale en el ingreso ni en el
    *  análisis de la consola, y los datos siguen intactos. */
   activo: boolean;
-  /** El cliente de la instalación original, que vive en la base del
-   *  registro: se archiva, pero nunca se borra. */
+  /** El cliente de la instalación original: se archiva, pero nunca se borra,
+   *  no baja a gratis y queda fuera de la cobranza automática. Nació en la
+   *  base del registro; mudado a su base propia, lo sigue siendo. */
   base_principal: boolean;
+  /** Sus datos viven en la base del registro: la consola ofrece mudarlo a una
+   *  base propia. Mudado, sigue siendo el de siempre (`base_principal`). */
+  en_base_principal?: boolean;
   estado: EstadoCuenta;
   motivo: string | null;
   cambiado_en: string | null;
@@ -38,10 +42,10 @@ export interface ClientePlataforma {
   ultimo_ingreso: string | null;
   /** Días desde ese ingreso —o desde el alta, si nadie entró—. */
   dias_sin_ingreso: number | null;
-  /** Activo y sin que nadie entre hace `INACTIVIDAD_DIAS` (90) o más. */
+  /** Activo y sin que nadie entre hace `INACTIVIDAD_DIAS` (15) o más. */
   sin_uso: boolean;
   /** Si se le avisó por correo que la cuenta se archiva por falta de uso,
-   *  desde qué día (`YYYY-MM-DD`). Sólo con `ARCHIVAR_INACTIVAS` prendido. */
+   *  desde qué día (`YYYY-MM-DD`). Sólo con `ELIMINAR_INACTIVAS` prendido: ese día la cuenta se elimina. */
   archivar_desde: string | null;
 }
 
@@ -127,6 +131,16 @@ export const reactivarCliente = (slug: string, motivo: string): Promise<ClienteD
 export const borrarCliente = (slug: string, confirmacion: string): Promise<{ ok: boolean; slug: string }> =>
   client
     .post<{ ok: boolean; slug: string }>(`${rutaCliente(slug)}/borrar`, { confirmacion })
+    .then((r) => r.data);
+
+/** Muda al cliente de la base principal a una base propia. No borra nada. */
+export const mudarClienteABasePropia = (
+  slug: string, confirmacion: string,
+): Promise<{ ok: boolean; slug: string; base: string; filas: Record<string, number> }> =>
+  client
+    .post<{ ok: boolean; slug: string; base: string; filas: Record<string, number> }>(
+      `${rutaCliente(slug)}/mudar-a-base-propia`, { confirmacion }, { timeout: 600_000 },
+    )
     .then((r) => r.data);
 
 // ─── Cobros: lo que RECABRA le cobra a cada supermercado (C1, 2026-10-13) ───

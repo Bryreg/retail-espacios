@@ -141,7 +141,8 @@ prueba("«Borrar» sólo se ofrece con el cliente archivado y fuera de la base p
 });
 
 prueba("borrar exige escribir el código exacto antes de habilitar el botón", () => {
-  assert.match(operativo, /accion === "borrar" \? valor\.toLowerCase\(\) === fila\.slug/);
+  // Borrar —y mudar a una base propia, que tampoco es un clic de más— piden el código.
+  assert.match(operativo, /accion === "borrar" \|\| accion === "mudar" \? valor\.toLowerCase\(\) === fila\.slug/);
   assert.match(operativo, /disabled=\{busy \|\| !valor \|\| !codigoOk\}/);
 });
 
@@ -158,7 +159,7 @@ prueba("ni la pantalla ni la API ofrecen cambiar claves compartidas", () => {
   assert.doesNotMatch(dashboard, /Conviven con la clave compartida/);
 });
 
-console.log("La voz: el ingreso habla de vos, como el resto de la app");
+console.log("La voz: el ingreso habla de ti, como el resto de la app");
 
 prueba("Login.tsx no le habla de usted a nadie (2026-11-20)", () => {
   // La invitación decía «Ingrese con la cuenta …» y los avisos «Escríbanos
@@ -169,8 +170,8 @@ prueba("Login.tsx no le habla de usted a nadie (2026-11-20)", () => {
   const usted = /\b(Ingrese|ingrese|Escríbanos|Solicite|solicite|Elija|Acepte|usted|Su cuenta|lo invitó|lo invitaron|Si no la encuentra|Va a registrar|sumarse)\b/g;
   const hallados = [...sinComentarios.matchAll(usted)].map((m) => m[0]);
   assert.deepEqual(hallados, [], `textos en usted: ${hallados.join(", ")}`);
-  assert.match(login, /Entrá con la cuenta/);
-  assert.match(login, /Escribinos para que/);
+  assert.match(login, /Entra con la cuenta/);
+  assert.match(login, /Escríbenos para que/);
 });
 
 console.log("Las páginas públicas y la sesión que se cierra (pulido, 2026-11-22)");

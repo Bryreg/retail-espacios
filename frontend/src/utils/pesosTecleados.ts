@@ -33,11 +33,11 @@ export function leerPesos(texto: string): PesosLeidos {
   // Los centavos van con coma y una o dos cifras, después de los miles.
   const m = t.match(/^(\d+|\d{1,3}(?:([.,])\d{3})(?:\2\d{3})*)(?:,\d{1,2})?$/);
   if (!m) {
-    return { valor: null, error: `No se entiende el monto: escribilo en pesos, por ejemplo ${EJEMPLO_DE_PESOS}.` };
+    return { valor: null, error: `No se entiende el monto: escríbelo en pesos, por ejemplo ${EJEMPLO_DE_PESOS}.` };
   }
   // «450,000,50»: la coma de los miles no puede ser también la de los centavos.
   if (m[2] === "," && /,\d{1,2}$/.test(t)) {
-    return { valor: null, error: `No se entiende el monto: escribilo en pesos, por ejemplo ${EJEMPLO_DE_PESOS}.` };
+    return { valor: null, error: `No se entiende el monto: escríbelo en pesos, por ejemplo ${EJEMPLO_DE_PESOS}.` };
   }
   const n = Number(m[1].replace(/[.,]/g, ""));
   return Number.isSafeInteger(n) ? { valor: n, error: null } : { valor: null, error: "El monto es demasiado grande." };

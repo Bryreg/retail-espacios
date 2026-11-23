@@ -138,12 +138,12 @@ function ListaDeMuebles({ propias, aviso, onAviso, onCrear, onEditar, onBanco }:
         <div className="mm-grilla" data-lista-fichas>
           {vigentes.map((m) => <TarjetaDeMueble key={m.clave} m={m} onEditar={() => onEditar(m)} onRetirar={() => setRetirando(m)} />)}
           <div className="mm-nuevo">
-            <b>{vigentes.length ? "¿Otro mueble con otras medidas?" : "¿Tenés un mueble con otras medidas?"}</b>
+            <b>{vigentes.length ? "¿Otro mueble con otras medidas?" : "¿Tienes un mueble con otras medidas?"}</b>
             <span>
               {vigentes.length === 0 && (retirados.length > 0
-                ? "Ninguno vigente: los retirados están acá abajo. "
+                ? "Ninguno vigente: los retirados están aquí abajo. "
                 : "Todavía no armaste ninguno. ")}
-              Armalo una vez en tres pasos: qué es, cuánto mide y cómo se llama.
+              Ármalo una vez en tres pasos: qué es, cuánto mide y cómo se llama.
             </span>
             <button type="button" className="mm-bt" onClick={onCrear}><Plus size={15} strokeWidth={2} aria-hidden /> Crear un mueble</button>
           </div>

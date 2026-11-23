@@ -151,7 +151,7 @@ await prueba("la configuración inicial dice lo que falta y lo hecho", () => {
   assert.match(pasos[1].detalle, /Sin plano: NORTE/);
   assert.match(pasos[3].detalle, /CENTRO: falta montaje · NORTE: falta administración y montaje/);
   assert.match(pasos[3].detalle, /el aviso de montaje no le llega a nadie/);
-  assert.equal(pasos[4].detalle, "Sólo estás vos.");
+  assert.equal(pasos[4].detalle, "Sólo estás tú.");
 });
 
 const dash = sinComentarios(leer("pages/Dashboard.tsx"));

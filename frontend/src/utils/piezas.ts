@@ -472,17 +472,17 @@ export function contadorAMano(lleva: number | null, de: number, cerrada = false)
   if (l > de) {
     return {
       estado: "pasado", titulo: "Te pasaste",
-      texto: cerrada ? `Sobra ${pct(l - de)}: tocá «Achicar a ${pct(de)}» o «Rehacer a mano».`
-        : `Sobra ${pct(l - de)}: sacá el último punto (Retroceso) o cerrala y tocá «Achicar a ${pct(de)}».`,
+      texto: cerrada ? `Sobra ${pct(l - de)}: toca «Achicar a ${pct(de)}» o «Rehacer a mano».`
+        : `Sobra ${pct(l - de)}: saca el último punto (Retroceso) o ciérrala y toca «Achicar a ${pct(de)}».`,
       falta: 0, sobra: l - de,
     };
   }
   if (l === de) return { estado: "justo", titulo: "Justo", texto: "Cerraste la forma con el % exacto.", falta: 0, sobra: 0 };
   return {
-    estado: "lleva", titulo: "Llevás",
-    texto: lleva === null ? "Así la forma se cruza: sacá el último punto (Retroceso)."
-      : cerrada ? `Faltan ${pct(de - l)}: tocá «Llevar a ${pct(de)}» o «Rehacer a mano».`
-        : `Faltan ${pct(de - l)}. Seguí tocando puntos; se pegan a los estantes, a los bordes y a la otra forma, y la línea punteada azul avisa cuando el lado va recto.`,
+    estado: "lleva", titulo: "Llevas",
+    texto: lleva === null ? "Así la forma se cruza: saca el último punto (Retroceso)."
+      : cerrada ? `Faltan ${pct(de - l)}: toca «Llevar a ${pct(de)}» o «Rehacer a mano».`
+        : `Faltan ${pct(de - l)}. Sigue tocando puntos; se pegan a los estantes, a los bordes y a la otra forma, y la línea punteada azul avisa cuando el lado va recto.`,
     falta: de - l, sobra: 0,
   };
 }

@@ -35,7 +35,7 @@ export function useEstadoCuentaVivo() {
       setError(null);
       actualizarAvisoCuenta(r.estado === "activo" ? null : { estado: r.estado, motivo: r.motivo });
     } catch (err) {
-      setError(describeError(err, "No se pudo consultar el estado de la cuenta. Probá de nuevo en un rato."));
+      setError(describeError(err, "No se pudo consultar el estado de la cuenta. Prueba de nuevo en un rato."));
     } finally {
       setRevisando(false);
     }

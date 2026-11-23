@@ -243,7 +243,7 @@ def test_borrar_pide_archivado_y_el_codigo_exacto(client, operador):
         "/api/plataforma/clientes/medium/borrar", json={"confirmacion": conf}, headers=operador
     )
     r = borrar("medium")
-    assert r.status_code == 409 and "archival" in r.json()["detail"].lower()
+    assert r.status_code == 409 and "archíval" in r.json()["detail"].lower()
 
     _archivar(client, operador, "medium")
     for mal in ("", "Medium ", "medio", "galerias"):

@@ -24,24 +24,24 @@ function salidaDelRechazo(codes: string[]): string {
   const hay = new Set(codes);
   const salidas: string[] = [];
   if (hay.has("nombres_repetidos")) {
-    salidas.push("Corregí el nombre en el plano");
+    salidas.push("Corrige el nombre en el plano");
   }
   if (hay.has("contratos_vivos")) {
     // No se cancela solo: es plata y un compromiso con un proveedor.
     salidas.push(
-      "Cancelá el contrato desde el espacio, o volvé a poner el mueble en el plano",
+      "Cancela el contrato desde el espacio, o vuelve a poner el mueble en el plano",
     );
   }
   if (hay.has("partes_vendidas")) {
     // Una puerta vendida no cambia de lugar: lo que se firmó es esa puerta.
     salidas.push(
-      "Dejá las puertas como estaban, o esperá a que termine o cancelá el contrato de la puerta desde el espacio",
+      "Deja las puertas como estaban, o espera a que termine o cancela el contrato de la puerta desde el espacio",
     );
   }
   if (hay.has("nombre_reservado")) {
-    salidas.push("Elegí otro nombre para el mueble: no puede terminar como el código de una parte");
+    salidas.push("Elige otro nombre para el mueble: no puede terminar como el código de una parte");
   }
-  if (salidas.length === 0) return "Revisá lo que dice el servidor.";
+  if (salidas.length === 0) return "Revisa lo que dice el servidor.";
   return `${salidas.join(", o bien: ")} y se guarda solo.`;
 }
 
@@ -235,7 +235,7 @@ export default function SyncStatus() {
               «Conservar la mía» sería un lazo. Lo que destraba esto es corregir
               el nombre en el plano, y entonces el reintento entra solo. */}
           <button type="button" onClick={() => setOcultoPara(firmaDelPanel)} data-ocultar-aviso-de-guardado
-            title="Ocultar este aviso (tocá el estado de arriba para volver a verlo)"
+            title="Ocultar este aviso (toca el estado de arriba para volver a verlo)"
             style={{ float: "right", marginLeft: 8, height: 28, padding: "0 10px", borderRadius: "var(--r-md)",
               border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink-2)",
               fontSize: 12, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}>
@@ -268,7 +268,7 @@ export default function SyncStatus() {
                 </div>
               ))}
               <p style={{ fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.45, marginTop: 2 }}>
-                No se escribió nada en el servidor y el cambio sigue en esta computadora, sin
+                No se escribió nada en el servidor y el cambio sigue en este computador, sin
                 subir. {salidaDelRechazo(rechazoSedes.map((x) => rechazos[x].code))}
               </p>
             </div>
@@ -293,7 +293,7 @@ export default function SyncStatus() {
                         fontSize: 11, fontFamily: "var(--font-mono)",
                       }}
                     >
-                      <Cifra etiqueta="Esta computadora" valor={`${mios} muebles`} />
+                      <Cifra etiqueta="Este computador" valor={`${mios} muebles`} />
                       <Cifra
                         etiqueta="El servidor"
                         valor={suyos === undefined ? "—" : `${suyos} muebles`}
@@ -317,8 +317,8 @@ export default function SyncStatus() {
                 );
               })}
               <p style={{ fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.45, marginTop: 2 }}>
-                «Conservar la mía» sube lo de esta computadora y pisa lo del servidor.
-                No borra nada de acá.
+                «Conservar la mía» sube lo de este computador y pisa lo del servidor.
+                No borra nada de aquí.
               </p>
             </>
           )}

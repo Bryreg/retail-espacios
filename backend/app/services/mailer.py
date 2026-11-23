@@ -293,7 +293,7 @@ def _enviar_por_api(
     if codigo in (401, 403):
         return False, (
             f"{cual.capitalize()} rechazó la credencial o el remitente (HTTP {codigo}). "
-            f"Revisá que EMAIL_API_KEY sea válida y que «{remitente}» esté verificado "
+            f"Revisa que EMAIL_API_KEY sea válida y que «{remitente}» esté verificado "
             f"como remitente en {cual.capitalize()}. Respuesta: {respuesta[:300]}"
         )
     return False, f"{cual.capitalize()} respondió HTTP {codigo}. {respuesta[:300]}"
@@ -347,7 +347,7 @@ def enviar_con_diagnostico(
         msg["Subject"] = subject
         msg["From"] = settings["mail_from"]
         msg["To"] = ", ".join(recipients)
-        msg.set_content("Este mensaje tiene contenido HTML: abrilo con un programa de correo que lo muestre.")
+        msg.set_content("Este mensaje tiene contenido HTML: ábrelo con un programa de correo que lo muestre.")
         msg.add_alternative(html_body, subtype="html")
 
         # El puerto decide el modo. 465 es SSL desde el saludo y 587 es STARTTLS:
@@ -448,7 +448,7 @@ def send_mail(db: Session, subject: str, html_body: str) -> bool:
         msg["Subject"] = subject
         msg["From"] = settings["mail_from"]
         msg["To"] = ", ".join(recipients)
-        msg.set_content("Este mensaje tiene contenido HTML: abrilo con un programa de correo que lo muestre.")
+        msg.set_content("Este mensaje tiene contenido HTML: ábrelo con un programa de correo que lo muestre.")
         msg.add_alternative(html_body, subtype="html")
 
         with smtplib.SMTP(settings["host"], settings["port"], timeout=30) as smtp:

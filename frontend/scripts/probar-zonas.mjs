@@ -935,11 +935,11 @@ await prueba("copiar a otra góndola: ambigua (dos de Postobón · Hit sin el mi
   assert.deepEqual(c.quedan.map((z) => z.clave), ["z10"], "la que recibe no perdió lo suyo (o la otra lo perdió)");
   assert.equal(c.quedan[0], yaTenia[1], "lo que queda no es la MISMA zona (con su clave)");
   assert.deepEqual([c.reemplazadas, [...c.reemplazadasPor]], [1, [[301, 1]]]);
-  assert.equal(CO.bloqueoDeLaCopia(c), "Elegí a qué marca va cada fila marcada antes de copiar.");
+  assert.equal(CO.bloqueoDeLaCopia(c), "Elige a qué marca va cada fila marcada antes de copiar.");
   const f = anotarFrases(CO.frasesDeLaCopia(c, ORIGEN_C, destino));
-  assert.deepEqual([f.filas[1].nota, f.filas[1].tono], ["Hay dos piezas de Postobón · Hit en esta cara: elegí a cuál va.", "ambar"]);
-  assert.equal(f.filas[2].nota, "Alpina · Bon Yurt no está en esta cara: elegí otra marca o no la copies.");
-  assert.equal(f.filas[0].reemplaza, "Ya tenía 1 pieza acá: se reemplaza.");
+  assert.deepEqual([f.filas[1].nota, f.filas[1].tono], ["Hay dos piezas de Postobón · Hit en esta cara: elige a cuál va.", "ambar"]);
+  assert.equal(f.filas[2].nota, "Alpina · Bon Yurt no está en esta cara: elige otra marca o no la copies.");
+  assert.equal(f.filas[0].reemplaza, "Ya tenía 1 pieza aquí: se reemplaza.");
   assert.deepEqual(f.noSeCopia, [
     "2 formas de Postobón · Hit: no elegiste a qué marca van.",
     "1 forma de Alpina · Bon Yurt: esa marca no está en esta cara.",
@@ -958,7 +958,7 @@ await prueba("copiar a otra góndola: ambigua (dos de Postobón · Hit sin el mi
   assert.equal(e.revision.medidas.dibujadoPb.get(302), dibujadoEn(SUP_300, franjaC(0.30, 0.55)));
   const g = anotarFrases(CO.frasesDeLaCopia(e, ORIGEN_C, destino));
   assert.deepEqual([g.filas[1].nota, g.filas[2].nota, g.filas[2].tono], ["Elegida a mano.", "Va a otro proveedor (Colanta).", "ambar"]);
-  assert.equal(g.filas[2].reemplaza, "Ya tenía 1 pieza acá: se reemplaza.");
+  assert.equal(g.filas[2].reemplaza, "Ya tenía 1 pieza aquí: se reemplaza.");
   // Lo que el borrador declara: a qué participación (por NÚMERO) fue cada una y cuántas quedaron afuera.
   assert.deepEqual(CO.origenDeLaCopia(e, { sede: "NAVE", espacio: "GON-01" }, "confirmada", 7, false, destino), {
     sede: "NAVE", espacio: "GON-01", capa: "confirmada", version: 7, espejo: false,
@@ -998,7 +998,7 @@ await prueba("copiar antes de elegir: con una fila sin destino (la marca no est�
   const c = CO.copiarZonas(ladoC(SUP_090, [partC(101, 1, true, 7, "Arroz Real", "Arroz", 3000)]), [zoC(1, 101, franjaC(0.05, 0.3), 0)], destino, [], SIN);
   assert.equal(c.compatible, true);
   assert.deepEqual([c.grupos[0].como, c.nuevas.length], ["sin_destino", 0]);
-  assert.equal(CO.bloqueoDeLaCopia(c), "Elegí a qué marca de esta cara va cada una.");
+  assert.equal(CO.bloqueoDeLaCopia(c), "Elige a qué marca de esta cara va cada una.");
   const f = CO.frasesDeLaCopia(c, ORIGEN_C, destino);
   assert.ok(!f.avisos.some((a) => a.bloquea), `antes de elegir hay un aviso en rojo: ${f.avisos.map((a) => a.texto).join(" · ")}`);
   // Elegida la marca, se copia; elegido «No copiar», ahí sí no queda nada (en rojo).
@@ -1053,7 +1053,7 @@ await prueba("de una cara grande a una chica: la zona de 1,2 cm de una de 5 m qu
   assert.deepEqual(c.nuevas, []);
   assert.equal(CO.bloqueoDeLaCopia(c), "No queda ninguna pieza para copiar.");
   const f = anotarFrases(CO.frasesDeLaCopia(c, origen, destino));
-  assert.deepEqual(f.noSeCopia, ["1 forma de Café A · Sello Rojo: acá queda de menos de 1 cm²."]);
+  assert.deepEqual(f.noSeCopia, ["1 forma de Café A · Sello Rojo: aquí queda de menos de 1 cm²."]);
   assert.ok(f.avisos.some((a) => a.bloquea && a.texto === "No queda ninguna pieza para copiar."));
 });
 
@@ -1067,7 +1067,7 @@ await prueba("topes: con la copia la cara pasaría de 60 zonas → bloquea; «Qu
   assert.deepEqual([c.nuevas.length, c.quedan.length, c.enLosTopes], [31, 30, false]);
   assert.equal(CO.bloqueoDeLaCopia(c), "Con la copia la cara pasaría los topes (60 formas, 240 puntos).");
   const f = anotarFrases(CO.frasesDeLaCopia(c, origen, destino));
-  assert.ok(f.avisos.some((a) => a.bloquea && a.texto === "Con la copia la cara tendría 61 formas: el tope es 60. Sacá algunas o marcá «Sacar las piezas de las marcas que no reciben nada»."));
+  assert.ok(f.avisos.some((a) => a.bloquea && a.texto === "Con la copia la cara tendría 61 formas: el tope es 60. Saca algunas o marca «Sacar las piezas de las marcas que no reciben nada»."));
   const q = CO.copiarZonas(origen, zs, destino, ya, { ...SIN, quitarLasDemas: true });
   assert.deepEqual([q.nuevas.length, q.quitadas, q.enLosTopes], [31, 30, true]);
   assert.deepEqual(q.quedan.map((z) => z.clave), ["z999"], "«Quitar las demás» se llevó una zona que la cara no nombra (que el servidor la marque)");
@@ -1101,7 +1101,7 @@ await prueba("lo que queda se juzga como la revisión en vivo: un solape NUEVO c
   assert.deepEqual(f.avisos.map((a) => a.texto), [
     "Con la copia una marca pisa a otra en fechas que se cruzan: se ve en rojo y hay que moverla antes de guardar la cara.",
     "Alguna marca queda más grande que su %: no se va a poder guardar la cara hasta achicarla («Achicar», en su pieza de la lista).",
-    "Tenés cambios sin guardar en esta cara: se guardan junto con la copia, en el mismo borrador.",
+    "Tienes cambios sin guardar en esta cara: se guardan junto con la copia, en el mismo borrador.",
   ]);
   assert.ok(f.avisos.every((a) => !a.bloquea), "un aviso de la revisión bloqueó la copia (se arregla después, en el lienzo)");
   // El solape que ya estaba antes de copiar no es nuevo.
@@ -1158,18 +1158,18 @@ await prueba("el selector de cada fila: primero el mismo proveedor y marca, desp
 await prueba("lo que dicen el panel y el diálogo: por qué el botón espera, el encabezado y la franja (voseo; nunca «sombra» ni montos)", () => {
   const listo = { conSuperficie: true, alDia: true, enMirar: false, guardando: false, versionVieja: false, vivas: 2 };
   assert.equal(CO.motivoParaNoCopiar(listo), null);
-  assert.equal(CO.motivoParaNoCopiar({ ...listo, enMirar: true }), "Esperá a que el plano termine de guardarse para copiar.");
-  assert.equal(CO.motivoParaNoCopiar({ ...listo, alDia: false, enMirar: true }), "El plano tiene cambios sin guardar: esperá un momento.");
-  assert.equal(CO.motivoParaNoCopiar({ ...listo, versionVieja: true }), "Traé lo nuevo antes de copiar.");
-  assert.equal(CO.motivoParaNoCopiar({ ...listo, guardando: true }), "Esperá a que termine de guardar.");
+  assert.equal(CO.motivoParaNoCopiar({ ...listo, enMirar: true }), "Espera a que el plano termine de guardarse para copiar.");
+  assert.equal(CO.motivoParaNoCopiar({ ...listo, alDia: false, enMirar: true }), "El plano tiene cambios sin guardar: espera un momento.");
+  assert.equal(CO.motivoParaNoCopiar({ ...listo, versionVieja: true }), "Trae lo nuevo antes de copiar.");
+  assert.equal(CO.motivoParaNoCopiar({ ...listo, guardando: true }), "Espera a que termine de guardar.");
   assert.equal(CO.motivoParaNoCopiar({ ...listo, vivas: 0 }),
-    "Esta cara no tiene marcas vendidas: vendelas en Contratos y después copiá.");
+    "Esta cara no tiene marcas vendidas: véndelas en Contratos y después copia.");
   assert.equal(CO.motivoParaNoCopiar({ ...listo, conSuperficie: false }), "Esta cara no tiene una cara para ubicar piezas.");
   assert.equal(CO.encabezadoDeLaCopia({ sede: "NAVE", codigo: "GON-02", cara: "A" }),
     "Las piezas se copian como borrador a NAVE · GON-02 · cara A. No se copia ningún contrato ni reserva: cada pieza va a una "
-    + "marca que esta cara ya tiene, y para que valga tenés que tocar «Listo, guardar la cara».");
+    + "marca que esta cara ya tiene, y para que valga tienes que tocar «Listo, guardar la cara».");
   assert.equal(CO.franjaDeLaCopia(CO.rotuloDeCara("NAVE", "GON-01", "B"), true),
-    "Copiaste las piezas de NAVE · GON-01 · cara B: quedaron como borrador. Revisalas y tocá «Listo» cuando estén bien. Ctrl+Z deshace la copia.");
+    "Copiaste las piezas de NAVE · GON-01 · cara B: quedaron como borrador. Revísalas y toca «Listo» cuando estén bien. Ctrl+Z deshace la copia.");
   assert.match(CO.franjaDeLaCopia("NAVE · GON-01 · cara B", false), /todavía no se guardaron/);
   todasLasFrases.push(CO.encabezadoDeLaCopia({ sede: "NAVE", codigo: "GON-02", cara: "A" }), CO.franjaDeLaCopia("x", true), CO.franjaDeLaCopia("x", false));
   assert.ok(todasLasFrases.length > 20, "las pruebas de arriba no anotaron sus frases");
@@ -1419,8 +1419,8 @@ await prueba("ajustar el borde en el reductor: un paso de deshacer, la zona qued
   const pegadas = conZonas([zona("a", 1, cuadrado(0, 0, 0.5, 1)), zona("b", 2, cuadrado(0.5, 0, 1, 1))]);
   assert.equal(E.reducir(pegadas, { tipo: "ajustarBorde", clave: "a" }).aviso, E.AVISO_YA_PEGADA);
   // Los avisos son los de la pantalla (voseo).
-  assert.match(E.AVISO_SIN_VECINA, /acercala con el imán/);
-  assert.match(E.AVISO_NO_QUEDA_LIMPIA, /ajustalo a mano/);
+  assert.match(E.AVISO_SIN_VECINA, /acércala con el imán/);
+  assert.match(E.AVISO_NO_QUEDA_LIMPIA, /ajústalo a mano/);
   // «Mirar» no edita; una clave que no está o sin medidas, nada.
   const mirar = E.reducir(e, { tipo: "elegirModo", modo: "mirar" });
   assert.equal(E.reducir(mirar, { tipo: "ajustarBorde", clave: "z1" }), mirar, "en «Mirar» ajustó");

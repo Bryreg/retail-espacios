@@ -17,6 +17,10 @@
  *                              el precio se carga una sola vez.
  *   PLAN_PRECIO_UNIDAD         `supermercado_mes` (por defecto) o `sede_mes`,
  *                              como en la app.
+ *   PLAN_DESCUENTO_DESDE_SEDE, PLAN_DESCUENTO_PCT, PLAN_COTIZAR_MAS_DE_SEDES
+ *                              sólo por sede: con cuántas sedes baja el precio
+ *                              de TODAS y cuánto («6» y «20»), y con más de
+ *                              cuántas se cotiza («10»). Las mismas tres de la app.
  *   SITIO_CORREO_CONTACTO      correo comercial; vacío, no se nombra ninguno.
  *   SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD, SITIO_CORREO_DATOS
  *                              el pie legal; vacíos, quedan los `[COMPLETAR]`
@@ -73,6 +77,29 @@ export function unidadDelPrecio(valor) {
   return limpio(valor).toLowerCase() === "sede_mes" ? "al mes por sede" : "al mes por supermercado";
 }
 
+const enteroEntre = (valor, minimo, maximo) => {
+  const solo = limpio(valor);
+  if (!/^\d{1,6}$/.test(solo)) return null;
+  const n = Number(solo);
+  return n >= minimo && n <= maximo ? n : null;
+};
+
+/** El descuento por cantidad de sedes y desde cuántas se cotiza, con las
+ *  palabras de «Activar el plan» (`components/Plan/usePlan.ts`). Sólo cuando se
+ *  cobra por sede; sin las variables, cadena vacía.
+ *  `PLAN_DESCUENTO_DESDE_SEDE`, `PLAN_DESCUENTO_PCT`, `PLAN_COTIZAR_MAS_DE_SEDES`:
+ *  las mismas tres de la app (`services/plan.precio`). */
+export function detalleDelPrecio(env, precio) {
+  if (!precio || limpio(env.PLAN_PRECIO_UNIDAD).toLowerCase() !== "sede_mes") return "";
+  const frases = [];
+  const desde = enteroEntre(env.PLAN_DESCUENTO_DESDE_SEDE, 2, 10000);
+  const pct = enteroEntre(env.PLAN_DESCUENTO_PCT, 1, 90);
+  if (desde && pct) frases.push(`Con ${desde} sedes o más, cada sede cuesta ${pesos(Math.round(precio * (100 - pct) / 100))} al mes (${pct} % menos).`);
+  const masDe = enteroEntre(env.PLAN_COTIZAR_MAS_DE_SEDES, 1, 100000);
+  if (masDe) frases.push(`Con más de ${masDe} sedes, el valor se cotiza.`);
+  return frases.join(" ");
+}
+
 /**
  * @param {Record<string,string|undefined>} env
  * @param {string} carpetaPublica  `frontend/public`: de ahí sale si hay video.
@@ -92,6 +119,7 @@ export function configDelSitio(env = process.env, carpetaPublica = "") {
     precio,
     precioTexto: precio ? pesos(precio) : "",
     precioUnidad: precio ? unidadDelPrecio(env.PLAN_PRECIO_UNIDAD) : "",
+    precioDetalle: detalleDelPrecio(env, precio),
     correoContacto: limpio(env.SITIO_CORREO_CONTACTO),
     razonSocial: limpio(env.SITIO_RAZON_SOCIAL),
     nit: limpio(env.SITIO_NIT),

@@ -250,13 +250,13 @@ def avisar(db: Session, version_id: int, e: dict, avisado_por: str) -> MontajeDe
     pide la guía nueva."""
     _v, _pl, estado_version = _estado_de_la_version(db, version_id)
     if estado_version == "reemplazada":
-        raise _error(409, "reemplazada", "Ya hay una versión más nueva de esta cara: pedí la guía nueva antes de montar.")
+        raise _error(409, "reemplazada", "Ya hay una versión más nueva de esta cara: pide la guía nueva antes de montar.")
     estado = e.get("estado")
     if estado not in ESTADOS_DE_MONTAJE:
         raise _error(422, "estado_invalido", "El aviso es «quedó montada» o «no se pudo».")
     motivo = e.get("motivo") if estado == "no_se_pudo" else None
     if estado == "no_se_pudo" and motivo not in MOTIVOS_DE_NO_MONTAJE:
-        raise _error(422, "sin_motivo", "Elegí por qué no se pudo, así queda claro qué resolver.")
+        raise _error(422, "sin_motivo", "Elige por qué no se pudo, así queda claro qué resolver.")
     a = MontajeDePlanograma(version_id=version_id, estado=estado, motivo=motivo, nota=_texto(e.get("nota")),
                             avisado_por=avisado_por)
     db.add(a)
@@ -284,9 +284,9 @@ def revisar(db: Session, version_id: int, e: dict, actor: str) -> RevisionDePlan
             raise _error(422, "numero_invalido", f"Los números van del 1 al {total}, como en la guía.")
         numeros = sorted(set(crudos))
         if not numeros and not otra_cosa:
-            raise _error(422, "sin_numeros", "Tocá los números que quedaron mal (o «Otra cosa»).")
+            raise _error(422, "sin_numeros", "Toca los números que quedaron mal (o «Otra cosa»).")
         if otra_cosa and not nota:
-            raise _error(422, "sin_nota", "Con «Otra cosa», escribí qué hay que corregir.")
+            raise _error(422, "sin_nota", "Con «Otra cosa», escribe qué hay que corregir.")
     avisos, revisiones = _ultimos(db, [version_id])
     a, r = avisos.get(version_id), revisiones.get(version_id)
     en_la_tienda = bool(e.get("en_la_tienda"))

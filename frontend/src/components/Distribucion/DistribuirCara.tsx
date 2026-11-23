@@ -156,11 +156,11 @@ const itemsDelMenu = (m: HTMLElement | null): HTMLButtonElement[] =>
 export function pistaDelTrazo(puntos: number, rehaciendo: boolean): string {
   if (puntos === 0) {
     return rehaciendo
-      ? "Rehacela: tocá un punto por cada esquina. Lo de antes queda hasta que cierres la forma nueva."
-      : "Tocá un punto por cada esquina: se pegan a los estantes, a los bordes y a la otra forma, y un lado casi recto queda recto (la guía azul lo marca). El círculo grande es el primero: tocalo para cerrar.";
+      ? "Rehazla: toca un punto por cada esquina. Lo de antes queda hasta que cierres la forma nueva."
+      : "Toca un punto por cada esquina: se pegan a los estantes, a los bordes y a la otra forma, y un lado casi recto queda recto (la guía azul lo marca). El círculo grande es el primero: tócalo para cerrar.";
   }
-  if (puntos < 3) return "Seguí tocando esquinas: hacen falta al menos tres.";
-  return "Seguí tocando esquinas, o tocá el círculo grande (el primer punto) o Enter para cerrar la forma.";
+  if (puntos < 3) return "Sigue tocando esquinas: hacen falta al menos tres.";
+  return "Sigue tocando esquinas, o toca el círculo grande (el primer punto) o Enter para cerrar la forma.";
 }
 
 /** La pista de una pieza «A mano» YA hecha y elegida (no se está dibujando):
@@ -168,9 +168,9 @@ export function pistaDelTrazo(puntos: number, rehaciendo: boolean): string {
 export function pistaDeAMano(p: Pick<Pieza, "corto" | "estado" | "pb" | "dibujado">): string {
   switch (p.estado) {
     case "ubicada": return `${p.corto} está hecha a mano, con ${pct(p.pb)} justo. Para cambiarla, «Rehacer a mano».`;
-    case "sobra": return `${p.corto} se pasa ${pct(p.dibujado - p.pb)}: tocá «Achicar a ${pct(p.pb)}» o «Rehacer a mano».`;
-    case "falta": return `A ${p.corto} le falta ${pct(p.pb - p.dibujado)}: tocá «Llevar a ${pct(p.pb)}» o «Rehacer a mano».`;
-    case "choca": return `${p.corto} pisa a otra marca: «Rehacer a mano» y dibujala en lo verde.`;
+    case "sobra": return `${p.corto} se pasa ${pct(p.dibujado - p.pb)}: toca «Achicar a ${pct(p.pb)}» o «Rehacer a mano».`;
+    case "falta": return `A ${p.corto} le falta ${pct(p.pb - p.dibujado)}: toca «Llevar a ${pct(p.pb)}» o «Rehacer a mano».`;
+    case "choca": return `${p.corto} pisa a otra marca: «Rehacer a mano» y dibújala en lo verde.`;
     default: return `${p.corto}: «Rehacer a mano» para dibujarla de nuevo.`;
   }
 }
@@ -179,7 +179,7 @@ export function pistaDeAMano(p: Pick<Pieza, "corto" | "estado" | "pb" | "dibujad
 const ESTADOS: Record<EstadoDeDistribucion, string> = {
   confirmada: "Guardada",
   borrador: "Borrador sin guardar como lista",
-  para_revisar: "El mueble cambió: revisala",
+  para_revisar: "El mueble cambió: revísala",
   sin_distribuir: "Sin piezas ubicadas",
   sin_mueble: "Sin mueble",
 };
@@ -336,7 +336,7 @@ export function textoDelHistorial(e: Pick<EntradaDeHistorial, "accion" | "detall
     case "distribucion.descartada": return "Se descartó el borrador.";
     case "distribucion.copiada": return "Se copiaron las piezas de otra cara, como borrador.";
     case "distribucion.division": return "La cara pasó a venderse por partes, una por marca.";
-    case "distribucion.otro_mueble": return "El mueble del plano cambió: lo de antes quedó guardado acá.";
+    case "distribucion.otro_mueble": return "El mueble del plano cambió: lo de antes quedó guardado aquí.";
     case "distribucion.para_revisar": return "El mueble cambió: hay que revisar la cara.";
   }
   return sinJerga(e.detalle);
@@ -590,9 +590,9 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
     }
     const faltan = sin.filter((p) => !puestas.has(p.spaceId));
     ui().decir(faltan.length > 0
-      ? `${enLista(faltan.map((p) => p.corto))} no ${faltan.length === 1 ? "entra" : "entran"} como franja: ubicala en Estantes o a mano.`
+      ? `${enLista(faltan.map((p) => p.corto))} no ${faltan.length === 1 ? "entra" : "entran"} como franja: ubícala en Estantes o a mano.`
       : alEntrar
-        ? `Las acomodé solas en franjas, en el orden de la lista. Revisalas y tocá «Listo, guardar la cara».`
+        ? `Las acomodé solas en franjas, en el orden de la lista. Revísalas y toca «Listo, guardar la cara».`
         : `${puestas.size === 1 ? "Quedó ubicada" : "Quedaron ubicadas"} en franjas, una al lado de la otra.`);
     return puestas.size;
   };
@@ -612,7 +612,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
     if (!p || !rect || !puedeEditar) return;
     if (pisa !== null) {
       ui().ponerChoque({ spaceId, rect, con: pisa });
-      ui().decir(`Ahí ya está ${nombreDe(pisa)}: soltala en lo verde.`);
+      ui().decir(`Ahí ya está ${nombreDe(pisa)}: suéltala en lo verde.`);
       if (relojDelChoque.current) clearTimeout(relojDelChoque.current);
       relojDelChoque.current = setTimeout(() => ui().ponerChoque(null), 2600);
       return;
@@ -650,7 +650,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
       if (!a) return;
       if (!a.movida) { elegirPieza(p.spaceId); return; }
       if (a.rect) soltar(p.spaceId, a.rect, a.pisa);
-      else ui().decir(`Soltá «${p.corto}» sobre la cara (lo verde está libre).`);
+      else ui().decir(`Suelta «${p.corto}» sobre la cara (lo verde está libre).`);
     };
     const cancelarArrastre = () => {
       boton.removeEventListener("pointermove", mover);
@@ -681,8 +681,8 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
     st().despachar({ tipo: "elegirActiva", spaceId: p.spaceId });
     st().despachar({ tipo: "elegirHerramienta", herramienta: "poligono" });
     ui().decir(p.poligonos.length > 0
-      ? `Rehacé ${p.corto}: tocá un punto por cada esquina. Lo de antes queda hasta que cierres la forma nueva.`
-      : "A mano: tocá un punto por cada esquina. Se pegan a los estantes y a los bordes; el círculo grande es el primero: tocalo (o Enter) para cerrar.");
+      ? `Rehaz ${p.corto}: toca un punto por cada esquina. Lo de antes queda hasta que cierres la forma nueva.`
+      : "A mano: toca un punto por cada esquina. Se pegan a los estantes y a los bordes; el círculo grande es el primero: tócalo (o Enter) para cerrar.");
   };
   /** Dejar de dibujar (sin tocar lo ya dibujado). */
   const salirDelTrazo = () => {
@@ -694,7 +694,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
     if (!cara || !puedeEditar || p.forma === "a_mano") return;
     const r = ubicarSinArrastrar(cara, p.pb, p.forma, ocupadosPara(p.spaceId, piezas, hoy), p.estado === "sin_ubicar" ? null : p.rect, como);
     if (!r) {
-      ui().decir(como === "primero" ? `${p.corto} no entra entera en ningún hueco libre: probá en Estantes o a mano.` : `${p.corto}: no hay más lugar libre a la ${como}.`);
+      ui().decir(como === "primero" ? `${p.corto} no entra entera en ningún hueco libre: prueba en Estantes o a mano.` : `${p.corto}: no hay más lugar libre a la ${como}.`);
       return;
     }
     mostrarLaCara();
@@ -728,9 +728,9 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
     const pisa = r ? primeraQuePisa([poligonoDeRect(r)], ocupados, cara) : null;
     if (r && pisa === null) {
       st().despachar({ tipo: "ponerPiezas", piezas: [{ spaceId: p.spaceId, vertices: [poligonoDeRect(r)] }] });
-      ui().decir(f === "franja" ? `${p.corto}: de arriba a abajo, ${pct(p.pb)} justo.` : `${p.corto}: a lo ancho, apoyada en un estante. Estirala y se acomoda sola.`);
+      ui().decir(f === "franja" ? `${p.corto}: de arriba a abajo, ${pct(p.pb)} justo.` : `${p.corto}: a lo ancho, apoyada en un estante. Estírala y se acomoda sola.`);
     } else {
-      ui().decir(`Ahí no entra como ${f === "franja" ? "franja" : "estantes"}: arrastrala a lo verde.`);
+      ui().decir(`Ahí no entra como ${f === "franja" ? "franja" : "estantes"}: arrástrala a lo verde.`);
     }
   };
 
@@ -762,7 +762,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
       if (justa) { st().despachar({ tipo: "ajustarZonas", spaceId: p.spaceId, vertices: [justa] }); return; }
     }
     if (p.dibujado < p.pb) {
-      ui().decir(`${p.corto}: no se llega a ${pct(p.pb)} corriendo un lado. Rehacela con más puntos o pasala a Franja.`);
+      ui().decir(`${p.corto}: no se llega a ${pct(p.pb)} corriendo un lado. Rehazla con más puntos o pásala a Franja.`);
       return;
     }
     const nuevas = ajustarAlContratado(p.poligonos, sup.exclusiones, p.pb, areaUtil(sup.exclusiones), otras, { ancho: sup.ancho, alto: sup.alto });
@@ -771,7 +771,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
 
   const sacar = (p: Pieza) => {
     st().despachar({ tipo: "ponerPiezas", piezas: [{ spaceId: p.spaceId, vertices: [] }] });
-    ui().decir(`${p.corto} salió de la cara: arrastrala de nuevo cuando quieras.`);
+    ui().decir(`${p.corto} salió de la cara: arrástrala de nuevo cuando quieras.`);
   };
 
   /* ── Salir, cambiar de cara, descartar ───────────────────────────────────── */
@@ -798,14 +798,14 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
     // bitácora (`automatico: false`), antes de cambiar de cara o salir.
     if (st().edicion.sucio && !(await st().guardarBorrador(false))) {
       setMensajeDePregunta(st().guardado.mensaje
-        ?? "No se pudo guardar: tu trabajo sigue acá. Probá de nuevo o salí sin guardar.");
+        ?? "No se pudo guardar: tu trabajo sigue aquí. Prueba de nuevo o sal sin guardar.");
       return;
     }
     const volver = activa?.volverA === "supervisar";
     const ok = p.tipo === "cara" ? await st().cambiarCara(p.cara) : p.tipo === "salir" ? await st().salir() : false;
     if (ok) { setPregunta(null); setMensajeDePregunta(null); if (p.tipo === "salir" && volver) irseASupervisar(null); return; }
     setMensajeDePregunta(st().guardado.mensaje
-      ?? "No se pudo guardar: tu trabajo sigue acá. Probá de nuevo o salí sin guardar.");
+      ?? "No se pudo guardar: tu trabajo sigue aquí. Prueba de nuevo o sal sin guardar.");
   }
   // «Sin guardar» descarta en el STORE, en cualquier modo (el reductor no edita en «Mirar»).
   async function descartarYSeguir() {
@@ -838,7 +838,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
       if (rechazo) setDivision({ problema: `El servidor no guardó el plano: ${rechazo.message}${rechazo.choques.length ? ` ${rechazo.choques.join(" ")}` : ""}` });
       await st().traerLoNuevo();
     } catch (e) {
-      setDivision({ problema: describeError(e, "No se pudo guardar el plano: probá de nuevo en un momento.") });
+      setDivision({ problema: describeError(e, "No se pudo guardar el plano: prueba de nuevo en un momento.") });
     } finally {
       setDividiendo(false);
     }
@@ -854,12 +854,12 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
   // un «Confirmada» repetido en el historial).
   const guardadaSinCambios = !sucio && datos?.distribucion?.estado === "confirmada" && !datos.distribucion.borrador;
   const motivoDeListo = !datos?.por_participacion ? "Esta cara se vende entera: no tiene marcas que ubicar."
-    : !alDia ? "El plano tiene cambios sin guardar: esperá un momento."
-    : piezas.length === 0 ? "Esta cara no tiene marcas vendidas: vendelas en Contratos."
+    : !alDia ? "El plano tiene cambios sin guardar: espera un momento."
+    : piezas.length === 0 ? "Esta cara no tiene marcas vendidas: véndelas en Contratos."
     : sinUbicar.length > 0 ? `Falta ubicar ${enLista(sinUbicar.map((p) => p.corto))}`
-    : conProblema.length > 0 ? `Revisá ${enLista(conProblema.map((p) => p.corto))}: ${textoDelEstado(conProblema[0], nombreDe, conProblema[0].choca).toLowerCase()}`
-    : errores.length > 0 || !enLosTopes ? "Hay piezas que el servidor no aceptaría: revisá la lista."
-    : guardado.estado === "version_vieja" ? "Otra sesión cambió esta cara: tocá «Traer lo nuevo»."
+    : conProblema.length > 0 ? `Revisa ${enLista(conProblema.map((p) => p.corto))}: ${textoDelEstado(conProblema[0], nombreDe, conProblema[0].choca).toLowerCase()}`
+    : errores.length > 0 || !enLosTopes ? "Hay piezas que el servidor no aceptaría: revisa la lista."
+    : guardado.estado === "version_vieja" ? "Otra sesión cambió esta cara: toca «Traer lo nuevo»."
     : guardado.estado === "guardando" || guardando ? "Guardando…"
     : guardadaSinCambios ? "Guardada, sin cambios."
     : null;
@@ -914,7 +914,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
 
   if (!activa) {
     return (
-      <div data-distribucion className="flex h-full items-center justify-center bg-bg p-6 text-sm text-ink-2">Elegí una cara para distribuir.</div>
+      <div data-distribucion className="flex h-full items-center justify-center bg-bg p-6 text-sm text-ink-2">Elige una cara para distribuir.</div>
     );
   }
 
@@ -936,13 +936,13 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
   const piezaQueVuela = arrastre && arrastre.movida && !arrastre.rect ? porS.get(arrastre.spaceId) ?? null : null;
 
   const pistaQueSeVe = edicion.aviso
-    ?? (!alDia && datos?.por_participacion ? "El plano tiene cambios sin guardar: esperá un momento." : null)
+    ?? (!alDia && datos?.por_participacion ? "El plano tiene cambios sin guardar: espera un momento." : null)
     ?? pista
     ?? (dibujando && piezaElegida ? pistaDelTrazo(trazo?.length ?? 0, piezaElegida.poligonos.length > 0) : null)
     ?? (aMano && piezaElegida && piezaElegida.poligonos.length > 0 ? pistaDeAMano(piezaElegida) : null)
-    ?? (piezaElegida?.estado === "sin_ubicar" ? `Arrastrá «${piezaElegida.corto}» a lo verde, o tocá lo verde donde va.` : null)
-    ?? (sinUbicar[0] ? `Arrastrá «${sinUbicar[0].corto}» a lo verde, o tocala en la lista y después tocá lo verde.` : null)
-    ?? "Arrastrá una pieza para moverla, o elegila y movela con las flechas; las manijas la estiran sin cambiar su %.";
+    ?? (piezaElegida?.estado === "sin_ubicar" ? `Arrastra «${piezaElegida.corto}» a lo verde, o toca lo verde donde va.` : null)
+    ?? (sinUbicar[0] ? `Arrastra «${sinUbicar[0].corto}» a lo verde, o tócala en la lista y después toca lo verde.` : null)
+    ?? "Arrastra una pieza para moverla, o elígela y muévela con las flechas; las manijas la estiran sin cambiar su %.";
 
   const ITEM_MENU = "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-ink-1 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -969,7 +969,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
             {queda !== null && <span className="inline-flex items-center gap-1.5" style={{ color: "rgb(var(--libre-txt-rgb))" }}>
               <span aria-hidden className="inline-block h-3 w-3 rounded-sm border-2 border-dashed" style={{ borderColor: "rgb(var(--libre-borde-rgb))", background: "rgb(var(--libre-suave-rgb))" }} />Libre · {pct(queda)}</span>}
           </div>
-          <p className="text-center text-xs text-ink-3">Se mira y se gira arrastrando; para mover una pieza, «Volver a ubicar». Desde acá no se edita.</p>
+          <p className="text-center text-xs text-ink-3">Se mira y se gira arrastrando; para mover una pieza, «Volver a ubicar». Desde aquí no se edita.</p>
         </div>
       </div>
     );
@@ -1024,7 +1024,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
                     </button>
                     <button role="menuitem" type="button" className={ITEM_MENU} onClick={() => { setMas(false); setVerHistorial(true); }}><History {...ICONO} />Qué pasó con esta cara</button>
                     <button role="menuitem" type="button" className={ITEM_MENU} disabled={!puedeEditar || edicion.zonas.length === 0}
-                      onClick={() => { setMas(false); st().despachar({ tipo: "ponerPiezas", piezas: piezas.map((p) => ({ spaceId: p.spaceId, vertices: [] })) }); ui().decir("Sacaste todas las piezas: arrastralas de nuevo o tocá «Acomodar solas»."); }}>
+                      onClick={() => { setMas(false); st().despachar({ tipo: "ponerPiezas", piezas: piezas.map((p) => ({ spaceId: p.spaceId, vertices: [] })) }); ui().decir("Sacaste todas las piezas: arrástralas de nuevo o toca «Acomodar solas»."); }}>
                       <Eraser {...ICONO} />Sacar todas las piezas</button>
                     <button role="menuitem" type="button" className={ITEM_MENU} disabled={!puedeEditar || !sucio}
                       title="Volver a lo último que se guardó (sólo en esta pantalla)"
@@ -1068,7 +1068,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
           )}
           {guardado.estado === "error" && (
             <div role="alert" className="rounded-xl border px-3 py-2.5 text-xs" style={ESTILO_PELIGRO}>
-              <p>{guardado.mensaje ?? "No se pudo guardar. Tu trabajo sigue acá."}</p>
+              <p>{guardado.mensaje ?? "No se pudo guardar. Tu trabajo sigue aquí."}</p>
               <button type="button" className={`${BOTON} mt-1.5`} onClick={() => void st().guardarBorrador(false)}>Probar de nuevo</button>
             </div>
           )}
@@ -1083,7 +1083,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
           {guardado.estado === "quieto" && guardado.mensaje && (
             <div role="status" className="rounded-xl border px-3 py-2.5 text-xs"
               style={{ borderColor: "rgb(var(--entra-txt-rgb) / 0.5)", color: "rgb(var(--entra-txt-rgb))" }}>
-              {guardado.mensaje} Revisá las piezas marcadas y volvé a tocar «Listo».
+              {guardado.mensaje} Revisa las piezas marcadas y vuelve a tocar «Listo».
             </div>
           )}
           {fusion && fusion.conflictos.length > 0 && (
@@ -1111,7 +1111,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
           {/* 3 · Una cara que todavía no se vende por participación */}
           {datos && !datos.comercializable && (
             <p className="rounded-xl border border-dashed border-line px-3 py-2.5 text-sm text-ink-2">
-              Este mueble no se alquila: marcalo como alquilable en el panel para distribuirlo.
+              Este mueble no se alquila: márcalo como alquilable en el panel para distribuirlo.
             </p>
           )}
           {datos && datos.comercializable && !datos.por_participacion && (
@@ -1367,12 +1367,12 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
       {preguntaVisible && preguntaVisible.tipo !== "descartarBorrador" && (
         <Dialogo titulo={preguntaVisible.tipo === "salir" ? "¿Salir de esta cara?" : `¿Pasar a la cara ${preguntaVisible.cara}?`} onCerrar={cerrarPregunta}>
           <p className="text-sm leading-relaxed text-ink-2">
-            Tenés cambios de la cara {activa.cara} que todavía no guardaste. Si los guardás, quedan como borrador para seguir después;
-            para que valgan, tocá «Listo, guardar la cara».
+            Tienes cambios de la cara {activa.cara} que todavía no guardaste. Si los guardas, quedan como borrador para seguir después;
+            para que valgan, toca «Listo, guardar la cara».
           </p>
           {mensajeDePregunta && <p role="alert" className="mt-2 text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{mensajeDePregunta}</p>}
           <div data-pie-del-dialogo className="mt-3 flex flex-wrap justify-end gap-2">
-            <button type="button" className={BOTON} onClick={cerrarPregunta}>Seguir acá</button>
+            <button type="button" className={BOTON} onClick={cerrarPregunta}>Seguir aquí</button>
             <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO} onClick={() => void descartarYSeguir()}>
               {preguntaVisible.tipo === "salir" ? "Salir sin guardar" : "Cambiar sin guardar"}
             </button>

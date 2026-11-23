@@ -576,7 +576,7 @@ prueba("un color que cambia con el modo NO puede ser un hex literal en el config
     + ciegos.join("\n         "));
 });
 
-console.log("\ntema · contraste WCAG, calculado acá");
+console.log("\ntema · contraste WCAG, calculado aquí");
 
 /* Los pares que de verdad se leen, en tres clases:
      `texto`  — texto normal: 4,5:1 duro (WCAG 1.4.3). Falla la prueba.

@@ -123,7 +123,7 @@ export default function CargaMasiva({
       if (leido.faltan.length) {
         setError(
           "Faltan columnas obligatorias: " + leido.faltan.join(", ") +
-          ". Descargá la plantilla para ver el formato.",
+          ". Descarga la plantilla para ver el formato.",
         );
         setOcupado(false);
         return;
@@ -238,7 +238,7 @@ export default function CargaMasiva({
                 <Upload size={26} style={{ color: "var(--accent)" }} />
               )}
               <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--ink-1)" }}>
-                {ocupado ? "Leyendo…" : "Arrastrá el archivo o tocá para elegirlo"}
+                {ocupado ? "Leyendo…" : "Arrastra el archivo o toca para elegirlo"}
               </div>
               <div style={{ fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.55, maxWidth: 460 }}>
                 Se aceptan <b>.xlsx</b>, <b>.xls</b> y <b>.csv</b>. Los encabezados se reconocen
@@ -355,7 +355,7 @@ export default function CargaMasiva({
                   {revision.avisos === 1 ? "fila entra igual" : "filas entran igual"}, pero hay
                   algo que mirar antes de guardar. {revision.avisos === 1 ? "Está" : "Están"} en
                   ámbar, con el aviso completo debajo del renglón: si no es lo que quisiste,
-                  desmarcá{revision.avisos === 1 ? "la" : "las"} y arreglá la planilla.
+                  desmarca{revision.avisos === 1 ? "la" : "las"} y arregla la planilla.
                 </span>
               </div>
             )}

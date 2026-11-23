@@ -79,7 +79,9 @@ UNIDADES_DE_PRECIO = ("supermercado_mes", "sede_mes")
 def precio() -> dict | None:
     """El precio del plan pago, de ``PLAN_PRECIO_COP`` (pesos enteros, al mes)
     y ``PLAN_PRECIO_UNIDAD`` (``supermercado_mes`` —por defecto— o
-    ``sede_mes``). **Sin la variable no hay precio**: la pantalla dice que
+    ``sede_mes``); por sede puede traer además el descuento por cantidad
+    (``PLAN_DESCUENTO_DESDE_SEDE``, ``PLAN_DESCUENTO_PCT``) y desde cuántas
+    sedes se cotiza (``PLAN_COTIZAR_MAS_DE_SEDES``). **Sin la variable no hay precio**: la pantalla dice que
     RECABRA escribe con el valor; no inventa un número (decisión del dueño: el
     precio todavía no está definido)."""
     crudo = (os.getenv("PLAN_PRECIO_COP") or "").strip().replace(".", "").replace(" ", "")
@@ -88,7 +90,32 @@ def precio() -> dict | None:
     unidad = (os.getenv("PLAN_PRECIO_UNIDAD") or "supermercado_mes").strip().lower()
     if unidad not in UNIDADES_DE_PRECIO:
         unidad = "supermercado_mes"
-    return {"valor_cop": int(crudo), "unidad": unidad}
+    valor = int(crudo)
+    resultado = {"valor_cop": valor, "unidad": unidad}
+    if unidad == "sede_mes":
+        # El descuento por cantidad de sedes (decisión del dueño, 2026-11-23:
+        # con 6 sedes o más, 20 % menos en TODAS —no sólo en las adicionales—,
+        # y con más de 10 se cotiza). Como el precio,
+        # sale de variables y sin ellas no se dice nada: son las mismas que lee
+        # la página pública (`frontend/scripts/sitio/config.mjs`).
+        desde = _entero_de("PLAN_DESCUENTO_DESDE_SEDE", 2, 10_000)
+        pct = _entero_de("PLAN_DESCUENTO_PCT", 1, 90)
+        if desde and pct:
+            resultado["descuento"] = {
+                "desde_sede": desde, "pct": pct, "valor_cop": round(valor * (100 - pct) / 100),
+            }
+        mas_de = _entero_de("PLAN_COTIZAR_MAS_DE_SEDES", 1, 100_000)
+        if mas_de:
+            resultado["cotizar_mas_de_sedes"] = mas_de
+    return resultado
+
+
+def _entero_de(variable: str, minimo: int, maximo: int) -> int | None:
+    crudo = (os.getenv(variable) or "").strip()
+    if not crudo.isdigit():
+        return None
+    valor = int(crudo)
+    return valor if minimo <= valor <= maximo else None
 
 
 def _cuando_mostrar_la_transferencia() -> str:
@@ -500,7 +527,7 @@ def correo_de_solicitud(nombre: str, slug: str, email: str) -> tuple[str, str]:
     asunto = "RECABRA · piden activar el plan"
     filas = [("Supermercado", escape(nombre)), ("Código", escape(slug)), ("Lo pidió", escape(email))]
     pie = ("Está en plan gratis y su dueño pidió pasar al plan pago. Cuando llegue el pago, "
-           "activalo desde la consola: Lo operativo › Planes › «Activar plan».")
+           "actívalo desde la consola: Lo operativo › Planes › «Activar plan».")
     return asunto, html_shell(asunto, filas, pie)
 
 

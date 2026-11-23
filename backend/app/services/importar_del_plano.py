@@ -213,7 +213,7 @@ def _por_participacion(corto: str, mueble: dict) -> str | None:
     """
     if es_participacion(partir_codigo(corto).parte):
         return (f"«{corto}» se lee como una participación: se vende y se renueva en Contratos, no se "
-                "importa del plano. Si es un mueble que se llama así, renombralo.")
+                "importa del plano. Si es un mueble que se llama así, renómbralo.")
     # La cara entera del mueble, con su código tal cual (`caras_vendidas`
     # arma `CODE` y `CODE-B`): nada de partirlo otra vez.
     code = (mueble.get("code") or "").strip().upper()
@@ -307,7 +307,7 @@ def revisar(db: Session) -> Importacion:
                     f"choca con partes vendidas de esa cara ("
                     f"{sin_prefijo_de_sede(otro.code or '', sede)}, "
                     f"{texto_de_parte(partido.parte).lower()} del {lease.start_date} al "
-                    f"{lease.end_date}): revisalo a mano"
+                    f"{lease.end_date}): revísalo a mano"
                 ),
                 marca=(cara.get("brandCategory") or "").strip(),
                 valor=float(cara.get("negotiatedValue") or 0),

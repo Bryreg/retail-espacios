@@ -553,7 +553,7 @@ def planificar_sede(db: Session, sede: str) -> PlanSede:
                 avisos_de_sede.append(
                     f"El mueble «{corto}» del plano de «{sede}» dice ser de la sede «{propia}», y otro plano "
                     f"tiene un mueble «{viejo_propio}»: los espacios «{viejo_propio}…» son de ese otro mueble "
-                    f"y no se mudan; se mudan los de «{_full_code(corto, sede)}». Revisá la sede de ese mueble."
+                    f"y no se mudan; se mudan los de «{_full_code(corto, sede)}». Revisa la sede de ese mueble."
                 )
             else:
                 pares.append((viejo_propio, nuevo_propio, ident))
@@ -677,7 +677,7 @@ def _arrastre(
             bloqueos.append(
                 f"el código {base} lo comparten {len(duplicados[base])} muebles "
                 f"({', '.join(sorted(duplicados[base]))}) y hay un espacio colgando "
-                "de él: arreglá el código repetido antes de renumerar"
+                "de él: arregla el código repetido antes de renumerar"
             )
             continue
 
@@ -690,7 +690,7 @@ def _arrastre(
             if base in destinos:
                 bloqueos.append(
                     f"el código {base} ya lo tiene el espacio #{space.id}, que no "
-                    "corresponde a ningún mueble del plano: archivalo o borralo "
+                    "corresponde a ningún mueble del plano: archívalo o bórralo "
                     "antes de renumerar"
                 )
             continue
@@ -743,7 +743,7 @@ def _arrastre(
         if len(ids) > 1:
             bloqueos.append(
                 f"los espacios {_y([f'#{i}' for i in sorted(ids)])} quedarían con el mismo svg_id {svg}: "
-                "arreglalo a mano antes de renumerar"
+                "arréglalo a mano antes de renumerar"
             )
 
     # El otro UNIQUE. Un ``svg_id`` sembrado a mano no se deriva del código y no
@@ -780,7 +780,7 @@ def _arrastre(
                 avisos.append(
                     f"El espacio «{space.code}» tiene el código corto de un mueble que "
                     f"se renumera ({viejo} → {nuevo}); no se arrastra porque un "
-                    "código sin sede no dice de qué tienda es. Revisalo a mano."
+                    "código sin sede no dice de qué tienda es. Revísalo a mano."
                 )
                 break
 
@@ -835,7 +835,7 @@ def _mismo_codigo_escrito_distinto(db: Session, filas: list[Space]) -> tuple[Spa
         lista = _y([describir(s) for s in sorted(filas, key=lambda s: s.id)])
         return None, [], (
             f"los espacios {lista} son el mismo código escrito distinto y más de uno tiene algo: "
-            "unilos o archivá los que sobran a mano antes de renumerar"
+            "únelos o archiva los que sobran a mano antes de renumerar"
         )
     if con_algo:
         queda = con_algo[0]
@@ -895,7 +895,7 @@ def con_candados(db: Session, planes: list[PlanSede]) -> list[PlanSede]:
         if nuevos:
             raise RenumeracionBloqueada(plan.sede, [
                 "el plano cambió mientras se renumeraba (" + ", ".join(sorted(nuevos)[:5]) + "): "
-                "mirá el previo otra vez"])
+                "mira el previo otra vez"])
     return frescos
 
 
@@ -1308,7 +1308,7 @@ def _frase_de_pista(rastros: list[RastroDeNombre]) -> str | None:
                 f", y otro más que ya no está en el plano" if idos == 1
                 else f", y otros {idos} que ya no están en el plano"
             )
-        return frase + ". Escribí el que corresponda."
+        return frase + ". Escribe el que corresponda."
     return (
         f"Ese plano se renumeró {cuando}: «{nombre}» era el nombre de muebles que "
         "ya no están en el plano."

@@ -105,7 +105,7 @@ def aceptar_terminos(
     if body.version.strip() != vigente:
         raise HTTPException(
             status_code=409,
-            detail="Los términos cambiaron mientras leías: volvé a abrirlos y aceptá la versión nueva.",
+            detail="Los términos cambiaron mientras leías: vuelve a abrirlos y acepta la versión nueva.",
         )
     if _rol_de_membresia(sub, cliente.slug) != "owner":
         raise HTTPException(status_code=403, detail="Los términos del servicio los acepta la dueña del supermercado.")
@@ -209,7 +209,7 @@ def _persona(body: TitularIn) -> titulares_srv.Persona:
     except titulares_srv.ErrorDeTitular as e:
         raise HTTPException(status_code=404, detail=e.texto) from e
     if persona.vacia():
-        raise HTTPException(status_code=422, detail="Escribí el correo o el teléfono de la persona, o el proveedor.")
+        raise HTTPException(status_code=422, detail="Escribe el correo o el teléfono de la persona, o el proveedor.")
     return persona
 
 
@@ -288,7 +288,7 @@ def suprimir_titular(body: SuprimirIn, request: Request,
     Lo que la ley obliga a conservar —contratos, bitácora, facturación,
     constancias de autorización— queda, sin la persona."""
     if not (body.referencia or "").strip():
-        raise HTTPException(status_code=422, detail="Escribí la referencia de la solicitud (el radicado o la fecha del correo).")
+        raise HTTPException(status_code=422, detail="Escribe la referencia de la solicitud (el radicado o la fecha del correo).")
     persona = _persona(body)
     try:
         resumen = titulares_srv.suprimir(persona, aunque_sea_la_unica_duena=body.aunque_sea_la_unica_duena)

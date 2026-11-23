@@ -62,9 +62,9 @@ export function pasosIniciales(d: {
     { n: 4, titulo: "Definir responsables por sede", hecho: faltanResp !== null && faltanResp.length === 0, ir: "ajustes-avisos", boton: "Definir responsables",
       detalle: faltanResp === null ? "Leyendo los responsables…" : faltanResp.length ? `${faltanResp.join(" · ")}. Sin responsable de montaje, el aviso de montaje no le llega a nadie.` : "Cada sede tiene administración y montaje." },
     { n: 5, titulo: "Invitar al equipo", hecho: personas !== null && personas > 1, ir: "ajustes-equipo", boton: "Invitar al equipo",
-      detalle: personas === null ? "Leyendo el equipo…" : personas > 1 ? `${personas} personas entre miembros e invitaciones.` : "Sólo estás vos." },
+      detalle: personas === null ? "Leyendo el equipo…" : personas > 1 ? `${personas} personas entre miembros e invitaciones.` : "Sólo estás tú." },
     { n: 6, titulo: "Registrar el primer contrato", hecho: contratos > 0, ir: "contratos", boton: "Registrar un contrato",
-      detalle: contratos > 0 ? `${contratos} ${contratos === 1 ? "mueble tiene" : "muebles tienen"} contrato.` : "Registralo, o cargá los que ya existen desde una planilla." },
+      detalle: contratos > 0 ? `${contratos} ${contratos === 1 ? "mueble tiene" : "muebles tienen"} contrato.` : "Regístralo, o carga los que ya existen desde una planilla." },
   ];
 }
 

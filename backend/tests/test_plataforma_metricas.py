@@ -1085,7 +1085,7 @@ def test_sin_membresias_y_sin_ser_operador_sigue_dando_el_403_de_siempre(client,
 
     r = client.post("/api/auth/oauth", json={"id_token": "uid-nadie"})
     assert r.status_code == 403
-    assert r.json()["detail"] == "Tu cuenta no tiene acceso a ningún cliente. Pedí una invitación."
+    assert r.json()["detail"] == "Tu cuenta no tiene acceso a ningún cliente. Pide una invitación."
 
 
 def test_operador_con_membresias_conserva_el_flujo_de_siempre(client, monkeypatch):

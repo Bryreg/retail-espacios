@@ -293,7 +293,7 @@ interface FaceEntry {
 
 /** Vender, cuando el Plano no deja cambiar cómo se vende un mueble: sin el
  *  mensaje del servidor, que puede nombrar a otro proveedor (`venderAsi`). */
-const NO_SE_CAMBIO_LA_FORMA = "No se pudo cambiar cómo se vende: tiene algo vendido o tomado. Revisalo en el Plano.";
+const NO_SE_CAMBIO_LA_FORMA = "No se pudo cambiar cómo se vende: tiene algo vendido o tomado. Revísalo en el Plano.";
 
 /** ¿El mueble se vende igual? (`partes` sin los vacíos, y `entrepanos`): con
  *  eso, volver a la forma de antes en una edición deja de estar pendiente. */
@@ -2243,7 +2243,7 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
       )}
       {ayuda && (
         <p className="herr-ayuda" aria-hidden>
-          <span className="con-mouse"><Mouse {...ICONO_TARJETA} />Arrastrá para girar · clic derecho para mover · rueda para acercar</span>
+          <span className="con-mouse"><Mouse {...ICONO_TARJETA} />Arrastra para girar · clic derecho para mover · rueda para acercar</span>
           <span className="con-dedo">Un dedo gira · dos dedos acercan y mueven</span>
         </p>
       )}
@@ -2824,10 +2824,10 @@ function NoContractState({ fixture, isAdmin }: { fixture: UnifiedFixture; isAdmi
       {isAdmin && (
         <div style={{ fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.5, marginTop: 10 }}>
           {rentable
-            ? "Con «Negociar este espacio» llenás el contrato acá mismo."
+            ? "Con «Negociar este espacio» llenas el contrato aquí mismo."
             : llevaPiezas
             ? "En el plano, «Cómo se vende» de su panel dice cuántas se venden."
-            : "Para alquilarlo, cambiá su destino a «Comercializable» desde el plano."}
+            : "Para alquilarlo, cambia su destino a «Comercializable» desde el plano."}
         </div>
       )}
     </div>
@@ -3793,7 +3793,7 @@ function AvisoSinMueble({ espacios, onCerrar }: { espacios: string[]; onCerrar: 
           ver en el mapa — y el espacio va a rechazar cualquier venta nueva
           nombrando un contrato que la ficha no muestra.
           <br /><br />
-          Revisá el código en la planilla, o dibujá el mueble en el plano de esa
+          Revisa el código en la planilla, o dibuja el mueble en el plano de esa
           sede: en cuanto exista, el contrato aparece solo.
         </div>
         <button
@@ -3876,7 +3876,7 @@ function ImportarDelPlano({
     try {
       onAplicado(await aplicarImportacion());
     } catch (e) {
-      setError(describeError(e, "No se pudo importar. Probá de nuevo."));
+      setError(describeError(e, "No se pudo importar. Prueba de nuevo."));
     } finally {
       setAplicando(false);
     }
@@ -3973,7 +3973,7 @@ function ImportarDelPlano({
             </div>
           ))}
           <p style={{ fontSize: 10.5, color: "var(--ink-3)", lineHeight: 1.45, margin: "6px 0 0" }}>
-            Abrí ese espacio y cargá el contrato desde Contratos, con los datos que falten.
+            Abre ese espacio y carga el contrato desde Contratos, con los datos que falten.
           </p>
         </div>
       )}
@@ -4007,8 +4007,8 @@ function ImportarDelPlano({
           </div>
           <p style={{ fontSize: 10.5, color: "var(--ink-3)", lineHeight: 1.45, margin: 0 }}>
             <b>No hay que hacer nada.</b> Se van solos la próxima vez que se guarde
-            ese plano — el servidor ya no acepta ese campo. Para apurarlo, abrí el
-            plano de esa sede y movés cualquier mueble.
+            ese plano — el servidor ya no acepta ese campo. Para apurarlo, abre el
+            plano de esa sede y mueve cualquier mueble.
           </p>
         </div>
       )}
@@ -4115,8 +4115,8 @@ function FantasmaRow({
             código <b>{fila.code}</b>, así que este contrato no se ve en el mapa — y ese
             espacio va a rechazar cualquier venta nueva nombrándolo.
             <br /><br />
-            Dibujá el mueble con ese código y el contrato aparece solo. Si el espacio ya
-            no existe, cancelalo.
+            Dibuja el mueble con ese código y el contrato aparece solo. Si el espacio ya
+            no existe, cancélalo.
           </p>
           {isAdmin ? (
             <CancelarContrato
@@ -4126,7 +4126,7 @@ function FantasmaRow({
             />
           ) : (
             <p style={{ fontSize: 11, color: "var(--ink-3)", margin: 0 }}>
-              Pedile a un administrador que lo resuelva.
+              Pídele a un administrador que lo resuelva.
             </p>
           )}
         </div>
@@ -4904,7 +4904,7 @@ function Lectura({
   const [cifra, ...mes] = v.dia.split(" ");
   return (
     <p className="lectura">
-      si arrancás el <b><span className="dig">{cifra}</span> de {mes.join(" ")}</b>
+      si arrancas el <b><span className="dig">{cifra}</span> de {mes.join(" ")}</b>
       {" → "}<b className="n dig">{v.n}</b> libres
     </p>
   );
@@ -4940,8 +4940,8 @@ function EmptyDashboard({
       </p>
       <p style={{ fontSize: 12.5, color: "var(--ink-3)", maxWidth: 360, marginBottom: 18 }}>
         {isAdmin
-          ? "Dibujá la tienda en «Plano de la sede». Con el plano cargado aparece el mapa de la sede, qué está libre y cuánto entra por cada espacio."
-          : "Todavía no hay un plano cargado para esta sede. Pedile a un administrador que lo diseñe."}
+          ? "Dibuja la tienda en «Plano de la sede». Con el plano cargado aparece el mapa de la sede, qué está libre y cuánto entra por cada espacio."
+          : "Todavía no hay un plano cargado para esta sede. Pídele a un administrador que lo diseñe."}
       </p>
       {isAdmin && (
         <button
@@ -5383,7 +5383,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       if (useFixtureStore.getState().rechazos[sede]) return NO_SE_CAMBIO_LA_FORMA;
     } catch {
       // Tampoco el texto del error: sólo que no se pudo.
-      return "No se pudo guardar el plano: probá de nuevo en un momento.";
+      return "No se pudo guardar el plano: prueba de nuevo en un momento.";
     }
     setEnContrato((lista) => aLaFormaNueva(lista, id, face, forma));
     return null;
@@ -5419,7 +5419,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         await useFixtureStore.getState().flushPending();
         const st = useFixtureStore.getState();
         const f = selectFixtures(st).find((x) => x.id === id);
-        if (!f) return "El mueble ya no está en el plano: recargá y volvé a intentar.";
+        if (!f) return "El mueble ya no está en el plano: recarga y vuelve a intentar.";
         antes = { partes: f.partes, entrepanos: f.entrepanos };
         st.commit(conPartes(selectFixtures(st), id, cambio));
         await useFixtureStore.getState().flushPending();
@@ -5430,7 +5430,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         return null;
       } catch {
         await deshacer().catch(() => undefined);
-        return "No se pudo guardar el plano: probá de nuevo en un momento.";
+        return "No se pudo guardar el plano: prueba de nuevo en un momento.";
       }
     };
     return { escribir, deshacer };
@@ -5813,7 +5813,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     try {
       const d = await contratoParaEditar(leaseId);
       if (!d.activo) {
-        setAvisoDeEdicion("Ese contrato ya no está vigente: recargá y volvé a intentar.");
+        setAvisoDeEdicion("Ese contrato ya no está vigente: recarga y vuelve a intentar.");
         return;
       }
       const forma = d.forma;
@@ -5870,7 +5870,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         : d.parte ? { id: f.id, face, parte: d.parte } : { id: f.id, face }]);
       setModo("vender");
     } catch (e) {
-      setAvisoDeEdicion(describeError(e, "No se pudo abrir el contrato para editarlo. Probá de nuevo."));
+      setAvisoDeEdicion(describeError(e, "No se pudo abrir el contrato para editarlo. Prueba de nuevo."));
     } finally {
       setAbriendoEdicion(null);
     }
@@ -7338,7 +7338,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                 ].join(" ").trim() || undefined}
                 tabIndex={0}
                 data-fijada={tipoFijado === cat ? "1" : undefined}
-                title={tipoFijado === cat ? "Tocá de nuevo para soltar" : "Tocá para dejar encendidos estos muebles en el plano"}
+                title={tipoFijado === cat ? "Toca de nuevo para soltar" : "Toca para dejar encendidos estos muebles en el plano"}
                 onMouseEnter={() => destacar(claves)}
                 onMouseLeave={() => destacar(null)}
                 onClick={() => setTipoFijado((x) => (x === cat ? null : cat))}
@@ -8797,8 +8797,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                     Desde <b>{llegada.desde} › {llegada.cifra}</b>:{" "}
                     {mapFilter === "expiring"
                       ? kpis.expiring.length === 1
-                        ? `el que vence en 30 días en ${sede}, resaltado en el plano. Tocalo para ver su ficha al lado.`
-                        : `los ${kpis.expiring.length} que vencen en 30 días en ${sede}, resaltados en el plano. Tocá uno para ver su ficha al lado.`
+                        ? `el que vence en 30 días en ${sede}, resaltado en el plano. Tócalo para ver su ficha al lado.`
+                        : `los ${kpis.expiring.length} que vencen en 30 días en ${sede}, resaltados en el plano. Toca uno para ver su ficha al lado.`
                       : `el plano de ${sede}, con lo que hay para revisar al lado.`}
                   </span>
                   <button type="button" className="ind-csv" onClick={() => {
@@ -9034,7 +9034,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         <Cajon
           etiqueta="Pendientes"
           titulo="Pendientes"
-          sub={`${attentionCount} para revisar en ${sede}${!inicio && enIndicadores && pestanaInd === "plano" ? " · pasá el mouse por una fila y se señala en el plano" : ""}`}
+          sub={`${attentionCount} para revisar en ${sede}${!inicio && enIndicadores && pestanaInd === "plano" ? " · pasa el mouse por una fila y se señala en el plano" : ""}`}
           /* La cierra quien mira: si se vino del Plano o de Montajes, vuelve ahí. */
           onCerrar={() => useArmazon.getState().cerrarPendientes()}
           /* «Mandar la guía» y «Revisar» de un planograma: la guía o la
@@ -9048,7 +9048,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                 dónde se vino y lleva de vuelta; cerrarla también vuelve. */}
             {vueltaDePendientes && !desdeMontaje && (
               <div className="bandeja-desde-montaje" role="status" data-volver-pendientes>
-                <span>Viniste desde <b>{vueltaDePendientes.nombre}</b>: al cerrar Pendientes volvés ahí.</span>
+                <span>Viniste desde <b>{vueltaDePendientes.nombre}</b>: al cerrar Pendientes vuelves ahí.</span>
                 <button type="button" className="btn-s" onClick={() => useArmazon.getState().cerrarPendientes()}>
                   <ArrowLeft {...ICONO_TARJETA} /> Volver a {vueltaDePendientes.nombre}
                 </button>

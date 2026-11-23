@@ -47,7 +47,7 @@ export interface Accion {
 }
 
 export const ACCIONES: readonly Accion[] = [
-  { id: "nuevo-contrato", texto: "Nuevo contrato", detalle: "Elegí las fechas y el espacio, y armá el contrato.", donde: "Contratos",
+  { id: "nuevo-contrato", texto: "Nuevo contrato", detalle: "Elige las fechas y el espacio, y arma el contrato.", donde: "Contratos",
     sinonimos: ["contratar", "vender", "alquilar", "arrendar"], admin: true, hacer: (c) => c.ir("contratos") },
   { id: "renovar", texto: "Renovar contrato", detalle: "Los que vencen en los próximos 30 días, con «Renovar» o «No renovar».", donde: "Contratos",
     sinonimos: ["renovacion", "prorrogar", "extender", "vence", "vencimiento"], admin: true, hacer: (c) => c.abrirPendientes("dias30") },
@@ -206,7 +206,7 @@ export const AYUDA_DE_LA_PANTALLA: Record<Modulo, { titulo: string; que: string;
     queSinPlata: "Lo de hoy en la sede: lo que vence, lo que se monta y las reservas que caducan.",
     pasos: ["Cada cifra lleva a la lista que la suma («Ver cuáles son»).", "«Pendientes», arriba, junta todo lo que hay que resolver."] },
   contratos: { titulo: "Contratos", que: "Vender un espacio: primero las fechas, después el espacio en el plano o en la línea de tiempo, y el contrato se lee como una frase antes de guardarlo.",
-    pasos: ["Elegí para qué fechas.", "Tocá un espacio disponible (en verde) en el plano o un hueco en la línea de tiempo.", "Completá proveedor, vigencia y canon, y guardá."] },
+    pasos: ["Elige para qué fechas.", "Toca un espacio disponible (en verde) en el plano o un hueco en la línea de tiempo.", "Completa proveedor, vigencia y canon, y guarda."] },
   indicadores: { titulo: "Indicadores", que: "Cómo va la sede contra su meta: ocupación, canon, lo que vence y los montajes. Cada cifra tiene su «?» con la fórmula.",
     queSinPlata: "Cómo va la sede contra su meta: ocupación, lo que vence y los montajes. Cada cifra tiene su «?» con la fórmula.",
     pasos: ["Mapa de oportunidades: las cifras contra su meta y el plano que las muestra; Análisis, el tablero en capítulos.", "Las otras pestañas abren el plano, los contratos, el historial, quién paga, todas las sedes y el diccionario.", "Contratos se baja en CSV; el historial, en Excel."],
@@ -216,15 +216,15 @@ export const AYUDA_DE_LA_PANTALLA: Record<Modulo, { titulo: string; que: string;
       `Las otras pestañas abren el plano, los contratos, el historial, ${variasSedes ? "todas las sedes " : ""}y el diccionario.`,
       "Contratos se baja en CSV; el historial, en Excel."] },
   montajes: { titulo: "Montajes", que: "Que lo contratado y lo planificado esté en la tienda como se pidió: contratos y planogramas en una sola lista, con su estado.",
-    pasos: ["Filtrá por estado.", "Registrá un montaje con su foto.", "Administración verifica: la planometría al lado de la foto."] },
+    pasos: ["Filtra por estado.", "Registra un montaje con su foto.", "Administración verifica: la planometría al lado de la foto."] },
   plano: { titulo: "Plano de la sede", que: "Donde se arma el supermercado: los muebles a escala. Editar para colocar y mover; Mirar para recorrerlo.",
-    pasos: ["Tocá o arrastrá un tipo de la tira de la izquierda al plano.", "Tocá un mueble para ver su ficha.", "«Revisar» lista códigos repetidos, muebles encimados y pasillos angostos."] },
+    pasos: ["Toca o arrastra un tipo de la tira de la izquierda al plano.", "Toca un mueble para ver su ficha.", "«Revisar» lista códigos repetidos, muebles encimados y pasillos angostos."] },
   plano3d: { titulo: "Plano 3D", que: "La sede en 3D, para mostrarla y para la reunión con el proveedor.",
-    pasos: ["Es para mirar: los muebles se colocan, mueven y borran en el 2D.", "Cenital para ver la planta; Primera persona para caminar (WASD).", "Elegí un mueble para probar un producto o distribuir su cara; «Presentar» deja la vista lista para el proveedor."] },
+    pasos: ["Es para mirar: los muebles se colocan, mueven y borran en el 2D.", "Cenital para ver la planta; Primera persona para caminar (WASD).", "Elige un mueble para probar un producto o distribuir su cara; «Presentar» deja la vista lista para el proveedor."] },
   muebles: { titulo: "Mis muebles", que: "Los muebles de tu supermercado que miden otra cosa que el estándar: se arman una vez, con sus medidas, y quedan en el catálogo del plano para colocarlos.",
-    pasos: ["«Crear un mueble»: qué mueble es, cuánto mide, y nombre y cómo se vende.", "Mientras escribís, a la derecha se dibuja en 3D.", "Al guardarlo, «Colocarlo en el plano» vuelve al 2D con el mueble listo para soltar.", "Retirar no borra nada: lo ya colocado sigue igual, y se reactiva desde «Retirados»."] },
+    pasos: ["«Crear un mueble»: qué mueble es, cuánto mide, y nombre y cómo se vende.", "Mientras escribes, a la derecha se dibuja en 3D.", "Al guardarlo, «Colocarlo en el plano» vuelve al 2D con el mueble listo para soltar.", "Retirar no borra nada: lo ya colocado sigue igual, y se reactiva desde «Retirados»."] },
   caras: { titulo: "Caras", que: "Todas las caras de la sede en una lista: cuáles faltan repartir, cuáles tienen un borrador sin publicar, cuáles piden revisión y cuáles están listas, con cómo va su montaje.",
-    pasos: ["Arriba, cuántas hay en cada estado; tocá uno para ver sólo esas.", "Arranca con los muebles que no se venden; «Lo libre» muestra lo que queda sin vender de los que sí.", "Cada fila tiene su botón: «Distribuir la cara», «Seguir y publicar», «Nueva versión» o «Revisar el montaje».", "Al salir de la cara, volvés a esta lista con el estado al día."] },
+    pasos: ["Arriba, cuántas hay en cada estado; toca uno para ver sólo esas.", "Arranca con los muebles que no se venden; «Lo libre» muestra lo que queda sin vender de los que sí.", "Cada fila tiene su botón: «Distribuir la cara», «Seguir y publicar», «Nueva versión» o «Revisar el montaje».", "Al salir de la cara, vuelves a esta lista con el estado al día."] },
 };
 
 /** La ayuda «?» de una pantalla, como la lee ese rol. */

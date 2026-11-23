@@ -65,9 +65,9 @@ export default function GuiaDeMontaje() {
     try {
       const r = await subirFoto(f);
       setGuia((g) => (g ? { ...g, fotos: r.fotos } : g));
-      setAviso({ ok: true, texto: "La foto quedó guardada. Cuando termines, avisá cómo quedó." });
+      setAviso({ ok: true, texto: "La foto quedó guardada. Cuando termines, avisa cómo quedó." });
     } catch (e) {
-      setAviso({ ok: false, texto: describeError(e, "No se pudo subir la foto. Probá de nuevo.") });
+      setAviso({ ok: false, texto: describeError(e, "No se pudo subir la foto. Prueba de nuevo.") });
     } finally {
       setSubiendo(false);
       if (archivo.current) archivo.current.value = "";
@@ -78,7 +78,7 @@ export default function GuiaDeMontaje() {
   async function avisar() {
     if (avisando || !guia) return;
     if (como === "no_se_pudo" && !motivo) {
-      setAviso({ ok: false, texto: "Elegí por qué no se pudo, así queda claro qué resolver." });
+      setAviso({ ok: false, texto: "Elige por qué no se pudo, así queda claro qué resolver." });
       return;
     }
     setAvisando(true);
@@ -89,7 +89,7 @@ export default function GuiaDeMontaje() {
       setCorrigiendo(false);
       setAviso({ ok: true, texto: "Gracias: le llegó a quien administra la sede." });
     } catch (e) {
-      setAviso({ ok: false, texto: rechazoDe(e)?.message || describeError(e, "No se pudo avisar. Probá de nuevo.") });
+      setAviso({ ok: false, texto: rechazoDe(e)?.message || describeError(e, "No se pudo avisar. Prueba de nuevo.") });
     } finally {
       setAvisando(false);
     }
@@ -106,7 +106,7 @@ export default function GuiaDeMontaje() {
         {estado === "vencido" && (
           <div className="rounded-2xl border border-line bg-surface p-4 text-sm">
             <p className="font-semibold">Este enlace ya no sirve.</p>
-            <p className="mt-1 text-ink-2">Venció o no es de una guía. Pedile a quien administra que te la mande de nuevo.</p>
+            <p className="mt-1 text-ink-2">Venció o no es de una guía. Pídele a quien administra que te la mande de nuevo.</p>
           </div>
         )}
         {estado === "error" && (
@@ -126,7 +126,7 @@ export default function GuiaDeMontaje() {
                 <div>
                   <b>Hay que corregir: {queQuedoMal(guia.correccion.numeros, guia.correccion.otra_cosa)}.</b>
                   {guia.correccion.nota && <p className="mt-0.5 text-ink-2">{guia.correccion.nota}</p>}
-                  <p className="mt-0.5 text-xs text-ink-3">Cuando quede, avisá abajo de nuevo.</p>
+                  <p className="mt-0.5 text-xs text-ink-3">Cuando quede, avisa abajo de nuevo.</p>
                 </div>
               </div>
             )}
@@ -159,7 +159,7 @@ export default function GuiaDeMontaje() {
                 </div>
               ) : (
               <>
-              <b className="text-base">{corrigiendo ? "Corregí cómo quedó" : "¿Cómo quedó?"}</b>
+              <b className="text-base">{corrigiendo ? "Corrige cómo quedó" : "¿Cómo quedó?"}</b>
               <div className="grid grid-cols-2 gap-0.5 rounded-xl border border-line bg-surface-2 p-[3px]" role="radiogroup" aria-label="Cómo quedó">
                 {([["montada", "Quedó montada", Check], ["no_se_pudo", "No se pudo", X]] as const).map(([id, texto, Icono]) => (
                   <button key={id} type="button" role="radio" aria-checked={como === id} onClick={() => { setComo(id); setAviso(null); }} data-como={id}

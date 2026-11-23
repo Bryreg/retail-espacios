@@ -732,8 +732,8 @@ export default function VisorDeVenta({
   const alFallarLamina = (e: unknown) => {
     if (!vivo.current) return;
     setLaminaFallo(e === INTERRUMPIDA
-      ? "La lámina no se terminó: cambió lo que se estaba mostrando. Probá de nuevo."
-      : "No se pudo armar la lámina. Probá de nuevo.");
+      ? "La lámina no se terminó: cambió lo que se estaba mostrando. Prueba de nuevo."
+      : "No se pudo armar la lámina. Prueba de nuevo.");
   };
   const bajarLamina = async () => {
     if (lamina) return;
@@ -960,8 +960,8 @@ export default function VisorDeVenta({
               // decía que no tenía productos cuando tenía dos. Tampoco un
               // «¿quisiste decir…?»: un parecido sería el nombre de otro.
               <p className="visor-aviso" data-sin-productos>
-                No encontré productos a nombre de «{nombre}». Revisá cómo está escrito (tildes,
-                apóstrofes); si subís uno y el nombre no está, se da de alta como proveedor nuevo.
+                No encontré productos a nombre de «{nombre}». Revisa cómo está escrito (tildes,
+                apóstrofes); si subes uno y el nombre no está, se da de alta como proveedor nuevo.
               </p>
             ) : (
               <>
@@ -1126,10 +1126,10 @@ function SubirProducto({ proveedor, cara, onListo, onEnviando, onCancelar }: {
 
   async function enviar(crearProveedor = false) {
     if (enviando) return;
-    if (!nombre.trim()) { setError("Ponele nombre al producto: es lo que se elige de la lista."); return; }
+    if (!nombre.trim()) { setError("Ponle nombre al producto: es lo que se elige de la lista."); return; }
     if (!archivo) { setError("Falta la foto del producto."); return; }
     if (problemas.length > 0) { setError(problemas[0]); return; }
-    if (!ficha.alto_mm) { setError("Poné el alto del envase en cm: con eso se calcula cuántos entran."); return; }
+    if (!ficha.alto_mm) { setError("Pon el alto del envase en cm: con eso se calcula cuántos entran."); return; }
     setEnviando(true);
     setError("");
     // Lo de ESTE momento: es a nombre de quién se sube y para qué cara.
@@ -1191,8 +1191,8 @@ function SubirProducto({ proveedor, cara, onListo, onEnviando, onCancelar }: {
       {nombreNuevo ? (
         <div className="visor-aviso" role="alert" data-proveedor-nuevo>
           <p style={{ margin: 0 }}>
-            No hay ningún proveedor «{proveedor}». Revisá cómo está escrito (tildes, apóstrofes): si
-            ya existe con otra forma, corregilo en el contrato. Si es nuevo, se da de alta con este nombre.
+            No hay ningún proveedor «{proveedor}». Revisa cómo está escrito (tildes, apóstrofes): si
+            ya existe con otra forma, corrígelo en el contrato. Si es nuevo, se da de alta con este nombre.
           </p>
           <div className="visor-subir-acciones" style={{ marginTop: 8 }}>
             <button type="button" className="visor-boton" onClick={() => enviar(true)} disabled={enviando}>

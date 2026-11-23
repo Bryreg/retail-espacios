@@ -589,8 +589,8 @@ export function recortarFondo(
   for (const indices of [arriba, abajo, izquierda, derecha]) if (lado(indices)) lados++;
   if (opacos / n < 0.2 || lados >= 3) {
     avisos.push(opacos / n < 0.2
-      ? "Dudoso: el recorte se llevó casi toda la foto. Se dejó como está; elegí Quitar o Dejar."
-      : "Dudoso: el producto claro toca varios bordes de la foto. Se dejó como está; elegí Quitar o Dejar.");
+      ? "Dudoso: el recorte se llevó casi toda la foto. Se dejó como está; elige Quitar o Dejar."
+      : "Dudoso: el producto claro toca varios bordes de la foto. Se dejó como está; elige Quitar o Dejar.");
     return sinQuitar(rgba, w, h, med, "dudoso", avisos);
   }
 

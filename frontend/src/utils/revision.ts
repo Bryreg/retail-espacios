@@ -235,7 +235,7 @@ const m = (v: number) => v.toFixed(2).replace(".", ",");
 export function textoDeCaraInaccesible(codigo: string, libre: number, vecino: string | null): string {
   const donde = vecino ? `de ${vecino}` : "del borde del plano";
   return `Una cara de ${codigo} queda a ${m(libre)} m ${donde}: nadie se para a mirarla. `
-    + "Si va contra la pared o contra otra, hacela mural.";
+    + "Si va contra la pared o contra otra, hazla mural.";
 }
 
 /** La revisión completa, ordenada: primero lo que rompe, después lo que avisa. */

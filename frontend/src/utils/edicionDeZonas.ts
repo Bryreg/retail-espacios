@@ -138,13 +138,13 @@ export const TOQUE_PX = 8;
 /** Ni el escalado ni un rectángulo dejan una zona más angosta que esto (u,v). */
 const MIN_EXTENSION = 0.001;
 
-export const AVISO_TRIANGULO = "Un triángulo no puede perder un punto: borrá la zona entera con Supr sin un punto elegido.";
-export const AVISO_SIN_ACTIVA = "Elegí una participación en la lista para dibujar su zona.";
-export const AVISO_TOPE_DE_PUNTOS = `Una zona tiene hasta ${MAX_VERTICES} puntos: cerrala (Enter o un clic en el primero) o partila en dos.`;
+export const AVISO_TRIANGULO = "Un triángulo no puede perder un punto: borra la zona entera con Supr sin un punto elegido.";
+export const AVISO_SIN_ACTIVA = "Elige una participación en la lista para dibujar su zona.";
+export const AVISO_TOPE_DE_PUNTOS = `Una zona tiene hasta ${MAX_VERTICES} puntos: ciérrala (Enter o un clic en el primero) o pártela en dos.`;
 export const AVISO_POCOS_PUNTOS = "Una zona necesita al menos tres puntos.";
-export const AVISO_SIN_VECINA = "No hay una zona vecina a menos de 5 cm con un borde de frente a éste: acercala con el imán.";
+export const AVISO_SIN_VECINA = "No hay una zona vecina a menos de 5 cm con un borde de frente a éste: acércala con el imán.";
 export const AVISO_YA_PEGADA = "La zona ya está pegada a su vecina.";
-export const AVISO_NO_QUEDA_LIMPIA = "Ajustar ese borde pisaría otra zona o cruzaría la zona: ajustalo a mano.";
+export const AVISO_NO_QUEDA_LIMPIA = "Ajustar ese borde pisaría otra zona o cruzaría la zona: ajústalo a mano.";
 
 export function estadoInicial(): EstadoDeEdicion {
   return {

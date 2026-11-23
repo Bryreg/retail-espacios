@@ -158,7 +158,7 @@ def delete_supplier(supplier_id: int, request: Request, rol: str = Depends(requi
     if active_count:
         raise HTTPException(
             status_code=409,
-            detail=f"El proveedor tiene {active_count} contrato(s) activo(s). Cancelalos antes de eliminar.",
+            detail=f"El proveedor tiene {active_count} contrato(s) activo(s). Cancélalos antes de eliminar.",
         )
     # Sus artes del catálogo (y la ficha de cada una) lo nombran por clave
     # foránea: en Postgres el borrado se caía con un 500 (en SQLite, que no la
@@ -169,7 +169,7 @@ def delete_supplier(supplier_id: int, request: Request, rol: str = Depends(requi
     if artes:
         raise HTTPException(
             status_code=409,
-            detail=f"El proveedor tiene {artes} arte(s) en el catálogo: borralas antes de eliminarlo.",
+            detail=f"El proveedor tiene {artes} arte(s) en el catálogo: bórralas antes de eliminarlo.",
         )
     # Lo mismo con el historial de contratos (los ya terminados también lo
     # nombran): un 409 que se entiende en vez del 500 de la clave foránea.

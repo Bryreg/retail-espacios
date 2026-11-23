@@ -3157,8 +3157,8 @@ function SelectorDeProducto({
               autoFocus
               value={busca}
               onChange={e => setBusca(e.target.value)}
-              placeholder={proveedor ? "Producto…" : "Escribí el proveedor…"}
-              aria-label={proveedor ? "Buscar un producto" : "Escribí el proveedor"}
+              placeholder={proveedor ? "Producto…" : "Escribe el proveedor…"}
+              aria-label={proveedor ? "Buscar un producto" : "Escribe el proveedor"}
               className="w-52 rounded border border-dark-line-2 bg-dark-bg py-1.5 pl-7 pr-2 text-xs text-dark-ink-1 placeholder:text-dark-ink-3 focus:border-accent focus:outline-none"
             />
           </div>
@@ -3174,14 +3174,14 @@ function SelectorDeProducto({
             <div className="py-10 text-center">
               <p className="text-sm text-dark-ink-2">Todavía no hay artes cargadas.</p>
               <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-dark-ink-3">
-                Subí la imagen del producto —la que manda el proveedor— y desde
-                acá se la probás a cualquier mueble, en cualquier sede.
+                Sube la imagen del producto —la que manda el proveedor— y desde
+                aquí se la pruebas a cualquier mueble, en cualquier sede.
               </p>
             </div>
           ) : !proveedor && q.length < 3 ? (
             <p className="py-10 text-center text-xs text-dark-ink-3" data-sin-proveedor>
-              Escribí al menos tres letras del proveedor con el que estás reunido:
-              acá sólo aparecen sus productos.
+              Escribe al menos tres letras del proveedor con el que estás reunido:
+              aquí sólo aparecen sus productos.
             </p>
           ) : porProveedor.length === 0 ? (
             <p className="py-10 text-center text-xs text-dark-ink-3">
@@ -3381,15 +3381,15 @@ function FormularioDeArte({
 
   async function enviar() {
     if (subiendo) return;
-    if (supplierId === "") { onError("Elegí de qué proveedor es."); return; }
-    if (!nombre.trim())    { onError("Ponele nombre al producto: es lo que se elige de la lista."); return; }
+    if (supplierId === "") { onError("Elige de qué proveedor es."); return; }
+    if (!nombre.trim())    { onError("Ponle nombre al producto: es lo que se elige de la lista."); return; }
     if (!archivo)          { onError("Falta la imagen del producto."); return; }
     // El alto es lo que decide la escala y cuántos frentes entran: en un arte
     // NUEVO no se adivina.
     // Un campo que no se entiende (o fuera de los topes) viajaba como `null`:
     // el precio, el ancho o el fondo se perdían sin aviso.
     if (problemasDeFicha.length > 0) { onError(problemasDeFicha[0]); return; }
-    if (!ficha.alto_mm)    { onError("Poné el alto del envase en cm: con eso se calcula cuántos entran."); return; }
+    if (!ficha.alto_mm)    { onError("Pon el alto del envase en cm: con eso se calcula cuántos entran."); return; }
     onSubiendo(true);
     onError("");
     try {
@@ -3937,7 +3937,7 @@ export function PanelDePrueba({
           dueña—, pero se dice, antes que la cuenta. */}
       {avisoDeFrio(fix.type, arte.categoria, arte.nombre) && (
         <p className="rounded border border-warning/60 bg-warning/10 px-2 py-1 text-[10.5px] leading-snug text-warning" data-aviso-frio>
-          Este producto va refrigerado: probalo en una nevera.
+          Este producto va refrigerado: pruébalo en una nevera.
         </p>
       )}
 
@@ -4026,7 +4026,7 @@ export function PanelDePrueba({
           )}
         </div>
       ) : conProducto.length === 0 ? (
-        <p className="text-[10.5px] text-dark-ink-3">Elegí al menos un entrepaño donde entre.</p>
+        <p className="text-[10.5px] text-dark-ink-3">Elige al menos un entrepaño donde entre.</p>
       ) : (
         <>
           {resumenDeSurtido ? (
@@ -4087,7 +4087,7 @@ export function PanelDePrueba({
           </p>
         ) : (
           <p className="text-[10.5px] leading-snug text-warning" data-aviso-perspectiva>
-            La foto parece en perspectiva: subí la del frente.
+            La foto parece en perspectiva: sube la del frente.
           </p>
         )
       )}
@@ -4095,7 +4095,7 @@ export function PanelDePrueba({
         <p className="text-[10px] leading-snug text-dark-ink-3">
           {`${aprox}${enCm(empaque.alto)} × ${enCm(empaque.ancho)} cm`}
           {empaque.estimado ? ` · medidas estimadas por ${empaque.de === "contenido" ? "el contenido" : "el rubro"}` : ""}
-          {empaque.anchoEstimado ? " · el ancho, estimado: la foto conserva su fondo (cargalo en Medidas)" : ""}
+          {empaque.anchoEstimado ? " · el ancho, estimado: la foto conserva su fondo (cárgalo en Medidas)" : ""}
         </p>
       )}
       {(fix.type === "punta" || esNeveraDeBebidas(fix.type)) && empaque && (
@@ -4355,7 +4355,7 @@ function VistaProveedor({
 
         {enCaminata ? (
           <p className="text-[10px] leading-relaxed text-dark-ink-3">
-            Salí de la caminata para guardar una vista: en primera persona la
+            Sal de la caminata para guardar una vista: en primera persona la
             cámara no se guarda.
           </p>
         ) : (
@@ -6483,7 +6483,7 @@ function CommercialPanel({
               </p>
             )}
             <p className="mt-1 text-[10px] leading-snug text-dark-ink-3" data-slot-solo-lectura>
-              Lo que se vende de este mueble va con contrato, en Contratos. Acá se ve lo que quedó de antes.
+              Lo que se vende de este mueble va con contrato, en Contratos. Aquí se ve lo que quedó de antes.
             </p>
             {pisaConContrato.length > 0 && (
               <p className="mt-1 text-[10px] leading-snug text-warning" data-slot-pisa-parte>
@@ -6528,7 +6528,7 @@ function CommercialPanel({
                   </p>
                 </>
               ) : (
-                <p className="text-[10px] leading-snug text-dark-ink-3">Sin proveedor no hay contrato que crear: liberala.</p>
+                <p className="text-[10px] leading-snug text-dark-ink-3">Sin proveedor no hay contrato que crear: libérala.</p>
               )}
               <button type="button" disabled={pasando} onClick={liberarRepisa}
                 className="rounded-md border border-dark-line-2 px-2 py-1.5 text-xs text-dark-ink-2 hover:text-dark-ink-1 disabled:opacity-50">
@@ -6640,7 +6640,7 @@ function CommercialPanel({
                 Este mueble se vende por participación: lo vendido va con contrato desde Contratos, no como espacio interno.
               </p>
             ) : (
-              <p className="mt-1 text-[9px] text-dark-ink-3 italic">Hacé clic en un slot del panel frontal para editarlo</p>
+              <p className="mt-1 text-[9px] text-dark-ink-3 italic">Haz clic en un slot del panel frontal para editarlo</p>
             )}
           </div>
         )}
@@ -6892,7 +6892,7 @@ function distribucionALaVista(c: {
 /** Por qué el botón «Distribuir esta cara» no deja entrar ahora (o null). */
 function motivoParaNoDistribuir(c: { enReunion: boolean; presentationMode: boolean; privadoPara: PrivadoPara; firstPerson: boolean }): string | null {
   return c.enReunion || c.presentationMode || c.privadoPara !== undefined || c.firstPerson
-    ? "Terminá la reunión (o Presentar) para distribuir."
+    ? "Termina la reunión (o Presentar) para distribuir."
     : null;
 }
 
@@ -7580,7 +7580,7 @@ export default function StoreEditor3D() {
     const fix = placedFixtures.find((f) => f.id === enfoquePedido.fixtureId);
     if (!fix) return;
     ultimaDistribucionPedida = enfoquePedido.n;
-    if (enReunion || presentationMode) { setWarning("Terminá la reunión (o Presentar) para distribuir."); return; }
+    if (enReunion || presentationMode) { setWarning("Termina la reunión (o Presentar) para distribuir."); return; }
     const { cara } = enfoquePedido;
     const { renovar, volver } = enfoquePedido.distribucion;
     void (async () => {
@@ -8176,12 +8176,12 @@ export default function StoreEditor3D() {
             ))}
             <div className="rounded-lg border border-dark-line-2 px-2.5 py-2" data-mirar="productos">
               <p className="text-xs font-semibold leading-snug text-dark-ink-1">Productos y distribuciones</p>
-              <p className="mt-0.5 text-[12px] leading-snug text-dark-ink-3">elegí un mueble: probar un producto, «Distribuir esta cara»</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-dark-ink-3">elige un mueble: probar un producto, «Distribuir esta cara»</p>
             </div>
           </div>
           <div className="mt-3 rounded-lg border border-dark-line-2 bg-dark-bg/60 p-2.5" data-editar-en-2d>
             <p className="text-[11px] leading-snug text-dark-ink-2">
-              Para <b className="text-dark-ink-1">colocar, mover o borrar</b> muebles, usá el plano 2D: acá sólo se mira.
+              Para <b className="text-dark-ink-1">colocar, mover o borrar</b> muebles, usa el plano 2D: aquí sólo se mira.
             </p>
             <button type="button" onClick={() => navigate("/plano")}
               className="mt-2 rounded-md border border-dark-line-2 bg-dark-surface-2 px-2.5 py-1.5 text-[11px] font-semibold text-dark-ink-1 hover:bg-dark-line">
@@ -8245,12 +8245,12 @@ export default function StoreEditor3D() {
                     la lámina y la caminata están apagados. */}
                 {distribucionVisible && (
                   <span className="ml-2 text-dark-ink-3" data-en-distribucion>
-                    · Distribución, cara {distribucionActiva?.cara} · Salí de Distribución para presentar.
+                    · Distribución, cara {distribucionActiva?.cara} · Sal de Distribución para presentar.
                   </span>
                 )}
               </span>
             )}
-            <span className="ml-auto hidden text-dark-ink-3 lg:block">arrastrá para girar · rueda para acercar</span>
+            <span className="ml-auto hidden text-dark-ink-3 lg:block">arrastra para girar · rueda para acercar</span>
 
             {/* El panel «Mirar», en el teléfono (arranca guardado). */}
             <button onClick={() => setCatalogoMovil((v) => !v)} aria-expanded={catalogoMovil} data-catalogo-3d-movil
@@ -8267,7 +8267,7 @@ export default function StoreEditor3D() {
 
             {/* MEJORA 8: First-person button */}
             <button onClick={() => setFirstPerson(p => !p)} disabled={distribucionVisible}
-              title={distribucionVisible ? "Salí de Distribución para presentar." : "Modo primera persona (WASD)"}
+              title={distribucionVisible ? "Sal de Distribución para presentar." : "Modo primera persona (WASD)"}
               className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[12px] transition-all ${
                 firstPerson
                   ? 'border-success/50 bg-success/15 text-success'
@@ -8294,7 +8294,7 @@ export default function StoreEditor3D() {
                 seleccionado sale el par antes/después; sin selección, la
                 imagen sola de lo que hay en pantalla. */}
             <button onClick={exportarPropuesta} disabled={exportando || distribucionVisible}
-              title={distribucionVisible ? "Salí de Distribución para presentar." : selectedFix
+              title={distribucionVisible ? "Sal de Distribución para presentar." : selectedFix
                 ? "Bajar la lámina de este espacio, con el antes y el después"
                 : "Bajar la vista actual como imagen"}
               className="flex items-center gap-1 rounded border border-dark-line-2 bg-dark-surface px-2 py-0.5 text-[12px] text-dark-ink-2 hover:bg-dark-surface-2 transition-colors disabled:opacity-50">
@@ -8345,7 +8345,7 @@ export default function StoreEditor3D() {
               </div>
               <div>
                 <p className="text-dark-ink-2 font-medium text-sm">Esta sede todavía no tiene muebles</p>
-                <p className="text-dark-ink-3 text-xs mt-1">Los muebles se colocan en el plano 2D; acá se ven en cuanto están.</p>
+                <p className="text-dark-ink-3 text-xs mt-1">Los muebles se colocan en el plano 2D; aquí se ven en cuanto están.</p>
               </div>
               <button type="button" onClick={() => navigate("/plano")}
                 className="pointer-events-auto rounded-md border border-dark-line-2 bg-dark-surface-2 px-3 py-1.5 text-xs font-semibold text-dark-ink-1 hover:bg-dark-line">

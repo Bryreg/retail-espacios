@@ -37,7 +37,7 @@ export function FilaDelPlan({ esAdmin, onAbrir }: { esAdmin: boolean; onAbrir: (
 }
 
 const QUE_SE_PUEDE =
-  "Podés dibujar el plano, cargar tarifas y temporadas, invitar a tu equipo y armar planogramas. "
+  "Puedes dibujar el plano, cargar tarifas y temporadas, invitar a tu equipo y armar planogramas. "
   + "Los contratos y las reservas se guardan con el plan activo.";
 
 /** El Inicio, sólo para quien administra: una línea, sin amarillo. */

@@ -239,7 +239,7 @@ export function Porcentaje({ l, c }: { l: LineaDelContrato; c: Contrato }) {
           onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
         />
       </span>
-      {otroMal && <span className="nota-linea">Escribí un porcentaje entre 0,01 y 100.</span>}
+      {otroMal && <span className="nota-linea">Escribe un porcentaje entre 0,01 y 100.</span>}
     </span>
   );
 }

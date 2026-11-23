@@ -177,7 +177,7 @@ export function enLista(nombres: readonly string[]): string {
 /** El estado de una pieza en palabras (la lista de la derecha). */
 export function textoDelEstado(p: Pick<Pieza, "estado" | "pb" | "dibujado" | "forma">, nombreDeLaOtra: (s: number) => string, choca: number | null): string {
   switch (p.estado) {
-    case "sin_ubicar": return "Arrastrala a la cara";
+    case "sin_ubicar": return "Arrástrala a la cara";
     case "ubicada": return "Ubicada";
     case "falta": return `Le falta ${pct(p.pb - p.dibujado)}`;
     case "sobra": return `Sobra ${pct(p.dibujado - p.pb)}`;

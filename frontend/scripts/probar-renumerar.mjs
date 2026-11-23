@@ -80,7 +80,7 @@ prueba("una rotación pura cierra: nada se agrega, nada se borra", () => {
 
 prueba("«después» no se inventa mientras no se aplicó", () => {
   const c = R.contar(sedeDe(PLANO), IDS);
-  assert.equal(c.despues, null, "un número acá diría que ya se aplicó");
+  assert.equal(c.despues, null, "un número aquí diría que ya se aplicó");
   assert.deepEqual(c.perdidos, []);
   assert.deepEqual(c.aparecidos, []);
 });

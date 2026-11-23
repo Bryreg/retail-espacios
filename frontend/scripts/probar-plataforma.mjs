@@ -713,7 +713,7 @@ console.log("\n[4] cuerpos: todo sale de la escala `--t-*` de `tema.css`");
     mal(
       `${muertosTotales} de ${exportsTotales} exports de ${DIR_AREA}/ no los importa NADIE`,
       muertosPorArchivo.join("\n         ") +
-        "\n         Si el símbolo se usa sólo adentro de su archivo, sacale el `export`; si no se usa, borralo."
+        "\n         Si el símbolo se usa sólo adentro de su archivo, sacale el `export`; si no se usa, bórralo."
     );
 }
 

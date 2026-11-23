@@ -136,8 +136,8 @@ export function PantallaDeError({ nivel, donde, error, onReintentar }: {
       <Titulo className="error-app-titulo">{titulo}</Titulo>
       <p>
         {deCarga
-          ? "Esta pantalla no terminó de bajar. Pasa cuando se publica una versión nueva mientras la tenías abierta o cuando la red se corta. Recargá para traer la versión de hoy."
-          : "Fue un error nuestro, no algo que hiciste. Lo que ya estaba guardado sigue guardado. Recargá para volver a intentarlo; si vuelve a pasar, avisanos con el detalle de abajo."}
+          ? "Esta pantalla no terminó de bajar. Pasa cuando se publica una versión nueva mientras la tenías abierta o cuando la red se corta. Recarga para traer la versión de hoy."
+          : "Fue un error nuestro, no algo que hiciste. Lo que ya estaba guardado sigue guardado. Recarga para volver a intentarlo; si vuelve a pasar, avísanos con el detalle de abajo."}
       </p>
       <div className="error-app-acciones">
         <button type="button" className="btn-principal error-app-boton" onClick={() => window.location.reload()} data-recargar>

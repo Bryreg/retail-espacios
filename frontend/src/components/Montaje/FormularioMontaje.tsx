@@ -226,7 +226,7 @@ export default function FormularioMontaje({
         setVista(null);
         setError(
           "No se pudo achicar esta foto y pesa más de lo que el servidor acepta. " +
-          "Tomala otra vez con la cámara en vez de elegirla de la galería, o elegí una más liviana.",
+          "Tómala otra vez con la cámara en vez de elegirla de la galería, o elige una más liviana.",
         );
         return;
       }
@@ -244,7 +244,7 @@ export default function FormularioMontaje({
     // móviles y creaban dos reportes del mismo montaje.
     if (enviandoRef.current) return;
     if (modo === "no_montado" && !motivo) {
-      setError("Elegí qué pasó.");
+      setError("Elige qué pasó.");
       return;
     }
     // El servidor también lo exige. Acá se repite para no gastarle al
@@ -285,7 +285,7 @@ export default function FormularioMontaje({
           foto: datos.foto, fotoNombre: datos.foto?.name, guardado,
         });
         if (ok) setSinSenal(guardado);
-        else setError("Sin conexión. Este navegador no deja guardar el reporte: no cierres esta página y volvé a intentar.");
+        else setError("Sin conexión. Este navegador no deja guardar el reporte: no cierres esta página y vuelve a intentar.");
         enviandoRef.current = false;
         setEnviando(false);
         return;
@@ -296,7 +296,7 @@ export default function FormularioMontaje({
       const timeout = e?.code === "ECONNABORTED" || /timeout/i.test(e?.message ?? "");
       setError(
         timeout
-          ? "La subida tardó demasiado. Buscá mejor señal y volvé a intentar: no se perdió nada."
+          ? "La subida tardó demasiado. Busca mejor señal y vuelve a intentar: no se perdió nada."
           : describeError(e),
       );
       enviandoRef.current = false;
@@ -390,7 +390,7 @@ export default function FormularioMontaje({
             background: "var(--entra-suave)", border: "1px solid var(--entra-borde)", color: "var(--ink-1)",
           }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700 }}>
-            <CloudOff size={17} aria-hidden style={{ color: "var(--entra-txt)" }} /> Tenés un reporte sin mandar
+            <CloudOff size={17} aria-hidden style={{ color: "var(--entra-txt)" }} /> Tienes un reporte sin mandar
           </div>
           <div style={{ fontSize: 13.5, lineHeight: 1.45, color: "var(--ink-2)" }}>
             «{pendiente.estado === "montado" ? "Lo monté" : "No pude"}»
@@ -629,7 +629,7 @@ export default function FormularioMontaje({
               ) : (
                 <button type="button" className="fm-plano" onClick={() => setEnGrande(true)} data-ver-en-grande>
                   <img src={plano.url} alt="Cómo debe quedar la exhibición" />
-                  <span><Maximize2 size={13} aria-hidden style={{ marginRight: 5 }} />Tocá para verla en grande</span>
+                  <span><Maximize2 size={13} aria-hidden style={{ marginRight: 5 }} />Toca para verla en grande</span>
                 </button>
               )}
             </div>

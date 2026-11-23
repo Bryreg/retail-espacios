@@ -49,7 +49,7 @@ export function leerPrecio(texto: string): Lectura {
   const m = t.match(/^(\d{1,3}(?:([.,])\d{3})(?:\2\d{3})*|\d+)(?:([.,])\d{1,2})?$/);
   // El separador de centavos no puede ser el mismo que el de los miles.
   if (!m || (m[2] && m[3] && m[2] === m[3])) {
-    return { valor: null, error: "No se entiende el precio: escribilo en pesos, por ejemplo 4.900." };
+    return { valor: null, error: "No se entiende el precio: escríbelo en pesos, por ejemplo 4.900." };
   }
   const n = Number(m[1].replace(/[.,]/g, ""));
   if (n < PRECIO_MINIMO || n > PRECIO_MAXIMO) {
@@ -116,7 +116,7 @@ export function estadoEnPalabras(r: Pick<Recorte, "estado">, modo: FichaDeArte["
   switch (r.estado) {
     case "fondo-quitado": return "Fondo quitado";
     case "ya-tenia-alfa": return "Ya traía transparencia";
-    case "dudoso": return "Dudoso: se dejó como está, elegí Quitar o Dejar";
+    case "dudoso": return "Dudoso: se dejó como está, elige Quitar o Dejar";
     default: return modo === "conservar" ? "Se dejó el fondo, como pediste" : "No se quitó: el fondo no es parejo";
   }
 }
@@ -399,17 +399,17 @@ export default function EditorDeFicha({
 
         {faltaAlto && (
           <p className="text-[11px] text-danger">
-            Poné el alto del envase en cm: con eso se calcula cuántos entran.
+            Pon el alto del envase en cm: con eso se calcula cuántos entran.
           </p>
         )}
         {pideAncho && (
           <p className="text-[11px] text-warning" data-pide-ancho>
-            La foto conserva su fondo y el ancho no se puede medir de ella: poné el ancho en cm.
+            La foto conserva su fondo y el ancho no se puede medir de ella: pon el ancho en cm.
           </p>
         )}
         {enPerspectiva && (
           <p className="text-[11px] text-warning">
-            La foto parece en perspectiva: subí la del frente.
+            La foto parece en perspectiva: sube la del frente.
           </p>
         )}
         {recorte?.avisos.filter((a) => !/sombra/.test(a)).map((a) => (

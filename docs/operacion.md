@@ -44,7 +44,7 @@ de cifrado.
 | `RETENCION_*` | Opcionales: los plazos de conservación (§12). Sin ellas, los propuestos. |
 | `ALTAS_POR_DIA`, `ALTAS_POR_IP_DIA`, `ALTAS_POR_USUARIO` | Opcionales: los topes del alta (10, 3 y 2). Para una campaña, ver §13. |
 | `DB_CONEXIONES_CLIENTES`, `DB_MOTORES_MAX`, `DB_MOTOR_OCIOSO_S` | Opcionales: cuántas conexiones y motores de clientes mantiene el servicio (30, 300 y 300 s). Sólo se tocan al cambiar de plan de Postgres (§13). |
-| `ARCHIVAR_INACTIVAS` | **Vacía** (apagado): el archivado de cuentas sin uso sólo ensaya. Prenderla es una decisión del dueño (§13). |
+| `ELIMINAR_INACTIVAS` | **Vacía** (apagado): la eliminación de cuentas gratis sin uso sólo ensaya. Con `1`, se eliminan a los 30 días con aviso el día 15 (§15, «Cuentas sin uso»). Se prende cuando los Términos y la Política publicados lo digan. |
 
 ### En Render (el servicio → Settings)
 
@@ -183,9 +183,11 @@ python scripts/restaurar_plataforma.py ../respaldo --destino "$URL" \
 Con el servicio andando, los pedidos de ese supermercado pueden fallar durante
 la carga; avisale a la dueña antes. Después, `DROP DATABASE recabra_olimpica_revision`.
 
-GALERIAS vive en la base del registro: restaurarla suelta es restaurar el
-registro entero (todas las cuentas). Para GALERIAS, mejor la copia ZIP de la
-dueña (`scripts/restaurar_copia.py`, ver ESTADO *La copia de seguridad*).
+GALERIAS nació en la base del registro: mientras siga ahí, restaurarla suelta es
+restaurar el registro entero (todas las cuentas), y conviene la copia ZIP de la
+dueña (`scripts/restaurar_copia.py`, ver ESTADO *La copia de seguridad*). **Después
+de mudarla a su base propia (§16) se restaura como cualquier otro supermercado**,
+con `--solo recabra_galerias`.
 
 ## 5. El simulacro (una vez por trimestre, y antes del lanzamiento)
 
@@ -447,6 +449,8 @@ pago» es para una cortesía o para deshacer un error: no registra suscripción 
 |---|---|---|
 | `PLAN_PRECIO_COP` | — | Precio del plan pago, en pesos enteros al mes. Sin ella, la pantalla no muestra un número |
 | `PLAN_PRECIO_UNIDAD` | `supermercado_mes` | `supermercado_mes` o `sede_mes` |
+| `PLAN_DESCUENTO_DESDE_SEDE`, `PLAN_DESCUENTO_PCT` | — | Sólo por sede: con cuántas sedes baja el precio de **todas** y cuánto (`6` y `20`: «Con 6 sedes o más, cada sede cuesta $ 392.000 al mes (20 % menos)») |
+| `PLAN_COTIZAR_MAS_DE_SEDES` | — | Sólo por sede: con más sedes que éstas, la pantalla dice que el valor se cotiza (`10`) |
 | `PLAN_MOSTRAR_TRANSFERENCIA` | `con_solicitud` | Cuándo ve el dueño los datos para transferir: `con_solicitud`, `siempre` o `nunca` |
 | `PLAN_AL_FUNDAR` | `gratis` | Con `pago`, el plan gratis queda apagado: el que se funda nace completo, como antes |
 | `SEDE_DE_EJEMPLO` | `1` | Con `0`, el que se funda nace sin sede de ejemplo |
@@ -629,26 +633,35 @@ de campaña conviene subir `ALTAS_POR_DIA` a lo que se espere recibir (cada alta
 
 ### Cuentas sin uso
 
-**Nada se borra nunca por falta de uso.** Lo que hay:
+**Decisión del dueño (2026-11-23): una cuenta del plan gratis sin uso se elimina a los
+30 días, con aviso por correo el día 15.** Está programado y **APAGADO**
+(`ELIMINAR_INACTIVAS`). Lo que hay:
 
 1. **Se ven**: en la consola, Estados de cuenta muestra el último ingreso de cada
-   supermercado y marca «sin uso» a los que llevan `INACTIVIDAD_DIAS` (90) sin que
+   supermercado y marca «sin uso» a los que llevan `INACTIVIDAD_DIAS` (15) sin que
    nadie entre; el filtro «sin uso» las junta.
 2. **No cuestan conexiones**: su motor se suelta solo. Cuestan disco (11 MB) y un
    paso de ~50 ms en cada vuelta de mantenimiento.
-3. **Archivarlas con aviso previo está listo y APAGADO** (`ARCHIVAR_INACTIVAS`).
-   Apagado, cada vuelta de mantenimiento deja en el log `Cuentas sin uso, ENSAYO …`
-   con cuántas avisaría y cuántas archivaría. Prendido (`1`): a una cuenta **sin
-   suscripción**, con estado activo, sin ingresos en 90 días, sin contratos vivos y
-   sin movimiento en su bitácora, le manda un correo a sus dueñas con la fecha
-   (30 días después, `INACTIVIDAD_AVISO_DIAS`); si nadie entra, ese día la
-   **archiva** —lo mismo que «Archivar» de la consola: no borra nada y se deshace
-   con «Reactivar»— y le avisa a la operadora. Si alguien entra, el aviso se anula.
-   Antes de prenderlo: leer el ensayo en el log y que el abogado vea el punto de
-   `docs/legal/para-el-abogado.md`.
-4. **Borrar** la base de una cuenta abandonada sigue siendo a mano, desde la
-   consola (archivada, escribiendo su código): es una decisión del dueño y del
-   abogado, no del sistema.
+3. **A quién alcanza** (todo a la vez): en **plan gratis dicho por su fila de plan**
+   (un cliente sin fila —Galerías, los de antes, los fundados a mano— no se toca
+   nunca), sin suscripción, con estado de cuenta activo, sin ingresos en 15 días,
+   **sin ningún contrato propio, ni vivo ni pasado** (los de la sede de ejemplo no
+   cuentan) y sin movimiento en su bitácora en ese plazo.
+4. **Qué pasa.** Apagado, cada vuelta de mantenimiento deja en el log
+   `Cuentas sin uso, ENSAYO …` con cuántas avisaría y cuántas eliminaría. Prendido
+   (`1`): el día 15 sin uso les escribe a las dueñas con la fecha (15 días después,
+   `INACTIVIDAD_AVISO_DIAS`) y dice que eliminar no se puede deshacer; si alguien
+   entra, el aviso se anula. Si nadie entra, ese día la archiva, **borra su base y
+   sus filas del registro** —lo mismo que «Borrar» de la consola,
+   `services/baja.py`—, les escribe a las dueñas y a la operadora, y deja la línea
+   `borrado_por_inactividad` en la bitácora de la plataforma. Si el borrado falla,
+   la cuenta queda archivada con su base intacta y se reintenta en la vuelta
+   siguiente.
+5. **No hay papelera.** Lo único que queda de una cuenta eliminada es lo que esté en
+   las copias de seguridad de esos días (§ respaldo), mientras duren.
+6. **Antes de prenderlo:** leer el ensayo en el log, y que los Términos y la
+   Política publicados ya lo digan (`docs/legal/para-el-abogado.md`, puntos 21 y
+   29). La variable de antes, `ARCHIVAR_INACTIVAS`, ya no hace nada.
 
 ### El ingreso de emergencia con varios clientes
 
@@ -665,3 +678,55 @@ Postgres local descartable funda N supermercados por la API real, les carga un
 plano y un contrato, simula pestañas abiertas y mide arranque, conexiones, memoria,
 p50/p95 y la vuelta de mantenimiento. Sólo corre contra una base en `127.0.0.1`.
 Conviene repetirla antes de cambiar los topes de arriba.
+
+## 16. Mudar Galerías a su base propia (una sola vez)
+
+**Qué es.** Galerías fue el primer supermercado y sus datos viven en la misma base que
+el registro de RECABRA (la lista de supermercados, las cuentas, los planes). Los demás
+nacieron cada uno en su base. La mudanza copia los datos de Galerías a una base
+propia, `recabra_galerias`, y desde ese momento es un supermercado como los demás:
+restaurar una copia de seguridad de uno ya no pisa al otro (auditoría P2-4). Cómo
+está hecha: `backend/app/services/mudanza.py`.
+
+**Qué nota Galerías.** Mientras se copia (segundos o pocos minutos, según cuántas
+fotos tenga) nadie puede entrar y a los que estaban adentro se les cierra la sesión.
+Al terminar vuelven a entrar con su cuenta y encuentran todo igual: mismo código,
+mismas personas, mismos contratos, mismos archivos.
+
+**Antes** (en este orden):
+
+1. Que el último respaldo nocturno haya salido bien (§2), o correrlo a mano.
+2. Elegir un momento sin gente trabajando en Galerías y **sin un despliegue en
+   curso** (durante un despliegue hay dos instancias y la otra seguiría unos
+   segundos con la base de antes).
+3. Que haya lugar. La copia necesita, mientras dure el respaldo, tanto espacio como
+   pesa hoy la base principal. No hay que calcularlo: si no entra en la cuota
+   (`CUOTA_BASE_MB`, §8 «La base se llena»), la mudanza se niega a empezar y dice
+   cuánto ocupa la instancia y cuánto pesa la base principal.
+
+**Hacerla.** Consola › Lo operativo › Estados de cuenta, en la fila de Galerías:
+«Pasar a base propia», escribir `galerias` y confirmar. El botón sólo aparece en el
+supermercado que vive en la base principal; una vez mudado, desaparece.
+
+**Comprobar.** Entrar a Galerías con una cuenta de siempre: Inicio, un contrato, una
+planometría (abre el archivo) y Montajes. En la consola, la fila de Galerías dice
+«cliente original» en vez de «base principal».
+
+**Si falla.** No cambió nada: la mudanza es todo o nada. Borra la base a medio hacer,
+deja a Galerías activa en la base principal y contesta por qué (lo más probable:
+falta de espacio, o que alguien escribió mientras se copiaba). Se puede intentar de
+nuevo.
+
+**El respaldo que queda.** Las tablas de Galerías en la base principal NO se borran:
+quedan congeladas como estaban el día de la mudanza. Ocupan lugar. Vaciarlas es un
+paso aparte que todavía no está programado; se pide cuando se confirme que todo quedó
+bien (un par de semanas y un respaldo nocturno verificado).
+
+**Lo que no cambia por mudarla.** Galerías sigue siendo «el de siempre»: no baja a
+plan gratis, queda fuera de la cobranza automática y de las cuentas sin uso, no se
+borra desde la consola y la clave de emergencia (`LOGIN_LEGADO`) abre sólo el suyo.
+Un reinicio o un despliegue no la devuelven a la base principal.
+
+**Volver atrás** no tiene botón, a propósito: apuntar otra vez a la base principal
+sería volver a los datos del día de la mudanza y perder lo trabajado después. Si
+hiciera falta, es una restauración (§4) y se decide con calma.

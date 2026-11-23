@@ -271,7 +271,7 @@ export function problemasDelFormulario(f: FormularioDeFicha, { nueva = true }: {
       ? `el módulo va de ${cm(modulo[0])} a ${cm(modulo[1])} cm`
       // En el formulario es una lista: lo que falta es elegir.
       : p.campo === "fuente.confiabilidad" && !f.confiabilidad
-        ? "elegí cuánto confiar en las medidas"
+        ? "elige cuánto confiar en las medidas"
         : enCentimetros(p.problema),
   }));
   const { tipo, h, entrepanos } = ficha as { tipo: string; h?: number; entrepanos?: number };
@@ -330,9 +330,9 @@ export function problemasDelServidor(err: unknown): ProblemaDeFicha[] {
     return [{ campo: "clave", problema: typeof detail === "string" ? detail : "ya hay una ficha con esa clave" }];
   }
   if (res?.status === 403) return [{ campo: "ficha", problema: "Sólo administración guarda fichas de muebles." }];
-  if (res?.status === 404) return [{ campo: "ficha", problema: "Esa ficha ya no está: recargá la lista." }];
+  if (res?.status === 404) return [{ campo: "ficha", problema: "Esa ficha ya no está: recarga la lista." }];
   if (!res) return [{ campo: "ficha", problema: "No hay conexión con el servidor: la ficha no se guardó." }];
-  return [{ campo: "ficha", problema: typeof detail === "string" && detail.trim() ? detail : "No se pudo guardar la ficha. Probá de nuevo." }];
+  return [{ campo: "ficha", problema: typeof detail === "string" && detail.trim() ? detail : "No se pudo guardar la ficha. Prueba de nuevo." }];
 }
 
 /** Lo que necesita `guardarFicha` de la API (la de verdad está en

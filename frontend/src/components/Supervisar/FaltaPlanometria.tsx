@@ -79,7 +79,7 @@ export function FaltaPlanometria({ sede, filas, titulo, onCargar }: {
             </span>
           </div>
           <button type="button" className="btn-s" onClick={() => onCargar(f, visible(f.espacio))}
-            title="Subí el archivo en la ficha, o publicá el planograma de la cara: con cualquiera de los dos sale el aviso de montaje.">
+            title="Sube el archivo en la ficha, o publica el planograma de la cara: con cualquiera de los dos sale el aviso de montaje.">
             <FileUp {...ICONO} /> Cargar planometría
           </button>
           <ChevronRight {...ICONO} className="ir" />

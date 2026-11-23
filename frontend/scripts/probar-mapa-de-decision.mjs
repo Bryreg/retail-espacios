@@ -349,7 +349,7 @@ await prueba("el trabajador no ve tareas de administración ni consejos de negoc
     for (const l of m.split("\n").filter((x) => x.includes(`"${r}"`))) assert.match(l, /deAdmin\(/, `«${r}» sin deAdmin: ${l.trim()}`);
   }
   assert.ok(m.includes('{plata ? "Plano para contratar" : "Ver el plano"}'));
-  assert.ok(m.includes('plata ? "Requieren gestión" : "Avisale a quien administra"'));
+  assert.ok(m.includes('plata ? "Requieren gestión" : "Avísale a quien administra"'));
   const v = sinComentarios(leer("pages", "DashboardView.tsx"));
   const b = v.slice(v.indexOf("const acciones: AccionDelTablero[] = [];"), v.indexOf("const cartera = new Map"));
   const sueltas = b.split("\n").filter((x) => /boton: "(Gestionar renovación|Ver detalle|Ver ficha)"/.test(x) && !x.includes("planograma"));
@@ -361,7 +361,7 @@ await prueba("el trabajador no ve tareas de administración ni consejos de negoc
   assert.ok(a.includes('const gestionarRenovaciones = plata ? "Gestionar renovaciones" : "Ver los contratos por vencer";'));
   assert.ok(!a.includes(">Gestionar renovaciones<"), "un «Gestionar renovaciones» suelto");
   const ini = sinComentarios(leer("components", "Inicio", "Inicio.tsx"));
-  assert.ok(ini.includes('esAdmin ? "Requieren acción" : "Avisale a quien administra"'));
+  assert.ok(ini.includes('esAdmin ? "Requieren acción" : "Avísale a quien administra"'));
 });
 
 console.log(`\n${n} pruebas · ${fallas ? `${fallas} FALLA(N)` : "el mapa decide con los datos de siempre"}`);

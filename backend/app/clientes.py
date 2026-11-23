@@ -206,7 +206,7 @@ def espera_de_conexion() -> float:
 
 
 SIN_CONEXIONES = (
-    "RECABRA está atendiendo muchos pedidos a la vez. Probá de nuevo en unos segundos."
+    "RECABRA está atendiendo muchos pedidos a la vez. Prueba de nuevo en unos segundos."
 )
 
 
@@ -554,7 +554,7 @@ _degradado_en: dict[str, float] = {}
 
 CLIENTE_DEGRADADO = (
     "La base de este supermercado no está disponible en este momento. "
-    "Probá de nuevo en unos minutos; si sigue, avisale a RECABRA."
+    "Prueba de nuevo en unos minutos; si sigue, avísale a RECABRA."
 )
 
 
@@ -629,9 +629,11 @@ def _asegurar_preparado(cliente: "Cliente") -> None:
     slug = cliente.slug
     if slug in _preparados:
         return
-    if es_el_de_siempre(cliente):
+    if vive_en_la_base_principal(cliente):
         # La base por defecto la prepara el arranque, antes de atender. (Acá
         # entra también el «cliente» de la consola, que apunta a esa base.)
+        # Por la BASE y no por quién es: el de siempre, una vez mudado a su
+        # base propia (`services/mudanza.py`), se prepara como cualquiera.
         if esta_degradado(slug):
             raise ClienteNoDisponible()
         return
@@ -976,8 +978,13 @@ def _con_cache(clave: str, leer):
 
 
 def el_de_siempre() -> Cliente | None:
-    """El cliente de la instalación original —el que vive en la base por
-    defecto—, si está activo. `None` si está archivado."""
+    """El cliente de la instalación original, si está activo. `None` si está
+    archivado.
+
+    Es el que vive en la base por defecto; y, cuando ya se mudó a su base
+    propia (P2-4, `services/mudanza.py`) y en la base por defecto no vive
+    nadie, el que lleva el código de siempre (`CLIENTE_POR_DEFECTO`): mudarlo
+    le cambia la base, no quién es."""
     def leer():
         from app.models.models import ClienteRow
 
@@ -988,6 +995,12 @@ def el_de_siempre() -> Cliente | None:
                 .filter(ClienteRow.db_name == _db_por_defecto(), ClienteRow.activo == True)  # noqa: E712
                 .first()
             )
+            if fila is None and db.query(ClienteRow).filter(ClienteRow.db_name == _db_por_defecto()).count() == 0:
+                fila = (
+                    db.query(ClienteRow)
+                    .filter(ClienteRow.slug == SLUG_POR_DEFECTO, ClienteRow.activo == True)  # noqa: E712
+                    .first()
+                )
             return _fila_a_cliente(fila) if fila is not None else None
         finally:
             db.close()
@@ -1049,16 +1062,29 @@ def unico() -> Cliente | None:
     return None
 
 
-def es_el_de_siempre(cliente) -> bool:
+def vive_en_la_base_principal(cliente) -> bool:
     """¿Este cliente (o fila de `clientes`) vive en la base por defecto?
 
-    Es el cliente de la instalación original, y su base es además la del
-    REGISTRO —usuarios, membresías, la lista de clientes—: se puede archivar,
-    pero borrarla sería borrar el sistema entero. Se decide por la base y no por
-    el slug porque `registrar_el_de_siempre` sigue a `DATABASE_URL`, no a un
-    nombre.
+    Esa base es la del REGISTRO —usuarios, membresías, la lista de clientes—:
+    borrarla sería borrar el sistema entero, y la prepara el arranque. Es una
+    pregunta sobre DÓNDE están sus datos. Quién es el cliente original, lo
+    contesta `es_el_de_siempre`.
     """
     return cliente.db_name == _db_por_defecto()
+
+
+def es_el_de_siempre(cliente) -> bool:
+    """¿Es el cliente de la instalación original?
+
+    El que vive en la base por defecto —se decide por la base porque
+    `registrar_el_de_siempre` sigue a `DATABASE_URL`, no a un nombre— o, una vez
+    mudado a su base propia (P2-4, `services/mudanza.py`), el que lleva el
+    código de siempre (`CLIENTE_POR_DEFECTO`). Mudarlo no le quita lo que tiene
+    por ser quien es: no baja a plan gratis, queda fuera de la cobranza
+    automática y de las cuentas sin uso, la clave de emergencia abre sólo el
+    suyo y no se borra desde la consola.
+    """
+    return vive_en_la_base_principal(cliente) or cliente.slug == SLUG_POR_DEFECTO
 
 
 def nombre_normalizado(nombre: str) -> str:
@@ -1121,6 +1147,12 @@ def registrar_el_de_siempre() -> Cliente:
             if fila is None:
                 fila = db.query(ClienteRow).order_by(ClienteRow.slug).first()
             actual = _db_por_defecto()
+            if fila.db_name == nombre_de_base(fila.slug) and fila.db_name != actual:
+                # Ya se mudó a su base propia (P2-4, `services/mudanza.py`): es
+                # un cliente como los demás y NO sigue a `DATABASE_URL`. Sin
+                # esto, el primer arranque después de la mudanza lo devolvería
+                # a la base principal, a la copia vieja de sus datos.
+                return _fila_a_cliente(fila)
             if fila.db_name != actual:
                 log.warning(
                     "La base del cliente %s se mudó: %s -> %s. Se actualiza el registro.",
@@ -1280,7 +1312,7 @@ def borrar_base(slug: str, db_name: str) -> None:
         raise ErrorDeBaja("El código del cliente no es válido.")
     if db_name != nombre_de_base(slug) or db_name == _db_por_defecto():
         raise ErrorDeBaja(
-            "La base de este cliente no es una base propia: no se borra desde acá."
+            "La base de este cliente no es una base propia: no se borra desde aquí."
         )
 
     soltar_motor(slug)

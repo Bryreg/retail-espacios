@@ -402,7 +402,7 @@ def problemas_de_la_ficha(ficha, *, nueva: bool = True) -> list[tuple[str, str]]
         if tarifa is not None:
             propias = TARIFAS_DE_FICHA.get(tipo, frozenset())
             if tarifa == familia.get("tarifa"):
-                mal.append(("tarifa", "es la tarifa de su familia: dejala vacía"))
+                mal.append(("tarifa", "es la tarifa de su familia: déjala vacía"))
             elif not isinstance(tarifa, str) or tarifa not in propias:
                 otras = ", ".join(sorted(propias)) or "ninguna"
                 mal.append(("tarifa", f"la tarifa propia tiene que ser una de las de su familia ({otras})"))
@@ -432,7 +432,7 @@ def problemas_de_la_ficha(ficha, *, nueva: bool = True) -> list[tuple[str, str]]
         elif _texto(nota) and _largo(nota) > largos["nota"]:
             mal.append(("fuente.nota", f"la nota tiene hasta {largos['nota']} letras"))
         if not _texto(url) and not _texto(nota):
-            mal.append(("fuente", "decí de dónde salió: la URL de la ficha o una nota"))
+            mal.append(("fuente", "di de dónde salió: la URL de la ficha o una nota"))
     return mal
 
 

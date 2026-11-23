@@ -459,10 +459,10 @@ await prueba("«A mano»: la L del dibujo aprobado (dos estantes de abajo y una 
   const cp = PZ.contadorAMano(lleva, 3000);
   assert.equal(cp.estado, "pasado");
   assert.equal(cp.titulo, "Te pasaste");
-  assert.match(cp.texto, /^Sobra [\d,]+ %: sacá el último punto \(Retroceso\) o cerrala y tocá «Achicar a 30 %»\.$/);
+  assert.match(cp.texto, /^Sobra [\d,]+ %: saca el último punto \(Retroceso\) o ciérrala y toca «Achicar a 30 %»\.$/);
   // Cerrada (se mira, no se dibuja): nada de «mové un punto»; achicar o rehacer.
-  assert.match(PZ.contadorAMano(lleva, 3000, true).texto, /^Sobra [\d,]+ %: tocá «Achicar a 30 %» o «Rehacer a mano»\.$/);
-  assert.equal(PZ.contadorAMano(2500, 3000, true).texto, "Faltan 5 %: tocá «Llevar a 30 %» o «Rehacer a mano».");
+  assert.match(PZ.contadorAMano(lleva, 3000, true).texto, /^Sobra [\d,]+ %: toca «Achicar a 30 %» o «Rehacer a mano»\.$/);
+  assert.equal(PZ.contadorAMano(2500, 3000, true).texto, "Faltan 5 %: toca «Llevar a 30 %» o «Rehacer a mano».");
   // «Achicar a 30 %» reusa el ajuste de siempre y queda justo.
   const ach = E.ajustarAlContratado([pasada], cara.exclusiones, 3000, G.areaUtil(cara.exclusiones), [[PZ.poligonoDeRect(aseo)]], { ancho: cara.ancho, alto: cara.alto });
   assert.equal(G.dibujadoPb(ach, cara.exclusiones), 3000, "«Achicar» no dejó el 30 % justo");
@@ -511,16 +511,16 @@ await prueba("«A mano» cerca del contratado (±3 %) queda JUSTA corriendo el l
 });
 
 await prueba("el contador: llevando, justo y pasado, con las palabras del dibujo; una forma que se cruza no cuenta", () => {
-  assert.deepEqual(PZ.contadorAMano(0, 3000), { estado: "lleva", titulo: "Llevás", texto: "Faltan 30 %. Seguí tocando puntos; se pegan a los estantes, a los bordes y a la otra forma, y la línea punteada azul avisa cuando el lado va recto.", falta: 3000, sobra: 0 });
-  assert.equal(PZ.contadorAMano(2000, 3000).texto, "Faltan 10 %. Seguí tocando puntos; se pegan a los estantes, a los bordes y a la otra forma, y la línea punteada azul avisa cuando el lado va recto.");
-  assert.equal(PZ.contadorAMano(3400, 3000).texto, "Sobra 4 %: sacá el último punto (Retroceso) o cerrala y tocá «Achicar a 30 %».");
+  assert.deepEqual(PZ.contadorAMano(0, 3000), { estado: "lleva", titulo: "Llevas", texto: "Faltan 30 %. Sigue tocando puntos; se pegan a los estantes, a los bordes y a la otra forma, y la línea punteada azul avisa cuando el lado va recto.", falta: 3000, sobra: 0 });
+  assert.equal(PZ.contadorAMano(2000, 3000).texto, "Faltan 10 %. Sigue tocando puntos; se pegan a los estantes, a los bordes y a la otra forma, y la línea punteada azul avisa cuando el lado va recto.");
+  assert.equal(PZ.contadorAMano(3400, 3000).texto, "Sobra 4 %: saca el último punto (Retroceso) o ciérrala y toca «Achicar a 30 %».");
   assert.equal(PZ.contadorAMano(1750, 1750).estado, "justo");
   const cara = caraDe(MUEBLES[0].mueble);
   assert.equal(PZ.llevaAMano([[0.1, 0.1], [0.5, 0.5], [0.5, 0.1], [0.1, 0.5]], cara), null, "un moño se contó");
   assert.equal(PZ.llevaAMano([], cara), 0);
   assert.equal(PZ.llevaAMano([[0.1, 0.1], [0.2, 0.2]], cara), null);
-  assert.equal(PZ.contadorAMano(null, 3000).texto, "Así la forma se cruza: sacá el último punto (Retroceso).");
-  for (const x of [0, 2000, 3400, null]) for (const c of [false, true]) assert.ok(!/mové/.test(PZ.contadorAMano(x, 3000, c).texto), "el contador pide mover un punto (no se puede)");
+  assert.equal(PZ.contadorAMano(null, 3000).texto, "Así la forma se cruza: saca el último punto (Retroceso).");
+  for (const x of [0, 2000, 3400, null]) for (const c of [false, true]) assert.ok(!/mueve/.test(PZ.contadorAMano(x, 3000, c).texto), "el contador pide mover un punto (no se puede)");
 });
 
 await prueba("la forma de lo ya dibujado: franja, estantes o a mano", () => {

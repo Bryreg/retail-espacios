@@ -270,7 +270,7 @@ const SITIOS = [
     /conNombrePropio\(\{ type: familia\.tipo, gondolaType: familia\.variante \}, nombresPropios, nombreCortoDe\(familia\)\)/],
 ];
 
-await prueba("«ese nombre ya lo tiene otro mueble» nombra al otro como le dicen acá", async () => {
+await prueba("«ese nombre ya lo tiene otro mueble» nombra al otro como le dicen aquí", async () => {
   const { T } = await armar('export * as T from "./src/utils/nomenclatura.ts";');
   const rechazo = { razon: "ocupado", ocupa: { id: "x", code: "PUN-01", label: "Punta Góndola", type: "punta" } };
   assert.match(T.textoDelChoque("pun-01", rechazo, (m) => N.conNombrePropio(m, { punta: "Tope de góndola" }, "")), /\(Tope de góndola\)/);
@@ -523,7 +523,7 @@ await prueba("sólo administración los cambia, y un nombre borrado no vuelve al
       return { sedes, catalog_labels: labels, updated_at: "c3" };
     };
     await store.getState().pushSettings();
-    assert.deepEqual(escritos.at(-1).labels, { isla: "Exhibición especial" }, "un nombre borrado en otro supermercado se borró acá");
+    assert.deepEqual(escritos.at(-1).labels, { isla: "Exhibición especial" }, "un nombre borrado en otro supermercado se borró aquí");
 
     // Al abrir la sesión se BAJAN del servidor: es lo que hace que la
     // trabajadora en Vender, otra computadora o un navegador nuevo digan

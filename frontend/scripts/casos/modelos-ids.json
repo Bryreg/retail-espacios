@@ -2,8 +2,8 @@
  "leeme": [
   "Los ids de los modelos que ya salieron, con su tipo (y su variante y su tarifa propia, si la tienen).",
   "Un mueble colocado guarda el id en `modelo`: con él se busca su tarifa propia y su nombre en el panel.",
-  "Por eso un id que está acá NO se borra, no se renombra y no cambia de tipo, variante ni tarifa.",
-  "Agregar un modelo pide sumar su id acá: probar-catalogo y test_modelos_de_muebles.py fallan si falta.",
+  "Por eso un id que está aquí NO se borra, no se renombra y no cambia de tipo, variante ni tarifa.",
+  "Agregar un modelo pide sumar su id aquí: probar-catalogo y test_modelos_de_muebles.py fallan si falta.",
   "Las medidas, la nota y la fuente sí se corrigen: sólo se usan al colocar."
  ],
  "modelos": {

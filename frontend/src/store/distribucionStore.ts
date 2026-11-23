@@ -230,7 +230,7 @@ function falla(e: unknown, antes: EstadoDelGuardado): EstadoDelGuardado {
   }
   if (r && r.status >= 400 && r.status < 500 && r.message) return { ...antes, estado: "error", mensaje: r.message };
   const por = describeError(e, "sin respuesta del servidor").replace(/\.\s*$/, "");
-  return { ...antes, estado: "error", mensaje: `No se pudo guardar: ${por}. Tu trabajo sigue acá.` };
+  return { ...antes, estado: "error", mensaje: `No se pudo guardar: ${por}. Tu trabajo sigue aquí.` };
 }
 
 /** Sube con cada entrada, salida o reinicio: una respuesta de antes se tira. */

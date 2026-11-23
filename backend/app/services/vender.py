@@ -116,7 +116,7 @@ def _fila_de_rechazo(indice: int, espacio: str, pb: int, e: HTTPException) -> di
         # La frase de Distribución nombra participaciones («las zonas de la
         # participación 3 pisan las de la 2»): delante del proveedor, no.
         return _fila_de_error(indice, espacio, "rompe_distribucion",
-                              "Con esas fechas no entra: revisá la distribución en Plano de la sede › 3D.")
+                              "Con esas fechas no entra: revisa la distribución en Plano de la sede › 3D.")
     return _fila_de_error(indice, espacio, d.get("code") or "linea_invalida", d.get("message") or "No entra.")
 
 
@@ -145,9 +145,9 @@ def _validar_pedido(p: dict) -> None:
         # 2026-10-20): guarda el cobro y su contrato nace cobrando así.
         porcentaje = cobro.get("porcentaje")
         if porcentaje is None or not (0 < porcentaje <= 100):
-            raise _error(422, "cobro", "Escribí el porcentaje de las ventas (más de 0 y hasta 100).")
+            raise _error(422, "cobro", "Escribe el porcentaje de las ventas (más de 0 y hasta 100).")
         if cobro.get("corte") not in ("mensual", "al_final"):
-            raise _error(422, "cobro", "Elegí cada cuánto se carga lo vendido: cada mes o al final.")
+            raise _error(422, "cobro", "Elige cada cuánto se carga lo vendido: cada mes o al final.")
     for i, linea in enumerate(lineas):
         if bool((linea.get("espacio") or "").strip()) == bool(linea.get("participacion")):
             raise _error(422, "linea", f"La línea {i + 1} tiene que ser un espacio o un porcentaje, no las dos.")
@@ -171,7 +171,7 @@ def _errores_de_valor(p: dict, linea: dict) -> Optional[str]:
             return "Falta el valor de cada mes."
         meses = meses_entre(p["desde"], p["hasta"])
         if abs(round(tecleado * meses) - valor) > 1:
-            return "El total no coincide con el valor de cada mes por la duración: volvé a escribirlo."
+            return "El total no coincide con el valor de cada mes por la duración: vuelve a escribirlo."
     return None
 
 
@@ -353,7 +353,7 @@ def guardar(db: Session, p: dict, actor: str, validar: bool = False) -> Optional
     rev = revisar(db, p)
     _rechazar(rev)
     if any(clave_de_candado(c) not in tomados for c in rev.codigos):
-        raise _error(409, "plano_cambio", "El plano cambió mientras guardabas: recargá y volvé a intentar.")
+        raise _error(409, "plano_cambio", "El plano cambió mientras guardabas: recarga y vuelve a intentar.")
     return _escribir(db, p, rev, actor)
 
 

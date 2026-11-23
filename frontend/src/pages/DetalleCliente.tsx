@@ -204,14 +204,14 @@ function anotacionCaidaIngreso(
 function fraseIngresoCliente(serie: PuntoTendencia[]): string {
   const con = serie.filter((p) => !p.sin_dato && p.ingreso_contratado_mes !== null);
   if (con.length < 2)
-    return `${plural(con.length, "mes de la ventana trae", "meses de la ventana traen")} ingreso publicado: con menos de 2 no hay tramo que contar en el panel de plata.`;
+    return `${plural(con.length, "mes de la ventana trae", "meses de la ventana traen")} ingreso publicado: con menos de 2 no hay tramo que contar en el panel de dinero.`;
   const primero = con[0];
   const ultimo = con[con.length - 1];
   const a = primero.ingreso_contratado_mes as number;
   const b = ultimo.ingreso_contratado_mes as number;
   const pico = con.reduce((m, p) => ((p.ingreso_contratado_mes as number) > (m.ingreso_contratado_mes as number) ? p : m), con[0]);
   return (
-    `En plata, de ${mesCorto(primero.periodo)} a ${mesCorto(ultimo.periodo)} pasó de ${plata(a)} a ${plata(b)} ` +
+    `En dinero, de ${mesCorto(primero.periodo)} a ${mesCorto(ultimo.periodo)} pasó de ${plata(a)} a ${plata(b)} ` +
     `(${sig(b - a, plata)}${a > 0 ? ` · ${pctSig((b / a - 1) * 100)}` : ""}), con el techo de la ventana en ` +
     `${mesCorto(pico.periodo)} (${plata(pico.ingreso_contratado_mes)}). Misma rejilla de meses, otra unidad: por eso ` +
     `va en su propio panel y no en un segundo eje.`
@@ -306,7 +306,7 @@ function Escalera({ rec, ctx }: { rec: Recomendacion; ctx: Contexto }) {
         <div>
           {lista.length === 0
             ? "Todavía no hay a quién ofrecérselo desde adentro: este cliente no tiene un proveedor a quien parecerse. No se rellena con proveedores de otros clientes — eso cruzaría la frontera de datos."
-            : "Proveedores que ya tienen este tipo de espacio acá:"}
+            : "Proveedores que ya tienen este tipo de espacio aquí:"}
           {lista.length > 0 ? (
             <Candidatos>
               {lista.map(([nombre, c]) => {
@@ -364,9 +364,9 @@ function Recomendada({
 }) {
   const solapa =
     rec.tipo === "sede_subutilizada"
-      ? `Sus ${plata(rec.valor_estimado_mensual)} ya están contados adentro de los espacios libres de arriba: es la misma plata mirada por sede. No se suma.`
+      ? `Sus ${plata(rec.valor_estimado_mensual)} ya están contados adentro de los espacios libres de arriba: es el mismo dinero mirado por sede. No se suma.`
       : rec.tipo === "concentracion_proveedor"
-        ? `Sus ${plata(rec.valor_estimado_mensual)} son ingreso que YA entra, no plata nueva. Está acá porque el riesgo es la dependencia, no el monto.`
+        ? `Sus ${plata(rec.valor_estimado_mensual)} son ingreso que YA entra, no dinero nuevo. Está aquí porque el riesgo es la dependencia, no el monto.`
         : null;
   return (
     <TarjetaRec
@@ -375,7 +375,7 @@ function Recomendada({
       evidencia={evidenciaRec(rec, ctx)}
       valor={{
         cifra: rec.valor_estimado_mensual > 0 ? plata(rec.valor_estimado_mensual) : "—",
-        pie: rec.valor_estimado_mensual > 0 ? "al mes" : "no hay plata: falta una medición",
+        pie: rec.valor_estimado_mensual > 0 ? "al mes" : "no hay dinero: falta una medición",
       }}
       prioridad={rec.prioridad}
     >
@@ -850,7 +850,7 @@ function SesionSinPlano({
             <>
               {" "}
               Sí tiene <Cif>{plural(detalle.contratos_fuera_del_plano, "contrato", "contratos")}</Cif> sobre códigos que
-              no están en ningún plano, por <Cif>{plata(der.ingresoMes)}</Cif> al mes: plata que entra y que no ocupa una
+              no están en ningún plano, por <Cif>{plata(der.ingresoMes)}</Cif> al mes: dinero que entra y que no ocupa una
               cara.
             </>
           ) : (
@@ -1267,7 +1267,7 @@ function Cap2({ ctx, fila }: { ctx: Contexto; fila: ClienteMetricas | null }) {
               </Titulillo>
               <Enfasis proveedores={detalle.proveedores} tabla />
               <Aviso rotulo="Dos números, dos cosas">
-                La participación se cuenta <b>en contratos</b> ({pct(p.participacion_pct)}) y el peso en plata es{" "}
+                La participación se cuenta <b>en contratos</b> ({pct(p.participacion_pct)}) y el peso en dinero es{" "}
                 <b>otro número</b> ({der.ingresoMes > 0 ? pct((p.canon_total / der.ingresoMes) * 100) : "—"}): este
                 proveedor ocupa espacios {p.canon_total / Math.max(p.espacios, 1) > (der.canonPromedio ?? 0) ? "más caros" : "más baratos"}{" "}
                 que el promedio. Hay que decir los dos, o la conversación con el cliente se cae.
@@ -1410,7 +1410,7 @@ function Cap2({ ctx, fila }: { ctx: Contexto; fila: ClienteMetricas | null }) {
               Esa recomendación compara cada contrato contra el promedio del <b>propio cliente</b>: es dispersión
               interna. Este dibujo lo compara contra el <b>mercado</b>. Son dos hallazgos distintos y se nombran
               distinto, o el asesor cree que ya cubrió el segundo cuando leyó el primero. La brecha negativa no se suma
-              en plata sin decidir a cuántos contratos se le aplicaría: por eso acá no hay un total.
+              en dinero sin decidir a cuántos contratos se le aplicaría: por eso aquí no hay un total.
             </Aviso>
           </Bloque>
         </Hallazgo>
@@ -1522,7 +1522,7 @@ function Cap3({ ctx }: { ctx: Contexto }) {
   const hayConc = detalle.recomendaciones.some((r) => r.tipo === "concentracion_proveedor");
   const motivosDelTotal = [
     ...(haySede ? ["cuenta dos veces los mismos espacios (la sede subutilizada está adentro de los espacios libres por tipo)"] : []),
-    ...(hayConc ? ["suma como oportunidad plata que ya está entrando (la concentración de proveedor)"] : []),
+    ...(hayConc ? ["suma como oportunidad dinero que ya está entrando (la concentración de proveedor)"] : []),
   ];
   /* Cuántos de los tres números existen de verdad: con uno solo, la frase no
      puede abrir diciendo «hay tres números». */
@@ -1627,10 +1627,10 @@ function Cap3({ ctx }: { ctx: Contexto }) {
                     <>{lista(v.proveedoresExpuestos)}</>,
                     der.ingresoMes > 0 ? (
                       <>
-                        <b>{pct((v.ingresoExpuesto / der.ingresoMes) * 100)}</b> del ingreso · plata que YA entra
+                        <b>{pct((v.ingresoExpuesto / der.ingresoMes) * 100)}</b> del ingreso · dinero que YA entra
                       </>
                     ) : (
-                      <>plata que YA entra, no oportunidad nueva</>
+                      <>dinero que YA entra, no oportunidad nueva</>
                     ),
                   ]
             }
@@ -1642,8 +1642,8 @@ function Cap3({ ctx }: { ctx: Contexto }) {
         {motivosDelTotal.length > 0 ? (
           <Aviso rotulo="El total que no existe">
             Sumar las {num(detalle.recomendaciones.length)} recomendaciones da <b>{plata(v.bruto)}</b>, y ese número no
-            existe: {lista(motivosDelTotal)}. Uno es plata que podría entrar, otro plata que podría salir, el tercero
-            plata que ya entra: no se suman entre sí.
+            existe: {lista(motivosDelTotal)}. Uno es dinero que podría entrar, otro dinero que podría salir, el tercero
+            dinero que ya entra: no se suman entre sí.
           </Aviso>
         ) : null}
       </Bloque>
@@ -1668,7 +1668,7 @@ function Cap3({ ctx }: { ctx: Contexto }) {
         <Nota>
           La prioridad es palabra y es orden, nunca sólo color.
           {detalle.recomendaciones.some((r) => r.valor_estimado_mensual === 0)
-            ? " Y una acción con valor $ 0 no es un descuido: dejar la tarifa cargada no trae plata, trae una medición que hoy falta."
+            ? " Y una acción con valor $ 0 no es un descuido: dejar la tarifa cargada no trae dinero, trae una medición que hoy falta."
             : ""}
         </Nota>
       </Bloque>
@@ -1736,10 +1736,10 @@ function Cap4({ detalle, der }: { detalle: DetalleClienteShape; der: Derivado })
       id="s-cap4"
       numero="4"
       titulo="Los datos detrás"
-      der="plegados por defecto · cada cifra de arriba aterriza acá"
+      der="plegados por defecto · cada cifra de arriba aterriza aquí"
     >
       <Frase chica>
-        Todo lo de arriba se puede rastrear hasta acá: <Cif>{num(der.espacios.length)} espacios</Cif>,{" "}
+        Todo lo de arriba se puede rastrear hasta aquí: <Cif>{num(der.espacios.length)} espacios</Cif>,{" "}
         <Cif>{num(der.contratos)} contratos</Cif>, <Cif>{num(detalle.proveedores.length)} proveedores</Cif> y{" "}
         <Cif>{num(detalle.movimientos.length)} meses de movimientos</Cif>. Nada se abre solo.
       </Frase>

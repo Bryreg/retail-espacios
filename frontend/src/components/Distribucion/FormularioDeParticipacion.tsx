@@ -136,19 +136,19 @@ export function camposIniciales(modo: Modo, t: TerminoOut | null, p: Participaci
  *  dicho antes de mandar. */
 export function problemaDeLosCampos(modo: Modo, c: Campos, hoy: string): string | null {
   const conProveedor = modo === "alta" || modo === "cargarDeNuevo";
-  if (conProveedor && !c.proveedor.trim()) return "Escribí el proveedor.";
-  if (pbDeTexto(c.porcentaje) === null) return "Escribí un porcentaje entre 0,01 y 100.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.desde) || !/^\d{4}-\d{2}-\d{2}$/.test(c.hasta)) return "Elegí las dos fechas.";
+  if (conProveedor && !c.proveedor.trim()) return "Escribe el proveedor.";
+  if (pbDeTexto(c.porcentaje) === null) return "Escribe un porcentaje entre 0,01 y 100.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.desde) || !/^\d{4}-\d{2}-\d{2}$/.test(c.hasta)) return "Elige las dos fechas.";
   if (c.desde > c.hasta) return "La fecha de inicio no puede ser posterior a la de fin.";
   const tipo = modo === "confirmar" ? "contrato" : modo === "editar" ? "reserva" : c.tipo;
   if (tipo === "reserva") {
     if (c.hasta < hoy) return "Una reserva provisional tiene que terminar hoy o después.";
-    if (!c.caduca) return "Elegí hasta cuándo se sostiene la reserva.";
+    if (!c.caduca) return "Elige hasta cuándo se sostiene la reserva.";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.caduca) || c.caduca < hoy || c.caduca > c.hasta) {
       return "La reserva tiene que caducar entre hoy y el último día que reserva.";
     }
   } else if (modo !== "editar" && valorDeTexto(c.valor) === null) {
-    return "Escribí el valor de cada mes del contrato (en pesos; 0 si no se cobra).";
+    return "Escribe el valor de cada mes del contrato (en pesos; 0 si no se cobra).";
   }
   return null;
 }
@@ -208,7 +208,7 @@ export function vistaPrevia(
 export function fraseDeLaVistaPrevia(v: VistaPrevia): string {
   if (v.problema) return v.problema;
   if (v.noEntra) return v.noEntra.frase;
-  return `En esas fechas queda ${v.queda !== null ? pct(v.queda) : "—"}${v.pb !== null ? ` y pedís ${pct(v.pb)}` : ""}.`;
+  return `En esas fechas queda ${v.queda !== null ? pct(v.queda) : "—"}${v.pb !== null ? ` y pides ${pct(v.pb)}` : ""}.`;
 }
 
 export default function FormularioDeParticipacion() {
@@ -267,7 +267,7 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
   if (necesitaTermino && (!termino || !participacion)) {
     return (
       <Dialogo titulo="Esa marca ya no está" onCerrar={cerrar} cerrarAfuera={false}>
-        <p className="text-xs text-ink-2">Esa marca no aparece en la cara que se leyó. Cerrá y volvé a elegirla en la lista.</p>
+        <p className="text-xs text-ink-2">Esa marca no aparece en la cara que se leyó. Cierra y vuelve a elegirla en la lista.</p>
         <div data-pie-del-dialogo className="mt-3 flex justify-end"><button type="button" className={BOTON} onClick={cerrar}>Cerrar</button></div>
       </Dialogo>
     );
@@ -349,7 +349,7 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
       const r = rechazoDe(e);
       const problemas = r && Array.isArray(r.cuerpo.problemas) ? (r.cuerpo.problemas as ProblemaOut[]) : [];
       setRechazo({
-        mensaje: r?.message || describeError(e, "No se pudo guardar: probá de nuevo en un momento. Lo escrito sigue acá."),
+        mensaje: r?.message || describeError(e, "No se pudo guardar: prueba de nuevo en un momento. Lo escrito sigue aquí."),
         problemas, code: r?.code ?? null,
       });
       // Un 409 es que otra sesión cambió la cara: el store la vuelve a leer en
@@ -389,7 +389,7 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
         {preguntaCerrar && (
           <div role="alert" data-pregunta-cerrar className="rounded-md border px-2.5 py-2 text-xs leading-snug"
             style={{ borderColor: "rgb(var(--entra-txt-rgb) / 0.6)", color: "rgb(var(--entra-txt-rgb))" }}>
-            <p>Hay cambios sin guardar en el formulario. Si cerrás, se pierde lo escrito.</p>
+            <p>Hay cambios sin guardar en el formulario. Si cierras, se pierde lo escrito.</p>
             <div className="mt-1.5 flex flex-wrap gap-2">
               <button type="button" className={BOTON} autoFocus onClick={() => setPreguntaCerrar(false)}>Seguir editando</button>
               <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO} onClick={cerrar}>Cerrar sin guardar</button>
@@ -468,10 +468,10 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
             <input id="part-pct" className={CAMPO} inputMode="decimal" value={c.porcentaje} disabled={modo === "renovar"}
               onChange={(e) => cambiar("porcentaje", e.target.value)} placeholder="25" />
             {c.porcentaje.trim() !== "" && pb === null && (
-              <p className="mt-1 text-[10px]" style={{ color: ROJO }}>Escribí un porcentaje entre 0,01 y 100.</p>
+              <p className="mt-1 text-[10px]" style={{ color: ROJO }}>Escribe un porcentaje entre 0,01 y 100.</p>
             )}
             {modo === "renovar" && (
-              <p className="mt-1 text-[10px] text-ink-3">Para otro porcentaje, vendelo en Contratos.</p>
+              <p className="mt-1 text-[10px] text-ink-3">Para otro porcentaje, véndelo en Contratos.</p>
             )}
           </div>
         </div>

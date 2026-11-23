@@ -191,12 +191,12 @@ export function cuentaPorFiltro(estados: readonly EstadoDeMontaje[]): Record<Fil
 export function queHacerSegunElMotivo(motivo: string | null | undefined, esAdmin = true): string {
   switch (motivo) {
     case "sin_material": return esAdmin
-      ? "Reclamale el material al proveedor y, cuando llegue, registrá el montaje de nuevo."
-      : "Avisale a quien administra la sede que falta el material del proveedor y, cuando llegue, registrá el montaje de nuevo.";
+      ? "Reclámale el material al proveedor y, cuando llegue, registra el montaje de nuevo."
+      : "Avísale a quien administra la sede que falta el material del proveedor y, cuando llegue, registra el montaje de nuevo.";
     case "sin_producto": return esAdmin
-      ? "Reclamale el producto al proveedor y, cuando llegue, registrá el montaje de nuevo."
-      : "Avisale a quien administra la sede que falta el producto del proveedor y, cuando llegue, registrá el montaje de nuevo.";
-    case "espacio_ocupado": return "Liberá el espacio (sacá lo que lo ocupa o revisá si hay otro contrato encima) y registrá el montaje de nuevo.";
-    default: return "Leé la nota de quien registró, resolvelo y registrá el montaje de nuevo.";
+      ? "Reclámale el producto al proveedor y, cuando llegue, registra el montaje de nuevo."
+      : "Avísale a quien administra la sede que falta el producto del proveedor y, cuando llegue, registra el montaje de nuevo.";
+    case "espacio_ocupado": return "Libera el espacio (saca lo que lo ocupa o revisa si hay otro contrato encima) y registra el montaje de nuevo.";
+    default: return "Lee la nota de quien registró, resuélvelo y registra el montaje de nuevo.";
   }
 }

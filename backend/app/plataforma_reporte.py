@@ -698,7 +698,7 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
             alcanza = tiene_supresion
         elif f.accion == "reporte":
             alcanza = periodo.startswith(f"{slug}:")
-        elif f.accion in ("renombre", "archivo", "reactivacion", "borrado", "traspaso"):
+        elif f.accion in ("renombre", "archivo", "reactivacion", "borrado", "traspaso", "mudanza"):
             alcanza = periodo.startswith(f"{slug}:")
         elif f.accion in ("suscripcion", "factura", "pago_manual", "anulacion", "disputa"):
             # C1: la cobranza a mano. Mismo `periodo="<slug>:<YYYY-MM>"` que el

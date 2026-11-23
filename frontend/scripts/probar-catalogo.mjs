@@ -702,7 +702,7 @@ await prueba("la copia del servidor es idéntica byte a byte", () => {
   // `src/`, así que tiene su copia. Separadas, el servidor renumera, cobra y
   // decide qué se vende con otro catálogo que el de la pantalla.
   assert.ok(readFileSync(RUTA_CATALOGO).equals(readFileSync(RUTA_COPIA)),
-    "backend/app/catalogo/muebles.json no es igual a frontend/src/catalogo/muebles.json: copiá el que cambiaste sobre el otro");
+    "backend/app/catalogo/muebles.json no es igual a frontend/src/catalogo/muebles.json: copia el que cambiaste sobre el otro");
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

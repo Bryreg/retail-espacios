@@ -76,7 +76,7 @@ def quien_publica(db: Session) -> str:
 
 def poner_quien_publica(db: Session, valor: str, actor: str) -> None:
     if valor not in QUIEN_PUBLICA:
-        raise _error(422, "quien_publica", "Elegí «admin» o «equipo».")
+        raise _error(422, "quien_publica", "Elige «admin» o «equipo».")
     fila = db.query(AjusteDePlanograma).filter(AjusteDePlanograma.clave == CLAVE_QUIEN_PUBLICA).first()
     if fila is None:
         db.add(AjusteDePlanograma(clave=CLAVE_QUIEN_PUBLICA, valor=valor, actualizado_por=actor))
@@ -247,7 +247,7 @@ def revisar(cara: Cara, piezas: list[dict], destinos: dict, vendido: Vendido, de
     for p in piezas:
         d = p["destino_id"]
         if d in vistos:
-            errores.append(_problema("DESTINO_REPETIDO", f"{nombre(d)} está dos veces en la cara: dejá una sola pieza.", [d]))
+            errores.append(_problema("DESTINO_REPETIDO", f"{nombre(d)} está dos veces en la cara: deja una sola pieza.", [d]))
             continue
         vistos.add(d)
         if p.get("vertices") is None:
@@ -258,7 +258,7 @@ def revisar(cara: Cara, piezas: list[dict], destinos: dict, vendido: Vendido, de
         v, codigo = geo.validar_zona(p["vertices"], W, H)
         if codigo is not None:
             dibujado[d] = 0
-            errores.append(_problema(codigo, f"La pieza de {nombre(d)} no tiene una forma que sirva: volvé a ubicarla.", [d]))
+            errores.append(_problema(codigo, f"La pieza de {nombre(d)} no tiene una forma que sirva: vuelve a ubicarla.", [d]))
             continue
         limpias[d] = v
         dibujado[d] = geo.dibujado_pb([v], E)
@@ -283,7 +283,7 @@ def revisar(cara: Cara, piezas: list[dict], destinos: dict, vendido: Vendido, de
         errores.append(_problema(
             "VENDIDA_ENTERA",
             f"La cara está vendida entera desde el {reglas._fecha_corta(a)} (hasta el {reglas._fecha_corta(e['hasta'])}): "
-            f"en esas fechas no hay lugar para planificar. Ponele «hasta» antes de esa fecha.", []))
+            f"en esas fechas no hay lugar para planificar. Ponle «hasta» antes de esa fecha.", []))
     # Las piezas no pisan el lugar confirmado de una marca que rige en esas fechas.
     cuentan = [p for p in vendido.participaciones if _cruza(p["intervalos"], desde, fin)]
     for pv in cuentan:
@@ -332,15 +332,15 @@ def _validar_destino(e: dict, parcial: bool = False) -> dict:
     if "nombre" in e or not parcial:
         nombre = _texto(e.get("nombre"), 120)
         if not nombre:
-            raise _error(422, "destino_sin_nombre", "Ponele un nombre al destino.")
+            raise _error(422, "destino_sin_nombre", "Ponle un nombre al destino.")
         fuera["nombre"] = nombre
     if "tipo" in e or not parcial:
         if e.get("tipo") not in TIPOS_DE_DESTINO:
-            raise _error(422, "destino_tipo", "Elegí qué es: marca propia, categoría, producto o grupo, promoción u otro.")
+            raise _error(422, "destino_tipo", "Elige qué es: marca propia, categoría, producto o grupo, promoción u otro.")
         fuera["tipo"] = e["tipo"]
     if "color" in e or not parcial:
         if e.get("color") not in COLORES_DE_DESTINO:
-            raise _error(422, "destino_color", "Elegí un color de la lista.")
+            raise _error(422, "destino_color", "Elige un color de la lista.")
         fuera["color"] = e["color"]
     if "como_se_monta" in e:
         fuera["como_se_monta"] = _texto(e.get("como_se_monta"), 2000)
@@ -397,7 +397,7 @@ def _planograma(db: Session, cara: Cara) -> Optional[Planograma]:
 
 def _version_vieja(actual: Optional[int]) -> Exception:
     return _error(409, "version_vieja",
-                  "Otra sesión cambió este planograma mientras lo editabas: traé lo nuevo y volvé a intentar.",
+                  "Otra sesión cambió este planograma mientras lo editabas: trae lo nuevo y vuelve a intentar.",
                   version_actual=actual)
 
 
@@ -414,7 +414,7 @@ def _para_escribir(db: Session, cara: Cara, version: int, actor: str) -> Planogr
         try:
             db.flush()
         except IntegrityError:
-            raise _error(409, "reintentar", "Otra sesión empezó este planograma al mismo tiempo. Probá de nuevo.")
+            raise _error(409, "reintentar", "Otra sesión empezó este planograma al mismo tiempo. Prueba de nuevo.")
         return pl
     r = db.execute(
         update(Planograma)
@@ -521,19 +521,19 @@ def publicar(db: Session, e: dict, actor: str, rol: str) -> Publicada:
         raise _error(422, "hasta_antes", "«Hasta» no puede ser antes de «Rige desde».")
     pl = _planograma(db, cara)
     if pl is None or pl.borrador_en is None:
-        raise _error(409, "sin_borrador", "No hay nada nuevo para publicar: cambiá algo de la cara primero.")
+        raise _error(409, "sin_borrador", "No hay nada nuevo para publicar: cambia algo de la cara primero.")
     if pl.version != e["version"]:
         raise _version_vieja(pl.version)
     piezas = _piezas_de(db, pl, None)
     if not piezas:
-        raise _error(409, "sin_piezas", "Agregá al menos un destino antes de publicar.")
+        raise _error(409, "sin_piezas", "Agrega al menos un destino antes de publicar.")
     destinos = {d.id: d for d in db.query(Destino).filter(Destino.id.in_([p.destino_id for p in piezas])).all()}
     juicio = revisar(cara, _crudas(piezas), {i: destino_out(d) for i, d in destinos.items()},
                      vendido_de(db, cara, dia), desde, hasta, para_publicar=True)
     if juicio["errores"]:
         n = len(juicio["errores"])
         raise _error(409, "planograma_invalido",
-                     f"El planograma tiene {n} problema{'' if n == 1 else 's'}: corregilo antes de publicar.",
+                     f"El planograma tiene {n} problema{'' if n == 1 else 's'}: corrígelo antes de publicar.",
                      errores=juicio["errores"])
     pl = _para_escribir(db, cara, e["version"], actor)
     numero = (db.query(VersionDePlanograma.numero).filter(VersionDePlanograma.planograma_id == pl.id)

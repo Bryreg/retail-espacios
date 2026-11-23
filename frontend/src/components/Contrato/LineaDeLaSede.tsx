@@ -111,7 +111,7 @@ export default function LineaDeLaSede({ sede, muebles, desde, hasta, version, on
               className="pista"
               role="button"
               tabIndex={0}
-              title="Tocá un hueco para ver de cuándo a cuándo está disponible"
+              title="Toca un hueco para ver de cuándo a cuándo está disponible"
               onClick={(e) => tocar(c, e)}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" && e.key !== " ") return;

@@ -46,6 +46,7 @@ import {
   ESTADOS_CUENTA,
   archivarCliente,
   borrarCliente,
+  mudarClienteABasePropia,
   getSaludPlataforma,
   patchEstadoCliente,
   reactivarCliente,
@@ -145,7 +146,7 @@ function EditorEstado({
 
 // ─── El ciclo de vida: renombrar, archivar, reactivar, borrar ──────────────
 
-type AccionCiclo = "renombrar" | "archivar" | "reactivar" | "borrar";
+type AccionCiclo = "renombrar" | "archivar" | "reactivar" | "borrar" | "mudar";
 
 /** Lo que cada acción le cuenta a quien está por confirmarla. */
 function confirmacionDe(
@@ -165,6 +166,14 @@ function confirmacionDe(
   }
   if (accion === "reactivar") {
     return `¿Reactivar ${quien}?\n\nSus usuarios vuelven a poder entrar.\n\nMotivo: ${valor}`;
+  }
+  if (accion === "mudar") {
+    return (
+      `¿Pasar ${quien} a una base propia?\n\nSus datos se copian a una base aparte de la del registro. ` +
+      `Mientras se copia nadie puede entrar a ese supermercado (puede tardar unos minutos) y los que ` +
+      `estaban adentro vuelven a entrar con su cuenta. No se borra nada: la base principal queda como ` +
+      `estaba, de respaldo.\n\nNo lo hagas durante un despliegue.`
+    );
   }
   return (
     `¿Borrar ${quien} PARA SIEMPRE?\n\nSe elimina su base —sedes, planos, contratos, proveedores— ` +
@@ -189,7 +198,7 @@ function EditorCiclo({
   const [error, setError] = useState<string | null>(null);
   const valor = accion === "renombrar" ? texto.replace(/\s+/g, " ").trim() : texto.trim();
   // Borrar se confirma escribiendo el código de ESTE cliente.
-  const codigoOk = accion === "borrar" ? valor.toLowerCase() === fila.slug : true;
+  const codigoOk = accion === "borrar" || accion === "mudar" ? valor.toLowerCase() === fila.slug : true;
 
   const guardar = async () => {
     if (!valor) {
@@ -197,7 +206,7 @@ function EditorCiclo({
       return;
     }
     if (!codigoOk) {
-      setError(`Escribí el código exacto: ${fila.slug}`);
+      setError(`Escribe el código exacto: ${fila.slug}`);
       return;
     }
     if (!confirm(confirmacionDe(accion, fila, valor))) return;
@@ -207,7 +216,10 @@ function EditorCiclo({
       if (accion === "renombrar") onHecho({ nombre: (await renombrarCliente(fila.slug, valor)).nombre });
       else if (accion === "archivar") onHecho({ activo: (await archivarCliente(fila.slug, valor)).activo });
       else if (accion === "reactivar") onHecho({ activo: (await reactivarCliente(fila.slug, valor)).activo });
-      else {
+      else if (accion === "mudar") {
+        await mudarClienteABasePropia(fila.slug, valor);
+        onHecho({ en_base_principal: false, activo: true });
+      } else {
         await borrarCliente(fila.slug, valor);
         onHecho(null);
       }
@@ -220,12 +232,13 @@ function EditorCiclo({
 
   const placeholder =
     accion === "renombrar" ? "Nombre visible del cliente"
-    : accion === "borrar" ? `Escribí ${fila.slug} para confirmar`
+    : accion === "borrar" || accion === "mudar" ? `Escribe ${fila.slug} para confirmar`
     : "Motivo (obligatorio)";
   const boton =
     accion === "renombrar" ? "Guardar nombre"
     : accion === "archivar" ? "Confirmar archivo"
     : accion === "reactivar" ? "Confirmar reactivación"
+    : accion === "mudar" ? (busy ? "Copiando…" : "Pasar a base propia")
     : "Borrar para siempre";
 
   return (
@@ -238,6 +251,12 @@ function EditorCiclo({
       {accion === "archivar" && (
         <p className="plat-nota" style={{ margin: "0 0 var(--s2)" }}>
           Nadie entra, sale del ingreso y del análisis, y los datos quedan intactos. Se deshace con «Reactivar».
+        </p>
+      )}
+      {accion === "mudar" && (
+        <p className="plat-nota" style={{ margin: "0 0 var(--s2)" }}>
+          Copia los datos de «{fila.nombre}» a una base aparte de la del registro. Mientras copia nadie entra a
+          ese supermercado; al terminar, todos vuelven a entrar con su cuenta. No borra nada.
         </p>
       )}
       {accion === "borrar" && (
@@ -375,7 +394,7 @@ export function TablaEstados({
                 <div className="cod mut">
                   {c.slug}
                   {!c.activo && " · archivado"}
-                  {c.base_principal && " · base principal"}
+                  {c.base_principal && (c.en_base_principal === false ? " · cliente original" : " · base principal")}
                 </div>
                 {abierto === c.slug && (
                   <EditorEstado
@@ -433,6 +452,18 @@ export function TablaEstados({
                     Reactivar
                   </button>
                 )}{" "}
+                {c.activo && c.en_base_principal && (
+                  <>
+                    <button
+                      type="button"
+                      className="plat-btn mini"
+                      onClick={() => abrirCiclo(c.slug, "mudar")}
+                      title="Copia sus datos a una base aparte de la del registro. No borra nada."
+                    >
+                      Pasar a base propia
+                    </button>{" "}
+                  </>
+                )}
                 {!c.activo && !c.base_principal && (
                   <>
                     <button
@@ -480,7 +511,7 @@ function UltimoIngreso({ fila }: { fila: ClientePlataforma }) {
           {fila.dias_sin_ingreso !== null ? plural(fila.dias_sin_ingreso, "día", "días") : ""}
         </div>
       )}
-      {fila.archivar_desde && <div className="mut">Avisado: se archiva el {fechaCorta(fila.archivar_desde)}</div>}
+      {fila.archivar_desde && <div className="mut">Avisado: se elimina el {fechaCorta(fila.archivar_desde)}</div>}
     </>
   );
 }

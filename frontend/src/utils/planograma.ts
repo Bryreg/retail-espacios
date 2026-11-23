@@ -199,7 +199,7 @@ export function ocupadosDelPlano(id: number, piezas: readonly PiezaDelPlano[]): 
 export function textoDelEstadoDelPlano(p: Pick<PiezaDelPlano, "estado" | "pb" | "dibujado" | "bloqueada">, nombreDeLaOtra: string | null): string {
   if (p.bloqueada) return "Vendida · su lugar no se toca";
   switch (p.estado) {
-    case "sin_ubicar": return "Arrastrala a la cara";
+    case "sin_ubicar": return "Arrástrala a la cara";
     case "ubicada": return "Ubicada";
     case "falta": return `Le falta ${pct(p.pb - p.dibujado)}`;
     case "sobra": return `Sobra ${pct(p.dibujado - p.pb)}`;
@@ -263,11 +263,11 @@ export function pasosDelPlanograma(c: { destinos: number; sinUbicar: number; con
   const estado = (i: number): PasoDelPlanograma["estado"] => (hecho[i] ? "hecho" : i === ahora ? "ahora" : "despues");
   const n = c.destinos;
   return [
-    { numero: 1, titulo: "Elegí qué va", estado: estado(0),
+    { numero: 1, titulo: "Elige qué va", estado: estado(0),
       detalle: n === 0 ? "Categorías, marca propia o promociones" : `${n} ${n === 1 ? "elegido" : "elegidos"}` },
-    { numero: 2, titulo: "Dibujalo en la cara", estado: estado(1),
-      detalle: c.sinUbicar > 0 ? `Falta ubicar ${c.sinUbicar}` : c.conProblema > 0 ? `Revisá ${c.conProblema}` : n > 0 ? "Todo ubicado" : "Arrastrá cada uno a su lugar" },
-    { numero: 3, titulo: "Publicá con una fecha", estado: estado(2),
+    { numero: 2, titulo: "Dibújalo en la cara", estado: estado(1),
+      detalle: c.sinUbicar > 0 ? `Falta ubicar ${c.sinUbicar}` : c.conProblema > 0 ? `Revisa ${c.conProblema}` : n > 0 ? "Todo ubicado" : "Arrastra cada uno a su lugar" },
+    { numero: 3, titulo: "Publica con una fecha", estado: estado(2),
       detalle: c.publicada ? "Publicada" : "El equipo recibe la guía de montaje" },
   ];
 }
@@ -312,10 +312,10 @@ export function comoEstaLaCara(c: {
     if (motivo) {
       const titulo = motivo === "mueble_cambio" ? "El mueble cambió" : motivo === "vencida" ? `Venció ${haceCuanto(v.vencida_hace_dias!)}`
         : motivo === "no_coincide" ? "El montaje no coincide" : "No se pudo montar";
-      const texto = motivo === "mueble_cambio" ? `La versión ${v.numero} se hizo con otras medidas: revisala y publicá la siguiente.`
+      const texto = motivo === "mueble_cambio" ? `La versión ${v.numero} se hizo con otras medidas: revísala y publica la siguiente.`
         : motivo === "vencida" ? `La versión ${v.numero} sigue rigiendo hasta que publiques otra.`
-        : motivo === "no_coincide" ? "Lo montado no es lo planificado: revisalo con la foto."
-        : "Quien monta avisó que no se pudo: mirá el motivo.";
+        : motivo === "no_coincide" ? "Lo montado no es lo planificado: revísalo con la foto."
+        : "Quien monta avisó que no se pudo: mira el motivo.";
       const boton = motivo === "no_coincide" || motivo === "no_se_pudo" ? "Revisar el montaje" : "Nueva versión";
       return { estado: "para_revisar", motivo, tono: "falta", titulo, texto, boton };
     }

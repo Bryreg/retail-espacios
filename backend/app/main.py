@@ -316,9 +316,9 @@ def _run_lease_maintenance():
     except Exception:
         logger.exception("La cobranza automática falló")
 
-    # Las cuentas sin uso (2026-11-23): con `ARCHIVAR_INACTIVAS` apagado —el
+    # Las cuentas sin uso (2026-11-23): con `ELIMINAR_INACTIVAS` apagado —el
     # valor por defecto— sólo ENSAYA y deja una línea con lo que haría; prendido,
-    # avisa por correo y archiva (nunca borra) a las que nadie usa. De la
+    # avisa por correo y ELIMINA a las del plan gratis que nadie usa. De la
     # PLATAFORMA, una vez por vuelta, en su try. Ver
     # `services/cuentas_inactivas.py`.
     if _stop_mantenimiento.is_set():

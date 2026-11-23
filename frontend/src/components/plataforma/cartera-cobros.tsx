@@ -251,7 +251,7 @@ function EditorSuscripcion({
           ? `\n\n${prendida ? "Con la cobranza automática prendida" : "Cuando se prenda la cobranza automática"}, ` +
             `la cuenta va a pasar sola a sólo lectura ${payload.dia_solo_lectura} días después de vencida una ` +
             "cuenta de cobro, y nunca antes de 10 días después del aviso formal por correo. Nunca se suspende sola."
-          : "\n\nManual: el estado de cuenta lo seguís moviendo vos.")
+          : "\n\nManual: el estado de cuenta lo sigues moviendo tú.")
     );
     if (!seguro) return;
     setBusy(true);
@@ -276,11 +276,11 @@ function EditorSuscripcion({
   return (
     <div className="plat-editor">
       <p className="plat-nota" style={{ margin: "0 0 var(--s2)" }}>
-        El precio que se pactó con este cliente. Manual: el estado de cuenta lo movés vos. Automático:{" "}
+        El precio que se pactó con este cliente. Manual: el estado de cuenta lo mueves tú. Automático:{" "}
         {prendida
           ? "la escalera está prendida y la pasa sola a sólo lectura"
           : "cuando se prenda la escalera (hoy está apagada: sólo ensaya), pasa sola a sólo lectura"}{" "}
-        a los días que digas acá (30 o más) y diez días después del aviso formal como mínimo; nunca a suspendido.
+        a los días que digas aquí (30 o más) y diez días después del aviso formal como mínimo; nunca a suspendido.
       </p>
       <div className="linea">
         {campo(
@@ -551,7 +551,7 @@ function EditorPago({
       <p className="plat-nota" style={{ margin: "0 0 var(--s2)" }}>
         Falta {plata(factura.saldo_cop)} de {plata(factura.total_cop)}; el neto esperado era {plata(factura.neto_esperado_cop)}{" "}
         (retenciones estimadas {plata(factura.retenciones_estimadas_cop)}). Si la transferencia pagó varias cuentas de
-        cobro, registrá en cada una la parte que le toca, con la misma referencia.
+        cobro, registra en cada una la parte que le toca, con la misma referencia.
       </p>
       <div className="linea">
         <label className="campo corto">

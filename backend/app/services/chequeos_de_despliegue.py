@@ -30,7 +30,7 @@ def codigos_pc(db, slug: str) -> int:
     if total:
         log.warning(
             "Cliente %s: %d mueble(s) del plano y %d espacio(s) con un código que se lee como "
-            "participación (…-PC<n>): %s. Renombralos con la renumeración del plano "
+            "participación (…-PC<n>): %s. Renómbralos con la renumeración del plano "
             "(ver scripts/buscar_codigos_pc.py).",
             slug, len(muebles), len(espacios),
             ", ".join([c for _s, c, _r in muebles][:10] + [c for c, _s, _v in espacios][:10]),

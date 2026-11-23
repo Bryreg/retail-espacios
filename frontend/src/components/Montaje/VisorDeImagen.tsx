@@ -70,7 +70,7 @@ export default function VisorDeImagen({ url, titulo, onCerrar }: { url: string; 
             : { width: `${zoom * 100}%`, maxWidth: "none", height: "auto", display: "block" }} />
       </div>
       <p style={{ margin: 0, padding: "8px 12px calc(10px + env(safe-area-inset-bottom))", color: "rgba(255,255,255,.75)", fontSize: 12.5, textAlign: "center" }}>
-        Tocá dos veces para acercar · arrastrá para moverte
+        Toca dos veces para acercar · arrastra para moverte
       </p>
     </div>
   );

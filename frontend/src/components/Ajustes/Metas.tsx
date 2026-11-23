@@ -43,7 +43,7 @@ export default function MetasPorSede({ sedes }: { sedes: string[] }) {
     if (!f || (!f.ocupacion.trim() && !f.canon_tarifa.trim())) continue;
     const o = f.ocupacion.trim() ? entero(f.ocupacion, 100) : g.ocupacion;
     const c = f.canon_tarifa.trim() ? entero(f.canon_tarifa, 200) : g.canon_tarifa;
-    if (o === null || c === null) { errores.push(`Revisá las metas de ${s}.`); continue; }
+    if (o === null || c === null) { errores.push(`Revisa las metas de ${s}.`); continue; }
     sedesOut[s] = { ocupacion: o, canon_tarifa: c };
   }
 

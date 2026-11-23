@@ -112,7 +112,7 @@ export default function Buscador({ esAdmin, ctx, onCerrar }: { esAdmin: boolean;
         <label className="buscador-campo">
           <Search {...ICONO} />
           <input ref={campo} autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={tecla}
-            placeholder="Buscá una función, un espacio (PUN-07) o un término…" aria-label="Buscar"
+            placeholder="Busca una función, un espacio (PUN-07) o un término…" aria-label="Buscar"
             role="combobox" aria-expanded={resultados.length > 0} aria-controls="buscador-lista"
             aria-activedescendant={resultados[i] ? `buscador-${i}` : undefined} />
           <kbd>Esc</kbd>

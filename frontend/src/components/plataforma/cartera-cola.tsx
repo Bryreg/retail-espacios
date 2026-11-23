@@ -80,7 +80,7 @@ export function ColaLlamadas({
         <span>
           Orden:{" "}
           <b>
-            primero lo que no se puede ver, después la plata que se puede ir este mes, después la plata
+            primero lo que no se puede ver, después el dinero que se puede ir este mes, después el dinero
             que no está entrando.
           </b>
         </span>
@@ -89,7 +89,7 @@ export function ColaLlamadas({
             por riesgo
           </button>
           <button type="button" aria-pressed={orden === "plata"} onClick={() => onOrden("plata")}>
-            por plata
+            por dinero
           </button>
         </span>
       </div>

@@ -807,8 +807,8 @@ export default function Plataforma() {
                     onRevisarConexion={revisarConexion}
                   />
                   <p className="plat-nota">
-                    El orden por defecto es riesgo, no plata: el número más grande de la tabla casi nunca es el que se
-                    va esta semana. El orden por plata está a un clic y la regla se lee arriba de la lista.
+                    El orden por defecto es riesgo, no dinero: el número más grande de la tabla casi nunca es el que se
+                    va esta semana. El orden por dinero está a un clic y la regla se lee arriba de la lista.
                     {adopcionError ? ` La adopción no se pudo leer (${adopcionError}), así que las señales de cuenta fantasma, dormida y sin cuentas no entran en este orden.` : ""}
                   </p>
                 </>
@@ -833,7 +833,7 @@ export default function Plataforma() {
                     <EjeSpread clientes={metricas.clientes} tabla />
                   </div>
                   <p className="plat-nota">
-                    La <b>tarifa de referencia</b> de un cliente no sale nunca de su base: acá sólo viaja su relación
+                    La <b>tarifa de referencia</b> de un cliente no sale nunca de su base: aquí sólo viaja su relación
                     (cuánto cobra contra ella) y si existe. Un cliente sin tarifa cargada no tiene spread: se cuenta
                     aparte, con su nombre, y no se dibuja en cero.
                   </p>
@@ -958,7 +958,7 @@ export default function Plataforma() {
                   <p className="plat-nota">
                     {cobros.cartera?.cobranza_automatica
                       ? "La escalera automática está prendida: a las suscripciones automáticas las pasa sola a gracia y a sólo lectura (diez días después del aviso formal, como mínimo), y levanta sola lo que puso ella cuando se ponen al día. Nunca suspende ni toca lo que puso una persona."
-                      : "Los formularios de acá no cortan el servicio, y la escalera automática está apagada: sólo ensaya. El estado de cuenta se cambia en el cajón de arriba; el sistema sólo lo levanta si se marca al registrar un pago que deja al día."}{" "}
+                      : "Los formularios de aquí no cortan el servicio, y la escalera automática está apagada: sólo ensaya. El estado de cuenta se cambia en el cajón de arriba; el sistema sólo lo levanta si se marca al registrar un pago que deja al día."}{" "}
                     Lo que hace el sistema lo firma <span className="cod">sistema:cobranza</span>.
                   </p>
                 </div>
@@ -989,9 +989,9 @@ export default function Plataforma() {
                   />
                   <p className="plat-nota">
                     Un supermercado que se funda por el autoservicio nace en <b>plan gratis</b>: todo menos contratos y
-                    reservas. Su dueño pide la activación desde la app y llega un correo acá. Cuando entra la
+                    reservas. Su dueño pide la activación desde la app y llega un correo aquí. Cuando entra la
                     transferencia, <b>Activar plan</b> registra la suscripción y lo pasa a pago en un paso. Los
-                    clientes de antes están completos sin haber pasado por acá.
+                    clientes de antes están completos sin haber pasado por aquí.
                   </p>
                 </div>
               </details>
@@ -1011,7 +1011,7 @@ export default function Plataforma() {
                     setFilas={supresiones.setFilas}
                   />
                   <p className="plat-nota">
-                    Nada se borra desde acá: la supresión de un supermercado entero, si corresponde, se ejecuta a mano y fuera del sistema.
+                    Nada se borra desde aquí: la supresión de un supermercado entero, si corresponde, se ejecuta a mano y fuera del sistema.
                   </p>
                 </div>
               </details>
@@ -1227,14 +1227,14 @@ function fraseComposicion(c: Composicion): string {
 function fraseIngresoSerie(serie: PuntoTendencia[]): string {
   const con = serie.filter((p) => !p.sin_dato && p.ingreso_contratado_mes !== null);
   if (con.length < 2)
-    return `${plural(con.length, "mes de la ventana trae", "meses de la ventana traen")} ingreso publicado: con menos de 2 no hay tramo que contar en el panel de plata.`;
+    return `${plural(con.length, "mes de la ventana trae", "meses de la ventana traen")} ingreso publicado: con menos de 2 no hay tramo que contar en el panel de dinero.`;
   const primero = con[0];
   const ultimo = con[con.length - 1];
   const a = primero.ingreso_contratado_mes as number;
   const b = ultimo.ingreso_contratado_mes as number;
   const pico = con.reduce((m, p) => ((p.ingreso_contratado_mes as number) > (m.ingreso_contratado_mes as number) ? p : m), con[0]);
   return (
-    `En plata, de ${mesCorto(primero.periodo)} a ${mesCorto(ultimo.periodo)} la cartera pasó de ${plata(a)} a ` +
+    `En dinero, de ${mesCorto(primero.periodo)} a ${mesCorto(ultimo.periodo)} la cartera pasó de ${plata(a)} a ` +
     `${plata(b)} (${sig(b - a, (v) => plata(v))}${a > 0 ? ` · ${sig(((b / a - 1) * 100), (v) => pct(v))}` : ""}), ` +
     `con el techo de la ventana en ${mesCorto(pico.periodo)} (${plata(pico.ingreso_contratado_mes)}). ` +
     `Es el mismo eje de meses de arriba y otra unidad: por eso va en su propio panel y no en un segundo eje.`

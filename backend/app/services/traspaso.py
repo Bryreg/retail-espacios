@@ -40,7 +40,7 @@ from sqlalchemy import Integer, func, inspect, literal, select, text
 
 from app.auth import clave_epoca, invalidar_cache_membresia
 from app.clientes import (
-    Cliente, es_el_de_siempre, motor_de, sesion_registro,
+    Cliente, motor_de, sesion_registro, vive_en_la_base_principal,
 )
 from app.database import Base, engine as motor_por_defecto
 
@@ -266,13 +266,14 @@ def traspasar_al_principal(slug_origen: str) -> dict:
     reg = sesion_registro()
     try:
         filas = reg.query(ClienteRow).all()
-        principal = next((f for f in filas if es_el_de_siempre(f)), None)
+        # Por la BASE: el destino es la base principal, viva quien viva en ella.
+        principal = next((f for f in filas if vive_en_la_base_principal(f)), None)
         origen = next((f for f in filas if f.slug == (slug_origen or "").strip().lower()), None)
         if origen is None:
             raise LookupError("No hay un cliente con ese código.")
         if principal is None:
             raise ErrorDeTraspaso("No hay un cliente en la base principal.")
-        if origen.slug == principal.slug or es_el_de_siempre(origen):
+        if origen.slug == principal.slug or vive_en_la_base_principal(origen):
             raise ErrorDeTraspaso("Ese cliente ya es el de la base principal.")
         if not origen.activo:
             # Después de un traspaso, el origen queda archivado de RESPALDO.
@@ -281,8 +282,8 @@ def traspasar_al_principal(slug_origen: str) -> dict:
             # propósito.
             raise ErrorDeTraspaso(
                 "Ese cliente está archivado: si es el respaldo de un traspaso, pasarlo otra vez "
-                "pisaría todo lo que se trabajó desde entonces en el principal. Reactivalo primero "
-                "si de verdad querés usarlo."
+                "pisaría todo lo que se trabajó desde entonces en el principal. Reactívalo primero "
+                "si de verdad quieres usarlo."
             )
         cliente_origen = Cliente(
             slug=origen.slug, nombre=origen.nombre, db_name=origen.db_name, activo=origen.activo,

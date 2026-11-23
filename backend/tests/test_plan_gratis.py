@@ -282,6 +282,24 @@ def test_el_duenio_ve_precio_y_como_se_paga(gratis, monkeypatch):
     monkeypatch.setenv("PLAN_PRECIO_COP", "1800000")
     monkeypatch.setenv("PLAN_PRECIO_UNIDAD", "sede_mes")
     assert gratis.get("/api/clientes/mi-plan", headers=duena).json()["precio"] == {"valor_cop": 1_800_000, "unidad": "sede_mes"}
+    # El descuento por cantidad de sedes y desde cuántas se cotiza (decisión del
+    # dueño, 2026-11-23): también de variables, y sólo cobrando por sede.
+    monkeypatch.setenv("PLAN_PRECIO_COP", "490000")
+    monkeypatch.setenv("PLAN_DESCUENTO_DESDE_SEDE", "6")
+    monkeypatch.setenv("PLAN_DESCUENTO_PCT", "20")
+    monkeypatch.setenv("PLAN_COTIZAR_MAS_DE_SEDES", "10")
+    assert gratis.get("/api/clientes/mi-plan", headers=duena).json()["precio"] == {
+        "valor_cop": 490_000, "unidad": "sede_mes",
+        "descuento": {"desde_sede": 6, "pct": 20, "valor_cop": 392_000},
+        "cotizar_mas_de_sedes": 10,
+    }
+    monkeypatch.setenv("PLAN_DESCUENTO_PCT", "120")  # un porcentaje imposible no se muestra
+    assert "descuento" not in gratis.get("/api/clientes/mi-plan", headers=duena).json()["precio"]
+    monkeypatch.setenv("PLAN_DESCUENTO_PCT", "20")
+    monkeypatch.setenv("PLAN_PRECIO_UNIDAD", "supermercado_mes")
+    assert gratis.get("/api/clientes/mi-plan", headers=duena).json()["precio"] == {"valor_cop": 490_000, "unidad": "supermercado_mes"}
+    for variable in ("PLAN_DESCUENTO_DESDE_SEDE", "PLAN_DESCUENTO_PCT", "PLAN_COTIZAR_MAS_DE_SEDES"):
+        monkeypatch.delenv(variable)
     monkeypatch.setenv("PLAN_PRECIO_COP", "muchísimo")
     assert gratis.get("/api/clientes/mi-plan", headers=duena).json()["precio"] is None
 

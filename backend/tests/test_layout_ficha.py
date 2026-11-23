@@ -295,4 +295,4 @@ def test_una_participacion_de_un_tipo_sin_superficie_no_manda_a_buscar_una_opcio
     # Con receta (una góndola que se vende entera) sigue diciendo dónde se elige.
     gondola = {"code": "GON-01", "type": "gondola", "gondolaType": "double", "w": 0.9, "d": 0.9, "h": 1.8}
     motivo, frase = motivo_para_no_vender_parte(gondola, partir_codigo("NAVE-GON-01-PC1"))
-    assert motivo == PARTE_INEXISTENTE and "elegí «por participación» en «Cómo se vende»" in frase
+    assert motivo == PARTE_INEXISTENTE and "elige «por participación» en «Cómo se vende»" in frase

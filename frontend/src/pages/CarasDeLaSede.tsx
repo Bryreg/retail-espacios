@@ -161,7 +161,7 @@ export default function CarasDeLaSede() {
                       <div className={`cs-destinos${c.destinos.length ? "" : " vacio"}`}>{c.destinos.length ? c.destinos.join(" · ") : <span className="cs-tenue">—</span>}</div>
                       <div className="cs-estado">
                         {vendida
-                          ? <span className="cs-chip vendida" title="Lo vendido entero no se reparte: cuando termine, acá se reparte lo libre.">Vendida entera hasta el {fechaCorta(vendida)}</span>
+                          ? <span className="cs-chip vendida" title="Lo vendido entero no se reparte: cuando termine, aquí se reparte lo libre.">Vendida entera hasta el {fechaCorta(vendida)}</span>
                           : <span className={`cs-chip ${como.tono}`}>{como.titulo}</span>}
                       </div>
                       <div className={`cs-montaje${c.montaje ? "" : " vacio"} ${c.montaje === "no_coincide" || c.montaje === "no_se_pudo" ? "mal" : c.montaje === "coincide" ? "bien" : ""}`}>
