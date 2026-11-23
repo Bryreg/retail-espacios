@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session, defer
 from app.auth import require_admin, require_auth, require_auth_or_query_token
 from app.database import get_db
 from app.models.models import Supplier, SupplierAsset, SupplierAssetSpec
+from app.services.limites_del_gratis import cupo_de_archivos
 from app.services.bitacora import anotar
 from app.services.subidas import leer_con_tope
 
@@ -200,7 +201,7 @@ def listar(
     return [_salida(arte, nombre, ficha) for arte, nombre, ficha in filas]
 
 
-@router.post("/", response_model=ArteOut, status_code=201)
+@router.post("/", response_model=ArteOut, status_code=201, dependencies=[Depends(cupo_de_archivos)])
 async def subir(
     request: Request,
     rol: str = Depends(require_admin),

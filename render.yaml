@@ -105,10 +105,29 @@ services:
       # transferir (banco, tipo y número de cuenta, titular, NIT) que ven la
       # dueña de un supermercado CON suscripción y los correos de cobranza: un
       # dato bancario no se escribe en el repo. Sin ella, la pantalla dice que se
-      # comuniquen con RECABRA.
+      # comuniquen con RECABRA. Desde el plan gratis (2026-11-23) también la ve
+      # el dueño de un supermercado en plan gratis, en «Activar el plan», DESPUÉS
+      # de pedir la activación (PLAN_MOSTRAR_TRANSFERENCIA: con_solicitud —por
+      # defecto—, siempre o nunca).
       - key: COBRANZA_AUTOMATICA
         sync: false
       - key: COBRO_INSTRUCCIONES_TRANSFERENCIA
+        sync: false
+      # El plan gratis (2026-11-23): un supermercado que se funda por el
+      # autoservicio nace gratis (todo menos contratos y reservas) y pasa a pago
+      # cuando la operadora activa su plan desde la consola. Ver docs/operacion.md
+      # §13. PLAN_PRECIO_COP es el precio del plan pago en pesos enteros al mes
+      # (sin él, «Activar el plan» dice que RECABRA escribe con el valor: no
+      # inventa un número) y PLAN_PRECIO_UNIDAD dice de qué: supermercado_mes
+      # (por defecto) o sede_mes. Con valor por defecto y sin declarar acá:
+      # PLAN_AL_FUNDAR (gratis; con «pago» se apaga el plan gratis),
+      # SEDE_DE_EJEMPLO (1), PLAN_GRATIS_DEJA_CANCELAR (0) y los topes
+      # GRATIS_MAX_SEDES (3), GRATIS_MAX_MUEBLES_POR_SEDE (400),
+      # GRATIS_MAX_PERSONAS (10), GRATIS_MAX_CORREOS_POR_DIA (20) y
+      # GRATIS_MAX_ARCHIVOS_MB (100).
+      - key: PLAN_PRECIO_COP
+        sync: false
+      - key: PLAN_PRECIO_UNIDAD
         sync: false
       # El acceso por clave compartida (POST /api/auth/login) está APAGADO
       # desde 2026-10-01: se entra sólo con Google/correo. LOGIN_LEGADO=1 lo

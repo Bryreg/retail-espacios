@@ -1,0 +1,210 @@
+/**
+ * El plan gratis que pasa a pago al querer hacer contratos (2026-11-23), de
+ * punta a punta por la pantalla y con lo que queda en la BASE.
+ *
+ * Un supermercado que se funda por el alta nace en plan gratis, con una sede de
+ * ejemplo. Arma un contrato y ve el total; al guardar se abre «Activar el
+ * plan» —sin perder lo armado—; el dueño pide la activación; la operadora la ve
+ * en su consola y activa el plan; el mismo contrato, ahora sí, se guarda. Y
+ * quién ve qué: el dueño, cómo se paga; un administrador, a quién pedírselo; el
+ * trabajador, nunca plata.
+ *
+ * Va contra el servidor de las cuentas (`servidor.mjs` con `E2E_ALTAS=1`): el
+ * alta y el ingreso de verdad, con un verificador de identidad de prueba.
+ */
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  OPERADORA, TRANSFERENCIA, URL_ALTAS, cabecera, entrarConCuenta, fundar, hoyEnColombia, invitar, plano,
+  sesionDeCuenta, slugUnico, type Mueble, type SesionDeCuenta,
+} from "./sembrar";
+
+test.use({ baseURL: URL_ALTAS });
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+/** «23 nov 2026», como lo dice la pantalla. */
+const hoyCorto = () => {
+  const [a, m, d] = hoyEnColombia().split("-").map(Number);
+  return `${d} ${MESES[m - 1]} ${a}`;
+};
+
+const punta = (sede: string, code: string, cx: number): Mueble => ({
+  id: `f-${sede}-${code}`, code, sede, type: "punta", label: "Punta de góndola",
+  cx, cz: 3, rotY: 0, w: 1.6, d: 1.0, h: 1.8, color: "#818cf8",
+});
+
+async function graves(page: Page, zona: string) {
+  const r = await new AxeBuilder({ page }).include(zona).analyze();
+  return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`);
+}
+
+/** Arma un contrato de la punta en Contratos, sin guardarlo. Con `precio`,
+ *  lo escribe (sin tarifa de referencia el precio va en «Total»); sin él,
+ *  queda el de la tarifa de la sede, que ya viene puesto. */
+async function armarContrato(page: Page, espacio: string, proveedor: string, precio?: string) {
+  await page.goto("/contratos");
+  await page.getByRole("button", { name: new RegExp(`^${espacio}`) }).first().click();
+  if (precio) await page.getByLabel(`Precio total de ${espacio}`).fill(precio);
+  await page.getByLabel("Proveedor").fill(proveedor);
+}
+
+test("un supermercado nuevo: sede de ejemplo → arma un contrato → «Activar el plan» → solicitud → la consola activa → guarda", async ({ page, request, browser }) => {
+  test.setTimeout(180_000);
+  const slug = slugUnico("pg");
+  const correo = `ana@${slug}.example`;
+  const duenia = await fundar(request, slug, `Mercado ${slug}`, correo);
+  // Su primera sede propia, dibujada en plan gratis (el plano es gratis).
+  await plano(request, duenia, "TIENDA", [punta("TIENDA", "PUN-01", 3), punta("TIENDA", "PUN-02", 7)]);
+  await sesionDeCuenta(page, duenia, "EJEMPLO");
+
+  // ── 1. El Inicio dice dónde está: plan gratis y sede de ejemplo ──────────
+  await page.goto("/");
+  await expect(page.locator("[data-franja-ejemplo]")).toContainText("Esta sede es de ejemplo");
+  await expect(page.locator("[data-franja-ejemplo]")).toContainText("No manda correos");
+  await expect(page.locator("[data-plan-en-el-inicio]")).toContainText("Plan gratis");
+  await expect(page.locator("[data-rol-y-plan]")).toHaveText("Dueño · Plan gratis");
+  // La sede de ejemplo trae contratos: las cifras del Inicio no están en cero.
+  await expect(page.locator('[data-cifra-inicio="Contratos activos"]')).toContainText(/Contratos activos\s*[1-9]/);
+  await expect(page.locator('[data-cifra-inicio="Por vencer (30 días)"]')).toContainText(/Por vencer \(30 días\)\s*2/);
+  expect(await graves(page, "[data-franja-ejemplo]")).toEqual([]);
+  expect(await graves(page, "[data-plan-en-el-inicio]")).toEqual([]);
+
+  // ── 2. En su sede, arma un contrato y ve el total ───────────────────────
+  await page.getByLabel("Sede", { exact: true }).selectOption("TIENDA");
+  await expect(page.locator("[data-franja-ejemplo]")).toHaveCount(0);
+  await armarContrato(page, "PUN-01", "Proveedor Propio", "1800000");
+  await expect(page.locator(".pie-contrato")).toContainText("1.800.000");
+
+  // ── 3. «Guardar contrato» abre «Activar el plan»; nada se guarda ────────
+  await page.getByRole("button", { name: "Guardar contrato" }).click();
+  const dialogo = page.locator("[data-activar-plan]");
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo).toHaveAttribute("data-rol", "duenio");
+  await expect(dialogo.getByRole("heading", { name: "Activar el plan" })).toBeVisible();
+  await expect(dialogo).toContainText("Lo que armaste sigue en pantalla");
+  await expect(dialogo).toContainText("Hacer contratos y reservas con tus proveedores");
+  // El precio no está configurado: no se inventa un número.
+  await expect(dialogo.locator("[data-precio]")).toHaveAttribute("data-precio", "no");
+  await expect(dialogo.locator("[data-precio]")).toContainText("RECABRA te escribe con el valor");
+  expect(await dialogo.locator("[data-plata]").innerText()).not.toMatch(/\$\s?\d/);
+  // Cómo se paga; los datos para transferir, recién al pedir la activación.
+  await expect(dialogo).toContainText("Por transferencia");
+  await expect(dialogo).toContainText("aparecen acá al pedir la activación");
+  await expect(dialogo.locator("[data-transferencia]")).toHaveCount(0);
+  expect(await graves(page, "[data-activar-plan]")).toEqual([]);
+  const comercial = async () => (await request.get("/api/spaces/comercial", { headers: cabecera(duenia) })).json();
+  expect((await comercial())["TIENDA-PUN-01"]).toBeUndefined();
+
+  // ── 4. «Pedir la activación»: queda dicho, y sin duplicar ───────────────
+  await dialogo.getByRole("button", { name: "Pedir la activación" }).click();
+  await expect(dialogo.locator("[data-solicitud-enviada]")).toContainText(`Solicitud enviada el ${hoyCorto()}`);
+  await expect(dialogo.getByRole("button", { name: "Pedir la activación" })).toHaveCount(0);
+  await expect(dialogo.locator("[data-transferencia]")).toHaveText(TRANSFERENCIA);
+  expect(await graves(page, "[data-activar-plan]")).toEqual([]);
+  // Escape cierra, y lo armado sigue ahí.
+  await page.keyboard.press("Escape");
+  await expect(dialogo).toHaveCount(0);
+  await expect(page.getByLabel("Proveedor")).toHaveValue("Proveedor Propio");
+  await expect(page.getByLabel("Precio total de PUN-01")).toHaveValue(/1[.\s]?800[.\s]?000/);
+  await expect(page.locator(".pie-contrato")).toContainText("1.800.000");
+  // Otra vez «Guardar»: la misma solicitud, sin botón para pedirla de nuevo.
+  await page.getByRole("button", { name: "Guardar contrato" }).click();
+  await expect(dialogo.locator("[data-solicitud-enviada]")).toBeVisible();
+  await expect(dialogo.getByRole("button", { name: "Pedir la activación" })).toHaveCount(0);
+  await dialogo.getByRole("button", { name: "Cerrar", exact: true }).last().click();
+  await expect(dialogo).toHaveCount(0);
+
+  // ── 5. La operadora la ve en su consola y activa el plan ────────────────
+  const operadora = await entrarConCuenta(request, OPERADORA);
+  expect(operadora.plataforma).toBe(true);
+  const consola = await (await browser.newContext({ baseURL: URL_ALTAS, locale: "es-CO", timezoneId: "America/Bogota" })).newPage();
+  await sesionDeCuenta(consola, operadora);
+  await consola.goto("/plataforma");
+  const cajon = consola.locator("[data-cajon-planes]");
+  await cajon.locator("summary").click();
+  const pedido = cajon.locator(`[data-solicitud="${slug}"]`);
+  await expect(pedido).toContainText(correo);
+  await expect(cajon.locator(`[data-plan-de="${slug}"] [data-plan]`)).toHaveAttribute("data-plan", "gratis");
+  await pedido.getByRole("button", { name: "Activar plan" }).click();
+  const editor = cajon.locator(`[data-activar-plan-consola="${slug}"]`);
+  await editor.getByLabel("Referencia del pago").fill("TRF-E2E-0001");
+  await editor.getByLabel("Valor al mes (pesos)").fill("1800000");
+  await editor.getByRole("button", { name: "Activar plan" }).click();
+  await expect(cajon.locator(`[data-plan-de="${slug}"] [data-plan]`)).toHaveAttribute("data-plan", "pago");
+  await expect(cajon.locator(`[data-solicitud="${slug}"]`)).toHaveCount(0);
+  await consola.context().close();
+
+  // ── 6. El mismo contrato, ahora sí, se guarda ───────────────────────────
+  await page.getByRole("button", { name: "Guardar contrato" }).click();
+  await expect(page.locator("[data-que-pasa-ahora]")).toBeVisible();
+  await expect(dialogo).toHaveCount(0);
+  await expect.poll(async () => (await comercial())["TIENDA-PUN-01"]?.supplierName).toBe("Proveedor Propio");
+  expect((await comercial())["TIENDA-PUN-01"]?.negotiatedValue).toBe(1_800_000);
+  await expect(page.locator("[data-rol-y-plan]")).toHaveText("Dueño");
+
+  // ── 7. Con el plan activo se ofrece borrar la sede de ejemplo ───────────
+  await page.goto("/");
+  await page.getByLabel("Sede", { exact: true }).selectOption("EJEMPLO");
+  const franja = page.locator("[data-franja-ejemplo]");
+  await expect(franja).toContainText("Tu plan ya está activo");
+  await franja.getByRole("button", { name: "Borrar la sede de ejemplo" }).click();
+  await expect(franja).toContainText("No se puede deshacer");
+  await franja.getByRole("button", { name: "Sí, borrarla" }).click();
+  await expect(franja).toHaveCount(0);
+  await expect(page.getByLabel("Sede", { exact: true })).toHaveValue("TIENDA");
+  await expect.poll(async () => {
+    const planos = await (await request.get("/api/layout/", { headers: cabecera(duenia) })).json();
+    return planos.map((p: { sede: string }) => p.sede);
+  }).toEqual(["TIENDA"]);
+  // Lo propio sigue: su contrato, y ni un proveedor de ejemplo.
+  expect(Object.keys(await comercial())).toEqual(["TIENDA-PUN-01"]);
+  const proveedores = await (await request.get("/api/suppliers/", { headers: cabecera(duenia) })).json();
+  expect(proveedores.map((p: { name: string }) => p.name)).toEqual(["Proveedor Propio"]);
+});
+
+test("quién ve qué: un administrador ve a quién pedírselo y el trabajador nunca ve plata", async ({ page, request, browser }) => {
+  test.setTimeout(120_000);
+  const slug = slugUnico("pq");
+  const correoDuenia = `ana@${slug}.example`;
+  const duenia = await fundar(request, slug, `Mercado ${slug}`, correoDuenia);
+  await invitar(request, duenia, `beto@${slug}.example`, "admin");
+  await invitar(request, duenia, `tito@${slug}.example`, "worker");
+  const beto: SesionDeCuenta = await entrarConCuenta(request, `beto@${slug}.example`, slug);
+  const tito: SesionDeCuenta = await entrarConCuenta(request, `tito@${slug}.example`, slug);
+  expect([beto.rol_cliente, tito.rol_cliente]).toEqual(["admin", "worker"]);
+
+  // ── El administrador (no dueño): hay que activar, y a quién pedírselo ───
+  await sesionDeCuenta(page, beto, "EJEMPLO");
+  await armarContrato(page, "PUN-07", "Proveedor Propio");
+  await page.getByRole("button", { name: "Guardar contrato" }).click();
+  const dialogo = page.locator("[data-activar-plan]");
+  await expect(dialogo).toHaveAttribute("data-rol", "admin");
+  await expect(dialogo.locator("[data-pedirselo]")).toContainText("el dueño del supermercado");
+  await expect(dialogo.locator("[data-pedirselo]")).toContainText(correoDuenia);
+  await expect(dialogo.locator("[data-plata]")).toHaveCount(0);
+  await expect(dialogo.getByRole("button", { name: "Pedir la activación" })).toHaveCount(0);
+  const texto = await dialogo.innerText();
+  expect(texto).not.toMatch(/\$|transferencia|Banco/i);
+  expect(await graves(page, "[data-activar-plan]")).toEqual([]);
+  await dialogo.getByRole("button", { name: "Cerrar", exact: true }).last().click();
+  await expect(page.getByLabel("Proveedor")).toHaveValue("Proveedor Propio");
+  // Lo que le contesta el servidor tampoco lleva plata.
+  const suPlan = await (await request.get("/api/clientes/mi-plan", { headers: cabecera(beto) })).json();
+  expect(Object.keys(suPlan).sort()).toEqual(["duena", "duenos", "incluye_gratis", "incluye_pago", "plan", "sede_de_ejemplo", "solicitud"]);
+
+  // ── El trabajador: sabe que es la sede de ejemplo, y nada más ───────────
+  const suPagina = await (await browser.newContext({ baseURL: URL_ALTAS, locale: "es-CO", timezoneId: "America/Bogota" })).newPage();
+  await sesionDeCuenta(suPagina, tito, "EJEMPLO");
+  await suPagina.goto("/");
+  await expect(suPagina.locator("[data-rol-y-plan]")).toHaveText("Trabajador · Plan gratis");
+  await expect(suPagina.locator("[data-franja-ejemplo]")).toContainText("Esta sede es de ejemplo");
+  await expect(suPagina.locator("[data-franja-ejemplo]").getByRole("button")).toHaveCount(0);
+  await expect(suPagina.locator("[data-plan-en-el-inicio]")).toHaveCount(0);
+  await suPagina.locator("[data-rol-y-plan]").click();
+  await expect(suPagina.locator("[data-plan-en-la-cuenta]")).toContainText("Plan gratis");
+  await expect(suPagina.getByText("Activar el plan")).toHaveCount(0);
+  expect(await suPagina.locator("body").innerText()).not.toMatch(/\$\s?\d/);
+  expect(await (await request.get("/api/clientes/mi-plan", { headers: cabecera(tito) })).json())
+    .toEqual({ plan: "gratis", duena: false, sede_de_ejemplo: "EJEMPLO" });
+  await suPagina.context().close();
+});

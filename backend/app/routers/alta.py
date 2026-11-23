@@ -16,6 +16,7 @@ El freno de fuerza bruta reutiliza las mismas tres funciones de
 `borrar_fallos`), parametrizadas por `IntentoAlta` -- tabla propia, no
 contamina ni `login_attempts` ni `oauth_attempts`.
 """
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -38,11 +39,14 @@ from app.routers.auth import (
     frenar_si_hay_muchos_fallos,
 )
 from app.services.firebase_tokens import VerificadorDeIdToken, get_verificador
+from app.services import plan as plan_srv
+from app.services import sede_de_ejemplo
 from app.services import terminos as terminos_srv
 # Registra `aceptaciones_de_terminos` en `Base.metadata` antes de `create_all()`.
 from app.models import terminos as _tablas_de_terminos  # noqa: F401
 
 router = APIRouter(prefix="/clientes", tags=["clientes"])
+log = logging.getLogger("recabra.alta")
 
 # Códigos que nadie puede fundar por acá: son rutas o nombres propios del
 # sistema, no supermercados. Lista propia del alta self-service -- `crear_cliente`
@@ -280,6 +284,12 @@ def alta_self_service(
         # version).
         reg.add(Membresia(usuario_id=usuario.id, cliente_slug=cliente.slug, rol="owner", activo=True))
         reg.add(Fundacion(usuario_id=usuario.id, cliente_slug=cliente.slug))
+        # El supermercado que se funda por acá nace en PLAN GRATIS (2026-11-23):
+        # todo menos contratos y reservas (`app/plan.py`). Los que funda la
+        # consola, Galerías y todo cliente de antes no tienen fila: completos.
+        nace_gratis = plan_srv.plan_al_fundar() == "gratis"
+        if nace_gratis:
+            plan_srv.nacer_gratis(reg, cliente.slug)
         if not _tiene_consentimiento_vigente(reg, usuario.id):
             reg.add(Consentimiento(usuario_id=usuario.id, version=VERSION_POLITICA, ip=ip, origen="alta"))
         if terminos_vigentes is not None:
@@ -301,6 +311,16 @@ def alta_self_service(
         cdb = sesion_de(cliente)
         try:
             epoca = epoca_de(cdb, "admin")
+            # Y con una sede de ejemplo para recorrer (`services/sede_de_ejemplo.py`).
+            # Si la siembra falla, el alta NO falla: el supermercado queda
+            # fundado, sin ejemplo, y el motivo va al log.
+            if nace_gratis and sede_de_ejemplo.se_siembra():
+                try:
+                    sede_de_ejemplo.sembrar(cdb)
+                    cdb.commit()
+                except Exception:  # noqa: BLE001
+                    cdb.rollback()
+                    log.exception("No se pudo sembrar la sede de ejemplo de %s", cliente.slug)
         finally:
             cdb.close()
 

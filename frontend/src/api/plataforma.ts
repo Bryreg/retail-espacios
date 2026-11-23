@@ -958,3 +958,61 @@ export const getDetalleCliente = (slug: string, periodo?: string): Promise<Detal
       params: periodo ? { periodo } : undefined,
     })
     .then((r) => r.data);
+
+// ─── El plan de cada cliente: gratis o pago (2026-11-23) ────────────────────
+//
+// Un supermercado que se funda por el autoservicio nace en plan gratis (todo
+// menos contratos y reservas). Su dueño pide la activación desde la app; acá se
+// ve la solicitud y, cuando llega el pago, «Activar plan» registra la
+// suscripción y lo pasa a pago en un paso. `sin_fila`: un cliente de antes
+// (Galerías, los que fundó la consola), completo sin haber pasado por acá.
+
+export interface PlanDeConsola {
+  slug: string;
+  nombre: string;
+  activo: boolean;
+  plan: "gratis" | "pago";
+  sin_fila: boolean;
+  cambiado_en: string | null;
+  cambiado_por: string | null;
+  solicitud_pendiente: boolean;
+  tiene_suscripcion: boolean;
+  base_principal: boolean;
+}
+
+export interface SolicitudDeActivacion {
+  id: number;
+  cliente_slug: string;
+  cliente_nombre: string | null;
+  email: string;
+  estado: "pendiente" | "atendida" | "descartada";
+  creada_en: string | null;
+  atendida_en: string | null;
+  atendida_por: string | null;
+}
+
+export interface PlanesDeConsola {
+  clientes: PlanDeConsola[];
+  solicitudes: SolicitudDeActivacion[];
+  /** El precio configurado (`PLAN_PRECIO_COP`), o `null`. */
+  precio: { valor_cop: number; unidad: UnidadCobro } | null;
+}
+
+export const getPlanes = (): Promise<PlanesDeConsola> =>
+  client.get<PlanesDeConsola>("/plataforma/planes").then((r) => r.data);
+
+export interface ActivarPlanPayload {
+  referencia_pago: string;
+  motivo?: string | null;
+  /** Sólo si el cliente todavía no tiene suscripción. */
+  suscripcion?: Pick<SuscripcionPayload, "modo" | "valor_cop" | "unidad" | "cantidad"> | null;
+}
+
+export const activarPlan = (slug: string, payload: ActivarPlanPayload): Promise<{ plan: string; movido: boolean; avisados: number }> =>
+  client.post(`${rutaCliente(slug)}/plan/activar`, payload).then((r) => r.data);
+
+export const cambiarPlan = (slug: string, plan: "gratis" | "pago", motivo: string): Promise<{ plan: string; movido: boolean }> =>
+  client.put(`${rutaCliente(slug)}/plan`, { plan, motivo }).then((r) => r.data);
+
+export const descartarSolicitud = (id: number): Promise<SolicitudDeActivacion> =>
+  client.post<SolicitudDeActivacion>(`/plataforma/solicitudes-de-activacion/${id}/descartar`).then((r) => r.data);

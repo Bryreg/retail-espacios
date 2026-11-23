@@ -13,13 +13,19 @@
  *
  * Variables: `E2E_PYTHON` (el intérprete con las dependencias del backend; por
  * defecto `python3`), `E2E_PORT` (8765), `E2E_TMP` (dónde crear la carpeta).
+ *
+ * Con `E2E_ALTAS=1` levanta el SEGUNDO servidor (2026-11-23), el de los
+ * recorridos que necesitan cuentas (el plan gratis): `e2e/app_e2e.py` —la app
+ * de verdad con un verificador de identidad de prueba—, en `E2E_PORT_ALTAS`
+ * (el puerto de siempre + 100), con su propia base y una operadora de la
+ * plataforma. Nada de eso existe en el servidor de los demás recorridos.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { JWT_SECRET_E2E, PUERTO_E2E } from "./constantes.mjs";
+import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_E2E, TRANSFERENCIA_E2E } from "./constantes.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const backend = join(aqui, "..", "..", "backend");
@@ -30,10 +36,13 @@ if (!existsSync(dist)) {
 }
 
 const carpeta = mkdtempSync(join(process.env.E2E_TMP || tmpdir(), "recabra-e2e-"));
-const puerto = String(PUERTO_E2E);
+const conAltas = process.env.E2E_ALTAS === "1";
+const puerto = String(conAltas ? PUERTO_ALTAS_E2E : PUERTO_E2E);
 const python = process.env.E2E_PYTHON || "python3";
+// `--app-dir`: la carpeta de `app_e2e.py`; `app` (el backend) sale del `cwd`.
+const queApp = conAltas ? ["--app-dir", aqui, "app_e2e:app"] : ["app.main:app"];
 
-const hijo = spawn(python, ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", puerto], {
+const hijo = spawn(python, ["-m", "uvicorn", ...queApp, "--host", "127.0.0.1", "--port", puerto], {
   cwd: backend,
   stdio: "inherit",
   env: {
@@ -47,6 +56,11 @@ const hijo = spawn(python, ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.
     // Sin correo de verdad, sin respaldo, sin Sentry: nada sale de la máquina.
     SMTP_USER: "", SMTP_PASSWORD: "", EMAIL_API_KEY: "", SENTRY_DSN: "", LOG_FORMAT: "texto",
     APP_URL: `http://127.0.0.1:${puerto}`,
+    // Sólo en el servidor de las altas: quién opera la plataforma y unos datos
+    // para transferir DE PRUEBA. El precio queda SIN configurar a propósito:
+    // el recorrido comprueba que la pantalla no inventa un número.
+    ...(conAltas ? { OPERADOR_EMAILS: OPERADORA_E2E, PLAN_PRECIO_COP: "", PLAN_AL_FUNDAR: "", SEDE_DE_EJEMPLO: "",
+      PLAN_MOSTRAR_TRANSFERENCIA: "", COBRO_INSTRUCCIONES_TRANSFERENCIA: TRANSFERENCIA_E2E } : {}),
   },
 });
 

@@ -401,3 +401,68 @@ montaje y planometrías, con `LIMPIAR_FOTOS_VENCIDAS` (§8); los respaldos, a lo
 días (regla del bucket, §2). Un valor menor que 1 o que no es un número se ignora
 (con un WARNING) y vale el de por defecto: un «0» no vacía la bitácora.
 
+
+## 13. El plan gratis y la activación del plan pago
+
+Desde el 2026-11-23 un supermercado que se funda por el autoservicio **nace en plan gratis**:
+puede todo menos crear, renovar, editar, confirmar o cancelar contratos y reservas. Nace además
+con una sede **EJEMPLO** (muebles, proveedores y contratos inventados, para recorrer la app), que
+no manda correos, no cuenta en las cifras de la consola y se borra con un botón. Galerías y todo
+cliente que ya existía, y los que se fundan a mano, **no tienen fila de plan y están completos**.
+
+### Cuando un dueño pide la activación
+
+1. Llega un correo a `OPERADOR_EMAILS`: «RECABRA · piden activar el plan», con el supermercado,
+   su código y quién la pidió. También está en la consola: *Lo operativo › Planes › Solicitudes de
+   activación*.
+2. Escribirle al dueño con el valor (si `PLAN_PRECIO_COP` no está cargado, la pantalla le dijo
+   «RECABRA te escribe con el valor») y esperar la transferencia. Los datos para transferir
+   (`COBRO_INSTRUCCIONES_TRANSFERENCIA`) él ya los ve en «Activar el plan» desde que la pidió.
+3. Con la plata en el banco: *Planes › «Activar plan»* en su fila. Se escribe la **referencia del
+   pago** y, si todavía no tiene suscripción, el **valor al mes** y si es por supermercado o por
+   sede. Un solo paso: registra la suscripción (manual; los datos de facturación y las retenciones
+   se completan después en *Cobros*), pasa el cliente a pago, cierra la solicitud y le manda al
+   dueño «Su plan de RECABRA está activo». Desde ese momento guarda contratos.
+4. La cuenta de cobro y el pago se registran como siempre, en *Cobros*.
+
+«Cerrar sin activar» cierra una solicitud que no va (un error, un pedido repetido de palabra); el
+dueño puede volver a pedirla. Todo lo que se hace con el plan de un cliente queda en su historial
+(`GET /api/plataforma/clientes/<código>/plan`) y en su reporte de transparencia, sin montos.
+
+### Bajar a gratis, o pasar a pago sin pago
+
+*Planes › «Bajar a gratis»*, con motivo. Los contratos que el supermercado ya tenía **se siguen
+viendo y siguen corriendo** (montajes, vencimientos, avisos); lo que no puede es hacer nuevos ni
+tocar los que hay. No es «sólo lectura»: el plano, las tarifas y el equipo siguen andando, y el
+estado de cuenta no cambia. El cliente de la base principal no baja a gratis. «Pasar a pago sin
+pago» es para una cortesía o para deshacer un error: no registra suscripción ni manda correo.
+
+### Las variables (Render → Environment)
+
+| Variable | Por defecto | Qué |
+|---|---|---|
+| `PLAN_PRECIO_COP` | — | Precio del plan pago, en pesos enteros al mes. Sin ella, la pantalla no muestra un número |
+| `PLAN_PRECIO_UNIDAD` | `supermercado_mes` | `supermercado_mes` o `sede_mes` |
+| `PLAN_MOSTRAR_TRANSFERENCIA` | `con_solicitud` | Cuándo ve el dueño los datos para transferir: `con_solicitud`, `siempre` o `nunca` |
+| `PLAN_AL_FUNDAR` | `gratis` | Con `pago`, el plan gratis queda apagado: el que se funda nace completo, como antes |
+| `SEDE_DE_EJEMPLO` | `1` | Con `0`, el que se funda nace sin sede de ejemplo |
+| `PLAN_GRATIS_DEJA_CANCELAR` | `0` | Con `1`, en plan gratis se puede cancelar un contrato o una reserva que ya existía |
+| `GRATIS_MAX_SEDES` | 3 | Tope del plan gratis: sedes con plano (sin contar la de ejemplo) |
+| `GRATIS_MAX_MUEBLES_POR_SEDE` | 400 | Muebles en el plano de una sede |
+| `GRATIS_MAX_PERSONAS` | 10 | Equipo más invitaciones pendientes |
+| `GRATIS_MAX_CORREOS_POR_DIA` | 20 | Correos que la cuenta hace salir en un día (invitaciones, guías, prueba) |
+| `GRATIS_MAX_ARCHIVOS_MB` | 100 | Lo que pesan sus archivos |
+
+Un tope en `0` queda apagado; uno mal escrito vale el de por defecto. Ninguno recorta lo que ya
+hay, y ninguno vale para quien tiene el plan activo.
+
+### Si algo sale mal
+
+- **Hay que apagar el plan gratis ya**: `PLAN_AL_FUNDAR=pago` (y, si hace falta,
+  `SEDE_DE_EJEMPLO=0`). Los que ya nacieron gratis siguen gratis hasta que se los active.
+- **Un supermercado nuevo nació sin sede de ejemplo**: la siembra falló y el alta siguió (está en
+  el log: «No se pudo sembrar la sede de ejemplo de …»). No hay que hacer nada: la app anda igual.
+- **Pasarela de pagos**: no hay ninguna conectada. El punto de enganche es
+  `services/plan.py::activar_plan(slug, origen="pasarela", referencia_pago=…)`; conectar una
+  (Wompi) es escribir su webhook firmado y llamarla. Cambia la portada, que dice que no se usa
+  pasarela, y la política (un encargado nuevo).

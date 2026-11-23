@@ -1,0 +1,189 @@
+/**
+ * El plan gratis que pasa a pago al querer hacer contratos (2026-11-23)
+ *   npm run probar:plan
+ *
+ * ── Por qué existe este archivo ──────────────────────────────────────────────
+ *
+ * Un supermercado que se funda por el autoservicio nace en plan gratis: todo
+ * menos contratos y reservas. La autoridad es el servidor (`backend/app/plan.py`:
+ * 402 con `X-Plan: gratis`; lo prueban `tests/test_compuerta_del_plan.py` y
+ * `tests/test_plan_gratis.py`). Acá va lo que tiene que cumplir la PANTALLA:
+ *
+ *   · el 402 del plan se reconoce por SU cabecera y no por la de la cobranza, y
+ *     abre «Activar el plan» desde cualquier pantalla, sólo a quien administra;
+ *   · Contratos pregunta el plan ANTES de mandar nada y de tocar el plano, así
+ *     lo que se armó no se pierde;
+ *   · quién ve qué lo decide el servidor: la pantalla no esconde nada con un
+ *     `if` de rol, sólo dibuja lo que llega; ningún monto escrito a mano;
+ *   · el plan no se guarda en el navegador (lleva precio y datos para pagar);
+ *   · un solo amarillo por archivo y `var(--signal)` sólo en `.btn-principal`;
+ *   · el diálogo es un diálogo de verdad y baja recién cuando se abre.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+const raiz = join(aqui, "..");
+const leer = (p) => readFileSync(join(raiz, p), "utf8");
+const leerPy = (p) => readFileSync(join(raiz, "../backend/app", p), "utf8");
+const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+
+let hechas = 0;
+const prueba = async (n, fn) => {
+  try { await fn(); hechas++; console.log("  ok   " + n); }
+  catch (e) { console.error("  FALLA " + n + "\n         " + e.message.split("\n").join("\n         ")); process.exitCode = 1; }
+};
+
+const r = await build({
+  stdin: { contents: 'export * as P from "./src/api/porElPlan.ts";', resolveDir: raiz, loader: "ts" },
+  bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "silent",
+});
+const { P } = await import("data:text/javascript;base64," + Buffer.from(r.outputFiles[0].text).toString("base64"));
+
+const ARCHIVOS = [
+  "src/components/Plan/ActivarElPlan.tsx", "src/components/Plan/PlanEnPantalla.tsx", "src/components/Plan/usePlan.ts",
+  "src/store/planStore.ts", "src/api/plan.ts", "src/api/porElPlan.ts", "src/components/plataforma/cartera-planes.tsx",
+];
+
+console.log("plan · el 402 del plan gratis");
+
+await prueba("se reconoce por `X-Plan: gratis`, no por el 402 a secas ni por la cabecera de la cobranza", () => {
+  const con = (status, headers) => ({ response: { status, headers } });
+  assert.equal(P.esPorElPlan(con(402, { "x-plan": "gratis" })), true);
+  assert.equal(P.esPorElPlan(con(402, { "x-plan": " GRATIS " })), true);
+  assert.equal(P.esPorElPlan(con(402, { "x-estado-cuenta": "solo_lectura" })), false, "ése es el corte de la cobranza");
+  assert.equal(P.esPorElPlan(con(402, {})), false);
+  assert.equal(P.esPorElPlan(con(402, { "x-plan": "pago" })), false);
+  assert.equal(P.esPorElPlan(con(409, { "x-plan": "gratis" })), false);
+  assert.equal(P.esPorElPlan(con(403, { "x-plan": "gratis" })), false);
+  for (const raro of [null, undefined, {}, new Error("red"), { response: null }]) assert.equal(P.esPorElPlan(raro), false);
+  // La misma cabecera y el mismo valor que escribe el servidor.
+  const py = leerPy("plan.py");
+  assert.match(py, /CABECERA_PLAN = "X-Plan"/);
+  assert.match(py, /PLAN_GRATIS = "gratis"/);
+  assert.match(py, /status_code=402/);
+});
+
+await prueba("el interceptor abre «Activar el plan» sólo a quien administra, y no lo confunde con el estado de cuenta", () => {
+  const c = sinComentarios(leer("src/api/client.ts"));
+  assert.match(c, /else if \(esPorElPlan\(err\)\) \{\s*if \(useAuthStore\.getState\(\)\.role === "admin"\) usePlanStore\.getState\(\)\.abrir\(\);\s*\} else \{\s*const estado = estadoDelCorte\(err\);/,
+    "el 402 del plan tiene que mirarse ANTES que el del estado de cuenta, y abrir sólo para administración");
+  assert.ok(!/marcarEstadoCuenta[^;]*plan/i.test(c), "el plan no se anota como estado de cuenta");
+});
+
+console.log("\nplan · Contratos");
+
+await prueba("«Guardar contrato» y «Reservar» preguntan el plan antes de mandar nada y de tocar el plano", () => {
+  const c = sinComentarios(leer("src/components/Contrato/Contrato.tsx"));
+  const guardar = c.slice(c.indexOf("async function guardar()"));
+  const iPlan = guardar.indexOf("await sigueGratis()");
+  assert.ok(iPlan > 0, "guardar() no pregunta el plan");
+  for (const [despues, que] of [['setEstado("guardando")', "el estado «guardando»"], ["planoPendiente.escribir()", "escribir el plano"],
+    ["guardarContrato(lo)", "mandar el contrato"], ["setRechazo(null)", "borrar el rechazo anterior"]]) {
+    assert.ok(guardar.indexOf(despues) > iPlan, `${que} va después de preguntar el plan`);
+  }
+  assert.match(guardar, /if \(await sigueGratis\(\)\) \{\s*abrirActivarElPlan\(\);\s*return;\s*\}/, "en plan gratis se abre el diálogo y NO se sigue");
+  // Lo armado no se toca: entre la pregunta y el `return` no hay un solo `set…(`.
+  const tramo = guardar.slice(iPlan, guardar.indexOf("return;", iPlan));
+  assert.ok(!/\bset[A-Z]\w*\(/.test(tramo), "abrir «Activar el plan» no puede vaciar nada del contrato");
+});
+
+await prueba("si el plan ya está activo (o no se puede preguntar), se manda el pedido: decide el servidor", () => {
+  const u = sinComentarios(leer("src/components/Plan/usePlan.ts"));
+  const f = u.slice(u.indexOf("export async function sigueGratis"), u.indexOf("export function abrirActivarElPlan"));
+  assert.match(f, /if \(antes && antes\.plan !== "gratis"\) return false;/, "con el plan activo no se vuelve a preguntar");
+  assert.match(f, /const ahora = await leerPlan\(\);\s*return ahora\?\.plan === "gratis";/, "se relee: la operadora pudo activarlo");
+  assert.match(u, /catch \{\s*return null;\s*\}/, "sin red, `leerPlan` devuelve null (y `sigueGratis`, false)");
+});
+
+console.log("\nplan · quién ve qué");
+
+await prueba("la pantalla dibuja lo que manda el servidor: el precio y cómo se paga sólo si llegaron", () => {
+  const d = sinComentarios(leer("src/components/Plan/ActivarElPlan.tsx"));
+  assert.match(d, /\{plan\?\.duena && pago && \(\s*<dl className="plan-datos" data-plata>/, "la plata se dibuja sin que el servidor la haya mandado");
+  assert.match(d, /plan\.precio\s*\? <><span className="cifra">\{pesos\(plan\.precio\.valor_cop\)\}<\/span>/, "el precio no sale de `plan.precio`");
+  assert.match(d, /: "Todavía no está publicado\. Al pedir la activación, RECABRA te escribe con el valor antes de cobrarte nada\."/, "sin precio no se dice que RECABRA escribe con el valor");
+  assert.match(d, /\{plan && !plan\.duena && \(\s*<p data-pedirselo>/, "al administrador no se le dice a quién pedírselo");
+  assert.match(d, /\{!activo && plan\?\.duena && !pedida && \(\s*<button type="button" className="btn-principal"/, "«Pedir la activación» es sólo del dueño y sólo si no se pidió");
+  // El servidor es quien recorta por rol.
+  const py = leerPy("services/plan.py");
+  assert.match(py, /if not es_admin or plan != PLAN_GRATIS:\s*return cuerpo/, "al trabajador le llega algo más que el plan");
+  assert.match(py, /if not es_duena:\s*cuerpo\["duenos"\] = [^\n]+\s*return cuerpo/, "a un administrador le llega el precio o cómo se paga");
+});
+
+await prueba("ningún monto escrito a mano, y ningún `$` fuera de `pesos()` / `plata()`", () => {
+  for (const a of ARCHIVOS) {
+    const t = sinComentarios(leer(a));
+    assert.ok(!/\$\s?\d/.test(t), `${a} tiene un monto escrito`);
+    assert.ok(!/\b\d{1,3}\.\d{3}\.\d{3}\b/.test(t), `${a} tiene una cifra en pesos escrita`);
+  }
+});
+
+await prueba("el plan no se guarda en el navegador", () => {
+  const s = sinComentarios(leer("src/store/planStore.ts"));
+  assert.ok(!/persist|localStorage|sessionStorage/.test(s), "el store del plan se persiste");
+  for (const a of ARCHIVOS) assert.ok(!/localStorage|sessionStorage/.test(sinComentarios(leer(a))), `${a} escribe en el navegador`);
+  const u = sinComentarios(leer("src/components/Plan/usePlan.ts"));
+  assert.match(u, /if \(useAuthStore\.getState\(\)\.token === token\) usePlanStore\.getState\(\)\.setPlan\(plan, token\);/, "el plan de una sesión no puede quedar en otra");
+});
+
+await prueba("al trabajador no se le abre el diálogo ni se le ofrece activar o borrar", () => {
+  const dash = sinComentarios(leer("src/pages/Dashboard.tsx"));
+  assert.match(dash, /\{planAbierto && isAdmin && \(\s*<Suspense fallback=\{null\}>\s*<ActivarElPlan/, "el diálogo se monta sin isAdmin");
+  const p = sinComentarios(leer("src/components/Plan/PlanEnPantalla.tsx"));
+  assert.match(p, /if \(!esAdmin \|\| plan\?\.plan !== "gratis"\) return null;/, "el renglón del Inicio se le muestra al trabajador");
+  assert.match(p, /\{esAdmin && \(\s*<button type="button" role="menuitem"/, "«Activar el plan» del menú de la cuenta se le muestra al trabajador");
+  assert.match(p, /\{esAdmin && \(\s*<button type="button" onClick=\{\(\) => setPreguntando\(true\)\} data-borrar-ejemplo>/, "«Borrar la sede de ejemplo» se le muestra al trabajador");
+});
+
+console.log("\nplan · la pantalla");
+
+await prueba("un solo amarillo por archivo, y el color de señal sólo en `.btn-principal`", () => {
+  for (const a of [...ARCHIVOS, "src/plan.css"]) {
+    const t = sinComentarios(leer(a));
+    assert.ok((t.match(/btn-principal/g) ?? []).length <= 1 || a === "src/plan.css", `${a} tiene más de un btn-principal`);
+    assert.ok(!/var\(--signal/.test(t), `${a} usa var(--signal) fuera de btn-principal`);
+    assert.ok(!/#fff\b|#ffffff\b/i.test(t), `${a} escribe blanco a mano (va --accent-ink)`);
+  }
+  assert.equal((sinComentarios(leer("src/components/Plan/PlanEnPantalla.tsx")).match(/btn-principal/g) ?? []).length, 0, "el rótulo del plan no lleva amarillo");
+  const css = leer("src/plan.css");
+  assert.match(css, /\.franja-ejemplo \.marca \{[^}]*background: var\(--accent\); color: var\(--accent-ink\);/, "sobre el acento va --accent-ink");
+});
+
+await prueba("«Activar el plan» es un diálogo de verdad y baja recién cuando se abre", () => {
+  const d = sinComentarios(leer("src/components/Plan/ActivarElPlan.tsx"));
+  for (const [re, que] of [[/role="dialog"/, "role=dialog"], [/aria-modal="true"/, "aria-modal"], [/aria-labelledby=\{titulo\}/, "título"],
+    [/useModalAbierto\(\)/, "se lleva el amarillo"], [/data-capa-modal/, "capa modal"], [/setAttribute\("inert", ""\)/, "inert"],
+    [/window\.addEventListener\("keydown", tecla, true\)/, "Escape en la ventana (el foco puede caer al body)"], [/e\.key !== "Escape"/, "Escape"], [/createPortal\(/, "portal"], [/antes\.focus\(\)/, "devuelve el foco"]]) {
+    assert.match(d, re, `falta: ${que}`);
+  }
+  const dash = sinComentarios(leer("src/pages/Dashboard.tsx"));
+  assert.match(dash, /const ActivarElPlan = lazy\(\(\) => import\("\.\.\/components\/Plan\/ActivarElPlan"\)\);/, "el diálogo entra al pedazo de entrada");
+  assert.ok(!/import ActivarElPlan from/.test(dash));
+  // La pantalla de atrás no se desmonta: el diálogo va al final del tablero.
+  assert.ok(dash.indexOf("<ActivarElPlan") > dash.indexOf("<main"), "el diálogo se dibuja antes que las pantallas");
+});
+
+await prueba("la sede de ejemplo se borra por el camino del store, que la suelta de este navegador", () => {
+  const p = sinComentarios(leer("src/components/Plan/PlanEnPantalla.tsx"));
+  assert.match(p, /const r = await estado\.removeSede\(sede\);/, "borrarla sin `removeSede` deja la copia local, que el navegador vuelve a subir");
+  const py = leerPy("routers/layout.py");
+  assert.match(py, /if sede_de_ejemplo\.es_de_ejemplo\(db, sede\):\s*hecho = sede_de_ejemplo\.borrar\(db\)/, "`DELETE /layout/{sede}` no borra de verdad la sede de ejemplo");
+  assert.match(py, /sede_de_ejemplo\.es_resto_del_ejemplo\(db, sede, fixtures\)/, "otra pestaña puede resucitar la sede de ejemplo");
+});
+
+await prueba("los textos: voseo, fechas cortas, y lo que la portada puede decir del plan gratis sale del servidor", () => {
+  const d = sinComentarios(leer("src/components/Plan/ActivarElPlan.tsx"));
+  assert.match(d, /Solicitud enviada el \{fechaCorta\(pedida\.enviada_el\)\}/);
+  assert.ok(!/\busted\b|\bsu plan\b/i.test(d), "la pantalla va en voseo (los correos de cobro, en usted)");
+  const py = leerPy("services/plan.py");
+  assert.match(py, /asunto = "Su plan de RECABRA está activo"/, "el correo de cobro va en usted");
+  for (const frase of ["Dibujar el plano de tus sedes y sus muebles", "Invitar a tu equipo", "Hacer contratos y reservas con tus proveedores"]) {
+    assert.ok(py.includes(frase), `falta en lo que incluye cada plan: ${frase}`);
+  }
+});
+
+console.log(`\n${hechas} pruebas del plan pasaron${process.exitCode ? ", hay fallas" : ""}.`);

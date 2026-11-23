@@ -326,6 +326,16 @@ def enviar_la_guia(
     if not correo_configurado():
         raise servicio._error(409, "sin_correo", "El correo de RECABRA no está configurado: copiá el enlace y mandalo vos.")
     nombre, _sede, v, _pl = guia_servicio.titulo(db, cuerpo.version_id)
+    # La sede de ejemplo no manda un solo correo (2026-11-23): el enlace se
+    # puede copiar y abrir, pero no sale a ninguna dirección.
+    from app.services import sede_de_ejemplo
+
+    if sede_de_ejemplo.es_de_ejemplo(db, _sede):
+        raise servicio._error(409, "sede_de_ejemplo",
+                              "La sede de ejemplo no manda correos: copiá el enlace si querés verlo.")
+    from app.services import limites_del_gratis
+
+    limites_del_gratis.anotar_correos(db, cliente, len(correos))
     asunto, html = _correo_de_la_guia(db, cuerpo.version_id, cliente)
     encolar_correo(background_tasks, db, send_mail_to_bg, correos, asunto, html)
     anotar(db, request, rol, "guia.enviada", entidad="planograma", entidad_id=nombre,

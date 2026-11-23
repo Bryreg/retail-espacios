@@ -1,0 +1,95 @@
+/* El plan gratis (2026-11-23): el diálogo «Activar el plan», el rótulo «Plan
+   gratis» y la franja de la sede de ejemplo. Todo con los tokens del tema
+   (claro y oscuro) y sin amarillo fuera de `.btn-principal`. */
+
+/* ── «Activar el plan» ── encima de todo, también de Ajustes ─────────────── */
+.plan-fondo {
+  position: fixed; inset: 0; z-index: 520; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--ink-1) 38%, transparent);
+}
+html[data-tema="oscuro"] .plan-fondo { background: rgba(4, 7, 10, 0.62); }
+.plan-dialogo {
+  width: min(100%, 560px); max-height: calc(100vh / var(--escala, 1) - 32px); overflow: auto;
+  display: grid; gap: 14px; padding: 20px 22px 18px;
+  background: var(--surface); color: var(--ink-1); border: 1px solid var(--line-strong);
+  border-radius: var(--r-xl); box-shadow: var(--shadow-lg);
+}
+.plan-dialogo > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.plan-dialogo h2 { margin: 0; font-size: var(--t-lg); font-weight: 700; }
+.plan-dialogo h3 { margin: 0 0 6px; font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); text-transform: none; }
+.plan-dialogo p { margin: 0; font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.plan-dialogo p b, .plan-dialogo li b { color: var(--ink-1); }
+.plan-cerrar {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-md);
+  border: 1px solid transparent; background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.plan-cerrar:hover { background: var(--surface-3); }
+.plan-incluye { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.plan-incluye section { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); min-width: 0; }
+.plan-incluye ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.plan-incluye li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; font-size: var(--t-xs); line-height: 1.4; color: var(--ink-2); }
+.plan-incluye li svg { margin-top: 1px; color: var(--ink-3); }
+.plan-incluye section[data-plan="pago"] li svg { color: var(--accent); }
+.plan-datos { display: grid; gap: 10px; }
+.plan-datos > div { display: grid; gap: 2px; }
+.plan-datos dt { font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); }
+.plan-datos dd { margin: 0; font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.plan-datos dd .cifra { font-size: var(--t-lg); font-weight: 700; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.plan-transferencia {
+  margin: 6px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface-2); color: var(--ink-1); font: inherit; font-size: var(--t-sm); line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.plan-estado {
+  display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start;
+  padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--success-100, var(--line)); background: var(--success-50, var(--surface-2));
+  font-size: var(--t-sm); line-height: 1.45; color: var(--ink-1);
+}
+.plan-estado svg { margin-top: 2px; color: var(--success, var(--ink-2)); }
+.plan-error { font-size: var(--t-sm); color: var(--danger); }
+.plan-acciones { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.plan-acciones button { min-height: 40px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.plan-acciones .sec { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); }
+.plan-acciones .sec:hover { background: var(--surface-3); }
+.plan-acciones .btn-principal { font-weight: 700; }
+.plan-acciones button:disabled { cursor: default; }
+@media (max-width: 560px) { .plan-incluye { grid-template-columns: 1fr; } }
+
+/* ── El rótulo «Plan gratis» (la cuenta y el Inicio) ─────────────────────── */
+.plan-rotulo {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 0 8px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink-2);
+  font-size: var(--t-xs); font-weight: 700; white-space: nowrap;
+}
+.menu-cuenta .plan-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line-soft, var(--line)); border-bottom: 1px solid var(--line-soft, var(--line)); }
+.menu-cuenta .plan-fila button { border: 0; background: transparent; padding: 4px 0; color: var(--accent); font: inherit; font-size: var(--t-xs); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.ini-plan {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
+  font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2);
+}
+.ini-plan .txt { flex: 1 1 320px; min-width: 0; }
+.ini-plan button {
+  min-height: 34px; padding: 0 12px; border-radius: var(--r-md); border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink-1); font: inherit; font-size: var(--t-xs); font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.ini-plan button:hover { background: var(--surface-3); }
+
+/* ── La franja de la sede de ejemplo ─────────────────────────────────────── */
+.franja-ejemplo {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 16px; flex-shrink: 0;
+  background: var(--surface-2); border-bottom: 1px solid var(--line); color: var(--ink-2);
+  font-size: var(--t-xs); line-height: 1.4;
+}
+.franja-ejemplo .marca {
+  display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
+}
+.franja-ejemplo .txt { flex: 1 1 280px; min-width: 0; }
+.franja-ejemplo button {
+  min-height: 26px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink-1); font: inherit; font-size: var(--t-xs); font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.franja-ejemplo button:hover { background: var(--surface-3); }
+.franja-ejemplo button.peligro { color: var(--danger); }
+.franja-ejemplo button:disabled { opacity: 0.6; cursor: wait; }
