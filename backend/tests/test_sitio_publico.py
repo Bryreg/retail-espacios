@@ -170,6 +170,9 @@ def test_head_contesta_como_get(sitio):
     assert c.head("/glosario").status_code == 200
     assert c.head("/no-existe").status_code == 404
     assert c.head("/robots.txt").status_code == 200
+    # Pero HEAD sobre la API sigue sin llegar a ningún lado (405, como siempre).
+    assert c.head("/api/lo-que-sea").status_code == 405
+    assert c.head("/api").status_code == 405
 
 
 def test_los_archivos_de_la_raiz_y_el_markdown(sitio):

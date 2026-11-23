@@ -917,6 +917,12 @@ def montar_spa(destino: FastAPI, dist: Path) -> None:
         # Don't serve the SPA for unknown /api/* paths — return a proper 404 instead
         # so clients get JSON errors rather than the HTML shell.
         if full_path == "api" or full_path.startswith("api/"):
+            # HEAD sobre la API sigue siendo 405, como antes de que esta ruta
+            # atendiera HEAD: en FastAPI una ruta GET no contesta HEAD, y
+            # `test_plataforma_ataques` (j) cuenta con que ese verbo no llegue
+            # a ningún handler de `/api`.
+            if request.method == "HEAD":
+                raise HTTPException(status_code=405, detail="Method Not Allowed", headers={"Allow": "GET"})
             raise HTTPException(status_code=404, detail="Not found")
         respuesta = sitio_publico.responder(mapa, dist, full_path, archivo_de_la_spa)
         return sitio_publico.sin_cambios(request.headers.get("if-none-match"), respuesta) or respuesta
