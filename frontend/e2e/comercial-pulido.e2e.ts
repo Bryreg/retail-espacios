@@ -93,6 +93,9 @@ test("la bandeja de Pendientes no deja escapar el foco con Tab", async ({ page, 
   await page.getByRole("button", { name: /^Pendientes/ }).first().click();
   const cajon = page.locator('[data-cajon][role="dialog"]').last();
   await expect(cajon).toBeVisible();
+  // El cajón toma el foco en un efecto, un instante después de pintarse: Tab
+  // antes de eso todavía sale del botón que lo abrió (nadie teclea tan rápido).
+  await expect.poll(() => cajon.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press("Tab");
     expect(await cajon.evaluate((el) => el.contains(document.activeElement))).toBe(true);

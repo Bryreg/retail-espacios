@@ -127,6 +127,19 @@ test("con sesión, «/» muestra la aplicación sin un parpadeo de la portada", 
   await sesionEnElNavegador(page, admin, sede);
   await vigilarLaPortada(page);
   const errores = escucharErrores(page);
+  // Qué pedidos contestaron con error, para que la falla diga de quién es.
+  const rechazos: string[] = [];
+  page.on("response", (r) => { if (r.status() >= 400) rechazos.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
+  // Los guardados del plano en vuelo. Al abrir el plano la app lo guarda (el 2D
+  // estampa el rótulo de cada mueble); recargar la página con ese guardado a
+  // medio camino hace que el siguiente salga con la revisión vieja y conteste
+  // 409, que es lo que hace cualquier recarga a mitad de un guardado. La
+  // prueba espera a que termine antes de irse de cada pantalla.
+  const esGuardadoDelPlano = (q: { url(): string; method(): string }) => /\/api\/layout\//.test(q.url()) && q.method() !== "GET";
+  const enVuelo = new Set<unknown>();
+  page.on("request", (q) => { if (esGuardadoDelPlano(q)) enVuelo.add(q); });
+  page.on("requestfinished", (q) => { enVuelo.delete(q); });
+  page.on("requestfailed", (q) => { enVuelo.delete(q); });
   // El HTML que llega SÍ trae la portada (el servidor no sabe quién tiene sesión)…
   const servido = await (await request.get("/")).text();
   expect(servido).toContain("Recabra cada metro.");
@@ -144,8 +157,17 @@ test("con sesión, «/» muestra la aplicación sin un parpadeo de la portada", 
     await expect(page.locator("main")).toBeVisible();
     await expect(page).toHaveURL(new RegExp(ruta + "$"));
     expect(await portadaVista(page), `${ruta}: se vio la portada`).toBe(false);
+    if (ruta.startsWith("/plano")) await page.waitForRequest(esGuardadoDelPlano, { timeout: 2500 }).catch(() => undefined);
+    await expect.poll(() => enVuelo.size, { message: `${ruta}: quedó un guardado del plano sin terminar` }).toBe(0);
   }
-  expect(errores.filter((e) => !/favicon/.test(e)), "errores de consola con sesión").toEqual([]);
+  // Un solo rechazo se admite: los recorridos comparten servidor y
+  // supermercado, y si otro guarda los ajustes de las sedes en ese instante el
+  // de acá contesta 409 y la app lo reintenta sola (`PUT /api/layout/settings`).
+  const AJUSTES_A_LA_VEZ = "409 PUT /api/layout/settings";
+  expect(rechazos.filter((r) => r !== AJUSTES_A_LA_VEZ), "pedidos rechazados con sesión").toEqual([]);
+  const deLaConsola = errores.filter((e) => !/favicon/.test(e)
+    && !(rechazos.includes(AJUSTES_A_LA_VEZ) && /status of 409 \(Conflict\)/.test(e)));
+  expect(deLaConsola, "errores de consola con sesión").toEqual([]);
 });
 
 test("el enlace de montaje abre su pantalla, no la portada, también en el celular", async ({ browser, request }) => {
