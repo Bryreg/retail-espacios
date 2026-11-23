@@ -6,7 +6,7 @@
  *
  *  · **Nada inventado.** Sin reseñas, sin puntajes, sin clientes. La oferta
  *    gratis va siempre (precio 0); la paga, sólo si el build conoce el valor
- *    (`PRECIO_PLAN_PAGO`). El `VideoObject`, sólo si están los archivos y la
+ *    (`PLAN_PRECIO_COP`). El `VideoObject`, sólo si están los archivos y la
  *    fecha (`Landing/video.ts`).
  *  · El texto que se cita (respuestas del FAQ, pasos, definiciones) es el MISMO
  *    de la página: sale de los bloques del markdown, no se escribe dos veces.

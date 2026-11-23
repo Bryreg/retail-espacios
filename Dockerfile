@@ -34,14 +34,16 @@ ENV VITE_FIREBASE_API_KEY=$VITE_FIREBASE_API_KEY \
 # precio publicado y sin verificación. Ninguna es un secreto.
 #   SITIO_URL                la dirección pública (la misma variable que lee el
 #                            backend para los correos y la redirección).
-#   PRECIO_PLAN_PAGO(_UNIDAD) el valor del plan pago, en pesos enteros, y cómo
-#                            se cobra. Vacía: la página no dice ningún número.
+#   PLAN_PRECIO_COP          el valor del plan pago al mes, en pesos enteros, y
+#   PLAN_PRECIO_UNIDAD       de qué (supermercado_mes o sede_mes): las MISMAS
+#                            variables que lee la app. Vacía la primera, la
+#                            página no dice ningún número.
 #   SITIO_*                  el correo de contacto y el pie legal.
 #   GOOGLE/BING_SITE_VERIFICATION  la meta de Search Console y de Bing.
 #   ROBOTS_IA_ENTRENAMIENTO  «permitir» (por defecto) o «bloquear».
 ARG SITIO_URL
-ARG PRECIO_PLAN_PAGO
-ARG PRECIO_PLAN_PAGO_UNIDAD
+ARG PLAN_PRECIO_COP
+ARG PLAN_PRECIO_UNIDAD
 ARG SITIO_CORREO_CONTACTO
 ARG SITIO_RAZON_SOCIAL
 ARG SITIO_NIT
@@ -51,8 +53,8 @@ ARG GOOGLE_SITE_VERIFICATION
 ARG BING_SITE_VERIFICATION
 ARG ROBOTS_IA_ENTRENAMIENTO
 ENV SITIO_URL=$SITIO_URL \
-    PRECIO_PLAN_PAGO=$PRECIO_PLAN_PAGO \
-    PRECIO_PLAN_PAGO_UNIDAD=$PRECIO_PLAN_PAGO_UNIDAD \
+    PLAN_PRECIO_COP=$PLAN_PRECIO_COP \
+    PLAN_PRECIO_UNIDAD=$PLAN_PRECIO_UNIDAD \
     SITIO_CORREO_CONTACTO=$SITIO_CORREO_CONTACTO \
     SITIO_RAZON_SOCIAL=$SITIO_RAZON_SOCIAL \
     SITIO_NIT=$SITIO_NIT \

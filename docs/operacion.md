@@ -486,8 +486,8 @@ arranque lo avisa en el log («SITIO_URL=… pero el sitio público se construy�
 | Variable (build) | Para qué | Si falta |
 |---|---|---|
 | `SITIO_URL` | La dirección pública, sin barra final. **Una sola** para canonical, sitemap, Open Graph, datos estructurados y los enlaces de los correos (`APP_URL` se sigue aceptando). | `https://retail-espacios.onrender.com` |
-| `PRECIO_PLAN_PAGO` | El valor del plan pago, en pesos enteros (`250000`). | La página dice «El valor se informa al pedir la activación» y no publica la oferta paga. |
-| `PRECIO_PLAN_PAGO_UNIDAD` | Cómo se cobra («al mes, por supermercado»). | No se muestra unidad. |
+| `PLAN_PRECIO_COP` | El valor del plan pago al mes, en pesos enteros (`250000`). Es la misma variable de la app (§13): se carga una sola vez. | La página dice «El valor se informa al pedir la activación» y no publica la oferta paga. |
+| `PLAN_PRECIO_UNIDAD` | `supermercado_mes` o `sede_mes`, como en la app (§13). | «al mes por supermercado». |
 | `SITIO_CORREO_CONTACTO` | El correo comercial que se publica. | No se nombra ninguno. |
 | `SITIO_RAZON_SOCIAL`, `SITIO_NIT`, `SITIO_CIUDAD`, `SITIO_CORREO_DATOS` | El pie legal. | Quedan los `[COMPLETAR]` a la vista. |
 | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | El `content` de la meta de verificación. | Sin meta. |

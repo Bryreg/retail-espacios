@@ -373,11 +373,14 @@ prueba("la configuración: valores por defecto prudentes y nada inventado", () =
   assert.equal(precioEntero("250000"), 250000);
   assert.equal(precioEntero("$ 250.000"), 250000);
   for (const malo of ["", "gratis", "0", "250", "250.000,50", "1,5 M", "-250000"]) assert.equal(precioEntero(malo), null, malo);
-  const con = configDelSitio({ PRECIO_PLAN_PAGO: "1800000", PRECIO_PLAN_PAGO_UNIDAD: "al año", ROBOTS_IA_ENTRENAMIENTO: "bloquear" }, "");
+  const con = configDelSitio({ PLAN_PRECIO_COP: "1800000", PLAN_PRECIO_UNIDAD: "sede_mes", ROBOTS_IA_ENTRENAMIENTO: "bloquear" }, "");
   assert.equal(con.precioTexto, "$ 1.800.000", "los montos van completos");
-  assert.equal(con.precioUnidad, "al año");
+  assert.equal(con.precioUnidad, "al mes por sede");
+  assert.equal(configDelSitio({ PLAN_PRECIO_COP: "1800000" }, "").precioUnidad, "al mes por supermercado", "la unidad por defecto, la de la app");
+  assert.equal(configDelSitio({ PLAN_PRECIO_COP: "1800000", PLAN_PRECIO_UNIDAD: "cualquiera" }, "").precioUnidad, "al mes por supermercado");
+  assert.equal(configDelSitio({ PRECIO_PLAN_PAGO: "1800000" }, "").precio, null, "el precio sale sólo de PLAN_PRECIO_COP, la variable de la app");
   assert.equal(con.entrenamientoIA, "bloquear");
-  assert.equal(configDelSitio({ PRECIO_PLAN_PAGO_UNIDAD: "al mes" }, "").precioUnidad, "", "sin precio no hay unidad que mostrar");
+  assert.equal(configDelSitio({ PLAN_PRECIO_UNIDAD: "sede_mes" }, "").precioUnidad, "", "sin precio no hay unidad que mostrar");
 });
 
 prueba("el markdown: lo que las páginas usan, y nada de HTML colado", () => {
@@ -449,7 +452,7 @@ const B = revisarSitio(base, "por defecto", SITIO_URL_POR_DEFECTO);
 
 prueba("por defecto: plan gratis publicado, ningún precio inventado, ningún video", () => {
   const app = nodo(jsonLd(B.html("/"))[0], "SoftwareApplication");
-  assert.equal(app.offers.length, 1, "sin PRECIO_PLAN_PAGO sólo se publica la oferta gratis");
+  assert.equal(app.offers.length, 1, "sin PLAN_PRECIO_COP sólo se publica la oferta gratis");
   assert.equal(app.offers[0].price, "0");
   assert.equal(app.offers[0].priceCurrency, "COP");
   for (const ruta of B.rutas) {
@@ -494,8 +497,8 @@ titulo("sitio · con las variables puestas");
 const SITIO = "https://www.recabra.example";
 const con = await generar({
   SITIO_URL: SITIO + "/",
-  PRECIO_PLAN_PAGO: "250000",
-  PRECIO_PLAN_PAGO_UNIDAD: "al mes, por supermercado",
+  PLAN_PRECIO_COP: "250000",
+  PLAN_PRECIO_UNIDAD: "supermercado_mes",
   SITIO_CORREO_CONTACTO: "hola@recabra.example",
   SITIO_RAZON_SOCIAL: "Empresa de Prueba S.A.S.",
   SITIO_NIT: "900.000.000-0",
@@ -516,10 +519,10 @@ prueba("SITIO_URL es la única variable de la dirección: no queda ni un rastro 
 
 prueba("el precio sale de la variable, completo, y recién entonces se publica la oferta paga", () => {
   const portada = sinEtiquetas(con.leer("index.html")).replace(/\s+/g, " ");
-  assert.ok(portada.includes("$ 250.000") && portada.includes("al mes, por supermercado"));
+  assert.ok(portada.includes("$ 250.000") && portada.includes("al mes por supermercado"));
   assert.ok(!portada.includes("El valor se informa al pedir la activación"));
-  assert.ok(sinEtiquetas(C.html("/precios")).includes("El plan pago cuesta $ 250.000 al mes, por supermercado."));
-  assert.ok(sinEtiquetas(C.html("/preguntas-frecuentes")).includes("El plan pago cuesta $ 250.000 al mes, por supermercado."));
+  assert.ok(sinEtiquetas(C.html("/precios")).includes("El plan pago cuesta $ 250.000 al mes por supermercado."));
+  assert.ok(sinEtiquetas(C.html("/preguntas-frecuentes")).includes("El plan pago cuesta $ 250.000 al mes por supermercado."));
   assert.ok(con.leer("llms.txt").includes("$ 250.000"));
   for (const ruta of ["/", "/precios", "/que-es-recabra"]) {
     const app = nodo(jsonLd(C.html(ruta))[0], "SoftwareApplication");

@@ -1,7 +1,12 @@
 # RECABRA — estado del proyecto
 
 Documento de referencia para retomar el trabajo sin tener que reconstruir el contexto.
-Última actualización: 2026-11-23: **plan gratis** — un supermercado que se funda por el alta nace
+Última actualización: 2026-11-23: **el sitio público sale como HTML** — la portada y seis páginas de
+contenido llegan dibujadas en el HTML servido (buscadores y asistentes de IA que no ejecutan
+JavaScript), con datos estructurados, `sitemap.xml`, `robots.txt` y `llms.txt` generados, 404 de
+verdad y todo lo público en español neutro. Ver *El sitio público sale como HTML (2026-11-23)*.
+
+Ese mismo día: **plan gratis** — un supermercado que se funda por el alta nace
 en plan gratis (todo menos contratos y reservas, con una sede de ejemplo); al querer guardar un
 contrato o una reserva se abre «Activar el plan», el dueño pide la activación y la operadora la
 activa desde la consola cuando llega la transferencia. Galerías y los clientes de antes no cambian.
@@ -1812,6 +1817,60 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El sitio público sale como HTML (2026-11-23)
+
+Para el lanzamiento: que Google y los asistentes de IA encuentren, lean y citen la página. Antes el
+servidor entregaba `<div id="root">` vacío y un rastreador sin JavaScript leía 23 palabras; ahora lee
+unas 2.480 en `/`.
+
+**Qué se sirve.** La portada y seis páginas (`/que-es-recabra`, `/como-funciona`,
+`/guia/espacios-de-exhibicion-en-supermercados`, `/glosario`, `/preguntas-frecuentes`, `/precios`)
+llegan dibujadas. Lo arma el build (`frontend/scripts/sitio/generar.mjs`, plugin de `vite.config.ts`:
+React en Node, sin navegador) y lo sirve `backend/app/sitio_publico.py` con el mapa
+`dist/publico/rutas.json`; nunca se arma una ruta de disco con lo pedido.
+
+- **`/` es un archivo del build, no un render del servidor.** `main.tsx` lo hidrata sólo si `App` va a
+  mostrar la portada (`muestraLaPortada()`); con sesión o por un enlace de montaje o de guía,
+  `assets/arranque-*.js` la esconde antes del primer pintado (la CSP no admite scripts en línea). Por
+  eso el primer render de `Landing` no puede leer `localStorage`, `window` ni el reloj.
+- **Una dirección que no existe contesta 404.** Las rutas de la app están en
+  `scripts/sitio/rutas.mjs` (`RUTAS_DE_LA_APP`) y reciben un cascarón vacío (`dist/publico/app.html`):
+  una pantalla nueva con dirección propia se anota ahí o quien la recarga recibe «no existe» (lo
+  vigilan `test_sitio_publico.py` y `probar-sitio.mjs`). HEAD contesta en las páginas y sigue 405 en
+  `/api`.
+- **Las páginas de contenido son Markdown** en `src/publico/contenido/`; no cargan React ni el paquete
+  de la app. De su texto salen el HTML, el JSON-LD (`Organization`, `WebSite`, `SoftwareApplication`,
+  `FAQPage`, `HowTo`, `DefinedTermSet`, `BreadcrumbList`), `llms.txt`, `llms-full.txt` y `/<ruta>.md`.
+  El build falla si un dato estructurado no valida.
+- **Todo lo público está en español neutro** (impersonal o «tú»; H1 «Recabra cada metro.»), decisión
+  del dueño del 2026-11-23; el interior de la app sigue en voseo. La portada se revisó entera contra
+  el producto de hoy (`features/landing/outputs/copy.md` reescrito).
+- **El precio** sale de `PLAN_PRECIO_COP` y `PLAN_PRECIO_UNIDAD`, las mismas variables de la app (ver
+  *Plan gratis*): sin la primera, la página dice «El valor se informa al pedir la activación» y no
+  publica la oferta paga.
+
+**Variables del build** (hay que reconstruir; `ARG` en el `Dockerfile`): `SITIO_URL` (la única de la
+dirección; `APP_URL` se sigue aceptando), `PLAN_PRECIO_COP`/`PLAN_PRECIO_UNIDAD`, `SITIO_*` (contacto y
+pie legal; sin ellas el pie conserva los `[COMPLETAR]`), `GOOGLE_SITE_VERIFICATION`,
+`BING_SITE_VERIFICATION`, `ROBOTS_IA_ENTRENAMIENTO` (`permitir` por defecto). **Del arranque:**
+`DOMINIO_CANONICO` (+`DOMINIOS_VIEJOS`; 301 sólo de páginas, nunca `/api`), `INDEXNOW_KEY`,
+`NO_INDEXAR` (staging). El paso a dominio propio, en orden, está en `docs/operacion.md` §14.
+
+**Rastreo y caché.** `robots.txt`, `sitemap.xml` y `llms.txt` se generan (ya no hay
+`public/robots.txt`). Los rastreadores de búsqueda y respuesta van siempre permitidos; los de
+entrenamiento, configurables. `/login` no está cerrado en robots a propósito: lleva
+`X-Robots-Tag: noindex`, como toda la app. `/politica-datos` queda fuera del sitemap mientras sea
+borrador. `/assets/*` un año inmutable; el HTML `no-cache` con 304.
+
+**El video de la portada** va en `public/video/recabra-como-funciona.{mp4,jpg,webm,es.vtt}` y sus
+datos en `Landing/video.ts`; sin `.mp4` y `.jpg` no se dibuja la sección ni se publica el
+`VideoObject` (hoy no hay video).
+
+**Medido en local.** LCP móvil con red frenada 3816 → 2137 ms, CLS 0; accesibilidad 100. El tema
+claro de la portada ahora se mide con axe (`e2e/sitio-publico.e2e.ts`): tenía letra a 2,9:1.
+Pendiente: sacar el paquete de la app de la portada para quien no tiene sesión; pasar el JSON-LD por
+el validador de Google con una URL real; prerenderizar la política cuando deje de ser borrador.
 
 ### Plan gratis (2026-11-23)
 

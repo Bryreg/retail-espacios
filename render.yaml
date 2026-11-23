@@ -105,10 +105,11 @@ services:
       #     todo: canonical, sitemap, Open Graph, datos estructurados y los
       #     enlaces de los correos (antes `APP_URL`, que se sigue aceptando).
       #     Sin ella vale https://retail-espacios.onrender.com.
-      #   PRECIO_PLAN_PAGO  pesos enteros («250000»). Sin ella, la página dice
-      #     «El valor se informa al pedir la activación» y no publica la oferta
-      #     paga. PRECIO_PLAN_PAGO_UNIDAD: cómo se cobra («al mes, por
-      #     supermercado»).
+      #   PLAN_PRECIO_COP y PLAN_PRECIO_UNIDAD  el precio del plan pago: son las
+      #     mismas dos que usa la app (están declaradas más abajo, con el plan
+      #     gratis). Sin la primera, la página dice «El valor se informa al
+      #     pedir la activación» y no publica la oferta paga. Cambiarlas exige
+      #     reconstruir para que la página pública las tome.
       #   SITIO_CORREO_CONTACTO, SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD,
       #     SITIO_CORREO_DATOS  el contacto comercial y el pie legal. Sin ellas
       #     el pie conserva los [COMPLETAR].
@@ -119,10 +120,6 @@ services:
       #     ClaudeBot, Google-Extended…). Los que buscan y responden citando la
       #     fuente van siempre permitidos.
       - key: SITIO_URL
-        sync: false
-      - key: PRECIO_PLAN_PAGO
-        sync: false
-      - key: PRECIO_PLAN_PAGO_UNIDAD
         sync: false
       - key: SITIO_CORREO_CONTACTO
         sync: false

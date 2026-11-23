@@ -299,7 +299,7 @@ Botón: `Empezar gratis`
 
 **Plan pago**
 
-El valor sale de `PRECIO_PLAN_PAGO` (pesos enteros) y `PRECIO_PLAN_PAGO_UNIDAD`, en el build. Con
+El valor sale de `PLAN_PRECIO_COP` (pesos enteros) y `PLAN_PRECIO_UNIDAD` (`supermercado_mes` o `sede_mes`), las mismas variables de la app, en el build. Con
 la variable: el valor completo (`$ 250.000`) y, debajo, la unidad. Sin ella:
 
 > El valor se informa al pedir la activación
@@ -534,7 +534,7 @@ Nada de esto existe hoy, así que no puede aparecer en un titular ni en un texto
 1. **No hay pasarela de pagos.** Ni tarjeta ni pagos en línea: transferencia contra cuenta de cobro.
 2. **No emite facturación electrónica** ni se integra con la DIAN.
 3. **No cobra ni gestiona la cobranza al proveedor.** Registra el acuerdo; cobrar lo hace el supermercado.
-4. **Ningún precio que no venga de `PRECIO_PLAN_PAGO`.** Sin la variable, la página no dice un número.
+4. **Ningún precio que no venga de `PLAN_PRECIO_COP`.** Sin la variable, la página no dice un número.
 
 **Contratos y documentos**
 

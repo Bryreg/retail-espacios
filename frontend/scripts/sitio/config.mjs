@@ -10,9 +10,13 @@
  *   SITIO_URL                  la dirección pública, sin barra al final.
  *                              Es la MISMA variable que lee el backend
  *                              (`app/sitio_publico.py`, `services/mailer.py`).
- *   PRECIO_PLAN_PAGO           pesos enteros del plan pago («250000»). Vacía:
- *                              no se publica ningún precio ni la oferta paga.
- *   PRECIO_PLAN_PAGO_UNIDAD    cómo se cobra («al mes, por supermercado»).
+ *   PLAN_PRECIO_COP            pesos enteros del plan pago al mes («250000»).
+ *                              Vacía: no se publica ningún precio ni la
+ *                              oferta paga. Es la MISMA variable que lee la
+ *                              app para «Activar el plan» (`services/plan.py`):
+ *                              el precio se carga una sola vez.
+ *   PLAN_PRECIO_UNIDAD         `supermercado_mes` (por defecto) o `sede_mes`,
+ *                              como en la app.
  *   SITIO_CORREO_CONTACTO      correo comercial; vacío, no se nombra ninguno.
  *   SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD, SITIO_CORREO_DATOS
  *                              el pie legal; vacíos, quedan los `[COMPLETAR]`
@@ -63,12 +67,18 @@ const esArchivo = (p) => {
   try { return existsSync(p) && statSync(p).isFile() && statSync(p).size > 0; } catch { return false; }
 };
 
+/** Cómo se cobra, con las palabras de «Activar el plan» de la app
+ *  (`PLAN_PRECIO_UNIDAD`: `supermercado_mes` —por defecto— o `sede_mes`). */
+export function unidadDelPrecio(valor) {
+  return limpio(valor).toLowerCase() === "sede_mes" ? "al mes por sede" : "al mes por supermercado";
+}
+
 /**
  * @param {Record<string,string|undefined>} env
  * @param {string} carpetaPublica  `frontend/public`: de ahí sale si hay video.
  */
 export function configDelSitio(env = process.env, carpetaPublica = "") {
-  const precio = precioEntero(env.PRECIO_PLAN_PAGO);
+  const precio = precioEntero(env.PLAN_PRECIO_COP);
   const hay = (rel) => !!carpetaPublica && esArchivo(join(carpetaPublica, rel));
   const video = {
     mp4: hay(ARCHIVOS_DEL_VIDEO.mp4),
@@ -81,7 +91,7 @@ export function configDelSitio(env = process.env, carpetaPublica = "") {
     sitio: sitioNormalizado(env.SITIO_URL),
     precio,
     precioTexto: precio ? pesos(precio) : "",
-    precioUnidad: precio ? limpio(env.PRECIO_PLAN_PAGO_UNIDAD) : "",
+    precioUnidad: precio ? unidadDelPrecio(env.PLAN_PRECIO_UNIDAD) : "",
     correoContacto: limpio(env.SITIO_CORREO_CONTACTO),
     razonSocial: limpio(env.SITIO_RAZON_SOCIAL),
     nit: limpio(env.SITIO_NIT),
