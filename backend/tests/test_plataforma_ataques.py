@@ -542,6 +542,8 @@ def test_e_el_operador_no_ve_ni_toca_datos_de_negocio_de_nadie(client, monkeypat
         # día que entró alguien —sin decir quién—, días sin ingresos, si está
         # sin uso y si se le avisó que se archiva). Nada de la base del cliente.
         "alta", "ultimo_ingreso", "dias_sin_ingreso", "sin_uso", "archivar_desde",
+        # Dónde viven sus datos (P2-4): un sí o no, nada de negocio.
+        "en_base_principal",
     }
     for fila in r.json()["clientes"]:
         assert set(fila) == esperadas, fila
