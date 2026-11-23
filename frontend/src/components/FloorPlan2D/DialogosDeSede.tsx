@@ -1,3 +1,4 @@
+import { useEsSedeDeEjemplo } from "../Plan/PlanEnPantalla";
 import { useEffect, useState } from "react";
 import type { UnifiedFixture } from "../../types/fixtures";
 import { fetchDeleteImpact } from "../../api/layout";
@@ -149,7 +150,12 @@ export function DeleteSedeDialog({
   // Contracts saved with "Guardar contrato" live in the normalised tables, a
   // different set from the layout snapshot this dialog counts. Deleting the
   // sede closes them, so the number belongs here — and only the server has it.
-  const [impact, setImpact] = useState<DeleteImpact | null>(null);
+  const [impactoLeido, setImpact] = useState<DeleteImpact | null>(null);
+  /** La sede de ejemplo de un supermercado nuevo se borra de verdad: el
+   *  servidor no la manda a la papelera (`services/sede_de_ejemplo.py`). Ahí
+   *  nada «se cierra» ni «se cancela»: no se dice lo que cuenta el servidor. */
+  const deEjemplo = useEsSedeDeEjemplo(sede);
+  const impact = deEjemplo ? null : impactoLeido;
 
   useEffect(() => {
     let live = true;
@@ -213,11 +219,18 @@ export function DeleteSedeDialog({
         </div>
 
         <div style={{ padding: "14px 18px 4px", fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.6 }}>
+          {deEjemplo ? (
+            <p style={{ margin: 0 }} data-borrar-sede-de-ejemplo>
+              Es la <strong style={{ color: "var(--ink-1)" }}>sede de ejemplo</strong>: se borra de verdad, con su plano y
+              sus contratos, reservas y montajes inventados. No va a la papelera y no se puede deshacer.
+            </p>
+          ) : (
           <p style={{ margin: 0 }}>
             Se borra el plano completo de esta sede{" "}
             <strong style={{ color: "var(--ink-1)" }}>en todos los computadores</strong>. Queda 30 días en la
             papelera de Ajustes › Sedes, desde donde se restaura.
           </p>
+          )}
 
           <div
             style={{
@@ -247,7 +260,7 @@ export function DeleteSedeDialog({
             ))}
           </div>
 
-          <p style={{ margin: "0 0 12px" }}>
+          {!deEjemplo && <p style={{ margin: "0 0 12px" }}>
             {impact !== null && impact.active_leases > 0
               ? "Los contratos se cierran y quedan archivados: siguen en la base de datos con su valor y sus fechas, pero dejan de avisar por vencimiento. "
               : ""}
@@ -255,7 +268,7 @@ export function DeleteSedeDialog({
               ? "Las reservas provisionales pasan a canceladas y quedan en el historial de su cara. "
               : ""}
             El tablero pierde los ingresos, la ocupación y los vencimientos de esta sede.
-          </p>
+          </p>}
 
           <label style={{ display: "block", fontSize: 11.5, color: "var(--ink-3)", marginBottom: 6 }}>
             Escribí <strong style={{ fontFamily: "var(--font-mono)", color: "var(--ink-1)" }}>{sede}</strong> para confirmar:

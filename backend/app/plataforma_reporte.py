@@ -649,6 +649,11 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
       acción sobre la factura de un cliente borrado se anota con
       ``#suscripcion-<id>`` y no alcanza a nadie (``_slug_de_la_factura``).
 
+    * ``planes`` (2026-11-23) -- el plan de todos los clientes y sus
+      solicitudes de activación: alcanza siempre. ``plan``, ``plan_activado``,
+      ``plan_visto`` y ``solicitud_descartada`` -- lo que la operadora hizo con
+      el plan de ESTE cliente, sólo desde que se fundó.
+
     Cualquier acción que no esté en esa lista NO alcanza: una acción nueva sin
     su rama acá quedaría sin declarar en el reporte del titular, que es
     exactamente lo que este módulo existe para impedir."""
@@ -676,6 +681,17 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
         periodo = f.periodo or ""
         if f.accion in ("metricas", "adopcion", "clientes", "cobros", "cobranza"):
             alcanza = True
+        elif f.accion == "planes":
+            # El plan de todos y las solicitudes de activación (2026-11-23):
+            # barre a todos, como `cobros`.
+            alcanza = True
+        elif f.accion in ("plan", "plan_activado", "plan_visto", "solicitud_descartada"):
+            # Lo que la operadora hizo con el plan de ESTE cliente
+            # (`periodo="<slug>:<YYYY-MM>"`), y no con el del que tuvo el mismo
+            # slug antes de que éste se fundara.
+            alcanza = periodo.startswith(f"{slug}:") and not (
+                creado is not None and _como_utc(f.en) < creado
+            )
         elif f.accion == "tendencia":
             alcanza = periodo.startswith(f"{slug}:") or periodo.startswith(f"{CONSOLIDADO_SLUG}:")
         elif f.accion == "supresiones":

@@ -42,6 +42,7 @@ from app.models.models import (
 )
 from app.models.participaciones import Participacion
 from app.routers.mounts import MountOut, registrar_montaje
+from app.services.limites_del_gratis import cupo_de_archivos
 from app.services.contratos import contrato_para_montar
 from app.services.layout_lookup import describe_location
 from app.services.participaciones import cara_del_termino, estado_de_distribucion, leer
@@ -602,7 +603,7 @@ def planometria(
     )
 
 
-@router.post("/reportar", response_model=MountOut, status_code=201)
+@router.post("/reportar", response_model=MountOut, status_code=201, dependencies=[Depends(cupo_de_archivos)])
 async def reportar(
     estado: str = Form(...),
     motivo: Optional[str] = Form(None),

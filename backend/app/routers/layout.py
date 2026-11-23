@@ -9,6 +9,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from app.plan import exige_plan_pago
+from app.services import limites_del_gratis
+from app.services import sede_de_ejemplo
 from app.services.contacts import get_contacts, save_contacts
 from app.auth import get_config, require_admin, require_auth, set_config
 from app.database import get_db
@@ -1141,7 +1144,7 @@ def importacion_previo(db: Session = Depends(get_db)) -> ImportacionOut:
 
 
 @router.post("/importacion/aplicar", response_model=ImportacionOut,
-             dependencies=[Depends(require_admin)])
+             dependencies=[Depends(require_admin), Depends(exige_plan_pago)])
 def importacion_aplicar(
     request: Request,
     rol: str = Depends(require_admin),
@@ -1292,6 +1295,13 @@ def renombrar_sede(
 
     Todo en UNA transacción, con la lista de sedes, las tarifas ``by_sede`` y
     la bitácora adentro: o cae todo o no cae nada."""
+    # La sede de ejemplo no se renombra (2026-11-23): con otro nombre dejaría
+    # de reconocerse como ejemplo —volvería a mandar correos y a contar—.
+    if sede_de_ejemplo.es_de_ejemplo(db, sede):
+        raise HTTPException(
+            status_code=409,
+            detail="La sede de ejemplo no se renombra: cuando no la necesites, borrala desde Ajustes › Sedes.",
+        )
     snap = plano_de_la_sede(db, sede)
     leido = snap.updated_at if snap else None
     snap_id = snap.id if snap else None
@@ -1438,7 +1448,7 @@ def _repisa_limpia(repisa: dict) -> None:
                    "startDate": "", "endDate": ""})
 
 
-@router.post("/{sede}/repisas/{fixture_id}/{slot_id}/contrato")
+@router.post("/{sede}/repisas/{fixture_id}/{slot_id}/contrato", dependencies=[Depends(exige_plan_pago)])
 def repisa_a_contrato(
     sede: str, fixture_id: str, slot_id: str, cuerpo: RepisaAContratoIn, request: Request,
     background_tasks: BackgroundTasks, rol: str = Depends(require_admin),
@@ -1600,7 +1610,8 @@ def _escritura_perdida(db: Session, sede: str) -> HTTPException:
 
 
 @router.put("/{sede}", response_model=LayoutOut, dependencies=[Depends(require_admin)])
-def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = Depends(get_db)):
+def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = Depends(get_db),
+                cliente: Cliente = Depends(cliente_del_pedido)):
     """Upsert the fixture layout for a sede — creates or replaces atomically.
 
     When the client sends ``base_updated_at`` the write is rejected with 409 if
@@ -1651,6 +1662,17 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
     _sin_nombre_viejo(fixtures)
     # El contrato es de la base. Ver `CAMPOS_DE_CONTRATO`.
     _sin_contrato(fixtures)
+    if snap is None and sede_de_ejemplo.es_resto_del_ejemplo(db, sede, fixtures):
+        # La sede de ejemplo ya se borró y este navegador todavía tenía su
+        # copia: no se vuelve a crear. `layout_deleted` es lo que la pantalla ya
+        # entiende («fue eliminada desde otro equipo») y con lo que la suelta.
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "layout_deleted", "message": f"«{sede}» era la sede de ejemplo y ya se borró."},
+        )
+    if snap is None:
+        # Los topes del plan gratis (sedes y muebles): sólo en plan gratis.
+        limites_del_gratis.revisar_plano(db, cliente, sede, len(fixtures), None)
     if snap:
         try:
             previous = json.loads(snap.fixtures_json or "[]")
@@ -1658,6 +1680,7 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
             previous = []
         if not isinstance(previous, list):
             previous = []
+        limites_del_gratis.revisar_plano(db, cliente, sede, len(fixtures), len(previous))
 
         # Una pestaña de antes no borra la ficha que escribió una de ahora; un
         # `null` sí la borra. Antes de las guardas de abajo: miran el plano tal
@@ -1956,6 +1979,14 @@ def delete_layout(
     snapshot lived on, so every other workstation kept downloading the fixtures
     of a sede that no longer exists.
     """
+    # La sede de ejemplo se borra DE VERDAD (2026-11-23): no va a la papelera
+    # ni deja sus contratos inventados cerrados en el historial.
+    if sede_de_ejemplo.es_de_ejemplo(db, sede):
+        hecho = sede_de_ejemplo.borrar(db)
+        anotar(db, request, rol, "ejemplo.baja", entidad="sede", entidad_id=hecho["sede"],
+               detalle=f"{hecho['espacios']} espacios y {hecho['contratos']} contratos de ejemplo")
+        db.commit()
+        return Response(status_code=204)
     snap = db.query(LayoutSnapshot).filter(LayoutSnapshot.sede == sede).first()
     # Antes de borrar: el plano como estaba va a la papelera (P2-18, abajo).
     plano_de_antes = LayoutSnapshot(sede=snap.sede, fixtures_json=snap.fixtures_json) if snap else None

@@ -11,6 +11,7 @@ from app.database import get_db
 from app.fechas import hoy
 from app.models.models import Space, SpaceFace, SpaceLease, Supplier, SpaceStatus
 from app.models.vender import CondicionesDeContrato, ReservaDeEspacio
+from app.plan import exige_plan_pago, exige_plan_para_dar_de_baja, exigir_plan_pago
 from app.services.bitacora import anotar
 from app.services.condiciones import ETIQUETA_DEL_VALOR, valor_de_lease
 from app.schemas.spaces import (
@@ -609,6 +610,7 @@ def guardar_nota(
     payload: NotaDelEspacio,
     request: Request,
     rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
     db: Session = Depends(get_db),
 ):
     """Escribe la nota que `GET /spaces/comercial` devuelve como
@@ -628,6 +630,9 @@ def guardar_nota(
     lease = space.active_lease or space.upcoming_lease
     donde = "espacio"
     if lease is not None:
+        # La nota de un contrato ES el contrato: en plan gratis no se edita
+        # (`app/plan.py`). La del espacio sin contrato, sí.
+        exigir_plan_pago(cliente)
         lease.notes = texto or None
         donde = "contrato"
     else:
@@ -637,6 +642,7 @@ def guardar_nota(
                            ReservaDeEspacio.caduca >= dia, ReservaDeEspacio.hasta >= dia)
                    .order_by(ReservaDeEspacio.desde, ReservaDeEspacio.id).first())
         if reserva is not None:
+            exigir_plan_pago(cliente)
             reserva.notas = texto or None
             donde = "reserva"
         else:
@@ -646,7 +652,7 @@ def guardar_nota(
     return NotaGuardada(donde=donde, nota=texto)
 
 
-@router.post("/{space_id}/leases", response_model=LeaseOut, status_code=201)
+@router.post("/{space_id}/leases", response_model=LeaseOut, status_code=201, dependencies=[Depends(exige_plan_pago)])
 def create_lease(
     space_id: int,
     payload: LeaseCreate,
@@ -845,11 +851,16 @@ def create_lease(
     # confirmación afirmaba «Ya salieron los avisos» pase lo que pase: sin SMTP
     # configurado y sin contactos cargados decía exactamente lo mismo.
     listo = correo_configurado()
+    # La sede de ejemplo no manda un solo correo (2026-11-23): `recipients_for`
+    # ya no devuelve a nadie; acá, tampoco al proveedor.
+    from app.services import sede_de_ejemplo
+
+    del_ejemplo = sede_de_ejemplo.es_de_ejemplo(db, space.sede)
     avisos = AvisosContrato(
         smtp_listo=listo,
         comercial=who["comercial"] if listo else [],
         montaje=[],
-        proveedor=[supplier.email] if (listo and supplier.email) else [],
+        proveedor=[supplier.email] if (listo and supplier.email and not del_ejemplo) else [],
         montaje_pendiente=[lease.id],
     )
 
@@ -878,7 +889,7 @@ def create_lease(
 
     # Proveedor: constancia de lo acordado. Es el único que sale de la empresa,
     # así que solo se envía si el proveedor tiene correo cargado.
-    if supplier.email:
+    if supplier.email and not del_ejemplo:
         subject = f"Confirmación de espacio — {space.sede or ''} {space.code}".strip()
         rows = [
             ("Espacio", f"{space.code} — {space.name}"),
@@ -900,7 +911,7 @@ def create_lease(
     return lease
 
 
-@router.delete("/{space_id}/leases/{lease_id}", status_code=204)
+@router.delete("/{space_id}/leases/{lease_id}", status_code=204, dependencies=[Depends(exige_plan_para_dar_de_baja)])
 def cancel_lease(
     space_id: int,
     lease_id: int,

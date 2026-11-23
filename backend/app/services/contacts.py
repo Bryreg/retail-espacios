@@ -71,6 +71,13 @@ def recipients_for(db: Session, sede: str | None) -> dict[str, list[str]]:
     global de siempre — así una instalación que todavía no cargó contactos
     sigue avisando a alguien en vez de quedarse muda.
     """
+    # La sede de ejemplo no manda un solo correo (decisión del dueño,
+    # 2026-11-23): sus contratos son inventados. Todo aviso por sede —contrato
+    # nuevo o editado, montaje, vencimiento— sale de acá.
+    from app.services import sede_de_ejemplo
+
+    if sede_de_ejemplo.es_de_ejemplo(db, sede):
+        return {"comercial": [], "montaje": []}
     book = get_contacts(db)
     key = (sede or "").strip().upper()
     per_sede = book["by_sede"].get(key, {})

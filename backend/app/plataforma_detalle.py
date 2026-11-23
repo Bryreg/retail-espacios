@@ -156,13 +156,15 @@ def _contratos_por_ventas_del_cliente(db, desde: date, hasta: date) -> dict[tupl
     from app.models.vender import CobroPorVenta
     from app.services.cobros import cobrado_por_contrato
 
-    filas = (
+    from app.services.sede_de_ejemplo import fuera_el_ejemplo
+
+    filas = fuera_el_ejemplo(
+        db,
         db.query(SpaceLease.id, Space.code, Supplier.name, SpaceLease.start_date, SpaceLease.end_date)
         .join(CobroPorVenta, CobroPorVenta.lease_id == SpaceLease.id)
         .join(Space, Space.id == SpaceLease.space_id)
-        .join(Supplier, Supplier.id == SpaceLease.supplier_id)
-        .all()
-    )
+        .join(Supplier, Supplier.id == SpaceLease.supplier_id),
+    ).all()
     if not filas:
         return {}
     cobrado = cobrado_por_contrato(db, desde, hasta)
@@ -191,8 +193,14 @@ def _fixtures_por_codigo(db) -> dict[str, dict]:
     """
     from app.models.models import LayoutSnapshot
 
+    from app.services import sede_de_ejemplo
+
+    # La sede de ejemplo no es negocio del cliente: no entra al detalle.
+    ejemplo = sede_de_ejemplo.nombre(db)
     mapa: dict[str, dict] = {}
     for snap in db.query(LayoutSnapshot).all():
+        if ejemplo is not None and (snap.sede or "").strip().upper() == ejemplo:
+            continue
         try:
             fixtures = json.loads(snap.fixtures_json or "[]")
         except (ValueError, TypeError):
@@ -225,7 +233,9 @@ def _zona_y_area(db) -> dict[str, tuple]:
     """
     from app.models.models import Space
 
-    filas = db.query(Space.code, Space.zone, Space.area_m2).all()
+    from app.services.sede_de_ejemplo import fuera_el_ejemplo
+
+    filas = fuera_el_ejemplo(db, db.query(Space.code, Space.zone, Space.area_m2)).all()
     return {(codigo or "").strip().upper(): (zona, area) for codigo, zona, area in filas}
 
 

@@ -37,6 +37,7 @@ from app.clientes import Cliente, cliente_del_pedido
 from app.database import get_db
 from app.routers.bulk_leases import FilaOut, _avisar
 from app.routers.montajes import avisar_los_listos
+from app.plan import exige_plan_pago, exige_plan_para_dar_de_baja
 from app.services import montajes_pendientes
 from app.services import participaciones as servicio
 from app.services.bitacora import anotar
@@ -364,7 +365,7 @@ def descartar_borrador(
 
 # ─── 5–9 · Los términos ───────────────────────────────────────────────────────
 
-@router.post("/", status_code=201)
+@router.post("/", status_code=201, dependencies=[Depends(exige_plan_pago)])
 def crear(
     cuerpo: AltaIn,
     background_tasks: BackgroundTasks,
@@ -384,7 +385,7 @@ def crear(
     return respuesta
 
 
-@router.patch("/{participacion_id}")
+@router.patch("/{participacion_id}", dependencies=[Depends(exige_plan_pago)])
 def editar(
     participacion_id: int,
     cuerpo: EditarIn,
@@ -403,7 +404,7 @@ def editar(
     return respuesta
 
 
-@router.post("/{participacion_id}/confirmar")
+@router.post("/{participacion_id}/confirmar", dependencies=[Depends(exige_plan_pago)])
 def confirmar(
     participacion_id: int,
     cuerpo: ConfirmarIn,
@@ -424,7 +425,7 @@ def confirmar(
     return respuesta
 
 
-@router.post("/{participacion_id}/cancelar")
+@router.post("/{participacion_id}/cancelar", dependencies=[Depends(exige_plan_para_dar_de_baja)])
 def cancelar(
     participacion_id: int,
     cuerpo: CancelarIn,
@@ -439,7 +440,7 @@ def cancelar(
     return _respuesta_de_termino(db, hecho)
 
 
-@router.post("/{participacion_id}/renovar", status_code=201)
+@router.post("/{participacion_id}/renovar", status_code=201, dependencies=[Depends(exige_plan_pago)])
 def renovar(
     participacion_id: int,
     cuerpo: RenovarIn,

@@ -62,6 +62,7 @@ import {
 // propósito (ver la cabecera de ese archivo).
 import { PanelTitulares } from "../components/titulares/PanelTitulares";
 import { TablaCobros, mapaDeModos, useCartera } from "../components/plataforma/cartera-cobros";
+import { TablaPlanes, usePlanes } from "../components/plataforma/cartera-planes";
 import { diaEnColombia } from "../utils/canon";
 
 /* ============================================================================
@@ -475,6 +476,10 @@ export default function Plataforma() {
   const [cobrosPedidos, setCobrosPedidos] = useState(false);
   const cobros = useCartera(operador === "si" && cobrosPedidos, recarga);
   const modos = useMemo(() => mapaDeModos(cobros.cartera), [cobros.cartera]);
+  // ── Planes (2026-11-23): gratis o pago, y las solicitudes de activación.
+  // Igual que los cobros: se piden al abrir su cajón.
+  const [planesPedidos, setPlanesPedidos] = useState(false);
+  const planes = usePlanes(operador === "si" && planesPedidos, recarga);
 
   // ── Estado de la pantalla ───────────────────────────────────────────────
   const [orden, setOrden] = useState<OrdenCola>("riesgo");
@@ -941,6 +946,38 @@ export default function Plataforma() {
                       ? "La escalera automática está prendida: a las suscripciones automáticas las pasa sola a gracia y a sólo lectura (diez días después del aviso formal, como mínimo), y levanta sola lo que puso ella cuando se ponen al día. Nunca suspende ni toca lo que puso una persona."
                       : "Los formularios de acá no cortan el servicio, y la escalera automática está apagada: sólo ensaya. El estado de cuenta se cambia en el cajón de arriba; el sistema sólo lo levanta si se marca al registrar un pago que deja al día."}{" "}
                     Lo que hace el sistema lo firma <span className="cod">sistema:cobranza</span>.
+                  </p>
+                </div>
+              </details>
+              <details
+                className="plat-cajon"
+                data-cajon-planes
+                onToggle={(e) => {
+                  if ((e.currentTarget as HTMLDetailsElement).open) setPlanesPedidos(true);
+                }}
+              >
+                <summary>
+                  Planes
+                  <span className="cuenta">
+                    {planes.planes
+                      ? `${plural(planes.planes.clientes.filter((c) => c.plan === "gratis").length, "en plan gratis", "en plan gratis")} · ${plural(planes.planes.solicitudes.filter((s) => s.estado === "pendiente").length, "pide activar", "piden activar")}`
+                      : SIN_DATO}
+                  </span>
+                </summary>
+                <div>
+                  <TablaPlanes
+                    planes={planes.planes}
+                    error={planes.error}
+                    onCambio={planes.recargar}
+                    // Sólo cuando «Activar plan» registró una suscripción: la
+                    // cartera de cobros (si ya se abrió) tiene una fila nueva.
+                    onSuscripcion={cobros.recargar}
+                  />
+                  <p className="plat-nota">
+                    Un supermercado que se funda por el autoservicio nace en <b>plan gratis</b>: todo menos contratos y
+                    reservas. Su dueño pide la activación desde la app y llega un correo acá. Cuando entra la
+                    transferencia, <b>Activar plan</b> registra la suscripción y lo pasa a pago en un paso. Los
+                    clientes de antes están completos sin haber pasado por acá.
                   </p>
                 </div>
               </details>
