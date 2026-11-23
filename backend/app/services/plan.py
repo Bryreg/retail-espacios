@@ -94,7 +94,8 @@ def precio() -> dict | None:
     resultado = {"valor_cop": valor, "unidad": unidad}
     if unidad == "sede_mes":
         # El descuento por cantidad de sedes (decisión del dueño, 2026-11-23:
-        # 20 % menos desde la sexta, y con más de 10 se cotiza). Como el precio,
+        # con 6 sedes o más, 20 % menos en TODAS —no sólo en las adicionales—,
+        # y con más de 10 se cotiza). Como el precio,
         # sale de variables y sin ellas no se dice nada: son las mismas que lee
         # la página pública (`frontend/scripts/sitio/config.mjs`).
         desde = _entero_de("PLAN_DESCUENTO_DESDE_SEDE", 2, 10_000)

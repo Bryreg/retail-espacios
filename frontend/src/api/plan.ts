@@ -21,7 +21,7 @@ export interface PrecioDelPlan {
   /** Pesos enteros, al mes. */
   valor_cop: number;
   unidad: "supermercado_mes" | "sede_mes";
-  /** Sólo por sede: desde qué sede baja el precio, cuánto y a cuánto queda. */
+  /** Sólo por sede: con cuántas sedes baja el precio de TODAS, cuánto y a cuánto queda cada una. */
   descuento?: { desde_sede: number; pct: number; valor_cop: number };
   /** Sólo por sede: con más sedes que éstas, el valor se cotiza. */
   cotizar_mas_de_sedes?: number;

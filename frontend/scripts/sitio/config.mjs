@@ -18,9 +18,9 @@
  *   PLAN_PRECIO_UNIDAD         `supermercado_mes` (por defecto) o `sede_mes`,
  *                              como en la app.
  *   PLAN_DESCUENTO_DESDE_SEDE, PLAN_DESCUENTO_PCT, PLAN_COTIZAR_MAS_DE_SEDES
- *                              sólo por sede: desde qué sede baja el precio y
- *                              cuánto («6» y «20»), y con más de cuántas sedes
- *                              se cotiza («10»). Las mismas tres de la app.
+ *                              sólo por sede: con cuántas sedes baja el precio
+ *                              de TODAS y cuánto («6» y «20»), y con más de
+ *                              cuántas se cotiza («10»). Las mismas tres de la app.
  *   SITIO_CORREO_CONTACTO      correo comercial; vacío, no se nombra ninguno.
  *   SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD, SITIO_CORREO_DATOS
  *                              el pie legal; vacíos, quedan los `[COMPLETAR]`
@@ -94,7 +94,7 @@ export function detalleDelPrecio(env, precio) {
   const frases = [];
   const desde = enteroEntre(env.PLAN_DESCUENTO_DESDE_SEDE, 2, 10000);
   const pct = enteroEntre(env.PLAN_DESCUENTO_PCT, 1, 90);
-  if (desde && pct) frases.push(`Desde la sede ${desde}, cada sede cuesta ${pesos(Math.round(precio * (100 - pct) / 100))} al mes (${pct} % menos).`);
+  if (desde && pct) frases.push(`Con ${desde} sedes o más, cada sede cuesta ${pesos(Math.round(precio * (100 - pct) / 100))} al mes (${pct} % menos).`);
   const masDe = enteroEntre(env.PLAN_COTIZAR_MAS_DE_SEDES, 1, 100000);
   if (masDe) frases.push(`Con más de ${masDe} sedes, el valor se cotiza.`);
   return frases.join(" ");

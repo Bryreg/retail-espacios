@@ -617,8 +617,8 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
 **Decisiones del dueño del 2026-11-23** (ya no se preguntan):
 
 - El interior de la app pasa a español neutro (hecho, ver *El interior en español neutro*).
-- **Precio:** se cobra **por sede y por mes, $ 490.000**; desde la sexta sede, 20 % menos; con más
-  de 10 sedes se cotiza. Sin instalación obligatoria. Programado y en `render.yaml` (ver *El precio
+- **Precio:** se cobra **por sede y por mes, $ 490.000**; con 6 sedes o más, 20 % menos **en todas**
+  (no sólo en las adicionales); con más de 10 sedes se cotiza. Sin instalación obligatoria. Programado y en `render.yaml` (ver *El precio
   y las cuentas sin uso*). Galerías conserva lo que paga (sin fila de plan = completo).
 - **Las cuentas del plan gratis sin uso se eliminan a los 30 días**, con aviso por correo el día 15.
   Programado y **apagado** (`ELIMINAR_INACTIVAS`): se prende cuando los Términos y la Política
@@ -1981,15 +1981,16 @@ fallido).
 
 ### El precio y las cuentas sin uso (2026-11-23)
 
-**El precio** (decisión del dueño): **$ 490.000 al mes por sede**; desde la sexta sede, 20 % menos
-($ 392.000 cada una); con más de 10, se cotiza. Tres variables nuevas que sólo valen cobrando por
+**El precio** (decisión del dueño): **$ 490.000 al mes por sede**; con 6 sedes o más, 20 % menos en
+**todas** ($ 392.000 cada una: 6 sedes pagan $ 2.352.000, menos que 5, que pagan $ 2.450.000; el
+dueño lo eligió así); con más de 10, se cotiza. Tres variables nuevas que sólo valen cobrando por
 sede, leídas por la app («Activar el plan», `services/plan.precio`, `Plan/usePlan.detalleDelPrecio`)
 y por la página pública (`scripts/sitio/config.mjs`) con las mismas palabras:
 `PLAN_DESCUENTO_DESDE_SEDE`, `PLAN_DESCUENTO_PCT`, `PLAN_COTIZAR_MAS_DE_SEDES`. `render.yaml` lleva
 los cinco valores; si el servicio de Render no se sincroniza con el archivo, se cargan a mano
 (Environment) y se reconstruye. **La suscripción se sigue registrando a mano** (valor × cantidad):
-para un supermercado con 6 sedes o más, la operadora registra el total «por supermercado»
-(5 × 490.000 + las demás × 392.000). Falta saber si lleva IVA.
+para un supermercado con 6 sedes o más, la operadora registra «por sede» a $ 392.000. Falta saber
+si lleva IVA.
 
 **Las cuentas del plan gratis sin uso se eliminan** (decisión del dueño): aviso por correo el día
 15 sin uso, borrado el día 30. `services/cuentas_inactivas.py` dejó de archivar: con

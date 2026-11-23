@@ -71,7 +71,7 @@ export function detalleDelPrecio(
 ): string | null {
   const frases: string[] = [];
   if (p.descuento) {
-    frases.push(`Desde la sede ${p.descuento.desde_sede}, cada sede cuesta ${pesos(p.descuento.valor_cop)} al mes (${p.descuento.pct} % menos).`);
+    frases.push(`Con ${p.descuento.desde_sede} sedes o más, cada sede cuesta ${pesos(p.descuento.valor_cop)} al mes (${p.descuento.pct} % menos).`);
   }
   if (p.cotizar_mas_de_sedes) frases.push(`Con más de ${p.cotizar_mas_de_sedes} sedes, el valor se cotiza.`);
   return frases.length ? frases.join(" ") : null;

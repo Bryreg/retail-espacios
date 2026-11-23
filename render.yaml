@@ -201,8 +201,8 @@ services:
       # GRATIS_MAX_PERSONAS (10), GRATIS_MAX_CORREOS_POR_DIA (20) y
       # GRATIS_MAX_ARCHIVOS_MB (100).
       #
-      # El precio lo decidió el dueño el 2026-11-23: $ 490.000 al mes por sede,
-      # 20 % menos desde la sexta sede, y con más de 10 sedes se cotiza. Las
+      # El precio lo decidió el dueño el 2026-11-23: $ 490.000 al mes por sede;
+      # con 6 sedes o más, 20 % menos en todas; y con más de 10 se cotiza. Las
       # tres últimas sólo valen cobrando por sede; como el precio, las lee
       # también la página pública EN EL BUILD (cambiarlas exige reconstruir).
       - key: PLAN_PRECIO_COP
