@@ -135,9 +135,13 @@ function indice(titulos) {
 function conIndice(html, titulos) {
   const bloque = indice(titulos);
   if (!bloque) return html;
-  const corte = html.indexOf("</p>");
+  let corte = html.indexOf("</p>");
   if (corte < 0) return bloque + "\n" + html;
-  return html.slice(0, corte + 4) + "\n" + bloque + html.slice(corte + 4);
+  corte += 4;
+  // Si lo que sigue es el video, el índice va después del video.
+  const resto = html.slice(corte);
+  if (/^\s*<figure class="video"/.test(resto)) corte += resto.indexOf("</figure>") + "</figure>".length;
+  return html.slice(0, corte) + "\n" + bloque + html.slice(corte);
 }
 
 function otras(paginas, actual) {

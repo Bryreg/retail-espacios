@@ -51,11 +51,13 @@
 
 /* el índice de la página */
 .lp .doc__indice { margin-top: var(--s5); padding: var(--s4) var(--s5); border: var(--hair) solid var(--brd); border-radius: var(--r-md); background: var(--panel); }
-.lp .doc__indice h2 { font-family: var(--f-mono); font-size: var(--t-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); font-weight: 700; margin: 0 0 var(--s3); padding: 0; border: 0; }
-.lp .doc__indice ol { display: grid; gap: 6px; font-size: var(--t-sm); }
-.lp .doc__indice a { color: var(--fg-2); border-bottom: 1px solid transparent; }
-.lp .doc__indice a:hover { color: var(--signal-ink); border-bottom-color: var(--signal); }
-@media (min-width: 700px) { .lp .doc__indice ol { grid-template-columns: 1fr 1fr; column-gap: var(--s5); } }
+.lp .doc__cuerpo .doc__indice h2 { font-family: var(--f-mono); font-size: var(--t-2xs); line-height: 1.6; letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); font-weight: 700; margin: 0 0 var(--s3); padding: 0; border: 0; }
+/* Va adentro del cuerpo (después del primer párrafo): estas reglas le ganan a
+   las de las listas y los enlaces del texto. */
+.lp .doc__cuerpo .doc__indice ol { display: grid; gap: 6px; font-size: var(--t-sm); line-height: 1.5; list-style: none; padding-left: 0; margin-top: 0; }
+.lp .doc__cuerpo .doc__indice a { color: var(--fg-2); border-bottom: 1px solid transparent; padding-bottom: 0; }
+.lp .doc__cuerpo .doc__indice a:hover { color: var(--signal-ink); border-bottom-color: var(--signal); }
+@media (min-width: 700px) { .lp .doc__cuerpo .doc__indice ol { grid-template-columns: 1fr 1fr; column-gap: var(--s5); } }
 
 /* la llamada del final y las otras páginas */
 .lp .doc__cta { margin-top: var(--s8); padding: var(--s5); border: var(--hair) solid var(--brd); border-radius: var(--r-lg); background: var(--panel); display: grid; gap: var(--s3); }

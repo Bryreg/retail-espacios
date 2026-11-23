@@ -171,6 +171,12 @@ function Escenario() {
   const [recorrido, setRecorrido] = useState(false);
   const [cargando3d, setCargando3d] = useState(false);
   const [error3d, setError3d] = useState<"carga" | "soporte" | null>(null);
+  /* Las capas de prueba son decorado que la cámara saca sobre el plano
+     (`aria-hidden`): repiten, en chico, lo que cada tarjeta ya dice. No van en
+     el HTML servido —ahí quedarían ANTES del titular, y un rastreador que lee
+     de corrido arrancaría por «Una sola ficha · proveedor…»—: se montan recién
+     en el navegador. */
+  const [conCapas, setConCapas] = useState(false);
 
   /* ── pintura ────────────────────────────────────────────────────────────── */
 
@@ -499,6 +505,14 @@ function Escenario() {
     // Sólo al montar: lo de adentro son funciones estables (useCallback).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => { setConCapas(true); }, []);
+  /* Recién montadas, se les pone lo de la escena vigente (quien recarga a
+     mitad de página ya está en una escena con su capa). */
+  useEffect(() => {
+    if (conCapas) aplicarFx(escenaActual.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conCapas]);
 
   /* El tema lo cambia la landing en el `.lp`: hay que releer la paleta. */
   useEffect(() => {
@@ -843,6 +857,7 @@ function Escenario() {
         <div className="vignette" aria-hidden="true" />
 
         {/* Las capas de prueba: la cámara las saca sobre el propio plano. */}
+        {conCapas && (
         <div className="fxlayer" aria-hidden="true">
           <div className="fxbox glass" id="lp-fxCaras" ref={(el) => { fx.current.fxCaras = el; }}>
             <b>Una góndola son dos espacios</b>
@@ -886,6 +901,7 @@ function Escenario() {
             </div>
           </div>
         </div>
+        )}
 
         <div className="hud">
           <p className="rotulo"><i className="pulse" aria-hidden="true" /> Supermercado de ejemplo · Toca un mueble</p>
