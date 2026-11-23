@@ -325,6 +325,13 @@ def redireccion_de_dominio(metodo: str, host: str, ruta_cruda: str, consulta: st
     return f"https://{canonico}{ruta}" + (f"?{consulta}" if consulta else "")
 
 
+def no_indexar() -> bool:
+    """``NO_INDEXAR=1``: esta instalación no es la de verdad (staging, una
+    copia de prueba) y ningún buscador tiene que guardarla. Toda respuesta sale
+    con ``X-Robots-Tag: noindex, nofollow``. Apagado por defecto."""
+    return os.getenv("NO_INDEXAR", "").strip().lower() in ("1", "true", "si", "sí", "on")
+
+
 def avisar_si_no_coincide(mapa: Optional[Mapa]) -> None:
     """Al arrancar: el HTML público lleva la dirección con la que se CONSTRUYÓ.
     Si ``SITIO_URL`` cambió y no se reconstruyó, el canonical, el sitemap y los

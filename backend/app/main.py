@@ -664,6 +664,9 @@ async def cabeceras_de_seguridad(request, call_next):
     cache = sitio_publico.cache_de_estaticos(request.url.path, respuesta.status_code)
     if cache:
         respuesta.headers["Cache-Control"] = cache
+    # Staging y copias de prueba (`NO_INDEXAR=1`): que ningún buscador las guarde.
+    if sitio_publico.no_indexar():
+        respuesta.headers["X-Robots-Tag"] = "noindex, nofollow"
     respuesta.headers["Content-Security-Policy"] = CSP
     respuesta.headers["X-Content-Type-Options"] = "nosniff"
     # Redundante con frame-ancestors, para navegadores que no la apliquen.

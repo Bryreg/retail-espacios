@@ -405,6 +405,19 @@ def test_apagado_por_defecto_en_la_app_de_verdad(client, monkeypatch):
     assert r.status_code == 200
 
 
+def test_una_copia_de_prueba_no_se_indexa(client, monkeypatch):
+    """``NO_INDEXAR=1`` (staging): toda respuesta sale con ``noindex``. Sin la
+    variable —producción—, la portada no lo lleva."""
+    monkeypatch.delenv("NO_INDEXAR", raising=False)
+    assert "noindex" not in client.get("/api/health").headers.get("x-robots-tag", "")
+    monkeypatch.setenv("NO_INDEXAR", "1")
+    assert client.get("/api/health").headers["x-robots-tag"] == "noindex, nofollow"
+    if (DIST / "index.html").is_file():
+        assert client.get("/").headers["x-robots-tag"] == "noindex, nofollow"
+    monkeypatch.setenv("NO_INDEXAR", "0")
+    assert "x-robots-tag" not in client.get("/api/health").headers
+
+
 # ─── IndexNow ────────────────────────────────────────────────────────────────
 
 def test_la_llave_de_indexnow_se_sirve_solo_si_esta_configurada(tmp_path, monkeypatch):

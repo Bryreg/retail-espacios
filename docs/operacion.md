@@ -432,6 +432,7 @@ arranque lo avisa en el log («SITIO_URL=… pero el sitio público se construy�
 | `DOMINIO_CANONICO` | El dominio propio (`www.ejemplo.com`). Redirige (301) las páginas que lleguen por el dominio viejo. | Sin redirección. |
 | `DOMINIOS_VIEJOS` | Desde qué dominios, separados por coma. | `retail-espacios.onrender.com` |
 | `INDEXNOW_KEY` | La llave de IndexNow; se publica en `/<llave>.txt`. | Esa dirección no existe. |
+| `NO_INDEXAR` | `1` en staging o en una copia de prueba: toda respuesta sale con `X-Robots-Tag: noindex`. **En producción no se pone.** | Se indexa lo público. |
 
 ### Pasar a un dominio propio (en este orden)
 

@@ -34,10 +34,19 @@ prueba("public/ sólo tiene lo que el sitio necesita servir sin sesión", () => 
   // `og-recabra.png`: la imagen de la tarjeta compartida (auditoría P3-14),
   // una captura de la landing con el plano de EJEMPLO (sin datos de nadie);
   // se rehace con `node scripts/generar-og.mjs`.
-  const permitidos = new Set(["_redirects", "robots.txt", "og-recabra.png"]);
+  // 2026-11-23: `robots.txt` ya no vive acá (lo genera el build, con la
+  // dirección del sitio: `scripts/sitio/generar.mjs`). Entran el icono del
+  // sitio y sus dos versiones en PNG (el cubo de la marca, sin datos de nadie)
+  // y la carpeta del video de la portada, que sólo puede traer SUS archivos.
+  const permitidos = new Set(["_redirects", "og-recabra.png", "favicon.svg", "apple-touch-icon.png", "icono-512.png", "video"]);
   const hay = readdirSync(join(raiz, "public"));
   const sobran = hay.filter((f) => !permitidos.has(f));
   assert.deepEqual(sobran, [], `queda público sin login: ${sobran.join(", ")}`);
+  if (hay.includes("video")) {
+    const delVideo = new Set(["recabra-como-funciona.mp4", "recabra-como-funciona.webm", "recabra-como-funciona.jpg", "recabra-como-funciona.es.vtt"]);
+    const otros = readdirSync(join(raiz, "public", "video")).filter((f) => !delVideo.has(f));
+    assert.deepEqual(otros, [], `public/video/ trae algo que no es el video de la portada: ${otros.join(", ")}`);
+  }
 });
 
 prueba("el plano de Galerías no volvió a ninguna parte del frontend", () => {

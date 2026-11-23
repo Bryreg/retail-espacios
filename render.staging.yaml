@@ -47,6 +47,10 @@ services:
         sync: false
       - key: APP_URL
         value: https://retail-espacios-staging.onrender.com
+      # Staging no es el sitio: que ningún buscador lo guarde (toda respuesta
+      # sale con `X-Robots-Tag: noindex`). En producción NO se pone.
+      - key: NO_INDEXAR
+        value: "1"
       # Firebase: el mismo proyecto sirve, agregando el dominio de staging en
       # Authentication → Settings → Authorized domains.
       - key: FIREBASE_PROJECT_ID
