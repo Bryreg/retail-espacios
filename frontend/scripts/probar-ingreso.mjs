@@ -141,7 +141,8 @@ prueba("«Borrar» sólo se ofrece con el cliente archivado y fuera de la base p
 });
 
 prueba("borrar exige escribir el código exacto antes de habilitar el botón", () => {
-  assert.match(operativo, /accion === "borrar" \? valor\.toLowerCase\(\) === fila\.slug/);
+  // Borrar —y mudar a una base propia, que tampoco es un clic de más— piden el código.
+  assert.match(operativo, /accion === "borrar" \|\| accion === "mudar" \? valor\.toLowerCase\(\) === fila\.slug/);
   assert.match(operativo, /disabled=\{busy \|\| !valor \|\| !codigoOk\}/);
 });
 

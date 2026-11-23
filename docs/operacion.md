@@ -183,9 +183,11 @@ python scripts/restaurar_plataforma.py ../respaldo --destino "$URL" \
 Con el servicio andando, los pedidos de ese supermercado pueden fallar durante
 la carga; avisale a la dueña antes. Después, `DROP DATABASE recabra_olimpica_revision`.
 
-GALERIAS vive en la base del registro: restaurarla suelta es restaurar el
-registro entero (todas las cuentas). Para GALERIAS, mejor la copia ZIP de la
-dueña (`scripts/restaurar_copia.py`, ver ESTADO *La copia de seguridad*).
+GALERIAS nació en la base del registro: mientras siga ahí, restaurarla suelta es
+restaurar el registro entero (todas las cuentas), y conviene la copia ZIP de la
+dueña (`scripts/restaurar_copia.py`, ver ESTADO *La copia de seguridad*). **Después
+de mudarla a su base propia (§16) se restaura como cualquier otro supermercado**,
+con `--solo recabra_galerias`.
 
 ## 5. El simulacro (una vez por trimestre, y antes del lanzamiento)
 
@@ -676,3 +678,55 @@ Postgres local descartable funda N supermercados por la API real, les carga un
 plano y un contrato, simula pestañas abiertas y mide arranque, conexiones, memoria,
 p50/p95 y la vuelta de mantenimiento. Sólo corre contra una base en `127.0.0.1`.
 Conviene repetirla antes de cambiar los topes de arriba.
+
+## 16. Mudar Galerías a su base propia (una sola vez)
+
+**Qué es.** Galerías fue el primer supermercado y sus datos viven en la misma base que
+el registro de RECABRA (la lista de supermercados, las cuentas, los planes). Los demás
+nacieron cada uno en su base. La mudanza copia los datos de Galerías a una base
+propia, `recabra_galerias`, y desde ese momento es un supermercado como los demás:
+restaurar una copia de seguridad de uno ya no pisa al otro (auditoría P2-4). Cómo
+está hecha: `backend/app/services/mudanza.py`.
+
+**Qué nota Galerías.** Mientras se copia (segundos o pocos minutos, según cuántas
+fotos tenga) nadie puede entrar y a los que estaban adentro se les cierra la sesión.
+Al terminar vuelven a entrar con su cuenta y encuentran todo igual: mismo código,
+mismas personas, mismos contratos, mismos archivos.
+
+**Antes** (en este orden):
+
+1. Que el último respaldo nocturno haya salido bien (§2), o correrlo a mano.
+2. Elegir un momento sin gente trabajando en Galerías y **sin un despliegue en
+   curso** (durante un despliegue hay dos instancias y la otra seguiría unos
+   segundos con la base de antes).
+3. Que haya lugar. La copia necesita, mientras dure el respaldo, tanto espacio como
+   pesa hoy la base principal. No hay que calcularlo: si no entra en la cuota
+   (`CUOTA_BASE_MB`, §8 «La base se llena»), la mudanza se niega a empezar y dice
+   cuánto ocupa la instancia y cuánto pesa la base principal.
+
+**Hacerla.** Consola › Lo operativo › Estados de cuenta, en la fila de Galerías:
+«Pasar a base propia», escribir `galerias` y confirmar. El botón sólo aparece en el
+supermercado que vive en la base principal; una vez mudado, desaparece.
+
+**Comprobar.** Entrar a Galerías con una cuenta de siempre: Inicio, un contrato, una
+planometría (abre el archivo) y Montajes. En la consola, la fila de Galerías dice
+«cliente original» en vez de «base principal».
+
+**Si falla.** No cambió nada: la mudanza es todo o nada. Borra la base a medio hacer,
+deja a Galerías activa en la base principal y contesta por qué (lo más probable:
+falta de espacio, o que alguien escribió mientras se copiaba). Se puede intentar de
+nuevo.
+
+**El respaldo que queda.** Las tablas de Galerías en la base principal NO se borran:
+quedan congeladas como estaban el día de la mudanza. Ocupan lugar. Vaciarlas es un
+paso aparte que todavía no está programado; se pide cuando se confirme que todo quedó
+bien (un par de semanas y un respaldo nocturno verificado).
+
+**Lo que no cambia por mudarla.** Galerías sigue siendo «el de siempre»: no baja a
+plan gratis, queda fuera de la cobranza automática y de las cuentas sin uso, no se
+borra desde la consola y la clave de emergencia (`LOGIN_LEGADO`) abre sólo el suyo.
+Un reinicio o un despliegue no la devuelven a la base principal.
+
+**Volver atrás** no tiene botón, a propósito: apuntar otra vez a la base principal
+sería volver a los datos del día de la mudanza y perder lo trabajado después. Si
+hiciera falta, es una restauración (§4) y se decide con calma.

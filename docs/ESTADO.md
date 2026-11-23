@@ -599,8 +599,9 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
    aceptación de términos en el alta está apagada (`TERMINOS_VIGENTES`). Todo lo que el abogado tiene
    que mirar está en `docs/legal/para-el-abogado.md` (32 puntos, incluidos el plan gratis, las
    promesas de la página pública y las cuentas sin uso).
-2. **Precio del plan pago.** Cargar `PLAN_PRECIO_COP` (y `PLAN_PRECIO_UNIDAD`) en Render y
-   reconstruir: lo leen la app y la página pública. Sin él, ninguna pantalla dice un número.
+2. **Precio del plan pago: decidido** ($ 490.000 por sede al mes; ver *Decisiones del dueño*). Va en
+   `render.yaml`; falta comprobar en Render que las cinco variables `PLAN_*` hayan quedado cargadas
+   después del despliegue (si no, cargarlas a mano y reconstruir) y saber si lleva IVA.
 3. **Dominio propio.** Se compra en un registrador (Render no vende dominios) y se conecta siguiendo
    `docs/operacion.md` §14, en ese orden. Después, Search Console y Bing Webmaster Tools.
 4. **Pie legal y contacto** de la página pública: variables `SITIO_*` en Render.
@@ -613,23 +614,29 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
 7. **Operación del plan gratis:** cuando llega «RECABRA · piden activar el plan», esperar la
    transferencia y activar en Consola › Lo operativo › Planes (`docs/operacion.md` §13).
 
-**Decisiones del dueño del 2026-11-23** (ya no se preguntan): el interior de la app pasa a español
-neutro (hecho, ver *El interior en español neutro*); los rastreadores de IA de entrenamiento siguen
-permitidos (`ROBOTS_IA_ENTRENAMIENTO` queda como está); en Contratos **no** se avisa al vender por
-debajo de la tarifa (queda como está); **las cuentas gratis sin uso se eliminan a los 30 días** —
-decidido pero **sin programar**: hoy `services/cuentas_inactivas.py` sólo archiva (90 días sin uso
-+ 30 de aviso, apagado) y su regla escrita es «acá no se borra nada». Falta que el dueño confirme
-el detalle (con qué aviso previo por correo y desde cuándo se cuentan los 30 días) y que los
-Términos y §6 de la Política lo digan antes de prenderlo (`docs/legal/para-el-abogado.md`, puntos
-21 y 29).
+**Decisiones del dueño del 2026-11-23** (ya no se preguntan):
 
-**Decisiones abiertas** (preguntar, no asumir): el precio del plan pago y su unidad (se le propuso
-cobrar por sede y por mes, sin instalación obligatoria; falta su número); los datos de persona
-natural para completar los textos legales (el dueño pidió completarlos con sus datos, no con una
-sociedad); cuándo se hace la mudanza de P2-4.
+- El interior de la app pasa a español neutro (hecho, ver *El interior en español neutro*).
+- **Precio:** se cobra **por sede y por mes, $ 490.000**; desde la sexta sede, 20 % menos; con más
+  de 10 sedes se cotiza. Sin instalación obligatoria. Programado y en `render.yaml` (ver *El precio
+  y las cuentas sin uso*). Galerías conserva lo que paga (sin fila de plan = completo).
+- **Las cuentas del plan gratis sin uso se eliminan a los 30 días**, con aviso por correo el día 15.
+  Programado y **apagado** (`ELIMINAR_INACTIVAS`): se prende cuando los Términos y la Política
+  publicados lo digan.
+- Los rastreadores de IA de entrenamiento siguen permitidos (`ROBOTS_IA_ENTRENAMIENTO` queda como
+  está) y en Contratos **no** se avisa al vender por debajo de la tarifa.
+- **La mudanza de P2-4 se hace ya.** Está programada, con su botón en la consola; **falta
+  ejecutarla en producción**, que lo hace el dueño (`docs/operacion.md` §16).
 
-**Pendientes técnicos conocidos, ninguno bloquea:** P2-4 (la base de Galerías es también la del
-registro; plan escrito en *Varios supermercados*); la portada todavía carga el paquete de la app para
+**Decisiones abiertas** (preguntar, no asumir): los datos de persona natural para completar los
+textos legales (el dueño pidió completarlos con sus datos, no con una sociedad; dijo que los pasa
+después: la lista de lo que hace falta está en la conversación del 2026-11-23 y se resume en
+`docs/legal/para-el-abogado.md`); si el precio lleva IVA (depende de su RUT, lo ve con su contador);
+cuándo se vacía el respaldo que deja la mudanza en la base principal.
+
+**Pendientes técnicos conocidos, ninguno bloquea:** ejecutar la mudanza de Galerías en producción y,
+después, vaciar el respaldo que deja en la base principal (no está programado: ver *La mudanza de
+Galerías*); la portada todavía carga el paquete de la app para
 quien no tiene sesión; pasar el JSON-LD por el validador de Google con una URL real; probar el enlace
 de montaje en un iPhone real (sólo se probó emulado); probar el alta de un supermercado nuevo de
 punta a punta en producción; el simulacro de restauración de la copia contra la base real.
@@ -1924,6 +1931,78 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### La mudanza de Galerías a su base propia (P2-4, 2026-11-23)
+
+**Programada; falta ejecutarla en producción** (lo hace el dueño desde la consola:
+`docs/operacion.md` §16). Hasta ese día nada cambia: Galerías sigue en la base principal.
+
+**Qué hace** (`services/mudanza.py`, `POST /api/plataforma/clientes/{slug}/mudar-a-base-propia`,
+con el código escrito como «Borrar»; botón «Pasar a base propia» en Consola › Estados de cuenta,
+sólo en la fila que vive en la base principal). Archiva al cliente, crea `recabra_<slug>` con el
+esquema de hoy, copia las tablas de negocio (`traspaso.TABLAS_DEL_CLIENTE`, con sus `id` y sus
+archivos) en una transacción, **comprueba** que cada tabla tenga en el destino las mismas filas que
+el origen contado otra vez después de copiar (cantidad, suma y máximo de los `id`), y recién ahí
+cambia `db_name` y lo deja activo. Si algo falla antes de ese cambio no cambió nada: borra la base
+nueva y el cliente vuelve a quedar activo en la principal. No sube la época de las sesiones ni la
+generación del caché de planos: el contenido es el mismo.
+
+**«El de siempre» ya no se decide sólo por la base.** Había una sola pregunta
+(`es_el_de_siempre` = «vive en la base por defecto») para dos cosas distintas. Ahora son dos:
+
+- `clientes.vive_en_la_base_principal(c)`: DÓNDE están sus datos. La usan lo que protege la base del
+  registro (`_asegurar_preparado`, `borrar_base`, el traspaso de ida, la propia mudanza) y la
+  consola (`en_base_principal`, que es lo que hace aparecer el botón).
+- `clientes.es_el_de_siempre(c)`: QUIÉN es. Vive en la base por defecto **o** lleva el código de
+  siempre (`CLIENTE_POR_DEFECTO`, `galerias`). Mudado, Galerías conserva todo lo que tenía por
+  serlo: no baja a gratis, fuera de la cobranza automática y de las cuentas sin uso, no se borra
+  desde la consola (`services/baja.py`), `LOGIN_LEGADO` abre sólo el suyo, y `el_de_siempre()` /
+  `unico()` lo siguen devolviendo. Por eso la mudanza se niega si el código del cliente de la base
+  principal no es `CLIENTE_POR_DEFECTO`.
+
+**`registrar_el_de_siempre` ya no lo devuelve.** Seguía a `DATABASE_URL` (por si la base cambia de
+proveedor): en el primer arranque después de mudar lo habría apuntado otra vez a la base principal.
+Ahora, si su base es `recabra_<slug>`, no lo toca (`test_un_reinicio_no_lo_devuelve…`).
+
+**Lo que queda en la base principal.** Las tablas de negocio NO se tocan: quedan congeladas como
+el día de la mudanza. Son el respaldo, y ahí sigue el `app_config` que la consola usa para la época
+de sus sesiones (`_cliente_de_la_consola`). **Vaciarlas no está programado** y hay que pensarlo con
+ese `app_config` en la mano (no se puede vaciar esa tabla sin más). Mientras tanto ocupan lugar: la
+mudanza comprueba antes que la copia entre en la cuota (`tamano_de_base`, 90 %).
+
+**Dos seguros contra el peor error.** (1) Una base `recabra_<slug>` que ningún cliente usa sólo se
+descarta sola si es un resto de un intento cortado: lleva la marca `mudanza_en_curso` en su
+`app_config` (lo primero que se escribe y lo último que se va) o está vacía. Una con datos y sin
+marca es una mudanza que terminó y que alguien desenganchó a mano: no se borra y la mudanza no
+corre. (2) No hay «volver atrás» con un botón: sería volver a los datos del día de la mudanza.
+
+**Pruebas:** `tests/test_mudanza.py` (12; una contra Postgres de verdad: `CREATE DATABASE`, los
+contadores de `id`, el cursor del servidor para los archivos y el `DROP … WITH (FORCE)` del intento
+fallido).
+
+### El precio y las cuentas sin uso (2026-11-23)
+
+**El precio** (decisión del dueño): **$ 490.000 al mes por sede**; desde la sexta sede, 20 % menos
+($ 392.000 cada una); con más de 10, se cotiza. Tres variables nuevas que sólo valen cobrando por
+sede, leídas por la app («Activar el plan», `services/plan.precio`, `Plan/usePlan.detalleDelPrecio`)
+y por la página pública (`scripts/sitio/config.mjs`) con las mismas palabras:
+`PLAN_DESCUENTO_DESDE_SEDE`, `PLAN_DESCUENTO_PCT`, `PLAN_COTIZAR_MAS_DE_SEDES`. `render.yaml` lleva
+los cinco valores; si el servicio de Render no se sincroniza con el archivo, se cargan a mano
+(Environment) y se reconstruye. **La suscripción se sigue registrando a mano** (valor × cantidad):
+para un supermercado con 6 sedes o más, la operadora registra el total «por supermercado»
+(5 × 490.000 + las demás × 392.000). Falta saber si lleva IVA.
+
+**Las cuentas del plan gratis sin uso se eliminan** (decisión del dueño): aviso por correo el día
+15 sin uso, borrado el día 30. `services/cuentas_inactivas.py` dejó de archivar: con
+`ELIMINAR_INACTIVAS=1` (apagado por defecto: sólo ensaya y lo dice en el log) borra la base y las
+filas del registro por `services/baja.py`, el mismo camino que «Borrar» de la consola. Como borrar
+no tiene vuelta, alcanza a menos cuentas que el archivado: **plan gratis dicho por su fila de plan**
+(un cliente sin fila no se toca nunca), sin suscripción, cuenta al día, sin ingresos ni bitácora en
+15 días y **sin ningún contrato propio, ni vivo ni pasado** (los de la sede de ejemplo no cuentan).
+Si el borrado falla queda archivada con su base intacta y se reintenta. `ARCHIVAR_INACTIVAS` ya no
+hace nada. La página pública lo dice (preguntas frecuentes y precios); los Términos y §6 de la
+Política todavía no (`docs/legal/para-el-abogado.md`, 21 y 29): **prenderlo va con lo legal**.
+Operación: `docs/operacion.md` §15.
+
 ### El interior en español neutro (2026-11-23)
 
 Decisión del dueño antes de rehacer los manuales: el interior de la app deja el voseo y queda en
@@ -1982,11 +2061,10 @@ demás.
 del alta) se suman a `ALTAS_POR_DIA` (10). Pasado un tope: lista de espera, correo a la operadora y
 Consola › Lo operativo › Capacidad y altas en espera.
 
-**Cuentas sin uso.** La consola muestra el último ingreso y marca «sin uso» a los 90 días. Archivar
-con aviso previo por correo está listo y APAGADO (`ARCHIVAR_INACTIVAS`,
-`services/cuentas_inactivas.py`, tabla nueva `avisos_de_inactividad`): alcanza sólo a cuentas sin
-suscripción, sin el plan pago puesto a mano, sin contratos vivos y sin movimiento; archiva, nunca
-borra. Prenderlo y con qué plazos lo decide el dueño.
+**Cuentas sin uso.** La consola muestra el último ingreso y marca «sin uso» a los 15 días (eran 90).
+Lo que nació acá como «archivar con aviso» (`ARCHIVAR_INACTIVAS`) pasó el mismo día, por decisión del
+dueño, a **eliminar** a los 30 días con aviso el día 15 (`ELIMINAR_INACTIVAS`, apagado): ver *El
+precio y las cuentas sin uso*, arriba. La tabla `avisos_de_inactividad` es la misma.
 
 **Consola con muchos clientes.** Listas de a 25 con buscador (`components/plataforma/lista-larga.tsx`);
 con 25 o menos, igual que antes. Las métricas caras se sirven del caché y se recalculan aparte.
@@ -1999,9 +2077,8 @@ Techo estimado con Postgres pago y disco comprado: varios cientos de cuentas, ha
 el pooler de Render sin revisar (los candados de sesión no funcionan con un pooler por transacción).
 Operación: `docs/operacion.md` §15.
 
-**P2-4 sigue pendiente** (la base de Galerías es también la del registro), con plan escrito: traspaso
-inverso a `recabra_galerias` y redefinir «el de siempre» por slug. No bloquea el lanzamiento; conviene
-antes del primer simulacro de restauración en serio.
+**P2-4** (la base de Galerías es también la del registro) **quedó programado el 2026-11-23** y falta
+ejecutarlo en producción: ver *La mudanza de Galerías a su base propia*, arriba.
 
 ### El sitio público sale como HTML (2026-11-23)
 

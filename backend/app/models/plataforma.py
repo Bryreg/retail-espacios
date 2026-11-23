@@ -119,7 +119,8 @@ class BitacoraPlataforma(Base):
     # Código estable, como en `audit_log`: "metricas" | "tendencia" | "adopcion"
     # | "clientes" | "supresiones" | "reporte" | "detalle" | y, sobre un cliente
     # desde la consola (2026-09-23): "renombre" | "archivo" | "reactivacion" |
-    # "borrado" | "traspaso". La cobranza a mano (C1): "cobros" (la cartera,
+    # "borrado" | "traspaso" | "mudanza" (el de la base principal pasó a una
+    # base propia, P2-4). La cobranza a mano (C1): "cobros" (la cartera,
     # barre a todos) | "suscripcion" | "factura" | "pago_manual" | "anulacion" |
     # "disputa". La escalera desde la consola (C2): "cobranza". Los derechos
     # de una persona (auditoría P1-14): "titular_export" | "titular_supresion"

@@ -523,7 +523,7 @@ def listar_clientes_plataforma(email: str = Depends(require_operador)):
     allá: la línea va después de armar la respuesta, sin nada del contenido
     adentro, con el mes en curso como ``periodo``.
     """
-    from app.clientes import es_el_de_siempre
+    from app.clientes import es_el_de_siempre, vive_en_la_base_principal
     from app.models.inactividad import AvisoDeInactividad
     from app.models.models import ClienteRow
     from app.models.plataforma import EstadoCliente
@@ -551,6 +551,10 @@ def listar_clientes_plataforma(email: str = Depends(require_operador)):
                 # `base_principal`: el cliente vive en la base del registro, así
                 # que la consola le ofrece archivar pero nunca borrar (2026-09-23).
                 "base_principal": es_el_de_siempre(f),
+                # `en_base_principal`: sus datos viven en la base del registro
+                # (P2-4). Es lo que la consola ofrece mudar a una base propia;
+                # mudado, sigue siendo el de siempre (`base_principal`).
+                "en_base_principal": vive_en_la_base_principal(f),
                 "estado": "activo", "motivo": None, "cambiado_en": None, "cambiado_por": None,
                 "alta": u.get("alta"),
                 "ultimo_ingreso": u.get("ultimo_ingreso"),
@@ -808,6 +812,51 @@ def borrar_cliente(slug: str, payload: BorrarIn, email: str = Depends(require_op
     _olvidar_caches_de_consola()
     _anotar_consulta(email, "borrado", f"{slug_real}:{periodo_actual()}")
     return {"ok": True, "slug": slug_real}
+
+
+@router.post("/clientes/{slug}/mudar-a-base-propia")
+def mudar_cliente_a_base_propia(slug: str, payload: BorrarIn, email: str = Depends(require_operador)):
+    """Muda al cliente que vive en la base principal —la del registro— a una
+    base propia `recabra_<slug>` (auditoría P2-4). Qué hace, qué no cambia y
+    por qué es todo o nada, en `services/mudanza.py`.
+
+    Se confirma escribiendo el código del cliente, como «Borrar». No borra nada:
+    la base principal queda como estaba, de respaldo. Mientras copia, ese
+    supermercado queda archivado (nadie entra) y al terminar vuelve a quedar
+    activo; los que estaban adentro vuelven a entrar con su cuenta.
+    """
+    from app.plataforma_metricas import periodo_actual
+    from app.services.mudanza import ErrorDeMudanza, mudar_a_base_propia
+
+    reg = sesion_registro()
+    try:
+        slug_real = _fila_cliente_o_404(reg, slug).slug
+    finally:
+        reg.close()
+    if (payload.confirmacion or "").strip().lower() != slug_real:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Para mudarlo, escribe su código exacto: {slug_real}",
+        )
+    try:
+        resultado = mudar_a_base_propia(slug_real)
+    except LookupError:
+        raise HTTPException(status_code=404, detail=CLIENTE_DESCONOCIDO)
+    except ErrorDeMudanza as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception:
+        log.exception("La mudanza de %s a su base propia falló", slug_real)
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "La mudanza no se completó y no cambió nada: el supermercado sigue en la base principal, "
+                "activo. El detalle quedó en el log del servidor."
+            ),
+        )
+
+    _olvidar_caches_de_consola()
+    _anotar_consulta(email, "mudanza", f"{slug_real}:{periodo_actual()}")
+    return {"ok": True, **resultado}
 
 
 # ─── Cobros: la suscripción, las cuentas de cobro y los pagos (C1) ─────────

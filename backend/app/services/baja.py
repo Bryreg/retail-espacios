@@ -37,7 +37,9 @@ def borrar_archivado(slug: str) -> str:
     """Borra el cliente `slug`, que tiene que estar archivado y no ser el de la
     base principal. Devuelve el slug tal como estaba en el registro."""
     from app.auth import invalidar_cache_membresia
-    from app.clientes import ErrorDeBaja, borrar_base, es_el_de_siempre, sesion_registro
+    from app.clientes import (
+        ErrorDeBaja, borrar_base, es_el_de_siempre, sesion_registro, vive_en_la_base_principal,
+    )
     from app.models.identidad import Invitacion, Membresia
     from app.models.inactividad import AvisoDeInactividad
     from app.models.models import ClienteRow
@@ -52,11 +54,19 @@ def borrar_archivado(slug: str) -> str:
         if fila is None:
             raise NoSeBorra("no_existe", "No existe ese cliente.")
         slug_real, db_name = fila.slug, fila.db_name
-        if es_el_de_siempre(fila):
+        if vive_en_la_base_principal(fila):
             raise NoSeBorra(
                 "principal",
                 "Este cliente vive en la base principal del sistema, la misma que guarda la lista "
                 "de todos los clientes y sus usuarios: se puede archivar, pero no borrar.",
+            )
+        if es_el_de_siempre(fila):
+            # Ya tiene su base propia (se mudó), pero sigue siendo el cliente
+            # original de la instalación: no se borra con un clic de más.
+            raise NoSeBorra(
+                "principal",
+                "Este es el supermercado original de la instalación: se puede archivar, pero no se "
+                "borra desde la consola.",
             )
         if fila.activo:
             raise NoSeBorra(

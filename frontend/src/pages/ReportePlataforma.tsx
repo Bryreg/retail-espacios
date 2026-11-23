@@ -166,6 +166,7 @@ const ACCION_LABEL: Record<string, string> = {
   reactivacion: "Reactivó tu supermercado",
   borrado: "Borró tu supermercado",
   traspaso: "Pasó los datos de tu supermercado a la base principal",
+  mudanza: "Pasó los datos de tu supermercado a una base propia",
   cobros: "Vio los cobros de todos los supermercados",
   cobranza: "Corrió la cobranza automática de todos los supermercados",
   suscripcion: "Registró tu suscripción",
