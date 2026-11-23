@@ -43,7 +43,7 @@ de cifrado.
 | `TERMINOS_VIGENTES` | Vacía hasta que el abogado entregue los términos. Con la versión (`2026-10-v1`) **y** el texto sin marcas de borrador, el alta y la dueña los aceptan. Ver `docs/legal/revision-2026-10-30.md` §4. |
 | `RETENCION_*` | Opcionales: los plazos de conservación (§12). Sin ellas, los propuestos. |
 | `ALTAS_POR_DIA`, `ALTAS_POR_IP_DIA`, `ALTAS_POR_USUARIO` | Opcionales: los topes del alta (10, 3 y 2). Para una campaña, ver §13. |
-| `DB_CONEXIONES_CLIENTES`, `DB_MOTORES_MAX`, `DB_MOTOR_OCIOSO_S` | Opcionales: cuántas conexiones y motores de clientes mantiene el servicio (30, 60 y 300 s). Sólo se tocan al cambiar de plan de Postgres (§13). |
+| `DB_CONEXIONES_CLIENTES`, `DB_MOTORES_MAX`, `DB_MOTOR_OCIOSO_S` | Opcionales: cuántas conexiones y motores de clientes mantiene el servicio (30, 300 y 300 s). Sólo se tocan al cambiar de plan de Postgres (§13). |
 | `ARCHIVAR_INACTIVAS` | **Vacía** (apagado): el archivado de cuentas sin uso sólo ensaya. Prenderla es una decisión del dueño (§13). |
 
 ### En Render (el servicio → Settings)
@@ -416,7 +416,7 @@ servicio se cuida solo de los dos primeros:
 | Recurso | Cuánto usa | El límite |
 |---|---|---|
 | **Conexiones a Postgres** | A lo sumo `15 + DB_CONEXIONES_CLIENTES` por instancia (45 con los valores de fábrica), haya los clientes que haya. En reposo, 0 de clientes: a los 5 minutos sin uso el motor de un cliente se suelta. | 100 en todos los planes de Postgres de Render hasta 4 GB de RAM (200 con 8 GB, 400 con 16 GB). Durante un despliegue hay dos instancias a la vez: por eso 45 y no 90. |
-| **Memoria del servicio** | ~115 MB en frío; ~280 MB con 200 clientes bajo carga máxima (medido). La acota `DB_MOTORES_MAX` (60): cada motor de cliente abierto pesa entre 1 y 1,6 MB. | 512 MB en el plan Starter. |
+| **Memoria del servicio** | ~115 MB en frío; ~150 MB con 200 clientes bajo carga máxima (medido). Un motor de cliente abierto pesa ~0,1 MB (comparten dialecto y caché de consultas) y `DB_MOTORES_MAX` (300) los acota. | 512 MB en el plan Starter. |
 | **Disco de la base** | **~11 MB por supermercado recién creado**, vacío (7,5 MB son el catálogo de Postgres, que cada base trae) más sus datos y archivos. 200 clientes vacíos = 2,2 GB. | 1 GB fijo en la base gratuita (**unos 80 clientes y se llena**); en los planes pagos el disco se agranda pagando por GB. `CUOTA_BASE_MB` avisa desde el 70 %. |
 
 **El arranque no depende de cuántos clientes hay** (1,4 s con 0 y con 200): sólo
@@ -442,8 +442,8 @@ contra una base sin preparar.
   cuenta nueva más lo que suban.
 - **Conexiones**: con un Postgres de 8 GB (200 conexiones) se puede subir
   `DB_CONEXIONES_CLIENTES` a 80; con 16 GB (400), a 180. La regla:
-  `(conexiones del plan − 10) / 2 − 15`. Subir también `DB_MOTORES_MAX` (hasta el
-  doble de las conexiones) si el servicio tiene 1 GB de memoria o más.
+  `(conexiones del plan − 10) / 2 − 15`. `DB_MOTORES_MAX` (300) sólo hace falta
+  subirlo si hay más de 300 supermercados trabajando en los mismos cinco minutos.
 - **No prender el «connection pooling» (PgBouncer) de Render sin revisarlo**: el
   mantenimiento, el respaldo y las migraciones usan candados de sesión de Postgres
   (`pg_advisory_lock`), que no funcionan a través de un pooler por transacción.

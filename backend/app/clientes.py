@@ -159,8 +159,10 @@ _fabricas: dict[str, sessionmaker] = {}
 # de sobra para toda la aplicación. El motor de la base por defecto conserva
 # la suya, como siempre.
 _ultimo_uso: dict[str, float] = {}
-# Los clientes cuya base se pidió desde la última vez que alguien preguntó
-# (`tocados_recien`): la cola de correos mira sólo a ésos.
+# Los clientes que hicieron algún PEDIDO desde la última vez que alguien
+# preguntó (`tocados_recien`): la cola de correos mira sólo a ésos. Se anota en
+# `sesion_para_pedido` y no al abrir el motor, o la propia pasada de la cola
+# —que abre la base para mirar— los volvería a anotar para siempre.
 _tocados: set[str] = set()
 _candado = threading.RLock()
 
@@ -524,7 +526,7 @@ def soltar_todos_los_motores() -> None:
 
 
 def tocados_recien() -> set[str]:
-    """Los clientes cuya base se pidió desde la última llamada a esta función."""
+    """Los clientes que hicieron algún pedido desde la última llamada a esta función."""
     with _candado:
         slugs = set(_tocados)
         _tocados.clear()
@@ -663,7 +665,6 @@ def _motor(cliente: "Cliente") -> Engine:
     usan `preparar_esquema` y el alta, que son quienes la preparan."""
     with _candado:
         _ultimo_uso[cliente.slug] = time.monotonic()
-        _tocados.add(cliente.slug)
         motor = _motores.get(cliente.slug)
         if motor is not None:
             return motor
@@ -1558,7 +1559,10 @@ def sesion_para_pedido(request: Request) -> Session:
     """La sesión del supermercado que pide, con su base ya preparada. Si no se
     pudo preparar (`marcar_degradado`), `sesion_de` contesta 503 y no 500: no
     es un error del pedido, y se puede reintentar."""
-    return sesion_de(cliente_del_pedido(request))
+    cliente = cliente_del_pedido(request)
+    with _candado:
+        _tocados.add(cliente.slug)
+    return sesion_de(cliente)
 
 
 def reintentar_degradados() -> list[str]:

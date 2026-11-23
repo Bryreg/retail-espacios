@@ -187,6 +187,9 @@ def test_los_correos_de_un_supermercado_no_caen_en_la_cola_de_otro(client, admin
 
     esperar_mantenimiento()
     monkeypatch.setattr(mailer, "send_mail_to", lambda *a, **k: False)
+    # Un correo nace de un pedido de ese supermercado (acá, uno cualquiera) y
+    # sale —o no— después de la respuesta.
+    assert client.get("/api/suppliers/", headers=tres["norte"]).status_code == 200
     assert cola_de_correos._anotar_y_enviar(
         motor_de(buscar("norte")), None, ["compras@nutresa.co"], "Aviso de montaje", "<p>hola</p>") is False
 
@@ -199,7 +202,8 @@ def test_los_correos_de_un_supermercado_no_caen_en_la_cola_de_otro(client, admin
 
     assert {s: pendientes(s) for s in ("galerias", *SLUGS)} == {"galerias": 0, "norte": 1, "sur": 0, "oeste": 0}
 
-    # La pasada de la cola mira sólo a quien puede tener algo, y lo deja anotado.
+    # La pasada de la cola mira a quien hizo algún pedido, y deja anotado a
+    # quien quedó con algo para la próxima.
     principal._con_correos.clear()
     principal._despachar_correos()
     assert "norte" in principal._con_correos
@@ -590,8 +594,15 @@ def test_las_conexiones_tienen_tope_y_al_llenarse_se_espera_y_despues_503(client
 
     # Si una se devuelve mientras la otra espera, entra sin error.
     resultado = []
-    hilo = threading.Thread(target=lambda: resultado.append(
-        clientes.sesion_de(varios[3]).execute(text("select 5")).scalar()))
+
+    def la_que_espera():
+        db = clientes.sesion_de(varios[3])
+        try:
+            resultado.append(db.execute(text("select 5")).scalar())
+        finally:
+            db.close()
+
+    hilo = threading.Thread(target=la_que_espera)
     hilo.start()
     threading.Event().wait(0.2)
     tomadas[0].close()
@@ -637,7 +648,8 @@ def test_el_mantenimiento_recorre_a_todos_sin_dejar_un_motor_por_cliente(client,
     resumen = principal._run_lease_maintenance()
     assert resumen["clientes"] == 4 and resumen["con_falla"] == 0
     assert clientes.motores_abiertos() == ["sur"]
-    assert clientes.conexiones_abiertas() <= 1
+    with clientes._lugar:
+        assert clientes._vivas() == clientes._vivas("sur")  # ninguna de otro cliente
 
 
 def test_la_cola_de_correos_no_abre_la_base_de_quien_no_tiene_nada(client, tres, monkeypatch):
@@ -945,7 +957,8 @@ def test_quien_paga_o_tiene_la_cuenta_cortada_no_entra_en_esto(client, tres, mon
         _vaciar_bitacora(slug)
     reg = sesion_registro()
     try:
-        reg.add(Suscripcion(cliente_slug="norte", modo="manual", valor_cop=1_800_000))
+        reg.add(Suscripcion(cliente_slug="norte", modo="manual", valor_cop=1_800_000, creado_por="op@x.co",
+                            actualizado_por="op@x.co"))
         reg.add(EstadoCliente(slug="sur", estado="solo_lectura", motivo="a mano", cambiado_por="op@x.co",
                               cambiado_en=datetime.now(timezone.utc)))
         reg.commit()
@@ -1039,3 +1052,121 @@ def test_un_calculo_caro_de_metricas_se_sirve_del_cache_y_se_recalcula_aparte(cl
         pm._cache[periodo] = (cuerpo, time.monotonic() - pm.MAXIMO_VIEJO_S - 10)
     pm._costo[periodo] = pm.UMBRAL_LENTO_S + 1
     assert pm.metricas_del_periodo(periodo)["de_cache"] is False
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# 8. En Postgres: el dialecto compartido, el tope y el arranque de verdad
+# ════════════════════════════════════════════════════════════════════════════
+#
+# Lo de arriba corre en SQLite, donde cada motor sale de `create_engine`. En
+# Postgres los motores de cliente comparten dialecto y caché de consultas
+# (`clientes._motor_de_postgres`), que es código que SQLite no pisa: se prueba
+# contra un Postgres descartable, como las carreras de las partes.
+#
+#     DATABASE_URL_PG_PRUEBA=postgresql://…/prueba python -m pytest tests/test_varios_supermercados.py
+
+import os  # noqa: E402
+import sys  # noqa: E402
+
+PG = os.environ.get("DATABASE_URL_PG_PRUEBA", "")
+
+
+@pytest.mark.xdist_group("postgres")
+@pytest.mark.skipif(not PG.startswith("postgresql"), reason="los motores de Postgres se prueban contra un Postgres descartable")
+def test_en_postgres_los_motores_comparten_dialecto_respetan_el_tope_y_no_rompen_lo_que_esta_en_vuelo(monkeypatch):
+    for nombre in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+        del sys.modules[nombre]
+    monkeypatch.setenv("DATABASE_URL", PG)
+    monkeypatch.setenv("JWT_SECRET", "test-secret-de-treinta-y-dos-bytes-o-mas")
+    monkeypatch.setenv("DB_CONEXIONES_CLIENTES", "2")
+    monkeypatch.setenv("DB_ESPERA_CONEXION_S", "1")
+    monkeypatch.setenv("DB_MOTORES_MAX", "3")
+    slugs = [f"pgv{i}" for i in range(4)]
+    try:
+        import app.main  # noqa: F401 — registra todas las tablas
+        from sqlalchemy import text
+
+        from app import clientes
+        from app.database import Base, engine
+        from app.models.models import AppConfig, LayoutSnapshot, Space
+
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
+        for slug in slugs:  # por si una corrida anterior se cortó a la mitad
+            try:
+                clientes.borrar_base(slug, clientes.nombre_de_base(slug))
+            except Exception:
+                pass
+        varios = [clientes.crear_cliente(slug, f"Postgres {slug}") for slug in slugs]
+        clientes.soltar_todos_los_motores()
+
+        # Cada uno en su base, con el MISMO dialecto y una sola caché de consultas.
+        bases = []
+        for c in varios:
+            db = clientes.sesion_de(c)
+            db.add(Space(code=f"{c.slug.upper()}-A01", svg_id=f"svg-{c.slug}", name=c.nombre, zone="z", area_m2=1.0))
+            db.add(LayoutSnapshot(sede="NAVE", fixtures_json=json.dumps([{"de": c.slug}])))
+            db.commit()
+            bases.append(db.execute(text("select current_database()")).scalar())
+            assert db.execute(text("show statement_timeout")).scalar() == "30s"
+            assert db.query(AppConfig).count() > 0  # su configuración por defecto, de la preparación
+            db.close()
+            assert clientes.conexiones_abiertas() <= 2 and len(clientes.motores_abiertos()) <= 3
+        assert bases == [f"recabra_{s}" for s in slugs]
+        vivos = [clientes._motores[s] for s in clientes.motores_abiertos()]
+        assert len(vivos) == 3 and all(m.dialect is vivos[0].dialect for m in vivos)
+        assert vivos[0].dialect.server_version_info[0] >= 13
+        consultas = len(clientes._consultas_compiladas)
+        for c in varios:  # las mismas consultas, otra vuelta: no se compila nada nuevo
+            db = clientes.sesion_de(c)
+            assert [s.code for s in db.query(Space).all()] == [f"{c.slug.upper()}-A01"]
+            assert json.loads(db.query(LayoutSnapshot).one().fixtures_json) == [{"de": c.slug}]
+            db.close()
+        assert len(clientes._consultas_compiladas) <= consultas + 3
+
+        # El tope: dos en la mano, la tercera espera y da 503; devuelta una, entra.
+        tomadas = [clientes.sesion_de(c) for c in varios[:2]]
+        for db in tomadas:
+            db.execute(text("select 1"))
+        tercera = clientes.sesion_de(varios[2])
+        with pytest.raises(clientes.SinConexiones):
+            tercera.execute(text("select 1"))
+        tercera.close()
+        # Soltar el motor de una sesión en vuelo no la rompe, y su conexión se
+        # cierra al devolverla.
+        clientes.soltar_motor(varios[0].slug)
+        assert tomadas[0].execute(text("select current_database()")).scalar() == "recabra_pgv0"
+        tomadas[0].close()
+        assert clientes.conexiones_abiertas() == 1
+        tercera = clientes.sesion_de(varios[2])
+        assert tercera.execute(text("select current_database()")).scalar() == "recabra_pgv2"
+        tercera.close()
+        tomadas[1].close()
+
+        # Un motor sin uso se suelta, y con él sus conexiones en Postgres.
+        monkeypatch.setenv("DB_MOTOR_OCIOSO_S", "300")
+        for slug in list(clientes._ultimo_uso):
+            clientes._ultimo_uso[slug] -= 600
+        assert len(clientes.soltar_motores_ociosos()) >= 1
+        assert clientes.motores_abiertos() == [] and clientes.conexiones_abiertas() == 0
+        with engine.connect() as cx:
+            abiertas = cx.execute(text(
+                "select count(*) from pg_stat_activity where datname like 'recabra_pgv%'")).scalar()
+        assert abiertas == 0
+    finally:
+        try:
+            from app import clientes
+
+            clientes.olvidar_motores()
+            for slug in slugs:
+                try:
+                    clientes.borrar_base(slug, clientes.nombre_de_base(slug))
+                except Exception:
+                    pass
+            from app.database import engine
+
+            engine.dispose()
+        except Exception:
+            pass
+        for nombre in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+            del sys.modules[nombre]

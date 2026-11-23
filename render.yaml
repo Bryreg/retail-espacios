@@ -71,7 +71,7 @@ services:
       # Varios supermercados (2026-11-23; docs/operacion.md §13). Ninguna hace
       # falta: sin ellas valen los valores prudentes del código. Se declaran acá
       # para que se sepa que existen y se cambien en el panel, no en el repo.
-      #   DB_CONEXIONES_CLIENTES (30) · DB_MOTORES_MAX (60) · DB_MOTOR_OCIOSO_S (300)
+      #   DB_CONEXIONES_CLIENTES (30) · DB_MOTORES_MAX (300) · DB_MOTOR_OCIOSO_S (300)
       #     cuántas conexiones y motores de bases de clientes mantiene el
       #     servicio. Con un Postgres de 100 conexiones, no subir el primero: en
       #     un despliegue hay dos instancias a la vez (2 × (15 + 30) = 90).
