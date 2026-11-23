@@ -443,7 +443,7 @@ def exportar(persona: Persona, *, para_la_persona: bool = False,
     """Todo lo que hay de la persona. ``para_la_persona``: lo baja ella misma
     (``membresias`` = {slug: rol} de los supermercados donde tiene acceso hoy:
     sólo esos se recorren)."""
-    from app.clientes import esta_degradado, motor_de
+    from app.clientes import esta_degradado, motor_de_paso
     from app.database import engine as motor_registro
     from app.services.traspaso import TABLAS_DEL_CLIENTE, TABLAS_DEL_REGISTRO
 
@@ -486,7 +486,9 @@ def exportar(persona: Persona, *, para_la_persona: bool = False,
             cuerpo["no_revisados"].append(cliente.slug)
             continue
         try:
-            with motor_de(cliente).connect() as cx:
+            # «De paso»: se recorren todos los supermercados, y el motor que
+            # se abre para mirar uno se suelta al terminar con él.
+            with motor_de_paso(cliente) as motor, motor.connect() as cx:
                 lista = ocurrencias(cx, _tablas(TABLAS_DEL_CLIENTE), persona)
                 proveedores = _proveedores_de_la_persona(cx, persona)
                 bitacora = _lineas_de_bitacora(cx, persona)
@@ -647,7 +649,7 @@ def suprimir(persona: Persona, *, aunque_sea_la_unica_duena: bool = False) -> di
     """Anonimiza a la persona en el registro y en cada supermercado. Devuelve
     el resumen (conteos, sin valores). No anota bitácoras: eso es del router."""
     from app.auth import invalidar_cache_membresia
-    from app.clientes import esta_degradado, motor_de
+    from app.clientes import esta_degradado, motor_de_paso
     from app.database import engine as motor_registro
 
     if persona.vacia():
@@ -675,7 +677,7 @@ def suprimir(persona: Persona, *, aunque_sea_la_unica_duena: bool = False) -> di
             resumen["no_revisados"].append(cliente.slug)
             continue
         try:
-            with motor_de(cliente).begin() as cx:
+            with motor_de_paso(cliente) as motor, motor.begin() as cx:
                 tocadas = _suprimir_en_el_cliente(cx, persona)
         except Exception:  # noqa: BLE001
             log.exception("No se pudo anonimizar en la base del cliente %s", cliente.slug)

@@ -40,25 +40,29 @@
    con ella.
    ========================================================================== */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { describeError } from "../../api/client";
 import {
   ESTADOS_CUENTA,
   archivarCliente,
   borrarCliente,
+  getSaludPlataforma,
   patchEstadoCliente,
   reactivarCliente,
   renombrarCliente,
   type ClientePlataforma,
   type EstadoCuenta,
+  type SaludPlataforma,
 } from "../../api/plataforma";
 import {
   atenderSupresion,
   getSolicitudesSupresion,
   type SolicitudSupresion,
 } from "../../api/derechos";
-import { ESTADO_CUENTA_TXT, SIN_DATO } from "./formato";
+import { ESTADO_CUENTA_TXT, SIN_DATO, plural } from "./formato";
+import { useListaLarga } from "./lista-larga";
 import { diaEnColombia } from "../../utils/canon";
+import { fechaCorta } from "../../utils/propuesta";
 
 const etiquetaSupresion = (e: SolicitudSupresion["estado"]): string =>
   e === "pendiente" ? "pendiente" : e === "atendida" ? "atendida" : "rechazada";
@@ -306,11 +310,49 @@ export function TablaEstados({
     setCiclo((actual) => (actual?.slug === slug && actual.accion === accion ? null : { slug, accion }));
   };
 
+  // Con muchos clientes: cuáles se miran (todos, los que nadie usa, los
+  // archivados), buscar por nombre o código y ver de a 25. La fila que alguien
+  // abrió —desde acá o desde la cola de llamadas— se ve siempre.
+  const [cuales, setCuales] = useState<CualesClientes>("todos");
+  const todos = clientes ?? VACIO;
+  const sinUso = useMemo(() => todos.filter((c) => c.sin_uso).length, [todos]);
+  const archivados = useMemo(() => todos.filter((c) => !c.activo).length, [todos]);
+  const elegidos = useMemo(
+    () =>
+      cuales === "sin_uso"
+        ? todos.filter((c) => c.sin_uso)
+        : cuales === "archivados"
+          ? todos.filter((c) => !c.activo)
+          : todos,
+    [todos, cuales]
+  );
+  const fija = useCallback(
+    (c: ClientePlataforma) => c.slug === abierto || c.slug === ciclo?.slug,
+    [abierto, ciclo]
+  );
+  const lista = useListaLarga(elegidos, textoDelCliente, {
+    rotulo: "Buscar",
+    fija,
+    filtro:
+      sinUso > 0 || archivados > 0 || cuales !== "todos" ? (
+        <label>
+          Ver{" "}
+          <select value={cuales} onChange={(e) => setCuales(e.target.value as CualesClientes)}>
+            <option value="todos">todos</option>
+            <option value="sin_uso">sin uso ({sinUso})</option>
+            <option value="archivados">archivados ({archivados})</option>
+          </select>
+        </label>
+      ) : undefined,
+  });
+
   if (error) return <div className="plat-aviso">{error}</div>;
   if (clientes === null) return <p className="plat-nota">Cargando los estados de cuenta…</p>;
   if (clientes.length === 0) return <p className="plat-nota">No hay clientes en el registro todavía.</p>;
 
   return (
+    <>
+    {lista.buscador}
     <div className="tabla-scroll">
       <table>
         <thead>
@@ -318,6 +360,7 @@ export function TablaEstados({
             <th>Cliente</th>
             <th>Estado</th>
             <th>Modo</th>
+            <th>Último ingreso</th>
             <th>Motivo</th>
             <th>Cambiado</th>
             <th>Por</th>
@@ -325,7 +368,7 @@ export function TablaEstados({
           </tr>
         </thead>
         <tbody>
-          {clientes.map((c) => (
+          {lista.visibles.map((c) => (
             <tr key={c.slug} id={`plat-estado-${c.slug}`} className={c.activo ? undefined : "plat-archivado"}>
               <td>
                 <div style={{ fontWeight: 600 }}>{c.nombre}</div>
@@ -361,6 +404,9 @@ export function TablaEstados({
               </td>
               <td>{ESTADO_CUENTA_TXT[c.estado] ?? c.estado}</td>
               <td>{modos?.get(c.slug) ?? SIN_DATO}</td>
+              <td>
+                <UltimoIngreso fila={c} />
+              </td>
               <td>{c.motivo ?? SIN_DATO}</td>
               <td className="cod">{c.cambiado_en ? diaEnColombia(c.cambiado_en) : SIN_DATO}</td>
               <td className="cod">{c.cambiado_por ?? SIN_DATO}</td>
@@ -413,6 +459,101 @@ export function TablaEstados({
         </tbody>
       </table>
     </div>
+    {lista.pie}
+    </>
+  );
+}
+
+type CualesClientes = "todos" | "sin_uso" | "archivados";
+const VACIO: ClientePlataforma[] = [];
+const textoDelCliente = (c: ClientePlataforma): string => `${c.nombre} ${c.slug}`;
+
+/** Cuándo entró alguien por última vez, y si la cuenta está sin uso. Sale del
+ *  registro (no de la base del cliente) y no dice quién. */
+function UltimoIngreso({ fila }: { fila: ClientePlataforma }) {
+  return (
+    <>
+      <div>{fila.ultimo_ingreso ? fechaCorta(fila.ultimo_ingreso) : "Nadie entró todavía"}</div>
+      {fila.sin_uso && (
+        <div className="mut">
+          <span className="plat-chip plat-chip--suave">sin uso</span>{" "}
+          {fila.dias_sin_ingreso !== null ? plural(fila.dias_sin_ingreso, "día", "días") : ""}
+        </div>
+      )}
+      {fila.archivar_desde && <div className="mut">Avisado: se archiva el {fechaCorta(fila.archivar_desde)}</div>}
+    </>
+  );
+}
+
+// ─── Capacidad y altas en espera ───────────────────────────────────────────
+//
+// Lo que quien opera necesita ver cuando hay publicidad andando: cuánto de las
+// conexiones y de los motores está usando el servicio, y qué supermercados
+// quedaron en lista de espera porque el alta llegó con un tope alcanzado. El
+// aviso le llega también por correo; acá queda aunque el correo no haya salido.
+
+export function useSalud(activa: boolean) {
+  const [salud, setSalud] = useState<SaludPlataforma | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!activa) return;
+    let vivo = true;
+    getSaludPlataforma()
+      .then((s) => {
+        if (vivo) setSalud(s);
+      })
+      .catch((e) => {
+        if (vivo) setError(describeError(e, "No se pudo leer la capacidad."));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [activa]);
+  return { salud, error };
+}
+
+export function PanelCapacidad({ salud, error }: { salud: SaludPlataforma | null; error: string | null }) {
+  if (error) return <div className="plat-aviso">{error}</div>;
+  if (salud === null) return <p className="plat-nota">Cargando la capacidad…</p>;
+  const m = salud.motores;
+  return (
+    <>
+      <p className="plat-nota" style={{ marginTop: 0 }}>
+        Ahora mismo: <b>{m.conexiones}</b>
+        {m.tope_conexiones > 0 ? ` de ${m.tope_conexiones}` : ""} conexiones a bases de clientes y{" "}
+        <b>{m.abiertos}</b>
+        {m.tope_motores > 0 ? ` de ${m.tope_motores}` : ""} supermercados con su base abierta.
+        {salud.clientes_degradados.length > 0 &&
+          ` Con la base sin responder: ${salud.clientes_degradados.join(", ")}.`}
+      </p>
+      {salud.altas_en_espera.length === 0 ? (
+        <p className="plat-nota">Nadie quedó en lista de espera.</p>
+      ) : (
+        <div className="tabla-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Supermercado</th>
+                <th>Correo</th>
+                <th>Llegó</th>
+              </tr>
+            </thead>
+            <tbody>
+              {salud.altas_en_espera.map((a) => (
+                <tr key={`${a.slug}-${a.creado_en}`}>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{a.nombre}</div>
+                    <div className="cod mut">{a.slug}</div>
+                  </td>
+                  <td>{a.email}</td>
+                  <td>{fechaCorta(diaEnColombia(a.creado_en))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 }
 

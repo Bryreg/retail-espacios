@@ -53,6 +53,9 @@ from app.models import planogramas as planogramas_models  # noqa: F401
 # llegaron con Alembic (`models/indices.py`, P1-8). Mismo propósito.
 from app.models import correos as correos_models  # noqa: F401
 from app.models import indices as indices_models  # noqa: F401
+# El aviso previo al archivado de una cuenta sin uso (una tabla nueva del
+# registro, `services/cuentas_inactivas.py`, apagado por defecto). Mismo propósito.
+from app.models import inactividad as inactividad_models  # noqa: F401
 
 logger = logging.getLogger("retail.main")
 
@@ -163,15 +166,20 @@ def _run_lease_maintenance():
     cada una con su try: el cierre del mes de la serie de tendencia y la
     escalera de cobranza (`COBRANZA_AUTOMATICA`, que apagado también ensaya).
     """
-    from app.clientes import esta_degradado, listar, reintentar_degradados, sesion_de
+    from app.clientes import esta_degradado, listar, reintentar_degradados, sesion_de_paso
     from app.routers.spaces import expire_leases
-    from app.services import chequeos_de_despliegue, cola_de_correos, fotos_vencidas, retencion, tamano_de_base
+    from app.services import (
+        chequeos_de_despliegue, cola_de_correos, cuentas_inactivas, fotos_vencidas, retencion, tamano_de_base,
+    )
     from app.services.bitacora import purgar
     from app.services.papelera import purgar as purgar_papelera
     from app.services.reminders import check_expiring_leases
 
     resumen = {"clientes": 0, "con_falla": 0, "correos_enviados": 0, "correos_fallidos": 0,
                "correos_pendientes": 0, "recuperados": [], "codigos_pc": 0}
+    # Lo que la base de cada cliente dice de su uso (contratos vivos, última
+    # línea de la bitácora), para la revisión de cuentas sin uso del final.
+    senales_de_uso: dict[str, dict] = {}
 
     # Los que no arrancaron (P1-6): se prueba otra vez antes del recorrido.
     try:
@@ -188,62 +196,70 @@ def _run_lease_maintenance():
             resumen["con_falla"] += 1
             continue
         resumen["clientes"] += 1
-        db = None
         try:
-            # Adentro del try: un cliente cuya base ni abre no corta el recorrido.
-            db = sesion_de(cliente)
-            try:
-                expire_leases(db)
-                check_expiring_leases(db)
-                # La bitácora no puede crecer para siempre en una base de plan
-                # gratuito, y guardar más de lo necesario es su propio riesgo.
-                # Plazos de `services/retencion.py` (P2-23), por variable.
-                purgar(db, retencion.dias("RETENCION_BITACORA_DIAS"))
-                retencion.purgar_cliente(db)
-                # La papelera de sedes: pasados 30 días, lo borrado queda borrado.
-                purgar_papelera(db)
-            except Exception:
-                logger.exception("Mantenimiento falló para el cliente %s", cliente.slug)
-                resumen["con_falla"] += 1
-                _deshacer(db)
-            if _stop_mantenimiento.is_set():
-                return resumen
-            # Los correos que no salieron (P1-4): reintento con espera creciente
-            # y purga de lo viejo. En su try: un proveedor de correo caído no
-            # frena la limpieza de abajo.
-            try:
-                hecho = cola_de_correos.despachar_pendientes(db)
-                resumen["correos_enviados"] += hecho["enviados"]
-                resumen["correos_fallidos"] += hecho["fallidos"]
-                resumen["correos_pendientes"] += cola_de_correos.pendientes(db)
-                cola_de_correos.purgar_viejos(db)
-            except Exception:
-                logger.exception("La cola de correos falló para el cliente %s", cliente.slug)
-                _deshacer(db)
-            # Lo que antes se corría a mano antes de desplegar (P2-8). Sólo lee.
-            try:
-                resumen["codigos_pc"] += chequeos_de_despliegue.codigos_pc(db, cliente.slug)
-            except Exception:
-                logger.exception("El chequeo de códigos …-PC falló para el cliente %s", cliente.slug)
-                _deshacer(db)
-            try:
-                plan = fotos_vencidas.limpiar_fotos_vencidas(db)
-                # WARNING y no INFO, y SIEMPRE —también «0 fotos»—. Hasta la
-                # auditoría P1-3 la app no configuraba el logging y un INFO no
-                # salía nunca en el log de Render; ahora sí sale, pero ésta es la
-                # línea que se lee antes de prender el interruptor y tiene que
-                # verse aunque se suba `LOG_LEVEL`. Y si sólo saliera cuando hay
-                # algo, que falte se leería como «no hay nada que borrar».
-                logger.warning("Fotos vencidas, cliente %s: %s", cliente.slug, plan.resumen())
-            except Exception:
-                logger.exception("La limpieza de fotos vencidas falló para el cliente %s", cliente.slug)
-                _deshacer(db)
+            # Adentro del try: un cliente cuya base ni abre (o no se pudo
+            # preparar: `sesion_de_paso` la prepara si este proceso todavía no
+            # la tocó) no corta el recorrido. Y «de paso»: el motor que abre
+            # esta visita se suelta al terminar con el cliente, así una vuelta
+            # por cientos de bases usa una conexión a la vez.
+            with sesion_de_paso(cliente) as db:
+                try:
+                    expire_leases(db)
+                    check_expiring_leases(db)
+                    # La bitácora no puede crecer para siempre en una base de plan
+                    # gratuito, y guardar más de lo necesario es su propio riesgo.
+                    # Plazos de `services/retencion.py` (P2-23), por variable.
+                    purgar(db, retencion.dias("RETENCION_BITACORA_DIAS"))
+                    retencion.purgar_cliente(db)
+                    # La papelera de sedes: pasados 30 días, lo borrado queda borrado.
+                    purgar_papelera(db)
+                except Exception:
+                    logger.exception("Mantenimiento falló para el cliente %s", cliente.slug)
+                    resumen["con_falla"] += 1
+                    _deshacer(db)
+                if _stop_mantenimiento.is_set():
+                    return resumen
+                # Los correos que no salieron (P1-4): reintento con espera creciente
+                # y purga de lo viejo. En su try: un proveedor de correo caído no
+                # frena la limpieza de abajo.
+                try:
+                    hecho = cola_de_correos.despachar_pendientes(db)
+                    resumen["correos_enviados"] += hecho["enviados"]
+                    resumen["correos_fallidos"] += hecho["fallidos"]
+                    quedan = cola_de_correos.pendientes(db)
+                    resumen["correos_pendientes"] += quedan
+                    _anotar_cola(cliente.slug, quedan)
+                    cola_de_correos.purgar_viejos(db)
+                except Exception:
+                    logger.exception("La cola de correos falló para el cliente %s", cliente.slug)
+                    _deshacer(db)
+                # Lo que antes se corría a mano antes de desplegar (P2-8). Sólo lee.
+                try:
+                    resumen["codigos_pc"] += chequeos_de_despliegue.codigos_pc(db, cliente.slug)
+                except Exception:
+                    logger.exception("El chequeo de códigos …-PC falló para el cliente %s", cliente.slug)
+                    _deshacer(db)
+                try:
+                    plan = fotos_vencidas.limpiar_fotos_vencidas(db)
+                    # WARNING y no INFO, y SIEMPRE —también «0 fotos»—. Hasta la
+                    # auditoría P1-3 la app no configuraba el logging y un INFO no
+                    # salía nunca en el log de Render; ahora sí sale, pero ésta es la
+                    # línea que se lee antes de prender el interruptor y tiene que
+                    # verse aunque se suba `LOG_LEVEL`. Y si sólo saliera cuando hay
+                    # algo, que falte se leería como «no hay nada que borrar».
+                    logger.warning("Fotos vencidas, cliente %s: %s", cliente.slug, plan.resumen())
+                except Exception:
+                    logger.exception("La limpieza de fotos vencidas falló para el cliente %s", cliente.slug)
+                    _deshacer(db)
+                # ¿Se usa esta cuenta? Sólo lee, y sólo se anota si se pudo leer.
+                try:
+                    senales_de_uso[cliente.slug] = cuentas_inactivas.senales_de_la_base(db)
+                except Exception:
+                    logger.exception("No se pudo leer el uso del cliente %s", cliente.slug)
+                    _deshacer(db)
         except Exception:
             logger.exception("Mantenimiento falló para el cliente %s", cliente.slug)
             resumen["con_falla"] += 1
-        finally:
-            if db is not None:
-                db.close()
 
     # Lo que el registro guarda sin ser prueba de nada (P2-23): intentos
     # fallidos, altas en espera que nadie atendió, sesiones cerradas ya
@@ -299,6 +315,20 @@ def _run_lease_maintenance():
         logger.warning("%s", plan.resumen())
     except Exception:
         logger.exception("La cobranza automática falló")
+
+    # Las cuentas sin uso (2026-11-23): con `ARCHIVAR_INACTIVAS` apagado —el
+    # valor por defecto— sólo ENSAYA y deja una línea con lo que haría; prendido,
+    # avisa por correo y archiva (nunca borra) a las que nadie usa. De la
+    # PLATAFORMA, una vez por vuelta, en su try. Ver
+    # `services/cuentas_inactivas.py`.
+    if _stop_mantenimiento.is_set():
+        return resumen
+    try:
+        plan = cuentas_inactivas.correr(senales_de_uso, parar=_stop_mantenimiento.is_set)
+        logger.warning("%s", plan.resumen())
+        resumen["cuentas_sin_uso"] = plan.como_dict()
+    except Exception:
+        logger.exception("La revisión de cuentas sin uso falló")
     return resumen
 
 
@@ -371,28 +401,52 @@ async def _lease_maintenance_loop():
 INTERVALO_CORREOS_S = 5 * 60
 
 
+# Los supermercados que pueden tener un correo esperando reintento. Hasta el
+# 2026-11-23 la pasada de cada 5 minutos abría la base de TODOS los clientes:
+# con cientos de cuentas, casi todas quietas, eran cientos de conexiones cada
+# 5 minutos para no encontrar nada. Un correo sólo puede haber entrado a la
+# cola de un cliente por un pedido suyo (`clientes.tocados_recien`) o por la
+# vuelta grande de mantenimiento, que los recorre a todos y anota acá a los que
+# quedaron con algo. Al reiniciar el proceso la lista arranca vacía y la llena
+# la vuelta de mantenimiento del arranque.
+_con_correos: set[str] = set()
+_con_correos_candado = threading.Lock()
+
+
+def _anotar_cola(slug: str, quedan: int) -> None:
+    with _con_correos_candado:
+        if quedan > 0:
+            _con_correos.add(slug)
+        else:
+            _con_correos.discard(slug)
+
+
 def _despachar_correos() -> None:
-    from app.clientes import esta_degradado, listar, sesion_de
+    from app.clientes import buscar, esta_degradado, sesion_de_paso, tocados_recien
     from app.services import cola_de_correos
     from app.services.lider import ser_lider
 
     with ser_lider("correos") as soy_lider:
         if not soy_lider:
             return
-        for cliente in listar():
+        with _con_correos_candado:
+            visitar = sorted(_con_correos | tocados_recien())
+        for slug in visitar:
             if _stop_mantenimiento.is_set():
                 return
-            if esta_degradado(cliente.slug):
+            cliente = buscar(slug)
+            if cliente is None or esta_degradado(slug):
+                # Archivado, borrado o con la base caída: la vuelta grande lo
+                # vuelve a anotar si corresponde.
+                _anotar_cola(slug, 0)
                 continue
-            db = None
             try:
-                db = sesion_de(cliente)
-                cola_de_correos.despachar_pendientes(db)
+                with sesion_de_paso(cliente) as db:
+                    cola_de_correos.despachar_pendientes(db)
+                    _anotar_cola(slug, cola_de_correos.pendientes(db))
             except Exception:
                 logger.exception("La cola de correos falló para el cliente %s", cliente.slug)
-            finally:
-                if db is not None:
-                    db.close()
+                _anotar_cola(slug, 1)  # se vuelve a mirar en la próxima pasada
 
 
 async def _bucle_de_correos():
@@ -410,20 +464,25 @@ async def _bucle_de_correos():
 # ─── Lifespan ─────────────────────────────────────────────────────────────────
 
 def _preparar_bases() -> None:
-    """El registro y cada cliente activo, con sus tablas y su esquema al día.
+    """El registro y el cliente de siempre, con sus tablas y su esquema al día.
+    La base de los demás clientes se prepara la primera vez que hace falta.
 
     · **El registro primero, y sin red**: es donde vive la lista de clientes; si
       su base no responde, no hay nada que servir y el arranque falla (Render
-      deja la versión anterior atendiendo).
-    · **Cada cliente en su propio try** (P1-6): uno con la base caída queda
-      DEGRADADO —sus pedidos reciben 503 y el mantenimiento lo reintenta— y los
-      demás arrancan. Antes, uno solo dejaba afuera a todos.
-    · Todo bajo el candado de migración (P1-8): con dos instancias arrancando a
-      la vez, una migra y la otra espera.
+      deja la versión anterior atendiendo). Bajo el candado de migración
+      (P1-8): con dos instancias arrancando a la vez, una migra y la otra espera.
+    · **El cliente de siempre**, en su try (P1-6): si no se puede preparar queda
+      DEGRADADO —sus pedidos reciben 503 y el mantenimiento lo reintenta—.
+    · **Los demás clientes NO se preparan acá** (2026-11-23). Antes sí, uno por
+      uno, antes de atender: medido con 200 bases en un Postgres local eran
+      8 s de arranque (y crece con cada cliente; contra una base en la red,
+      varias veces más), y Render da por caído un despliegue que no contesta a
+      tiempo. Ahora cada base se prepara al primer uso en este proceso, con
+      candado (`clientes._asegurar_preparado`): ningún pedido corre contra una
+      base sin migrar, y una base caída degrada sólo a su cliente. La vuelta de
+      mantenimiento que arranca enseguida las recorre a todas en segundo plano.
     """
-    from app.clientes import (
-        listar, marcar_degradado, preparar_esquema, registrar_el_de_siempre, sesion_de,
-    )
+    from app.clientes import marcar_degradado, preparar_esquema, registrar_el_de_siempre, sesion_de
     from app.database import SQLALCHEMY_DATABASE_URL
     from app.migraciones import candado_de_migracion, preparar_base
 
@@ -433,24 +492,43 @@ def _preparar_bases() -> None:
         preparar_base(SQLALCHEMY_DATABASE_URL)
         por_defecto = registrar_el_de_siempre()
 
-        for cliente in listar():
+        if por_defecto.activo:
             try:
-                preparar_esquema(cliente)
-                db = sesion_de(cliente)
+                preparar_esquema(por_defecto)
+                db = sesion_de(por_defecto)
                 try:
                     # Los pasillos de ejemplo se siembran SÓLO en la base de
                     # siempre. Darle "Licores 24H" y "Arroz" a un supermercado
                     # nuevo sería peor que dejarlo vacío: parece que el sistema
                     # ya sabe algo de su tienda cuando no sabe nada.
-                    if cliente.slug == por_defecto.slug and db.query(Space).count() == 0:
+                    if db.query(Space).count() == 0:
                         seed_spaces(db)
                 finally:
                     db.close()
             except Exception as e:
                 # El texto del driver va al log (trae servidor y usuario), no a
                 # la respuesta: el pedido ve `CLIENTE_DEGRADADO`.
-                logger.exception("La base del cliente %s no se pudo preparar: queda degradado", cliente.slug)
-                marcar_degradado(cliente.slug, f"{type(e).__name__}: {e}")
+                logger.exception("La base del cliente %s no se pudo preparar: queda degradado", por_defecto.slug)
+                marcar_degradado(por_defecto.slug, f"{type(e).__name__}: {e}")
+
+
+# Cada cuánto se sueltan los motores de los clientes que nadie está usando
+# (`clientes.soltar_motores_ociosos`, `DB_MOTOR_OCIOSO_S`).
+INTERVALO_MOTORES_S = 60
+
+
+async def _bucle_de_motores():
+    from app.clientes import soltar_motores_ociosos
+
+    loop = asyncio.get_running_loop()
+    while True:
+        await asyncio.sleep(INTERVALO_MOTORES_S)
+        try:
+            await loop.run_in_executor(None, soltar_motores_ociosos)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("No se pudieron soltar los motores ociosos")
 
 
 @asynccontextmanager
@@ -465,11 +543,13 @@ async def lifespan(_app: FastAPI):
     _stop_mantenimiento.clear()  # los tests abren y cierran la app muchas veces
     maintenance_task = asyncio.create_task(_lease_maintenance_loop())
     correos_task = asyncio.create_task(_bucle_de_correos())
+    motores_task = asyncio.create_task(_bucle_de_motores())
     yield
     _stop_mantenimiento.set()  # el hilo en vuelo se retira en el próximo cliente
     maintenance_task.cancel()  # y esto corta el sleep de 12 horas
     correos_task.cancel()
-    for tarea in (maintenance_task, correos_task):
+    motores_task.cancel()
+    for tarea in (maintenance_task, correos_task, motores_task):
         try:
             await tarea
         except asyncio.CancelledError:
@@ -485,6 +565,15 @@ async def lifespan(_app: FastAPI):
             logger.warning("El mantenimiento de fondo no terminó en 30 s; se lo abandona")
         except Exception:
             pass  # su error ya quedó en el log del ciclo
+    # Y las conexiones a las bases de los clientes se devuelven a Postgres ya,
+    # sin esperar a que el proceso muera: durante un despliegue la instancia
+    # nueva ya está pidiendo las suyas, y el total tiene tope.
+    try:
+        from app.clientes import soltar_todos_los_motores
+
+        soltar_todos_los_motores()
+    except Exception:
+        logger.warning("No se pudieron soltar los motores al apagar", exc_info=True)
 
 
 # ─── App ──────────────────────────────────────────────────────────────────────

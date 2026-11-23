@@ -27,17 +27,21 @@ donde no significa nada: **la única copia que vale es la de la base por
 defecto**, y por eso se lee siempre con `sesion_registro()` y nunca con la
 sesión de un cliente.
 """
+import contextlib
 import logging
 import os
 import re
 import threading
+import time
+import weakref
 from dataclasses import dataclass
 from urllib.parse import urlsplit, urlunsplit
 
 from fastapi import HTTPException, Request
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.util import LRUCache
 
 from app.database import (
     SQLALCHEMY_DATABASE_URL,
@@ -57,12 +61,17 @@ from app import plataforma_estado
 
 log = logging.getLogger("recabra.clientes")
 
-# Cada cliente abre su propio grupo de conexiones, y Postgres en el plan Basic
-# admite 100 en total. Con estos números entran unos quince supermercados antes
-# de tener que subir de instancia; los valores de fábrica de SQLAlchemy —5 fijas
-# más 10 de desborde— se comerían el límite con siete.
-POOL_POR_CLIENTE = 2
-DESBORDE_POR_CLIENTE = 3
+# Cada cliente abre su propio grupo de conexiones, y Postgres admite pocas (100
+# en los planes chicos de Render). Los valores de fábrica de SQLAlchemy —5 fijas
+# más 10 de desborde— se comerían el límite con siete supermercados. Con éstos
+# un cliente puede tener hasta cinco pedidos a la vez (como siempre) pero su
+# motor guarda UNA sola conexión ociosa: lo que se espera son muchos
+# supermercados chicos, y así el tope alcanza para el doble de ellos «tibios».
+# Lo que hace que entren cientos de clientes no es este número sino que los
+# motores se SUELTAN cuando nadie los usa y que el total tiene tope: ver
+# «Motores, uno por cliente» más abajo.
+POOL_POR_CLIENTE = 1
+DESBORDE_POR_CLIENTE = 4
 
 SLUG_VALIDO = re.compile(r"^[a-z][a-z0-9_]{1,30}$")
 
@@ -103,27 +112,445 @@ def url_para(db_name: str) -> str:
     return urlunsplit(partes._replace(path=f"/{db_name}"))
 
 
-# ─── Motores, uno por cliente ─────────────────────────────────────────────────
+# ─── Motores, uno por cliente… mientras se usa ────────────────────────────────
+#
+# Hasta el 2026-11-23 cada cliente abría su motor la primera vez y no lo soltaba
+# nunca: N clientes eran hasta 2N conexiones ociosas (y 5N con todos pidiendo a
+# la vez), y la instancia de Postgres admite 100. Medido con un Postgres 16 de
+# 100 conexiones: el supermercado número 51 ya no se podía fundar.
+#
+# Ahora hay tres frenos, los tres configurables por entorno:
+#
+# · `DB_CONEXIONES_CLIENTES` (30): el tope de conexiones abiertas a bases de
+#   clientes, sumando todos los motores. Cuando hace falta una más y no hay
+#   lugar, primero se le cierran las GUARDADAS al cliente que hace más que
+#   nadie usa (su motor queda: volver a usarlo cuesta sólo conectar); si de
+#   verdad están todas trabajando, el pedido espera `DB_ESPERA_CONEXION_S`
+#   (10) y recién entonces contesta 503 (`SinConexiones`). 0 = sin tope.
+# · `DB_MOTORES_MAX` (300): cuántos motores de cliente quedan vivos. Al abrir
+#   uno de más se suelta ENTERO el menos usado que no esté atendiendo a nadie.
+#   Un motor sin conexiones casi no pesa (comparte el dialecto y la caché de
+#   consultas con los demás: ver «Un solo dialecto»); el tope acota la memoria.
+# · `DB_MOTOR_OCIOSO_S` (300): un motor que nadie usa hace ese rato se suelta
+#   (`soltar_motores_ociosos`, que el servicio llama cada minuto).
+#
+# El motor de la base por defecto —el registro y el cliente de siempre— queda
+# afuera de todo esto: es el de `app/database.py`, con su grupo de siempre (5
+# fijas, 10 de desborde), y no se suelta nunca. La cuenta para Postgres es
+# entonces 15 + `DB_CONEXIONES_CLIENTES` por instancia, y durante un despliegue
+# hay DOS instancias a la vez: con 100 conexiones, 45 + 45 dejan lugar para el
+# respaldo, las migraciones y la consola de Render.
+#
+# **Soltar un motor nunca rompe un pedido en vuelo.** `dispose()` sólo cierra
+# las conexiones que están devueltas; la que un pedido tiene en la mano sigue
+# sirviendo, y al devolverla se cierra en vez de quedar guardada en un motor
+# que ya nadie mira (`_al_devolver`). Las cachés de «Un solo proceso»
+# (membresías, estado de cuenta, la copia, las sesiones cerradas) no cuelgan de
+# ningún motor: soltarlo no las toca.
 
 _motores: dict[str, Engine] = {}
 _fabricas: dict[str, sessionmaker] = {}
-_candado = threading.Lock()
+
+# La caché de consultas compiladas de los motores de cliente: UNA para todos, y
+# acotada (`DB_CONSULTAS_EN_CACHE`, 1000). Cada motor de SQLAlchemy trae la suya
+# (500 consultas), y medido son unos 30 KB por consulta. En Postgres, además,
+# todos los motores de cliente comparten el dialecto (ver «Un solo dialecto»),
+# así que una consulta se compila una vez y les sirve a todos: mil entradas son
+# de sobra para toda la aplicación. El motor de la base por defecto conserva
+# la suya, como siempre.
+_ultimo_uso: dict[str, float] = {}
+# Los clientes que hicieron algún PEDIDO desde la última vez que alguien
+# preguntó (`tocados_recien`): la cola de correos mira sólo a ésos. Se anota en
+# `sesion_para_pedido` y no al abrir el motor, o la propia pasada de la cola
+# —que abre la base para mirar— los volvería a anotar para siempre.
+_tocados: set[str] = set()
+_candado = threading.RLock()
 
 
 def _es_sqlite() -> bool:
     return SQLALCHEMY_DATABASE_URL.startswith("sqlite")
 
 
+def _entero_de_entorno(nombre: str, defecto: int) -> int:
+    try:
+        return max(0, int((os.getenv(nombre) or "").strip() or defecto))
+    except ValueError:
+        return defecto
+
+
+_consultas_compiladas = LRUCache(max(100, _entero_de_entorno("DB_CONSULTAS_EN_CACHE", 1000)))
+
+
+def conexiones_maximas() -> int:
+    """`DB_CONEXIONES_CLIENTES`: el tope de conexiones a bases de clientes.
+    30 en Postgres; en SQLite (desarrollo y pruebas) no hay tope salvo que se
+    pida. 0 = sin tope."""
+    return _entero_de_entorno("DB_CONEXIONES_CLIENTES", 0 if _es_sqlite() else 30)
+
+
+def motores_maximos() -> int:
+    """`DB_MOTORES_MAX`: cuántos motores de cliente quedan vivos (300). 0 = sin tope."""
+    return _entero_de_entorno("DB_MOTORES_MAX", 300)
+
+
+def segundos_de_ocio() -> int:
+    """`DB_MOTOR_OCIOSO_S`: cuánto puede pasar un motor sin uso antes de
+    soltarse (300). 0 = no se sueltan por ocio."""
+    return _entero_de_entorno("DB_MOTOR_OCIOSO_S", 300)
+
+
+def espera_de_conexion() -> float:
+    """`DB_ESPERA_CONEXION_S`: cuánto espera un pedido una conexión cuando el
+    tope está lleno (10 s)."""
+    return float(_entero_de_entorno("DB_ESPERA_CONEXION_S", 10))
+
+
+SIN_CONEXIONES = (
+    "RECABRA está atendiendo muchos pedidos a la vez. Probá de nuevo en unos segundos."
+)
+
+
+class SinConexiones(HTTPException):
+    """El tope de conexiones está lleno y nadie soltó una a tiempo. Un 503 con
+    `Retry-After`, no un 500: el pedido se puede repetir tal cual."""
+
+    def __init__(self) -> None:
+        super().__init__(status_code=503, detail=SIN_CONEXIONES, headers={"Retry-After": "5"})
+
+
+# Las conexiones abiertas a bases de clientes: id → (referencia débil, slug).
+# Débil para que una que se pierde sin cerrarse (un motor que el recolector se
+# llevó) salga sola de la cuenta: el tope no se puede «gastar» por un descuido.
+# Las de SQLite no admiten referencia débil (`None`): ésas salen al cerrarse.
+_conexiones: dict[int, tuple["weakref.ref | None", str]] = {}
+_reservadas = 0
+_lugar = threading.Condition()  # su candado es reentrante: el recolector puede
+                                # llamar a `_olvidar_id` en el mismo hilo
+_de_este_hilo = threading.local()
+
+
+class _NoAbrir(Exception):
+    """`_cerrar_guardadas` no encontró una conexión guardada: no se abre otra."""
+
+
+def _olvidar_id(clave: int) -> None:
+    with _lugar:
+        _conexiones.pop(clave, None)
+        _lugar.notify_all()
+
+
+def _anotar_conexion(conexion, slug: str) -> None:
+    clave = id(conexion)
+    try:
+        ref = weakref.ref(conexion, lambda _r, k=clave: _olvidar_id(k))
+    except TypeError:
+        ref = None
+    _conexiones[clave] = (ref, slug)
+
+
+def _vivas(slug: str | None = None) -> int:
+    vivas = 0
+    for ref, de_quien in list(_conexiones.values()):
+        if slug is not None and de_quien != slug:
+            continue
+        conexion = ref() if ref is not None else None
+        if ref is None or (conexion is not None and not getattr(conexion, "closed", 0)):
+            vivas += 1
+    return vivas
+
+
+def conexiones_abiertas() -> int:
+    """Cuántas conexiones a bases de clientes tiene abiertas este proceso."""
+    with _lugar:
+        return _vivas()
+
+
+def _pedir_lugar(slug: str) -> None:
+    """Reserva el lugar de una conexión nueva, o espera a que haya."""
+    global _reservadas
+    tope = conexiones_maximas()
+    limite = time.monotonic() + espera_de_conexion()
+    while True:
+        with _lugar:
+            if tope <= 0 or _vivas() + _reservadas < tope:
+                _reservadas += 1
+                return
+        # Sin lugar: antes de esperar, se le cierran las guardadas a otro cliente.
+        if _cerrar_las_del_menos_usado(excepto=slug):
+            continue
+        with _lugar:
+            falta = limite - time.monotonic()
+            if falta <= 0:
+                log.warning("Sin conexiones para %s: las %d del tope están trabajando", slug, tope)
+                raise SinConexiones()
+            _lugar.wait(min(0.05, falta))
+
+
+def _conectar(slug: str, abrir):
+    """Abre UNA conexión a la base de ese cliente, dentro del tope: reserva el
+    lugar, conecta y la anota. Toda conexión de un motor de cliente nace acá."""
+    global _reservadas
+    if getattr(_de_este_hilo, "sin_abrir", False):
+        raise _NoAbrir()
+    _pedir_lugar(slug)
+    try:
+        conexion = abrir()
+    except BaseException:
+        with _lugar:
+            _reservadas -= 1
+            _lugar.notify_all()
+        raise
+    with _lugar:
+        _anotar_conexion(conexion, slug)
+        _reservadas -= 1
+    return conexion
+
+
+def _instrumentar(motor: Engine, slug: str, conecta_el_dialecto: bool) -> None:
+    """Engancha el motor de un cliente a la cuenta de conexiones.
+
+    ``conecta_el_dialecto``: el motor salió de `create_engine` y quien abre la
+    conexión es su dialecto (propio de ese motor): se lo intercepta con
+    `do_connect`. Los que comparten dialecto (`_motor_de_postgres`) ya abren
+    por `_conectar`, y ahí `do_connect` NO se puede usar: es un evento del
+    dialecto, y sonaría en las conexiones de todos los clientes."""
+
+    def _al_conectar(dialect, _registro, cargs, cparams):
+        return _conectar(slug, lambda: dialect.connect(*cargs, **cparams))
+
+    def _al_cerrar(conexion, *_):
+        _olvidar_id(id(conexion))
+
+    def _al_devolver(_conexion, registro):
+        # El motor ya se soltó: esta conexión era de un pedido que estaba en
+        # vuelo. Se cierra acá en vez de quedar guardada donde nadie la busca.
+        if _motores.get(slug) is not motor:
+            registro.invalidate()
+            return
+        # Quedó guardada: si alguien espera lugar, que UNO mire ahora (puede
+        # pedir que se cierre) en vez de dormir.
+        with _lugar:
+            _lugar.notify()
+
+    if conecta_el_dialecto:
+        event.listen(motor, "do_connect", _al_conectar)
+    event.listen(motor, "close", _al_cerrar)
+    event.listen(motor, "close_detached", _al_cerrar)
+    event.listen(motor, "checkin", _al_devolver)
+
+
+# ─── Un solo dialecto para todos los motores de Postgres ──────────────────────
+#
+# `create_engine` le arma a cada motor su propio DIALECTO —el objeto que sabe
+# hablar con ese servidor—, lo inicia con media docena de consultas la primera
+# vez que conecta, y guarda las consultas compiladas por dialecto. Para una
+# base, perfecto. Para cientos de bases del MISMO servidor es hacer cientos de
+# veces lo mismo: medido el 2026-11-23, 4,5 ms y ~0,2 MB por motor nuevo, más
+# ~30 KB por cada consulta que ese motor compila (las mismas que ya compiló el
+# de al lado). Y al soltar un motor todo eso quedaba para el recolector de
+# basura, que frenaba el proceso entero 100–450 ms cada pocos segundos cuando
+# había más clientes activos que motores.
+#
+# Las bases de los clientes viven todas en la misma instancia, con el mismo
+# usuario y la misma versión: el dialecto es el mismo. Así que se inicia UNO
+# (`_dialecto_compartido`, contra la base del registro) y cada motor de cliente
+# se arma alrededor de él: su propio grupo de conexiones, su propia URL, el
+# dialecto y la caché de consultas de todos. Un motor nuevo cuesta lo que
+# cuesta conectar, y soltarlo no deja casi nada atrás.
+#
+# Es armar a mano lo que `create_engine` hace adentro (SQLAlchemy 2.0.x, fijada
+# en `requirements.txt`). Si algo de eso cambia o falla, `_motor` cae al
+# `create_engine` de siempre y lo deja dicho en el log: más lento, igual de
+# correcto. SQLite (desarrollo y pruebas) va siempre por `create_engine`.
+
+_prototipo: Engine | None = None
+_prototipo_candado = threading.Lock()
+
+
+def _dialecto_compartido():
+    """El dialecto de Postgres, ya iniciado contra este servidor."""
+    global _prototipo
+    with _prototipo_candado:
+        if _prototipo is None:
+            from sqlalchemy.pool import NullPool
+
+            prototipo = create_engine(
+                SQLALCHEMY_DATABASE_URL, poolclass=NullPool,
+                connect_args=argumentos_de_conexion(SQLALCHEMY_DATABASE_URL),
+            )
+            with prototipo.connect():
+                pass  # la primera conexión es la que inicia el dialecto
+            _prototipo = prototipo
+        return _prototipo.dialect
+
+
+def _motor_de_postgres(slug: str, url: str) -> Engine:
+    """El motor de un cliente, con el dialecto y la caché de consultas de todos."""
+    from sqlalchemy.engine import make_url
+    from sqlalchemy.pool import QueuePool
+
+    dialecto = _dialecto_compartido()
+    destino = make_url(url)
+    cargs_fijos, cparams = dialecto.create_connect_args(destino)
+    cparams.update(argumentos_de_conexion(url))
+    cargs = list(cargs_fijos)
+
+    def abrir(_registro=None):
+        return _conectar(slug, lambda: dialecto.connect(*cargs, **cparams))
+
+    opciones = argumentos_de_pool(url)
+    grupo = QueuePool(
+        abrir,
+        pool_size=POOL_POR_CLIENTE,
+        max_overflow=DESBORDE_POR_CLIENTE,
+        # Render corta las conexiones quietas; sin esto la primera consulta de
+        # la mañana falla con "server closed the connection".
+        pre_ping=bool(opciones.get("pool_pre_ping")),
+        recycle=int(opciones.get("pool_recycle", -1)),
+        dialect=dialecto,
+    )
+    # Lo que el dialecto le hace a cada conexión nueva (tipos, codificación):
+    # lo mismo que engancha `create_engine`.
+    al_conectar = dialecto.on_connect_url(destino)
+    if al_conectar is not None:
+        event.listen(grupo, "connect", lambda conexion, _registro: al_conectar(conexion))
+    propio = dialecto._builtin_onconnect()
+    if propio is not None:
+        event.listen(grupo, "connect", propio)
+    return Engine(grupo, dialecto, destino, execution_options={"compiled_cache": _consultas_compiladas})
+
+
+def _en_uso(motor: Engine) -> int:
+    """Conexiones de ese motor que alguien tiene en la mano ahora."""
+    contar = getattr(motor.pool, "checkedout", None)
+    return max(0, contar()) if callable(contar) else 0
+
+
+def _guardadas(slug: str, motor: Engine) -> int:
+    """Conexiones de ese cliente abiertas y sin usar. Se cuentan las abiertas
+    de verdad y no los casilleros del grupo, que pueden estar vacíos."""
+    with _lugar:
+        return max(0, _vivas(slug) - _en_uso(motor))
+
+
+def _es_propio(motor: Engine) -> bool:
+    """¿Es un motor de cliente (y no el de la base por defecto)?"""
+    return motor is not motor_por_defecto
+
+
+def _cerrar_guardadas(motor: Engine) -> int:
+    """Cierra las conexiones que ese motor tiene guardadas y deja el motor como
+    está (con su dialecto ya iniciado y su caché de consultas: volver a usarlo
+    cuesta sólo conectar). Las que un pedido tiene en la mano no se tocan.
+    Devuelve cuántas cerró."""
+    cerradas = 0
+    _de_este_hilo.sin_abrir = True
+    try:
+        for _ in range(POOL_POR_CLIENTE + DESBORDE_POR_CLIENTE + 1):
+            # Con todas sus conexiones en la mano de alguien no hay ninguna
+            # guardada, y pedirle una al grupo sería esperar a que la devuelvan.
+            if _en_uso(motor) >= POOL_POR_CLIENTE + DESBORDE_POR_CLIENTE:
+                break
+            try:
+                prestada = motor.raw_connection()
+            except _NoAbrir:
+                break  # no quedaba ninguna guardada
+            except Exception:  # noqa: BLE001 — la base no contesta: nada que cerrar
+                break
+            try:
+                prestada.invalidate()
+            finally:
+                prestada.close()
+            cerradas += 1
+    finally:
+        _de_este_hilo.sin_abrir = False
+    return cerradas
+
+
+def _cerrar_las_del_menos_usado(excepto: str | None = None) -> bool:
+    """Le cierra las conexiones guardadas a UN cliente —el que hace más que
+    nadie usa— para hacerle lugar a otro. Devuelve si cerró alguna."""
+    with _candado:
+        candidatos = sorted(
+            (_ultimo_uso.get(slug, 0.0), slug, motor)
+            for slug, motor in _motores.items()
+            if slug != excepto and _es_propio(motor) and _guardadas(slug, motor) > 0
+        )
+    for _uso, _slug, motor in candidatos:
+        if _cerrar_guardadas(motor) > 0:
+            return True
+    return False
+
+
+def _soltar_el_menos_usado(excepto: str | None = None) -> bool:
+    """Suelta entero UN motor de cliente —el que hace más que nadie usa y no
+    está atendiendo a nadie—. Es lo que acota cuántos motores hay (la memoria).
+    Devuelve si soltó alguno."""
+    with _candado:
+        libres = [
+            (_ultimo_uso.get(slug, 0.0), slug)
+            for slug, motor in _motores.items()
+            if slug != excepto and _es_propio(motor) and _en_uso(motor) == 0
+        ]
+        if not libres:
+            return False
+        elegido = min(libres)[1]
+    soltar_motor(elegido)
+    return True
+
+
+def soltar_motores_ociosos() -> list[str]:
+    """Suelta los motores de cliente que nadie usa hace `DB_MOTOR_OCIOSO_S`.
+    Devuelve a quiénes soltó. Lo llama el servicio cada minuto."""
+    limite = segundos_de_ocio()
+    if limite <= 0:
+        return []
+    ahora = time.monotonic()
+    with _candado:
+        viejos = [
+            slug for slug, motor in _motores.items()
+            if _es_propio(motor) and _en_uso(motor) == 0 and ahora - _ultimo_uso.get(slug, ahora) > limite
+        ]
+    for slug in viejos:
+        soltar_motor(slug)
+    return viejos
+
+
+def soltar_todos_los_motores() -> None:
+    """Cierra las conexiones de todos los clientes (al apagar el servicio). Lo
+    que el proceso sabe de cada cliente —preparado, degradado— no se toca."""
+    with _candado:
+        slugs = [slug for slug, motor in _motores.items() if _es_propio(motor)]
+    for slug in slugs:
+        soltar_motor(slug)
+
+
+def tocados_recien() -> set[str]:
+    """Los clientes que hicieron algún pedido desde la última llamada a esta función."""
+    with _candado:
+        slugs = set(_tocados)
+        _tocados.clear()
+    return slugs
+
+
+def motores_abiertos() -> list[str]:
+    """Los clientes con motor propio abierto ahora (para la consola y las pruebas)."""
+    with _candado:
+        return sorted(slug for slug, motor in _motores.items() if _es_propio(motor))
+
+
 # ─── Clientes degradados (auditoría P1-6) ─────────────────────────────────────
 #
-# El arranque prepara la base de cada cliente activo. Hasta acá lo hacía sin
-# `try`: UNA base caída —borrada, sin permisos, corrupta— abortaba el arranque
-# del servicio entero, y todos los supermercados quedaban afuera por uno. Ahora
-# el que falla queda anotado acá con su motivo (que va al log, nunca a la
-# respuesta), sus pedidos reciben un 503 claro, y los demás arrancan. El ciclo de
-# mantenimiento lo vuelve a intentar en cada pasada (`reintentar_degradados`).
+# Si la base de un cliente no se puede preparar —borrada, sin permisos,
+# corrupta—, ese cliente queda anotado acá con su motivo (que va al log, nunca a
+# la respuesta), sus pedidos reciben un 503 claro, y los demás siguen. Antes del
+# P1-6 una sola base caída abortaba el arranque del servicio entero. Se vuelve a
+# intentar solo: en el próximo pedido de ese cliente pasado
+# `DB_REINTENTO_DEGRADADO_S` (60) y en cada vuelta de mantenimiento
+# (`reintentar_degradados`).
 
 _degradados: dict[str, str] = {}
+_degradado_en: dict[str, float] = {}
 
 CLIENTE_DEGRADADO = (
     "La base de este supermercado no está disponible en este momento. "
@@ -131,14 +558,25 @@ CLIENTE_DEGRADADO = (
 )
 
 
+class ClienteNoDisponible(HTTPException):
+    """La base de ese cliente no se pudo preparar. Un 503 y no un 500: no es un
+    error del pedido, y se puede reintentar."""
+
+    def __init__(self) -> None:
+        super().__init__(status_code=503, detail=CLIENTE_DEGRADADO, headers={"Retry-After": "120"})
+
+
 def marcar_degradado(slug: str, motivo: str) -> None:
     with _candado:
         _degradados[slug] = motivo
+        _degradado_en[slug] = time.monotonic()
+        _preparados.discard(slug)
 
 
 def quitar_degradado(slug: str) -> None:
     with _candado:
         _degradados.pop(slug, None)
+        _degradado_en.pop(slug, None)
 
 
 def degradados() -> dict[str, str]:
@@ -152,42 +590,188 @@ def esta_degradado(slug: str) -> bool:
         return slug in _degradados
 
 
-def motor_de(cliente: Cliente) -> Engine:
-    """El motor de ese cliente, creado la primera vez que hace falta."""
+# ─── La base de cada cliente se prepara cuando hace falta ─────────────────────
+#
+# Hasta el 2026-11-23 el arranque preparaba (tablas + migraciones) la base de
+# CADA cliente activo antes de atender. Con cientos de bases eso son minutos, y
+# Render da por caído un despliegue que no contesta el health check a tiempo.
+# Ahora el arranque prepara sólo el registro y el cliente de siempre, y la base
+# de los demás se prepara la primera vez que alguien la pide en ESTE proceso
+# —un pedido, el mantenimiento, la consola—, con un candado por cliente.
+#
+# **La garantía es la misma: ningún pedido corre contra una base sin migrar.**
+# Toda sesión y todo motor de cliente salen de `sesion_de` / `motor_de`, y las
+# dos pasan por `_asegurar_preparado` antes de entregar nada. La vuelta de
+# mantenimiento que corre al arrancar las recorre a todas, así que en la
+# práctica quedan listas en segundo plano mientras el servicio ya atiende.
+
+_preparados: set[str] = set()
+_candados_de_preparacion: dict[str, threading.Lock] = {}
+
+
+def segundos_de_reintento() -> int:
+    """`DB_REINTENTO_DEGRADADO_S`: cada cuánto un pedido vuelve a intentar
+    preparar la base de un cliente degradado (60)."""
+    return _entero_de_entorno("DB_REINTENTO_DEGRADADO_S", 60)
+
+
+def esta_preparado(slug: str) -> bool:
+    return slug in _preparados
+
+
+def olvidar_preparacion(slug: str) -> None:
+    """Que la próxima vez se vuelva a preparar (se borró su base, cambió de base)."""
     with _candado:
+        _preparados.discard(slug)
+
+
+def _asegurar_preparado(cliente: "Cliente") -> None:
+    slug = cliente.slug
+    if slug in _preparados:
+        return
+    if es_el_de_siempre(cliente):
+        # La base por defecto la prepara el arranque, antes de atender. (Acá
+        # entra también el «cliente» de la consola, que apunta a esa base.)
+        if esta_degradado(slug):
+            raise ClienteNoDisponible()
+        return
+    with _candado:
+        propio = _candados_de_preparacion.setdefault(slug, threading.Lock())
+    with propio:
+        if slug in _preparados:
+            return
+        with _candado:
+            desde = _degradado_en.get(slug)
+        if desde is not None and time.monotonic() - desde < segundos_de_reintento():
+            raise ClienteNoDisponible()
+        try:
+            preparar_esquema(cliente)
+        except SinConexiones:
+            # No es la base de este cliente: es que el servicio está lleno. No
+            # se lo marca degradado; el próximo pedido lo intenta de nuevo.
+            raise
+        except Exception as e:  # noqa: BLE001
+            # El texto del driver va al log (trae servidor y usuario), no a la
+            # respuesta: el pedido ve `CLIENTE_DEGRADADO`.
+            log.exception("La base del cliente %s no se pudo preparar: queda degradado", slug)
+            marcar_degradado(slug, f"{type(e).__name__}: {e}")
+            raise ClienteNoDisponible() from e
+        if desde is not None:
+            log.warning("La base del cliente %s volvió: deja de estar degradado", slug)
+
+
+def _motor(cliente: "Cliente") -> Engine:
+    """El motor de ese cliente, creado si hace falta. SIN preparar la base: lo
+    usan `preparar_esquema` y el alta, que son quienes la preparan."""
+    with _candado:
+        _ultimo_uso[cliente.slug] = time.monotonic()
         motor = _motores.get(cliente.slug)
         if motor is not None:
             return motor
         if cliente.db_name == _db_por_defecto():
             # El cliente que ya existía usa el motor que ya existía: ni una
-            # conexión de más, y ningún cambio de comportamiento el día del
-            # despliegue.
+            # conexión de más, y ningún cambio de comportamiento.
             motor = motor_por_defecto
-        elif _es_sqlite():
-            motor = create_engine(
-                url_para(cliente.db_name), connect_args=argumentos_de_conexion("sqlite")
-            )
         else:
+            # Lugar para uno más: afuera el menos usado que no atienda a nadie.
+            # Si todos están atendiendo se pasa del tope por un rato (los
+            # pedidos en vuelo no se cortan); el de conexiones sigue mandando.
+            tope = motores_maximos()
+            while tope > 0 and sum(1 for m in _motores.values() if _es_propio(m)) >= tope:
+                if not _soltar_el_menos_usado(excepto=cliente.slug):
+                    break
             url = url_para(cliente.db_name)
-            motor = create_engine(
-                url,
-                pool_size=POOL_POR_CLIENTE,
-                max_overflow=DESBORDE_POR_CLIENTE,
-                # Render corta las conexiones quietas; sin esto la primera
-                # consulta de la mañana falla con "server closed the connection"
-                # (`pool_pre_ping`, `pool_recycle`). Y el tope de cada consulta,
-                # el mismo que el de la base por defecto: `app/database.py`.
-                connect_args=argumentos_de_conexion(url),
-                **argumentos_de_pool(url),
-            )
+            motor = None
+            if not _es_sqlite():
+                try:
+                    motor = _motor_de_postgres(cliente.slug, url)
+                    _instrumentar(motor, cliente.slug, conecta_el_dialecto=False)
+                except Exception:  # noqa: BLE001
+                    log.warning(
+                        "No se pudo armar el motor de %s con el dialecto compartido: "
+                        "se usa create_engine", cliente.slug, exc_info=True,
+                    )
+                    motor = None
+            if motor is None:
+                motor = create_engine(
+                    url,
+                    # El tope de cada consulta, el mismo que el de la base por
+                    # defecto (`app/database.py`); en Postgres, además, un grupo
+                    # chico con `pool_pre_ping` y `pool_recycle`.
+                    connect_args=argumentos_de_conexion(url),
+                    execution_options={"compiled_cache": _consultas_compiladas},
+                    **({} if _es_sqlite() else {"pool_size": POOL_POR_CLIENTE, "max_overflow": DESBORDE_POR_CLIENTE}),
+                    **argumentos_de_pool(url),
+                )
+                _instrumentar(motor, cliente.slug, conecta_el_dialecto=True)
         _motores[cliente.slug] = motor
         _fabricas[cliente.slug] = sessionmaker(autocommit=False, autoflush=False, bind=motor)
         return motor
 
 
-def sesion_de(cliente: Cliente) -> Session:
-    motor_de(cliente)
-    return _fabricas[cliente.slug]()
+def _sesion(cliente: "Cliente") -> Session:
+    with _candado:
+        _motor(cliente)
+        return _fabricas[cliente.slug]()
+
+
+def motor_de(cliente: "Cliente") -> Engine:
+    """El motor de ese cliente, con su base ya preparada (tablas y migraciones)."""
+    _asegurar_preparado(cliente)
+    return _motor(cliente)
+
+
+def sesion_de(cliente: "Cliente") -> Session:
+    """Una sesión contra la base de ese cliente, ya preparada. Si no se puede
+    preparar levanta `ClienteNoDisponible` (503)."""
+    _asegurar_preparado(cliente)
+    return _sesion(cliente)
+
+
+def _soltar_si_nadie_lo_usa(slug: str) -> None:
+    with _candado:
+        motor = _motores.get(slug)
+        if motor is None or not _es_propio(motor) or _en_uso(motor) > 0:
+            return
+        soltar_motor(slug)
+
+
+@contextlib.contextmanager
+def motor_de_paso(cliente: "Cliente"):
+    """El motor de un cliente para una tarea que los RECORRE a todos (el
+    mantenimiento, las métricas de la consola, buscar a un titular).
+
+    Si el motor ya estaba abierto —hay gente usándolo— queda como estaba; si lo
+    abrió esta visita, se suelta al terminar. Sin esto, una vuelta por 200
+    clientes dejaba 200 motores abiertos, o —con el tope— les sacaba el suyo a
+    los que sí están trabajando.
+    """
+    with _candado:
+        estaba = cliente.slug in _motores
+    motor = motor_de(cliente)
+    try:
+        yield motor
+    finally:
+        if not estaba:
+            _soltar_si_nadie_lo_usa(cliente.slug)
+
+
+@contextlib.contextmanager
+def sesion_de_paso(cliente: "Cliente"):
+    """Como `motor_de_paso`, con la sesión ya abierta (y cerrada al salir).
+
+    La sesión sale de `sesion_de`, como todas: es el punto que las pruebas de
+    frontera espían para saber qué rutas abren la base de un cliente
+    (`test_f01` de `test_auditoria_frontera.py`)."""
+    with _candado:
+        estaba = cliente.slug in _motores
+    db = sesion_de(cliente)
+    try:
+        yield db
+    finally:
+        db.close()
+        if not estaba:
+            _soltar_si_nadie_lo_usa(cliente.slug)
 
 
 def sesion_registro() -> Session:
@@ -202,12 +786,21 @@ def sesion_registro() -> Session:
 def olvidar_motores() -> None:
     """Suelta todos los motores. Las pruebas arman una base nueva por prueba."""
     with _candado:
-        for slug, motor in _motores.items():
-            if motor is not motor_por_defecto:
-                motor.dispose()
+        motores = [m for m in _motores.values() if _es_propio(m)]
         _motores.clear()
         _fabricas.clear()
+        _ultimo_uso.clear()
+        _tocados.clear()
         _degradados.clear()
+        _degradado_en.clear()
+        _preparados.clear()
+        _candados_de_preparacion.clear()
+        _consultas_compiladas.clear()
+    for motor in motores:
+        motor.dispose()
+    global _prototipo
+    with _prototipo_candado:
+        _prototipo = None
     olvidar_cache_de_clientes()
 
 
@@ -357,24 +950,102 @@ def _buscar_en_el_registro(slug: str) -> Cliente | None:
         db.close()
 
 
+# Las dos preguntas que `cliente_del_pedido` hace por cada pedido sin cliente en
+# el token. Van a la misma caché que `buscar` (se vacía con cualquier cambio en
+# `clientes`), con claves que ningún slug puede tener: sin eso, con cientos de
+# clientes cada pedido anónimo —un robot, un enlace roto— leía la lista entera.
+_CLAVE_DE_SIEMPRE = "\x00siempre"
+_CLAVE_DE_CUANTOS = "\x00cuantos"
+
+
+def _con_cache(clave: str, leer):
+    ttl = _segundos_de_cache()
+    if ttl <= 0:
+        return leer()
+    _vigilar_registro()
+    with _cache_candado:
+        guardado = _cache_buscar.get(clave)
+        generacion = _generacion_cache
+    if guardado is not None and time.monotonic() - guardado[0] < ttl:
+        return guardado[1]
+    valor = leer()
+    with _cache_candado:
+        if generacion == _generacion_cache:
+            _cache_buscar[clave] = (time.monotonic(), valor)
+    return valor
+
+
+def el_de_siempre() -> Cliente | None:
+    """El cliente de la instalación original —el que vive en la base por
+    defecto—, si está activo. `None` si está archivado."""
+    def leer():
+        from app.models.models import ClienteRow
+
+        db = sesion_registro()
+        try:
+            fila = (
+                db.query(ClienteRow)
+                .filter(ClienteRow.db_name == _db_por_defecto(), ClienteRow.activo == True)  # noqa: E712
+                .first()
+            )
+            return _fila_a_cliente(fila) if fila is not None else None
+        finally:
+            db.close()
+
+    return _con_cache(_CLAVE_DE_SIEMPRE, leer)
+
+
+def cuantos_activos() -> int:
+    """Cuántos clientes activos hay (sin traer la lista)."""
+    def leer():
+        from app.models.models import ClienteRow
+
+        db = sesion_registro()
+        try:
+            return db.query(ClienteRow).filter(ClienteRow.activo == True).count()  # noqa: E712
+        finally:
+            db.close()
+
+    return _con_cache(_CLAVE_DE_CUANTOS, leer)
+
+
 def unico() -> Cliente | None:
-    """El cliente, cuando hay uno solo.
+    """El cliente, cuando hay uno solo **y es el de siempre**.
 
-    Mientras haya uno solo la pantalla de ingreso no pregunta nada y los enlaces
-    viejos siguen sirviendo. El selector aparece recién con el segundo.
+    Resuelve lo que llega SIN claim `cliente`: un pedido sin credencial (para
+    que `require_auth` conteste su 401 de siempre), un ingreso por clave sin
+    `cliente`, y los tokens y enlaces de montaje emitidos antes del
+    multi-tenant, que nacieron todos en la instalación original.
 
-    **Y ese uno tiene que ser el de siempre** (2026-09-23). Lo que se resuelve
-    con esto son credenciales SIN claim `cliente` —tokens y enlaces de montaje
-    emitidos antes del multi-tenant, un login legado sin `cliente`—, y todas
-    nacieron en la instalación original, la de la base por defecto. Desde que
-    la consola puede archivar clientes, «queda uno solo» dejó de querer decir
-    «es el de siempre»: con GALERIAS archivado y otro cliente activo, un
-    enlace viejo de montaje se habría resuelto contra la base del OTRO, con
-    el mismo código de espacio. Ahora no se cae a nadie.
+    **Con dos o más clientes activos devuelve `None`, y es a propósito**
+    (revisado el 2026-11-23, antes de abrir el alta al público). Una credencial
+    que no dice de qué supermercado es no se le atribuye a ninguno: si mañana
+    un camino nuevo emitiera por error un enlace sin `cliente` para el
+    supermercado B, atribuírselo «al de siempre» abriría un espacio de A con el
+    mismo código. Cerrado, ese error se ve como un 401 y no como una fuga.
+
+    Y no deja a nadie afuera: desde el 2026-08-30 (#27) TODO token lleva su
+    cliente —la sesión, el de medios, el enlace de montaje, el de la guía; lo
+    vigila `test_varios_supermercados.py`—, y lo emitido antes ya venció (la
+    sesión vivía 12 horas y el enlace de montaje 30 días: el último murió el
+    2026-09-29). Las sesiones y los enlaces de Galerías que estén abiertos el
+    día que entre el segundo cliente siguen andando: dicen `galerias`.
+
+    Lo que sí cambia ese día, y sólo para quien opera: el ingreso de emergencia
+    por clave (`LOGIN_LEGADO`) pide `cliente` en el cuerpo.
+
+    **Y ese uno tiene que ser el de siempre** (2026-09-23): desde que la consola
+    puede archivar clientes, «queda uno solo» dejó de querer decir «es el de
+    siempre». Con GALERIAS archivado y otro cliente activo, un enlace viejo de
+    montaje se habría resuelto contra la base del OTRO, con el mismo código de
+    espacio. Ahora no se cae a nadie.
+
+    No trae la lista: dos preguntas chicas al registro, guardadas en la caché
+    de `buscar`. Antes era `listar()` entero por cada pedido anónimo.
     """
-    todos = listar()
-    if len(todos) == 1 and es_el_de_siempre(todos[0]):
-        return todos[0]
+    siempre = el_de_siempre()
+    if siempre is not None and cuantos_activos() == 1:
+        return siempre
     return None
 
 
@@ -489,18 +1160,23 @@ def preparar_esquema(cliente: Cliente) -> None:
     Desde Alembic (auditoría P1-8) las tablas las pone `migraciones.preparar_base`:
     el mismo `create_all` de siempre, más el sello de la versión —una base nueva
     nace en la última— y las migraciones que le falten a una que ya existía.
-    Si sale bien, el cliente deja de estar degradado (`marcar_degradado`).
+    Si sale bien, el cliente deja de estar degradado (`marcar_degradado`) y
+    queda anotado como preparado en este proceso (`_asegurar_preparado`).
+
+    Usa `_motor` y `_sesion`, los que NO preparan: éste es quien prepara.
     """
     from app.auth import ensure_default_config
     from app.migraciones import preparar_base, url_de_motor
 
-    preparar_base(url_de_motor(motor_de(cliente)))
-    sesion = sesion_de(cliente)
+    preparar_base(url_de_motor(_motor(cliente)))
+    sesion = _sesion(cliente)
     try:
         # `ensure_default_config` ya llama al arranque de las contraseñas.
         ensure_default_config(sesion)
     finally:
         sesion.close()
+    with _candado:
+        _preparados.add(cliente.slug)
     quitar_degradado(cliente.slug)
 
 
@@ -577,7 +1253,10 @@ def soltar_motor(slug: str) -> None:
     with _candado:
         motor = _motores.pop(slug, None)
         _fabricas.pop(slug, None)
+        _ultimo_uso.pop(slug, None)
     if motor is not None and motor is not motor_por_defecto:
+        # Cierra las guardadas. La que un pedido tenga en la mano sigue
+        # sirviendo y se cierra al devolverla (`_al_devolver`).
         motor.dispose()
 
 
@@ -605,6 +1284,7 @@ def borrar_base(slug: str, db_name: str) -> None:
         )
 
     soltar_motor(slug)
+    olvidar_preparacion(slug)
 
     if _es_sqlite():
         ruta = url_para(db_name)[len("sqlite:///"):]
@@ -838,8 +1518,7 @@ def cliente_del_pedido(request: Request) -> Cliente:
 
     Los DOS caminos que devuelven un cliente pasan por `_aplicar_estado`: el del
     token y el del cliente único. Con uno solo alcanzaría para que una
-    instalación de un cliente —la de hoy, sin ir más lejos, donde los enlaces
-    viejos entran sin slug en el token— se saltee el interruptor entero.
+    instalación de un cliente se saltee el interruptor entero.
     """
     from app.auth import cliente_del_token, token_verifica
 
@@ -855,16 +1534,17 @@ def cliente_del_pedido(request: Request) -> Cliente:
                 # existe o quedó inactivo. Se cierra, no se cae a otro.
                 raise HTTPException(status_code=401, detail="Token inválido o expirado")
             return _aplicar_estado(cliente, request)
+
         # Token viejo, de antes de que hubiera más de un cliente.
 
     solo = unico()
     if solo is not None:
         # Tres situaciones distintas, y el estado de cuenta sólo se aplica en
         # una (hallazgos R-1 e ingresos-1). Con UN solo cliente en la
-        # instalación —producción hoy— el 402 es un oráculo: contestarlo antes
-        # de que nadie valide la credencial le cuenta a cualquiera si ese
-        # supermercado dejó de pagar, que es justo lo que la pantalla de
-        # ingreso se cuidó de no construir.
+        # instalación el 402 es un oráculo: contestarlo antes de que nadie
+        # valide la credencial le cuenta a cualquiera si ese supermercado dejó
+        # de pagar, que es justo lo que la pantalla de ingreso se cuidó de no
+        # construir.
         #
         # 1. SIN credencial: no se aplica nada. `require_auth` contesta su 401
         #    de siempre.
@@ -877,16 +1557,18 @@ def cliente_del_pedido(request: Request) -> Cliente:
         if raw is not None and token_verifica(raw):
             return _aplicar_estado(solo, request)
         return solo
+    # Con dos o más clientes, una credencial que no dice de quién es no abre
+    # ninguna base. Es a propósito (ver `unico`): se cierra, no se adivina.
     raise HTTPException(status_code=401, detail="No autenticado")
 
 
 def sesion_para_pedido(request: Request) -> Session:
+    """La sesión del supermercado que pide, con su base ya preparada. Si no se
+    pudo preparar (`marcar_degradado`), `sesion_de` contesta 503 y no 500: no
+    es un error del pedido, y se puede reintentar."""
     cliente = cliente_del_pedido(request)
-    if esta_degradado(cliente.slug):
-        # Ver `marcar_degradado`: su base no se pudo preparar al arrancar. Un
-        # 503 y no un 500: no es un error del pedido, y se puede reintentar.
-        raise HTTPException(status_code=503, detail=CLIENTE_DEGRADADO,
-                            headers={"Retry-After": "120"})
+    with _candado:
+        _tocados.add(cliente.slug)
     return sesion_de(cliente)
 
 
@@ -901,8 +1583,9 @@ def reintentar_degradados() -> list[str]:
             continue
         try:
             preparar_esquema(cliente)
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             log.warning("La base del cliente %s sigue sin poder prepararse", slug, exc_info=True)
+            marcar_degradado(slug, f"{type(e).__name__}: {e}")  # corre de nuevo el reloj del reintento
             continue
         recuperados.append(slug)
     return recuperados

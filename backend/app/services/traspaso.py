@@ -66,6 +66,9 @@ TABLAS_DEL_REGISTRO = frozenset({
     # términos del servicio (P0-2) y la constancia de los derechos de una
     # persona atendidos por el operador (P1-14).
     "aceptaciones_de_terminos", "derechos_de_titulares",
+    # El aviso previo al archivado de una cuenta sin uso (2026-11-23): es de la
+    # plataforma y cuelga del slug, sin correos ni nombres.
+    "avisos_de_inactividad",
     # El plan de cada cliente (gratis o pago), su historial y las solicitudes
     # de activación (2026-11-23, `models/plan.py`): de la plataforma.
     "planes_cliente", "cambios_de_plan", "solicitudes_de_activacion",

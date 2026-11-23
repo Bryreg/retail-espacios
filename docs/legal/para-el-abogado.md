@@ -228,3 +228,38 @@ salen ahora a buscadores y a asistentes de IA. No se tocó el texto de la polít
 28. **El video de la portada** (cuando esté): se aloja en el propio sitio, sin reproductor de
     terceros. Si muestra pantallas de la aplicación, tienen que ser de la sede de ejemplo, sin datos
     de un supermercado ni de un proveedor real. [VALIDAR CON ABOGADO sólo si aparecen personas.]
+
+## 6. Lanzamiento comercial · varios supermercados (2026-11-23)
+
+Lo que se preparó para alojar muchos supermercados y que conviene mirar antes de salir a hacer
+publicidad. Nada de esto cambió el texto de la política ni su versión.
+
+29. **Cuentas sin uso: archivado con aviso previo (hoy APAGADO).** El sistema puede, si el dueño lo
+    prende (`ARCHIVAR_INACTIVAS`), avisar por correo a la dueña de un supermercado del plan gratis
+    que lleva 90 días sin que nadie entre, sin contratos vivos y sin movimiento, y **archivar** la
+    cuenta 30 días después si nadie volvió. Archivar no borra ni un dato: la cuenta deja de poder
+    usarse y se reactiva pidiéndolo. Para definir: (a) si los términos del servicio tienen que
+    decir este plazo y este aviso (hoy no lo dicen); (b) **cuánto tiempo se conservan los datos de
+    una cuenta archivada por falta de uso antes de suprimirlos**, y con qué aviso —el sistema no
+    borra nada solo: borrar la base de un supermercado es hoy una acción manual de la operadora—;
+    (c) el texto del correo de aviso (está en `backend/app/services/cuentas_inactivas.py`,
+    `mensaje`), que promete «Archivar no borra nada: sus datos quedan guardados y la cuenta se
+    puede reactivar escribiéndole a RECABRA».
+
+30. **El último ingreso de cada supermercado, en la consola del operador.** La tabla de estados de
+    cuenta muestra el último DÍA en que entró alguien con acceso a ese supermercado (sin decir
+    quién) y cuántos días lleva sin ingresos. Es el mismo dato que la consola ya mostraba como
+    «días sin acceso» (anotado en la revisión de la Fase 7); ahora también con la fecha.
+
+31. **La IP de quien funda, para el tope por conexión.** Al fundar un supermercado, la constancia de
+    aceptación de la política ya guardaba la dirección IP. Ahora ese mismo dato se usa además para
+    contar cuántas cuentas nuevas fundaron desde una misma conexión en 24 horas (tope de 3) y dejar
+    en lista de espera a la siguiente. No se guarda ningún dato nuevo; cambia que tiene un segundo
+    uso (evitar el abuso del alta). Verificar que la finalidad «seguridad y prevención de abuso»
+    de la política lo cubre.
+
+32. **La lista de espera del alta, visible para el operador.** Quien llega con un tope alcanzado
+    queda anotado (correo, nombre del supermercado y código que quería) y la operadora lo ve en la
+    consola. Ya se guardaba y ya se purga a los 90 días (`RETENCION_ALTAS_EN_ESPERA_DIAS`); lo
+    nuevo es que se muestra en la pantalla del operador y no sólo en un correo.
+

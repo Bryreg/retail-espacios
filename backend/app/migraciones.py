@@ -111,6 +111,16 @@ def preparar_base(url: str) -> str:
         motor = _motor(url)
         try:
             with motor.begin() as cx:
+                if cx.dialect.name == "postgresql":
+                    # Una preparación a la vez POR BASE, también entre
+                    # instancias: desde el 2026-11-23 la base de un cliente se
+                    # prepara al primer uso (`clientes._asegurar_preparado`), y
+                    # dos instancias pueden pedirla a la vez. Se suelta sola al
+                    # cerrar la transacción. (Otra clave que la de
+                    # `candado_de_migracion`, que es de sesión y en el registro.)
+                    from app.services.lider import clave
+
+                    cx.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": clave("preparar-base")})
                 tablas = set(inspect(cx).get_table_names()) - {"alembic_version"}
                 antes = version_de(cx)
                 Base.metadata.create_all(bind=cx)
@@ -190,7 +200,7 @@ def migrar_todas() -> dict[str, str]:
     reactive tiene que encontrar su base al día). Para la consola y el
     `preDeployCommand`. Devuelve ``{base: lo que hizo}``; si una falla, sigue
     con las demás y al final levanta."""
-    from app.clientes import listar, motor_de, registrar_el_de_siempre
+    from app.clientes import listar, registrar_el_de_siempre, url_para
     from app.database import SQLALCHEMY_DATABASE_URL
 
     hechos: dict[str, str] = {}
@@ -202,7 +212,9 @@ def migrar_todas() -> dict[str, str]:
             if cliente.db_name in hechos:
                 continue  # el de siempre vive en la base del registro: ya está
             try:
-                hechos[cliente.db_name] = preparar_base(url_de_motor(motor_de(cliente)))
+                # Por la URL y no por el motor del cliente: con cientos de
+                # bases, abrir (y guardar) un motor por cada una no hace falta.
+                hechos[cliente.db_name] = preparar_base(url_para(cliente.db_name))
             except Exception:  # noqa: BLE001
                 log.exception("No se pudo migrar la base del cliente %s", cliente.slug)
                 # Un archivado con la base rota no frena el despliegue de los

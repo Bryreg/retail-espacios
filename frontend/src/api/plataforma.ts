@@ -31,7 +31,40 @@ export interface ClientePlataforma {
   motivo: string | null;
   cambiado_en: string | null;
   cambiado_por: string | null;
+  /** El día del alta (`YYYY-MM-DD`), o `null` si no se sabe. */
+  alta: string | null;
+  /** El último día que entró alguien con acceso (sin decir quién), o `null`
+   *  si nadie entró nunca. Sale del registro: no abre la base del cliente. */
+  ultimo_ingreso: string | null;
+  /** Días desde ese ingreso —o desde el alta, si nadie entró—. */
+  dias_sin_ingreso: number | null;
+  /** Activo y sin que nadie entre hace `INACTIVIDAD_DIAS` (90) o más. */
+  sin_uso: boolean;
+  /** Si se le avisó por correo que la cuenta se archiva por falta de uso,
+   *  desde qué día (`YYYY-MM-DD`). Sólo con `ARCHIVAR_INACTIVAS` prendido. */
+  archivar_desde: string | null;
 }
+
+/** Un alta que quedó en lista de espera por un tope (del día o de la
+ *  conexión): no se creó su base. */
+export interface AltaEnEspera {
+  email: string;
+  nombre: string;
+  slug: string;
+  creado_en: string;
+}
+
+/** Lo operativo de la plataforma (`GET /plataforma/salud`): cuánto de su
+ *  capacidad está usando el servicio y quién espera para entrar. */
+export interface SaludPlataforma {
+  clientes_degradados: string[];
+  correos_pendientes: number | null;
+  motores: { abiertos: number; tope_motores: number; conexiones: number; tope_conexiones: number };
+  altas_en_espera: AltaEnEspera[];
+}
+
+export const getSaludPlataforma = (): Promise<SaludPlataforma> =>
+  client.get<SaludPlataforma>("/plataforma/salud").then((r) => r.data);
 
 /** Todos los clientes del registro con su estado — 403 si quien pregunta no
  *  es operador. **Nunca se guarda en localStorage**: es la lista completa de

@@ -69,11 +69,16 @@ MENSAJE_NOMBRE_TOMADO = (
     "de nuevo: pedile a su dueño una invitación a tu correo. Si es otro supermercado, "
     "agregá la ciudad o la sede al nombre."
 )
-MAX_FUNDACIONES_POR_USUARIO = 2
+# Los tres topes del alta, los tres por entorno (2026-11-23, antes de salir a
+# hacer publicidad): cuántos supermercados puede fundar una cuenta, cuántos se
+# fundan en un día en toda la plataforma y cuántos en un día desde una misma
+# conexión. Los valores por defecto son prudentes; para una campaña se suben en
+# Render sin tocar el código (`docs/operacion.md`).
+MAX_FUNDACIONES_POR_USUARIO = 2  # el valor por defecto de `ALTAS_POR_USUARIO`
 
 # Tope de altas self-service de TODA la plataforma en 24 horas (auditoría
-# pre-lanzamiento, P1-12). Cada alta crea una base de Postgres y abre su pool
-# de conexiones: con cuentas de Google descartables, el tope por usuario de
+# pre-lanzamiento, P1-12). Cada alta crea una base de Postgres (unos 11 MB de
+# disco, vacía): con cuentas de Google descartables, el tope por usuario de
 # arriba no frena a nadie. Pasado el tope, el alta queda en espera
 # (`AltaEnEspera`) y al operador le llega un correo; ninguna base se crea.
 ALTAS_POR_DIA_DEFECTO = 10
@@ -82,12 +87,51 @@ MENSAJE_EN_ESPERA = (
     "Te escribimos a tu correo para habilitarlo en cuanto podamos."
 )
 
+# Tope por conexión (IP) en 24 horas. Sin él, una sola máquina con cuentas
+# descartables se gastaba el tope del día de toda la plataforma y dejaba en
+# lista de espera a los supermercados de verdad. Pasado, el alta queda en
+# espera igual que con el tope del día —no se pierde: puede ser la segunda
+# tienda de una misma oficina—. Se cuenta con lo que el alta YA guarda: la
+# constancia de aceptación de la política de cada cuenta nueva
+# (`consentimientos`, origen «alta», con su IP). No se guarda ningún dato más.
+ALTAS_POR_IP_DIA_DEFECTO = 3
+MENSAJE_EN_ESPERA_POR_CONEXION = (
+    "Desde esta conexión ya se crearon varios supermercados hoy y el tuyo quedó en lista de "
+    "espera. Te escribimos a tu correo para habilitarlo en cuanto podamos."
+)
+
+
+# Lo que la operadora puede hacer con un alta en espera. Antes el correo decía
+# «dalo de alta desde la consola», y la consola no tiene con qué: el alta la
+# hace la persona, con su cuenta.
+COMO_HABILITARLO = (
+    "Quedó anotado en la consola (Lo operativo › Altas en espera). Para habilitarlo, avisale a la "
+    "persona que vuelva a intentarlo mañana, o subí el tope en Render (ALTAS_POR_DIA, ALTAS_POR_IP_DIA) "
+    "y avisale que lo intente de nuevo."
+)
+
+
+def _tope(nombre: str, defecto: int) -> int:
+    try:
+        return max(0, int((os.getenv(nombre) or "").strip() or defecto))
+    except ValueError:
+        return defecto
+
 
 def altas_por_dia() -> int:
-    try:
-        return max(0, int(os.getenv("ALTAS_POR_DIA", str(ALTAS_POR_DIA_DEFECTO))))
-    except ValueError:
-        return ALTAS_POR_DIA_DEFECTO
+    """`ALTAS_POR_DIA` (10): supermercados nuevos por día en toda la plataforma."""
+    return _tope("ALTAS_POR_DIA", ALTAS_POR_DIA_DEFECTO)
+
+
+def altas_por_usuario() -> int:
+    """`ALTAS_POR_USUARIO` (2): supermercados que puede fundar una misma cuenta."""
+    return _tope("ALTAS_POR_USUARIO", MAX_FUNDACIONES_POR_USUARIO)
+
+
+def altas_por_ip_dia() -> int:
+    """`ALTAS_POR_IP_DIA` (3): cuentas nuevas que fundan desde una misma
+    conexión en 24 horas. 0 lo apaga."""
+    return _tope("ALTAS_POR_IP_DIA", ALTAS_POR_IP_DIA_DEFECTO)
 
 
 def _avisar_al_operador(background_tasks: BackgroundTasks, asunto: str, nombre: str, slug: str,
@@ -238,26 +282,49 @@ def alta_self_service(
 
         # 10) Tope de fundaciones por usuario.
         fundadas = reg.query(Fundacion).filter(Fundacion.usuario_id == usuario.id).count()
-        if fundadas >= MAX_FUNDACIONES_POR_USUARIO:
+        if fundadas >= altas_por_usuario():
             raise HTTPException(
                 status_code=403,
-                detail=f"Ya fundaste el máximo de clientes permitidos ({MAX_FUNDACIONES_POR_USUARIO}).",
+                detail=(
+                    f"Con esta cuenta ya creaste {fundadas} {'supermercado' if fundadas == 1 else 'supermercados'}, que es el máximo. "
+                    "Si necesitás otro, avisale a RECABRA."
+                ),
             )
 
-        # 10.5) Tope diario de la plataforma (P1-12): pasado, el alta queda en
-        # espera y no se crea ninguna base.
+        # 10.5) Los topes por día (P1-12): pasados, el alta queda en espera y
+        # no se crea ninguna base. Primero el de esta conexión —que no llega a
+        # gastar el de toda la plataforma— y después el del día.
         desde = datetime.now(timezone.utc) - timedelta(hours=24)
-        if reg.query(Fundacion).filter(Fundacion.creado_en >= desde).count() >= altas_por_dia():
+        en_espera = None
+        tope_ip = altas_por_ip_dia()
+        if tope_ip and ip != "desconocida":
+            desde_esta_ip = (
+                reg.query(Consentimiento)
+                .filter(Consentimiento.origen == "alta", Consentimiento.ip == ip,
+                        Consentimiento.aceptado_en >= desde)
+                .count()
+            )
+            if desde_esta_ip >= tope_ip:
+                en_espera = (
+                    MENSAJE_EN_ESPERA_POR_CONEXION,
+                    f"Llegó desde una conexión que ya fundó {desde_esta_ip} supermercados en 24 horas "
+                    f"(el tope por conexión es {tope_ip}): no se creó ninguna base. " + COMO_HABILITARLO,
+                )
+        if en_espera is None and reg.query(Fundacion).filter(Fundacion.creado_en >= desde).count() >= altas_por_dia():
+            en_espera = (
+                MENSAJE_EN_ESPERA,
+                f"Llegó con el tope diario ({altas_por_dia()}) ya alcanzado: no se creó ninguna base. "
+                + COMO_HABILITARLO,
+            )
+        if en_espera is not None:
+            mensaje, para_el_operador = en_espera
             reg.add(AltaEnEspera(email=email, nombre=nombre, slug=slug))
             reg.commit()
-            _avisar_al_operador(
-                background_tasks, "RECABRA · alta en espera", nombre, slug, email,
-                f"Llegó con el tope diario ({altas_por_dia()}) ya alcanzado: no se creó ninguna base. "
-                "Si corresponde, dalo de alta desde la consola y avisale a la persona.",
-            )
+            _avisar_al_operador(background_tasks, "RECABRA · alta en espera", nombre, slug, email,
+                                para_el_operador)
             # Una respuesta y no una excepción: con `raise` las tareas de fondo
             # (el correo al operador) no corren.
-            return JSONResponse(status_code=429, content={"detail": MENSAJE_EN_ESPERA},
+            return JSONResponse(status_code=429, content={"detail": mensaje},
                                 background=background_tasks)
 
         # `crear_cliente` abre SU PROPIA sesión contra la base por defecto (la

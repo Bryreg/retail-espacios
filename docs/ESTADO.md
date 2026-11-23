@@ -1,7 +1,15 @@
 # RECABRA — estado del proyecto
 
 Documento de referencia para retomar el trabajo sin tener que reconstruir el contexto.
-Última actualización: 2026-11-23: **el sitio público sale como HTML** — la portada y seis páginas de
+**Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
+(2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
+
+Última actualización: 2026-11-23: **varios supermercados** — las conexiones a las bases de los
+clientes tienen tope y se sueltan solas, el arranque ya no prepara la base de cada cliente, y la
+consola aguanta cientos de cuentas. Medido con 200 supermercados: 37 conexiones de pico y arranque en
+1,4 s (antes el cliente 51 ya no se podía fundar). Ver *Varios supermercados (2026-11-23)*.
+
+Ese mismo día: **el sitio público sale como HTML** — la portada y seis páginas de
 contenido llegan dibujadas en el HTML servido (buscadores y asistentes de IA que no ejecutan
 JavaScript), con datos estructurados, `sitemap.xml`, `robots.txt` y `llms.txt` generados, 404 de
 verdad y todo lo público en español neutro. Ver *El sitio público sale como HTML (2026-11-23)*.
@@ -549,6 +557,77 @@ marca qué muebles se pueden alquilar y se les asignan contratos de proveedores.
 
 ## Dónde retomar
 
+### Lanzamiento comercial: dónde quedó y qué sigue (2026-11-23)
+
+**Para quien retoma sin el chat anterior.** El objetivo del dueño es lanzar RECABRA como sistema
+comercial y hacerle publicidad. Pidió tres cosas y las tres están en `main`: que la página se
+encuentre en Google y en las IA (*El sitio público sale como HTML*), que se pueda usar gratis hasta
+querer hacer contratos (*Plan gratis*) y que el sistema aloje varios supermercados (*Varios
+supermercados*). Antes de eso se cerró la revisión de punta a punta (*Pulido para producción*, #125).
+
+**Cómo trabaja el dueño** (vale para todo lo que sigue): responde en español; no revisa código, lee
+el resumen; decide con preguntas concretas. Se le pide la orden para mergear («mergea») y se mergea
+sólo con CI en verde. Reglas suyas vigentes: montos completos («$ 1.800.000», nunca «M»); el
+trabajador nunca ve plata; el interior de la app en voseo y **todo lo público en español neutro**;
+nada de datos, cifras ni testimonios inventados; los `[COMPLETAR]` legales son del abogado y no se
+toca el texto de la política ni `VERSION_POLITICA`; nunca tocar `backend/retail_espacios.db`; la base
+no se abre a internet; capturas y revisión sólo de computador, salvo el enlace de montaje y la guía
+(celular).
+
+**En pausa, para retomar** (todo en la rama `claude/vibrant-wozniak-1ny6q4`, que no está en `main`):
+
+- **Manuales v1.2.** El kit de capacitación por rol (Quien monta, Trabajador, Administrador, Dueño)
+  está en `docs/manuales/` en la versión 1.1 (21/11/2026): manual, hoja de bolsillo, ejercicios,
+  evaluación y guía del capacitador, con capturas reales. Hay que rehacerlo sobre la app de hoy:
+  cambiaron pantallas con #125 (cuentas de montajes, «Hay que corregir», tarifas en pesos, Renumerar
+  con confirmación, invitaciones, formulario de montaje en dos columnas) y con el plan gratis (rótulo
+  «Plan gratis», «Activar el plan», sede de ejemplo). Cómo se hace: `docs/manuales/herramientas/
+  COMO-SE-HACE.md` (levanta una copia sembrada, captura con Playwright, arma los PDF con `pdf.cjs`;
+  la versión está en `herramientas/version.json`). **Antes de rehacerlos, preguntarle al dueño si el
+  interior de la app pasa a lenguaje neutro** (lo dejó sin contestar): si dice que sí, es un cambio
+  de todos los textos de la app y los manuales se hacen después.
+- **Video explicativo de la portada.** Guion aprobado; el video no está hecho. Sin voz: la locución
+  la pone el dueño con ElevenLabs. Todo lo necesario está en `docs/manuales/video/README.md` (guion
+  literal, encargo, grabador a medio hacer, y los nombres de archivo que espera la portada). Se graba
+  sobre la sede de ejemplo de un supermercado recién fundado.
+
+**Lo que falta para hacer publicidad, del lado del dueño** (ninguno es código):
+
+1. **Legal.** La política de datos y los términos siguen como borrador con `[COMPLETAR]`; la
+   aceptación de términos en el alta está apagada (`TERMINOS_VIGENTES`). Todo lo que el abogado tiene
+   que mirar está en `docs/legal/para-el-abogado.md` (32 puntos, incluidos el plan gratis, las
+   promesas de la página pública y las cuentas sin uso).
+2. **Precio del plan pago.** Cargar `PLAN_PRECIO_COP` (y `PLAN_PRECIO_UNIDAD`) en Render y
+   reconstruir: lo leen la app y la página pública. Sin él, ninguna pantalla dice un número.
+3. **Dominio propio.** Se compra en un registrador (Render no vende dominios) y se conecta siguiendo
+   `docs/operacion.md` §14, en ese orden. Después, Search Console y Bing Webmaster Tools.
+4. **Pie legal y contacto** de la página pública: variables `SITIO_*` en Render.
+5. **Postgres pago con disco antes de la campaña.** Cada cuenta nueva ocupa ~11 MB aunque esté
+   vacía: una base de 1 GB alcanza para unas 80. Y el plan pago del servicio web (el gratuito se
+   duerme). Ver `docs/operacion.md` §15.
+6. **Cómo factura** (cuenta de cobro o factura electrónica, con su contador) y
+   `COBRO_INSTRUCCIONES_TRANSFERENCIA`. La pasarela (Wompi) quedó para después: el enganche es
+   `services/plan.activar_plan(origen="pasarela")`.
+7. **Operación del plan gratis:** cuando llega «RECABRA · piden activar el plan», esperar la
+   transferencia y activar en Consola › Lo operativo › Planes (`docs/operacion.md` §13).
+
+**Decisiones abiertas** (preguntar, no asumir): si el interior de la app pasa a español neutro; qué
+se hace con las cuentas gratis sin uso (archivar con aviso está listo y apagado:
+`ARCHIVAR_INACTIVAS`); si los rastreadores de IA de entrenamiento siguen permitidos
+(`ROBOTS_IA_ENTRENAMIENTO`); si se avisa en Contratos al vender por debajo de la tarifa (hoy no,
+por la regla que vigila `probar-vender`); cuándo se hace la mudanza de P2-4.
+
+**Pendientes técnicos conocidos, ninguno bloquea:** P2-4 (la base de Galerías es también la del
+registro; plan escrito en *Varios supermercados*); la portada todavía carga el paquete de la app para
+quien no tiene sesión; pasar el JSON-LD por el validador de Google con una URL real; probar el enlace
+de montaje en un iPhone real (sólo se probó emulado); probar el alta de un supermercado nuevo de
+punta a punta en producción; el simulacro de restauración de la copia contra la base real.
+
+**Cómo verificar antes de subir** (lo que evitó sorpresas en CI): además de lo de `CLAUDE.md`, correr
+pytest con `DATABASE_URL_PG_PRUEBA` apuntando a un Postgres 16 local (hay pruebas que en SQLite se
+saltean y en CI corren), no correr `vite build` mientras corre pytest (borra `dist/assets`), y
+recordar que en un worktree se saltean las pruebas que comparan contra git.
+
 ### Rediseño de la experiencia (UX): dibujos para aprobar (2026-10-26)
 
 **Implementado el 2026-10-27** (ver *Rediseño UX 2026-10 implementado* en «Qué está hecho» y
@@ -861,6 +940,13 @@ que ya existía que gana una línea `Column(`/`mapped_column(` sólo pasa si una
 agrega a ESA tabla (`agregar_columna_si_falta`). Corre sola al arrancar, en el registro y
 en cada base de cliente (`app/migraciones.py`). Ver *Operación y despliegue (2026-10-30)*.
 Para guardar algo chico, `app_config` (clave/valor) o el JSON del layout siguen valiendo.
+
+**Los motores de cliente salen de un solo lugar.** Toda sesión o motor de la base de un cliente
+sale de `sesion_de` o `motor_de` (`app/clientes.py`); nunca se arma un motor de cliente por fuera: ahí
+están el tope de conexiones, la preparación de la base al primer uso y lo que se suelta por falta de
+uso. Las tareas que recorren clientes usan `sesion_de_paso` o `motor_de_paso`. La cuenta de
+conexiones, los clientes preparados y `main._con_correos` viven en memoria (se suma a «Un solo
+proceso»). Ver *Varios supermercados (2026-11-23)*.
 
 **La compuerta del plan.** Toda ruta que crea, renueva, edita, confirma o cancela un contrato o
 una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `/contratos/vender`; o
@@ -1817,6 +1903,59 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Varios supermercados (2026-11-23)
+
+Para el lanzamiento: con plan gratis y publicidad van a entrar decenas o cientos de cuentas. En
+producción sólo corría un cliente.
+
+**Motores con tope** (`app/clientes.py`, «Motores, uno por cliente… mientras se usa»).
+`DB_CONEXIONES_CLIENTES` (30), `DB_MOTORES_MAX` (300) y los ociosos se sueltan a los 300 s
+(`soltar_motores_ociosos`, cada 60 s). El servicio usa a lo sumo 15 + 30 conexiones por instancia,
+haya los clientes que haya; con el tope lleno espera 10 s y contesta 503 con `Retry-After`. Soltar un
+motor no rompe un pedido en vuelo. En Postgres los motores de cliente comparten dialecto y caché de
+consultas (`_motor_de_postgres`): arma a mano lo que hace `create_engine` de SQLAlchemy 2.0.31 y, si
+falla, cae a `create_engine` con un WARNING. **Al subir SQLAlchemy, correr
+`test_varios_supermercados.py` con `DATABASE_URL_PG_PRUEBA`.**
+
+**El arranque ya no prepara la base de cada cliente:** sólo el registro y el de siempre. La de los
+demás se prepara al primer uso (`_asegurar_preparado`), con candado por cliente y
+`pg_advisory_xact_lock` por base. Un cliente roto queda degradado al primer toque (503 sólo para él)
+y se reintenta solo a los 60 s. La cola de correos de cada 5 min mira sólo a quien hizo un pedido o
+quedó con pendientes.
+
+**Revisado «al activar el segundo cliente».** Con 2 o más clientes, una credencial sin `cliente` no
+abre nada, a propósito (un enlace sin cliente podría abrir un espacio de otro supermercado con el
+mismo código). Todo token lo lleva desde el 2026-08-30 y lo emitido antes ya venció: las sesiones y
+enlaces de Galerías no cambian. `LOGIN_LEGADO` pide `cliente` en el cuerpo. `unico()` ya no lista
+clientes. `test_varios_supermercados.py` prueba el aislamiento con 3 clientes más Galerías (datos,
+archivos, bitácora, enlaces, exportaciones, correos) y que uno roto o suspendido no afecta a los
+demás.
+
+**Alta.** `ALTAS_POR_USUARIO` (2) y `ALTAS_POR_IP_DIA` (3, con la IP que ya guarda el consentimiento
+del alta) se suman a `ALTAS_POR_DIA` (10). Pasado un tope: lista de espera, correo a la operadora y
+Consola › Lo operativo › Capacidad y altas en espera.
+
+**Cuentas sin uso.** La consola muestra el último ingreso y marca «sin uso» a los 90 días. Archivar
+con aviso previo por correo está listo y APAGADO (`ARCHIVAR_INACTIVAS`,
+`services/cuentas_inactivas.py`, tabla nueva `avisos_de_inactividad`): alcanza sólo a cuentas sin
+suscripción, sin el plan pago puesto a mano, sin contratos vivos y sin movimiento; archiva, nunca
+borra. Prenderlo y con qué plazos lo decide el dueño.
+
+**Consola con muchos clientes.** Listas de a 25 con buscador (`components/plataforma/lista-larga.tsx`);
+con 25 o menos, igual que antes. Las métricas caras se sirven del caché y se recalculan aparte.
+
+**Medido** (`backend/scripts/prueba_de_carga.py`, Postgres 16 con 100 conexiones, 200 clientes):
+arranque 1,4 s; pico de 37 conexiones; 150–200 MB de memoria; mantenimiento 9–18 s; respaldo de 201
+bases en 17–34 s. En `main` el cliente 51 ya no se podía fundar («too many clients»). **Lo primero que
+se acaba es el disco: 11 MB por cuenta vacía**, así que una base de 1 GB alcanza para unas 80 cuentas.
+Techo estimado con Postgres pago y disco comprado: varios cientos de cuentas, hasta ~1000. No prender
+el pooler de Render sin revisar (los candados de sesión no funcionan con un pooler por transacción).
+Operación: `docs/operacion.md` §15.
+
+**P2-4 sigue pendiente** (la base de Galerías es también la del registro), con plan escrito: traspaso
+inverso a `recabra_galerias` y redefinir «el de siempre» por slug. No bloquea el lanzamiento; conviene
+antes del primer simulacro de restauración en serio.
 
 ### El sitio público sale como HTML (2026-11-23)
 
