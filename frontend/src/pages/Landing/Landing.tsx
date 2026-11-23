@@ -1,9 +1,11 @@
 import type React from "react";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import PlanoIsometrico, { PlanoEnTabla } from "./PlanoIsometrico";
 import { MiniMorfo, SalaPasos } from "./Miniaturas";
+import SeccionVideo from "./SeccionVideo";
 import { pesos } from "./datos";
+import { PUBLICO } from "./entorno";
 import { quieto } from "./motor";
 import "./landing.css";
 
@@ -27,10 +29,16 @@ import "./landing.css";
  *    esta pantalla.
  *  · Cero recursos externos: sin fuentes web, sin imágenes, sin scripts de
  *    terceros. Entra tal cual bajo la CSP de Fase 3 y el LCP es el `<h1>`.
- *  · El texto es el de `features/landing/outputs/copy.md`, literal — salvo el
- *    titular «Recabrá cada metro.» y el subtítulo, que los trae E. Si un texto
- *    no entra en su espacio, se pide el recorte allá: el copy tiene una sola
- *    fuente y no se reescribe acá.
+ *  · El texto es el de `features/landing/outputs/copy.md`. Desde el
+ *    2026-11-23 la voz es ESPAÑOL NEUTRO (decisión del dueño): impersonal o de
+ *    «tú», sin voseo ni regionalismos, y cada afirmación revisada contra el
+ *    producto de hoy. Si un texto no entra en su espacio, se pide el recorte
+ *    allá: el copy tiene una sola fuente.
+ *  · **Llega dibujada en el HTML** (`scripts/sitio/generar.mjs` la renderiza
+ *    en el build y `main.tsx` la hidrata). Por eso el PRIMER render no puede
+ *    depender del navegador: nada de `localStorage`, `window` ni la fecha de
+ *    hoy al dibujar — eso entra después, en un efecto. Un texto distinto entre
+ *    el servidor y el navegador rompe la hidratación.
  *  · `prefers-reduced-motion` no apaga nada: deja la cámara **quieta**. Los
  *    encuadres siguen cambiando al bajar, pero de golpe; las capas de prueba
  *    aparecen igual. Nadie pierde una sola prueba visual.
@@ -54,13 +62,23 @@ type Tema = "claro" | "oscuro";
 
 /** El oscuro es el modo de la casa: es la estética que se está proponiendo.
  *  El claro está entero y a un clic, y queda recordado. */
-function temaInicial(): Tema {
+function temaGuardado(): Tema {
   try {
     return window.localStorage.getItem(LLAVE_TEMA) === "claro" ? "claro" : "oscuro";
   } catch {
     return "oscuro";
   }
 }
+
+/** Antes del primer pintado en el navegador; al dibujar en Node, nada (ahí
+ *  `useLayoutEffect` sólo sabe quejarse). Se pregunta por un DOM de verdad:
+ *  las pruebas ponen un `window` de mentira para poder dibujar la página. */
+const usarEfectoDeMaqueta =
+  typeof document !== "undefined" && typeof document.createElement === "function" ? useLayoutEffect : useEffect;
+
+/** El año del pie mientras no corre el navegador: el HTML servido y el primer
+ *  render tienen que decir lo mismo, así que no se le pregunta al reloj. */
+const ANIO_DEL_BUILD = 2026;
 
 /* ── piezas sueltas ───────────────────────────────────────────────────────── */
 
@@ -152,7 +170,12 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
   const raizRef = useRef<HTMLDivElement | null>(null);
   const progRef = useRef<HTMLElement | null>(null);
   const anilloRef = useRef<SVGCircleElement | null>(null);
-  const [tema, setTema] = useState<Tema>(temaInicial);
+  /* Arranca en «oscuro», que es lo que trae el HTML servido, y recién después
+     —antes del primer pintado— toma el tema guardado. Quien tiene «claro» no ve
+     un destello: `assets/arranque-*.js` ya lo dejó puesto en el `<html>` y el
+     CSS de los tokens claros también lo lee de ahí. */
+  const [tema, setTema] = useState<Tema>("oscuro");
+  usarEfectoDeMaqueta(() => { setTema(temaGuardado()); }, []);
   const [perfil, setPerfil] = useState<"g" | "t" | "p">("g");
   const [temporada, setTemporada] = useState(0);
   const [foto, setFoto] = useState(false);
@@ -162,7 +185,7 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
   /* El tema se escribe en el `<html>` (para el fondo de la página) y en la
      raíz de la landing (para los tokens). Al desmontar se limpia: la
      aplicación de adentro tiene su propio tema y no se entera de este. */
-  useEffect(() => {
+  usarEfectoDeMaqueta(() => {
     const html = document.documentElement;
     html.classList.add("lp-activa");
     html.dataset.lpTema = tema;
@@ -319,7 +342,8 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
     return () => window.clearTimeout(t);
   }, [aviso]);
 
-  const anio = new Date().getFullYear();
+  const [anio, setAnio] = useState(ANIO_DEL_BUILD);
+  useEffect(() => { setAnio(new Date().getFullYear()); }, []);
 
   return (
     <div className="lp" ref={raizRef} data-lp-tema={tema} data-ingreso={ingreso ? "1" : undefined}>
@@ -368,12 +392,12 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
             <nav className="rail__nav" aria-label="Secciones">
               <a href="#que-hace">Funciones</a>
               <a href="#para-quien">Para quién</a>
-              <a href="#como-se-usa">Implementación</a>
-              <a href="#precio">Precio</a>
+              <a href="#como-se-usa">Cómo se empieza</a>
+              <a href="#precio">Planes</a>
             </nav>
             <div className="rail__live" aria-hidden="true">
               <span className="rail__kv"><Contador hasta={7} inmediato /><span>libres</span></span>
-              <span className="rail__kv"><Contador hasta={3} inmediato /><span>se liberan</span></span>
+              <span className="rail__kv"><Contador hasta={3} inmediato /><span>en parte</span></span>
               <span className="rail__kv"><Contador hasta={6} inmediato /><span>tomados</span></span>
             </div>
             <div className="rail__acts">
@@ -390,30 +414,32 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
       </header>
 
       <main id="contenido">
-        {/* ═══ EL FILM: hero + «Lo que hace», sobre una sola sala ═══ */}
+        {/* ═══ EL FILM: hero + «Funciones», sobre una sola sala ═══ */}
         <div className="film">
           <PlanoIsometrico />
 
           <div className="script">
-            {/* ─ HERO ─ */}
-            <section className="panel panel--hero" data-scene="hero" id="top">
+            {/* ─ HERO ─ Llega visible en el HTML servido (`is-in` puesto de
+                entrada): el titular es el LCP y no espera a ningún script. */}
+            <section className="panel panel--hero is-in" data-scene="hero" id="top">
               {ingreso ? (
                 <div className="card card--ingreso">{ingreso}</div>
               ) : (
               <div className="card">
                 <p className="mark__txt" style={{ display: "block", marginBottom: 10 }}>RECABRA</p>
                 <p className="eyebrow">Espacios comerciales de supermercado</p>
-                <h1 style={{ margin: "10px 0 14px" }}>Recabre cada metro.</h1>
+                <h1 style={{ margin: "10px 0 14px" }}>Recabra cada metro.</h1>
                 <p className="lead" style={{ marginBottom: 14 }}>
-                  Qué mueble está <span style={{ color: "var(--st-libre)" }}>libre</span>,
-                  {" "}quién lo <span style={{ color: "var(--st-tomado)" }}>ocupa</span>,
+                  Qué mueble está <span style={{ color: "var(--st-libre-ink)" }}>libre</span>,
+                  {" "}quién lo <span style={{ color: "var(--st-tomado-ink)" }}>ocupa</span>,
                   {" "}<span style={{ color: "var(--signal-ink)" }}>a cuánto</span> y
-                  {" "}<span style={{ color: "var(--st-libera)" }}>hasta cuándo</span>.
+                  {" "}<span style={{ color: "var(--st-libera-ink)" }}>hasta cuándo</span>.
                 </p>
                 <p className="body">
-                  RECABRA es el sistema con el que un supermercado administra y comercializa sus
-                  espacios de exhibición. Cada sede se representa en un plano, se define qué muebles
-                  son alquilables y el contrato se registra sobre el mueble.
+                  RECABRA es el sistema con el que un supermercado administra y vende sus espacios
+                  de exhibición: puntas de góndola, caras de góndola, entrepaños, neveras e islas.
+                  Cada sede se dibuja en un plano, se marca qué muebles se alquilan a los
+                  proveedores y cada contrato queda registrado sobre el mueble.
                 </p>
                 <p className="body" style={{ marginTop: "var(--s3)" }}>
                   Cuando esa información está repartida entre hojas de cálculo, conversaciones y
@@ -424,7 +450,8 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                   <a className="btn btn--ghost" href="/login" onClick={irA("login")}>Ya tengo cuenta</a>
                 </div>
                 <p className="fine">
-                  El registro se hace con correo corporativo o con Google, y toma menos de un minuto.
+                  Empezar es gratis. El registro se hace con Google o con correo y toma menos de un
+                  minuto.
                 </p>
                 <p className="fine">
                   Los datos del plano son ilustrativos. No corresponden a ningún supermercado real.
@@ -433,15 +460,26 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
               )}
             </section>
 
-            {/* ─ 01 · LO QUE HACE ─ */}
+            {/* ─ EL VIDEO ─ Sólo si los archivos están en el build (ver `video.ts`). */}
+            {PUBLICO.video && (
+              <section className="panel panel--corto" data-scene="hero" aria-labelledby="lp-video-t">
+                <div className="card">
+                  <p className="sec__num mono">EN VIDEO</p>
+                  <h2 className="h3" id="lp-video-t" style={{ margin: "8px 0 12px" }}>Cómo se usa, en pocos minutos</h2>
+                  <SeccionVideo />
+                </div>
+              </section>
+            )}
+
+            {/* ─ 01 · FUNCIONES ─ */}
             <section className="panel panel--corto" data-scene="qh-intro" id="que-hace">
               <div className="card">
                 <p className="sec__num mono">01 / FUNCIONES</p>
                 <h2 style={{ margin: "8px 0 12px" }}>Funciones</h2>
-                <p className="lead">Seis funciones, todas implementadas y en operación.</p>
+                <p className="lead">Seis funciones, todas en operación.</p>
                 <p className="card__foot">
-                  Seis tarjetas. El plano contiguo acompaña cada una: acerca el mueble
-                  correspondiente, lo repinta, lo separa en dos caras y despliega los avisos.
+                  Seis tarjetas. El plano de al lado acompaña cada una: acerca el mueble del que
+                  se habla, lo repinta, lo separa en dos caras y muestra los avisos.
                 </p>
               </div>
             </section>
@@ -452,13 +490,13 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                 <span className="card__i"><Ico n="map" /></span>
                 <h3>El inventario como plano, no como lista de códigos</h3>
                 <p className="body">
-                  Cada sede se representa tal como está distribuida: góndolas, puntas, islas,
-                  neveras, bateas y cajas. Cada mueble conserva su código y sus medidas, y el plano
-                  muestra el estado de ocupación. Cuando el proveedor necesita evaluar cómo quedará
-                  la exhibición, la misma sede puede recorrerse en 3D.
+                  Cada sede se dibuja tal como está distribuida: góndolas, puntas, islas, neveras,
+                  bateas y cajas. Cada mueble conserva su código y sus medidas, y el plano muestra
+                  qué está libre, qué está tomado y qué se puede vender todavía. La misma sede se
+                  recorre en 3D para mostrarle al proveedor cómo quedará su exhibición.
                 </p>
                 <div className="card__demo"><MiniMorfo /></div>
-                <p className="card__foot">Plano 2D · vista 3D · una sola nomenclatura para toda la cadena</p>
+                <p className="card__foot">Plano 2D para dibujar · vista 3D para mostrar · muebles propios con sus medidas</p>
               </div>
             </article>
 
@@ -468,26 +506,32 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                 <span className="card__i"><Ico n="doc" /></span>
                 <h3>El contrato se registra sobre el mueble</h3>
                 <p className="body">
-                  Al seleccionar el espacio se completa una sola ficha: proveedor, marca, valor
-                  acordado y vigencia. Si el acuerdo cubre tres puntas de góndola, se seleccionan
-                  las tres y se genera un único contrato, con el total sumado. El valor es el que se
-                  pactó: el sistema no lo prorratea ni lo reinterpreta.
+                  Se eligen las fechas, se toca el espacio en el plano y se completa una sola
+                  ficha: qué se vende, a quién y cuándo, y cómo se cobra. Un mueble se vende
+                  entero, por entrepaños o por porcentaje de una cara, a precio fijo o como
+                  porcentaje de las ventas. Antes de guardar, el contrato se lee como una frase.
                 </p>
                 <div className="card__demo">
                   <div className="mini">
-                    <div className="mini__bar"><span>Ficha del contrato</span></div>
+                    <div className="mini__bar"><span>Contrato · Qué se vende</span></div>
                     <div className="mini__body">
-                      <div className="kvrow"><span>Punta de góndola</span><b>$ 1.500.000</b></div>
-                      <div className="kvrow"><span>Punta de góndola</span><b>$ 1.550.000</b></div>
-                      <div className="kvrow"><span>Plazo</span><b>61 días</b></div>
+                      <div className="kvrow"><span>PUN-01 · Punta de góndola</span><b>Entera</b></div>
+                      <div className="kvrow"><span>Precio al mes</span><b>$ 1.300.000</b></div>
+                      <div className="kvrow"><span>Del 1 dic 2026 al 28 feb 2027</span><b>3 meses</b></div>
                       <div className="total">
                         <span className="tiny" style={{ textTransform: "uppercase", letterSpacing: ".12em" }}>Total del contrato</span>
-                        <Contador hasta={3050000} plata />
+                        <Contador hasta={3900000} plata />
                       </div>
                     </div>
                   </div>
+                  <p className="tiny" style={{ marginTop: 10 }}>
+                    «Bebidas Zafiro contrata PUN-01 del 1 dic 2026 al 28 feb 2027 por $ 3.900.000 en total.»
+                  </p>
                 </div>
-                <p className="card__foot">Un proveedor, un periodo, los espacios que el acuerdo requiera</p>
+                <p className="card__foot">
+                  Un acuerdo puede cubrir varios espacios. Un espacio también se puede reservar
+                  hasta una fecha: si no se confirma, se libera solo.
+                </p>
               </div>
             </article>
 
@@ -495,13 +539,13 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
               <div className="card">
                 <span className="num">03 <b>/</b> 06</span>
                 <span className="card__i"><Ico n="cal" /></span>
-                <h3>Disponibilidad por temporada comercial</h3>
+                <h3>Disponibilidad por fechas y por temporada</h3>
                 <p className="body">
-                  Al seleccionar el periodo —Amor y Amistad, Halloween, Black Friday, Navidad,
-                  regreso a clases— el plano se recalcula para esas fechas: disponible durante todo
-                  el periodo, con liberación intermedia, u ocupado. Un panel indica cuántos espacios
-                  quedan disponibles según la fecha de inicio del contrato. Un mueble que se
-                  desocupa el 25 es inventario comercializable desde hoy.
+                  Al elegir las fechas —o una temporada: Amor y Amistad, Halloween, Black Friday,
+                  Navidad, regreso a clases— el plano se pinta para ese periodo: libre todo el
+                  periodo, disponible en parte o tomado. Una línea de tiempo muestra los próximos
+                  doce meses de cada espacio y desde qué fecha se libera. Un mueble que se desocupa
+                  el 20 ya se puede ofrecer hoy.
                 </p>
                 <div className="card__demo">
                   <div className="chips" role="group" aria-label="Temporada de ejemplo">
@@ -525,16 +569,16 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                 <span className="card__i"><Ico n="tag" /></span>
                 <h3>Tarifa de referencia y desviación</h3>
                 <p className="body">
-                  Se registra una tarifa por tipo de mueble, con ajuste por sede cuando una tienda
-                  tiene mayor valor comercial. Al registrar el valor de un contrato, el sistema
-                  muestra la referencia y la desviación: «−17 % vs referencia». El tablero lista los
-                  contratos por debajo de tarifa para revisarlos en la próxima renovación.
+                  Se registra una tarifa mensual por tipo de mueble, con ajuste por sede cuando una
+                  tienda vale más. El precio de cada contrato arranca en la tarifa; si se acuerda
+                  otro valor, queda a la vista la diferencia. Los contratos por debajo de la tarifa
+                  aparecen en Pendientes para revisarlos en la próxima renovación.
                 </p>
                 <div className="card__demo">
                   <div className="mini">
                     <div className="mini__bar">
-                      <span>Valor del contrato</span>
-                      <span style={{ marginLeft: "auto", color: "var(--st-libera)" }}>−17 % vs referencia</span>
+                      <span>Precio frente a tarifa</span>
+                      <span style={{ marginLeft: "auto", color: "var(--st-libera-ink)" }}>−17 %</span>
                     </div>
                     <div className="mini__body">
                       <div className="meter" data-meter="83"><i /></div>
@@ -544,7 +588,10 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                     </div>
                   </div>
                 </div>
-                <p className="card__foot">La tarifa la consulta el administrador. El mercaderista no accede a ningún valor.</p>
+                <p className="card__foot">
+                  Los valores los ve la administración. El trabajador de la tienda y quien monta no
+                  ven ningún valor.
+                </p>
               </div>
             </article>
 
@@ -552,20 +599,19 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
               <div className="card">
                 <span className="num">05 <b>/</b> 06</span>
                 <span className="card__i"><Ico n="bell" /></span>
-                <h3>Notificaciones automáticas</h3>
+                <h3>Avisos automáticos por correo</h3>
                 <p className="body">
-                  Al guardar un contrato se envían tres correos distintos: el área comercial recibe
-                  el acuerdo con el valor, el mercaderista recibe la orden de montaje sin ningún
-                  monto y con el enlace para reportar, y el proveedor recibe la constancia de su
-                  acuerdo. Antes del vencimiento el sistema notifica tres veces: a 30, 15 y 6 días.
-                  Con una semana de margen ya no queda espacio para renegociar; con un día, el aviso
-                  solo informa un hecho consumado.
+                  Al guardar un contrato, el área comercial recibe el acuerdo con su valor y el
+                  proveedor recibe la confirmación. Quien monta recibe el aviso de montaje, sin
+                  ningún valor y con el enlace para reportar, cuando el espacio ya tiene cargada la
+                  imagen de cómo debe quedar. Antes del vencimiento el sistema avisa tres veces: a
+                  30, 15 y 6 días, o en los plazos que cada supermercado configure.
                 </p>
                 <div className="card__demo">
                   <div style={{ display: "grid", gap: 6 }}>
                     <div className="mailrow"><Ico n="mail" tam={14} /><b>Comercial</b> acuerdo <span className="mailrow__tag">con valor</span></div>
-                    <div className="mailrow"><Ico n="mail" tam={14} /><b>Mercaderista</b> montaje <span className="mailrow__tag mailrow__tag--none">sin valor</span></div>
-                    <div className="mailrow"><Ico n="mail" tam={14} /><b>Proveedor</b> constancia <span className="mailrow__tag">del acuerdo</span></div>
+                    <div className="mailrow"><Ico n="mail" tam={14} /><b>Proveedor</b> confirmación <span className="mailrow__tag">del acuerdo</span></div>
+                    <div className="mailrow"><Ico n="mail" tam={14} /><b>Quien monta</b> aviso de montaje <span className="mailrow__tag mailrow__tag--none">sin valor</span></div>
                   </div>
                   <div className="timeline" aria-hidden="true">
                     <span className="timeline__n">30</span><span className="timeline__l"><i /></span>
@@ -574,8 +620,8 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                   </div>
                 </div>
                 <p className="card__foot">
-                  Al acercarse el vencimiento, la acción Renovar llega precargada con el proveedor,
-                  la marca y el valor vigente.
+                  Cuando un contrato está por vencer, Renovar abre el siguiente con el mismo
+                  proveedor, la misma marca y el mismo valor al mes.
                 </p>
               </div>
             </article>
@@ -584,13 +630,12 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
               <div className="card">
                 <span className="num">06 <b>/</b> 06</span>
                 <span className="card__i"><Ico n="camera" /></span>
-                <h3>Confirmación de montaje con evidencia fotográfica</h3>
+                <h3>Montaje confirmado con foto y verificado</h3>
                 <p className="body">
-                  El correo del mercaderista incluye un enlace que abre directamente en el espacio
-                  asignado. Sin contraseña y sin acceso al tablero de la tienda: únicamente el
-                  mueble, su ubicación —«a unos 4 m de las cajas», señalada sobre el plano de la
-                  sala— y dos acciones. «Montado» exige fotografía. «No pude» exige motivo: sin
-                  motivo registrado no hay responsable identificable.
+                  El aviso de montaje trae un enlace que abre directamente el espacio asignado, sin
+                  usuario ni contraseña y sin ningún valor: qué va, cómo debe quedar y dónde queda
+                  en el plano de la sede. «Lo monté» exige una foto. «No pude» exige el motivo.
+                  Después, la administración compara la foto con lo pedido y marca si coincide.
                 </p>
                 <div className="card__demo">
                   <div className="demo6">
@@ -598,7 +643,7 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                       <div className="fono__top"><i /></div>
                       <div className="fono__in">
                         <p className="fono__code">PUN-01</p>
-                        <p className="fono__where">Punta de góndola · sede CENTRO<br />a unos 4 m de las cajas</p>
+                        <p className="fono__where">Punta de góndola · sede CENTRO<br />Del 1 dic 2026 al 28 feb 2027</p>
                         <div className="fono__shot" data-on={foto ? "true" : "false"}>
                           <svg viewBox="0 0 160 76" style={{ display: "block", width: "100%", height: "100%" }} aria-hidden="true">
                             <defs>
@@ -619,25 +664,25 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                           <button className="fono__b fono__b--ok" type="button"
                             onClick={() => {
                               setFoto((f) => {
-                                if (!f) setAviso("Montaje confirmado con foto · PUN-01, sede CENTRO");
+                                if (!f) setAviso("Montaje reportado con foto · PUN-01, sede CENTRO");
                                 return !f;
                               });
                             }}>
-                            <Ico n="check" tam={14} /> Montado
+                            <Ico n="check" tam={14} /> Lo monté
                           </button>
                           <button className="fono__b fono__b--no" type="button" disabled>No pude</button>
                         </div>
                       </div>
                     </div>
                     <p className="tiny demo6__side">
-                      «Montado» exige fotografía: sin fotografía no hay montaje reportado. Puede
-                      probarlo en el ejemplo.
+                      «Lo monté» exige una foto: sin foto no hay montaje reportado. Se puede probar
+                      en el ejemplo.
                     </p>
                   </div>
                 </div>
                 <p className="card__foot">
-                  La fotografía queda archivada. Es el respaldo ante un reclamo del proveedor meses
-                  después.
+                  La foto queda guardada con la fecha y con el nombre de quien la reportó. Es el
+                  respaldo ante un reclamo posterior del proveedor.
                 </p>
               </div>
             </article>
@@ -645,10 +690,11 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
             <section className="panel panel--corto" data-scene="qh-cierre">
               <div className="card">
                 <p className="lead">
-                  Además: la temporada completa puede cargarse desde una planilla de Excel y
-                  revisarse fila por fila antes de crear ningún contrato, todas las sedes se
-                  administran desde la misma cuenta, y cada integrante del equipo se incorpora con
-                  el nivel de permiso que le corresponde.
+                  Además: planogramas para las góndolas que no se alquilan, con una guía de montaje
+                  numerada; carga de contratos desde una planilla de Excel, revisada fila por fila
+                  antes de guardar; historial de contratos que se exporta a Excel; todas las sedes
+                  en la misma cuenta, y cada integrante del equipo con el permiso que le
+                  corresponde.
                 </p>
                 <a className="hook" href="#para-quien">
                   <span className="hook__n">02</span>
@@ -672,47 +718,47 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
           <div className="roles">
             <div className="roles__tabs" role="tablist" aria-label="Perfiles">
               <Perfil id="g" activo={perfil} onElegir={setPerfil}
-                rot="Gerente o administrador" titulo="Decide con datos a la vista">
-                Dispone del plano, los valores y el calendario en una sola pantalla. Registra el
-                contrato, fija el precio con la tarifa de referencia a la vista y conoce qué vence
-                el mes siguiente. Puede mostrar el plano al proveedor durante la negociación: esa
-                pantalla no expone el nombre ni el canon de ningún otro proveedor.
+                rot="Dueño o administrador" titulo="Vende con los datos a la vista">
+                Tiene el plano, los valores y el calendario en una sola pantalla. Registra el
+                contrato con la tarifa de referencia a la vista, sabe qué vence en los próximos 30
+                días y revisa en Indicadores la ocupación y el ingreso. El dueño de la cuenta,
+                además, invita al equipo y maneja la suscripción y los datos del supermercado.
               </Perfil>
               <Perfil id="t" activo={perfil} onElegir={setPerfil}
-                rot="Trabajador de piso" titulo="Ejecuta y reporta, sin acceso a valores">
-                Recibe un correo con el espacio asignado y un enlace que abre en su teléfono.
-                Confirma con una fotografía o registra el motivo del incumplimiento. El enlace abre
-                sin contraseña y no muestra valores: el servidor los suprime antes de enviar la
-                pantalla.
+                rot="Trabajador de la tienda y quien monta" titulo="Ejecutan y reportan, sin ver valores">
+                El trabajador de la tienda entra con su cuenta y ve Inicio, Indicadores y Montajes
+                sin ningún valor. Quien monta —un mercaderista o una persona del proveedor— no
+                necesita cuenta: abre el enlace del correo, ve qué va y dónde, y reporta con una
+                foto o con el motivo. El servidor quita los valores antes de enviar la pantalla.
               </Perfil>
               <Perfil id="p" activo={perfil} onElegir={setPerfil}
-                rot="Proveedor" titulo="Recibe constancia de lo contratado">
-                Recibe por correo la constancia de su acuerdo: qué espacios, en qué sede y con qué
-                vigencia. Antes de firmar puede visualizar el mueble en 3D con su marca aplicada, en
-                una lámina de antes y después que se adjunta al envío.
+                rot="Proveedor" titulo="Recibe la confirmación de lo contratado">
+                Recibe por correo la confirmación de su acuerdo: qué espacio, en qué sede, con qué
+                fechas y por qué valor. No necesita cuenta. Antes de firmar puede ver el mueble en
+                3D con su marca aplicada, en una vista de presentación que no muestra precios.
               </Perfil>
             </div>
 
             <div className="glasscard rv rv-2" style={{ overflow: "hidden" }}>
               <div className="pbar">
                 <span className="pbar__dots"><i /><i /><i /></span>
-                <span>{perfil === "g" ? "Pantalla del gerente" : perfil === "t" ? "Pantalla del trabajador de piso" : "Correo del proveedor"}</span>
+                <span>{perfil === "g" ? "Pantalla de la administración" : perfil === "t" ? "Pantalla de quien monta" : "Correo del proveedor"}</span>
                 <span className="pbar__sp" /><span>Supermercado de ejemplo</span>
               </div>
 
               <div className="rpane" id="lp-pane-g" role="tabpanel" aria-labelledby="lp-tab-g" data-on={perfil === "g"}>
                 <div className="mini">
-                  <div className="mini__bar"><span>Sede CENTRO · 1 → 30 de septiembre</span></div>
+                  <div className="mini__bar"><span>Sede CENTRO · del 1 dic al 31 dic 2026</span></div>
                   <div className="mini__body">
                     <div className="kvrow"><span>PUN-01 · Punta de góndola</span><b>Bebidas Zafiro</b></div>
-                    <div className="kvrow"><span>Canon mensual</span><b>$ 1.300.000</b></div>
+                    <div className="kvrow"><span>Valor al mes</span><b>$ 1.300.000</b></div>
                     <div className="kvrow"><span>Tarifa de referencia</span><b>$ 1.150.000</b></div>
-                    <div className="kvrow"><span>Hasta</span><b>28 sep</b></div>
+                    <div className="kvrow"><span>Hasta</span><b>28 feb 2027</b></div>
                   </div>
                 </div>
                 <div className="chips">
                   <span className="chip"><i className="dot dot--libre" aria-hidden="true" style={{ marginRight: 6 }} />7 libres</span>
-                  <span className="chip"><i className="dot dot--libera" aria-hidden="true" style={{ marginRight: 6 }} />3 se liberan</span>
+                  <span className="chip"><i className="dot dot--libera" aria-hidden="true" style={{ marginRight: 6 }} />3 en parte</span>
                   <span className="chip"><i className="dot dot--tomado" aria-hidden="true" style={{ marginRight: 6 }} />6 tomados</span>
                 </div>
                 <p className="tiny">Proveedor y valores de ejemplo</p>
@@ -722,27 +768,27 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                 <div className="mini">
                   <div className="mini__bar"><span>Enlace de montaje · sin contraseña</span></div>
                   <div className="mini__body">
-                    <div className="kvrow"><span>PUN-01 · Punta de góndola</span><b>sede CENTRO</b></div>
-                    <div className="kvrow"><span>Dónde queda</span><b>a unos 4 m de las cajas</b></div>
-                    <div className="kvrow"><span>Canon mensual</span><b><span className="redact">$ 1.300.000</span></b></div>
-                    <div className="kvrow"><span>Proveedor</span><b><span className="redact">Bebidas Zafiro</span></b></div>
+                    <div className="kvrow"><span>PUN-02·EN2 · Punta de góndola</span><b>sede CENTRO</b></div>
+                    <div className="kvrow"><span>Qué parte</span><b>Entrepaño 2 de 5</b></div>
+                    <div className="kvrow"><span>Valor al mes</span><b><span className="redact">$ 240.000</span></b></div>
+                    <div className="kvrow"><span>Tarifa de referencia</span><b><span className="redact">$ 230.000</span></b></div>
                   </div>
                 </div>
                 <div className="fono__btns" style={{ maxWidth: 280 }}>
-                  <span className="fono__b fono__b--ok"><Ico n="check" tam={14} /> Montado</span>
+                  <span className="fono__b fono__b--ok"><Ico n="check" tam={14} /> Lo monté</span>
                   <span className="fono__b fono__b--no">No pude</span>
                 </div>
-                <p className="tiny">El servidor suprime los valores antes de enviar la pantalla.</p>
+                <p className="tiny">El servidor quita los valores antes de enviar la pantalla.</p>
               </div>
 
               <div className="rpane" id="lp-pane-p" role="tabpanel" aria-labelledby="lp-tab-p" data-on={perfil === "p"}>
                 <div className="mini">
-                  <div className="mini__bar"><Ico n="mail" tam={13} /><span>Constancia del acuerdo</span></div>
+                  <div className="mini__bar"><Ico n="mail" tam={13} /><span>Confirmación del acuerdo</span></div>
                   <div className="mini__body">
                     <div className="kvrow"><span>Proveedor</span><b>Bebidas Zafiro</b></div>
                     <div className="kvrow"><span>Espacios</span><b>PUN-01 · BEB-01</b></div>
                     <div className="kvrow"><span>Sede</span><b>CENTRO</b></div>
-                    <div className="kvrow"><span>Desde / hasta</span><b>1 sep → 28 sep</b></div>
+                    <div className="kvrow"><span>Desde / hasta</span><b>1 dic 2026 → 28 feb 2027</b></div>
                   </div>
                 </div>
                 <p className="tiny">Proveedor y valores de ejemplo</p>
@@ -753,12 +799,13 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
           <div className="glasscard rv" style={{ marginTop: 40, overflow: "hidden" }}>
             <div className="pbar">
               <span className="pbar__dots"><i /><i /><i /></span>
-              Los indicadores disponibles en el tablero
+              Lo que muestra Indicadores
               <span className="pbar__sp" /><span>Ocupación · ejemplo</span>
             </div>
             <div className="pad">
               <p className="lead" style={{ marginBottom: 24 }}>
-                No son proyecciones. Son las cifras que el tablero calcula sobre los datos cargados.
+                No son proyecciones. Son las cifras que el sistema calcula sobre los contratos
+                cargados, para la fecha o el periodo que se elija.
               </p>
               <div className="readout">
                 <div className="readout__hero">
@@ -774,34 +821,35 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                       <Contador className="fig" hasta={35} sufijo=" %" />
                     </div>
                   </div>
-                  <p className="tiny">8 de 23 caras vendidas en el periodo</p>
+                  <p className="tiny">8 de 23 espacios con contrato en el periodo</p>
                 </div>
                 <ul>
-                  <li className="rrow"><span className="rrow__k"><i className="dot dot--libre" aria-hidden="true" />Ocupación</span><span className="rrow__v">35 % · 8 de 23 caras vendidas en el periodo</span></li>
-                  <li className="rrow"><span className="rrow__k"><i className="dot dot--tomado" aria-hidden="true" />Canon vigente</span><span className="rrow__v">ingreso mensual de los contratos vigentes</span></li>
-                  <li className="rrow"><span className="rrow__k"><i className="dot dot--libre" aria-hidden="true" />Sin alquilar</span><span className="rrow__v">valor a tarifa de los espacios desocupados, y su equivalente por día</span></li>
-                  <li className="rrow"><span className="rrow__k"><i className="dot dot--libera" aria-hidden="true" />Vence en 30 días</span><span className="rrow__v">espacios e ingreso mensual que se pierden si no se renuevan</span></li>
-                  <li className="rrow"><span className="rrow__k"><i className="dot dot--resto" aria-hidden="true" />Sin montar</span><span className="rrow__v">contratos ya facturados cuyo montaje aún no se ha ejecutado</span></li>
+                  <li className="rrow"><span className="rrow__k"><i className="dot dot--libre" aria-hidden="true" />Ocupación</span><span className="rrow__v">35 % · espacios que se alquilan y tienen contrato en el periodo</span></li>
+                  <li className="rrow"><span className="rrow__k"><i className="dot dot--tomado" aria-hidden="true" />Ingreso mensual contratado</span><span className="rrow__v">lo que suman al mes los contratos vigentes</span></li>
+                  <li className="rrow"><span className="rrow__k"><i className="dot dot--libre" aria-hidden="true" />Precio frente a tarifa</span><span className="rrow__v">cuánto se aparta lo cobrado de la tarifa de referencia</span></li>
+                  <li className="rrow"><span className="rrow__k"><i className="dot dot--libera" aria-hidden="true" />Por vencer</span><span className="rrow__v">espacios e ingreso que terminan pronto si no se renuevan</span></li>
+                  <li className="rrow"><span className="rrow__k"><i className="dot dot--resto" aria-hidden="true" />Montajes</span><span className="rrow__v">lo contratado que todavía no se montó o no se verificó</span></li>
                 </ul>
               </div>
               <p className="body" style={{ marginTop: 24 }}>
-                Un contrato que cubre tres puntas de góndola se registra una vez, no tres.
+                Un mapa de oportunidades señala los espacios con algo por resolver, y cada cifra
+                explica de dónde sale en un diccionario dentro del propio sistema.
               </p>
             </div>
           </div>
 
-          <Gancho n="03" titulo="Cómo se implementa" a="#como-se-usa" />
+          <Gancho n="03" titulo="Cómo se empieza" a="#como-se-usa" />
         </section>
 
-        {/* ═══ 03 · IMPLEMENTACIÓN ═══ */}
+        {/* ═══ 03 · CÓMO SE EMPIEZA ═══ */}
         <section className="sec" id="como-se-usa" style={{ paddingBottom: 0 }}>
           <div className="wrap">
             <header className="sec__head rv">
-              <p className="sec__num mono">03 / IMPLEMENTACIÓN</p>
-              <h2>Cómo se implementa</h2>
+              <p className="sec__num mono">03 / CÓMO SE EMPIEZA</p>
+              <h2>Cómo se empieza</h2>
               <p className="lead">
-                Tres etapas. La primera toma un minuto; la segunda concentra el trabajo de
-                levantamiento y se realiza una sola vez.
+                Tres etapas. La primera toma un minuto; la segunda concentra el trabajo y se hace
+                una sola vez por sede.
               </p>
             </header>
           </div>
@@ -811,37 +859,37 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
               <li className="paso" data-on="true">
                 <span className="paso__pipe"><i /></span>
                 <span className="paso__n">1</span>
-                <h3 className="h4">Creación de la cuenta y del supermercado</h3>
+                <h3 className="h4">Crear la cuenta y el supermercado</h3>
                 <p className="body">
-                  El registro se hace con Google o con correo corporativo. Quien crea la cuenta
-                  queda como titular y desde ahí incorpora al equipo: cada integrante con su propio
-                  correo y con el nivel de permiso que le corresponde.
+                  El registro se hace con Google o con correo. Quien crea la cuenta queda como
+                  dueño y desde ahí invita al equipo: cada persona entra con su propio correo y
+                  con el rol que le corresponde.
                 </p>
                 <div className="chips" style={{ marginTop: 6 }}>
                   <span className="chip chip--stat">dueño de la cuenta</span>
                   <span className="chip chip--stat">administrador</span>
-                  <span className="chip chip--stat">trabajador de piso</span>
+                  <span className="chip chip--stat">trabajador</span>
                 </div>
               </li>
               <li className="paso" data-on="false">
                 <span className="paso__pipe"><i /></span>
                 <span className="paso__n">2</span>
-                <h3 className="h4">Levantamiento del plano de cada sede</h3>
+                <h3 className="h4">Dibujar el plano de cada sede</h3>
                 <p className="body">
-                  Los muebles se ubican según la distribución real de la sala y se marca cuáles son
-                  alquilables. Cajas y columnas quedan como referencia, en gris. Si los contratos de
-                  la temporada ya existen en una planilla, se cargan en un solo paso: el sistema
-                  reporta fila por fila cuáles proceden y cuáles presentan conflicto, antes de crear
-                  ningún registro.
+                  Los muebles se colocan según la distribución real de la sala y se marca cuáles se
+                  alquilan y cómo: enteros, por entrepaños o por porcentaje. Cajas y columnas
+                  quedan como referencia, en gris. Se cargan las tarifas por tipo de mueble y, si
+                  los contratos vigentes ya están en una planilla, se suben en un solo paso: el
+                  sistema revisa fila por fila cuáles entran y cuáles no, antes de guardar nada.
                 </p>
               </li>
               <li className="paso" data-on="false">
                 <span className="paso__pipe"><i /></span>
                 <span className="paso__n">3</span>
-                <h3 className="h4">Comercialización sobre el plano</h3>
+                <h3 className="h4">Vender sobre el plano</h3>
                 <p className="body">
-                  Se selecciona la temporada, se identifican los espacios disponibles y se registra
-                  el contrato sobre el mueble. Al guardar se envían los tres correos y el espacio
+                  Se eligen las fechas o la temporada, se ven los espacios disponibles y se
+                  registra el contrato sobre el mueble. Al guardar salen los avisos y el espacio
                   cambia de estado en el plano.
                 </p>
               </li>
@@ -850,74 +898,115 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
 
           <div className="wrap">
             <p className="small rv" style={{ marginTop: 20 }}>
-              Cada supermercado inicia con el sistema vacío. RECABRA no incorpora datos de terceros.
+              Los datos de cada supermercado son suyos y no se mezclan con los de ningún otro.
             </p>
-            <Gancho n="04" titulo="Modelo comercial" a="#precio" />
+            <Gancho n="04" titulo="Planes y precio" a="#precio" />
           </div>
         </section>
 
-        {/* ═══ 04 · PRECIO ═══ */}
+        {/* ═══ 04 · PLANES ═══ */}
         <section className="wrap sec" id="precio">
           <header className="sec__head rv">
-            <p className="sec__num mono">04 / PRECIO</p>
-            <h2>Modelo comercial</h2>
+            <p className="sec__num mono">04 / PLANES</p>
+            <h2>Planes y precio</h2>
+            <p className="lead">
+              Se empieza gratis. El plan pago solo hace falta para registrar contratos y reservas.
+            </p>
           </header>
 
           <div className="precio">
-            <div className="glasscard rv rv-1" style={{ overflow: "hidden" }}>
-              <div className="pbar"><span className="pbar__dots"><i /><i /><i /></span>Modelo comercial</div>
-              <div className="pad">
-                <p className="precio__tag"><span className="slot">[COMPLETAR: precio]</span></p>
-                <p className="small">
-                  <span className="slot" style={{ fontSize: ".85em" }}>
-                    [COMPLETAR: unidad — por supermercado al mes, por sede al mes, o lo que corresponda]
-                  </span>
-                </p>
-                <p className="body" style={{ marginTop: 20 }}>
-                  Pago por transferencia bancaria contra cuenta de cobro. No se utiliza pasarela de
-                  pagos ni se solicitan datos de tarjeta.
-                </p>
-                <p className="body" style={{ marginTop: 20 }}>
-                  Para cadenas regionales o multisede, escríbanos a
-                  <span className="slot">[COMPLETAR: correo de contacto]</span> y evaluamos el
-                  alcance en conjunto.
-                </p>
-                {/* Mientras el correo de contacto sea un [COMPLETAR] del dueño (copy §15),
-                    «Hablemos» lleva al registro en vez de a un `mailto:` vacío: un botón
-                    primario que no hace nada es peor que uno que abre la puerta. */}
-                <p style={{ marginTop: 20 }}>
-                  <a className="btn btn--primary" href="/login#registro" onClick={irA("registro")}>Hablemos</a>
-                </p>
+            <div className="planes rv rv-1">
+              <div className="glasscard" style={{ overflow: "hidden" }}>
+                <div className="pbar"><span className="pbar__dots"><i /><i /><i /></span>Plan gratis</div>
+                <div className="pad">
+                  <p className="precio__tag">$ 0</p>
+                  <p className="body">
+                    Incluye todo menos los contratos y las reservas: dibujar el plano de cada sede,
+                    crear muebles, cargar tarifas, invitar al equipo y recorrer una sede de ejemplo
+                    con contratos ya hechos.
+                  </p>
+                  <p style={{ marginTop: 20 }}>
+                    <a className="btn btn--primary" href="/login#registro" onClick={irA("registro")}>Empezar gratis</a>
+                  </p>
+                </div>
+              </div>
+              <div className="glasscard" style={{ overflow: "hidden" }}>
+                <div className="pbar"><span className="pbar__dots"><i /><i /><i /></span>Plan pago</div>
+                <div className="pad">
+                  {PUBLICO.precio ? (
+                    <>
+                      <p className="precio__tag">{PUBLICO.precio}</p>
+                      {PUBLICO.precioUnidad && <p className="small">{PUBLICO.precioUnidad}</p>}
+                    </>
+                  ) : (
+                    <p className="precio__tag precio__tag--texto">El valor se informa al pedir la activación</p>
+                  )}
+                  <p className="body" style={{ marginTop: 12 }}>
+                    Hace falta para registrar contratos y reservas. La activación se pide desde la
+                    propia cuenta, cuando se va a guardar el primer contrato.
+                  </p>
+                  <p className="body" style={{ marginTop: 12 }}>
+                    El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela
+                    de pagos ni se piden datos de tarjeta.
+                  </p>
+                  {PUBLICO.correoContacto && (
+                    <p className="body" style={{ marginTop: 12 }}>
+                      Para cadenas con varias sedes, el alcance se revisa en conjunto:{" "}
+                      <a className="lnk" href={`mailto:${PUBLICO.correoContacto}`}>{PUBLICO.correoContacto}</a>.
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
             <div className="rv rv-2">
+              <p className="small" style={{ marginBottom: 12 }}>Si una cuenta de cobro se vence:</p>
               <div className="estados" ref={estadosRef}>
                 <div className="estado" data-on={estados > 0}><span className="estado__d" /><p className="estado__t">Primer aviso en pantalla; el servicio continúa sin cambios.</p></div>
                 <div className="estado" data-on={estados > 1}><span className="estado__d" /><p className="estado__t">Si la mora persiste, la cuenta pasa a solo lectura: se conserva el acceso y la consulta, pero no se registran contratos nuevos.</p></div>
-                <div className="estado" data-on={estados > 2}><span className="estado__d" /><p className="estado__t">Los datos no se eliminan en ningún caso. Regularizada la cuenta, la operación se reanuda donde quedó.</p></div>
+                <div className="estado" data-on={estados > 2}><span className="estado__d" /><p className="estado__t">Los datos no se eliminan por falta de pago. Regularizada la cuenta, la operación se reanuda donde quedó.</p></div>
               </div>
+              <p className="small" style={{ marginTop: 16 }}>
+                <a className="lnk" href="/precios">Ver el detalle de los planes <span className="lnk__up"><Ico n="arrow" tam={14} /></span></a>
+              </p>
             </div>
           </div>
 
-          <Gancho n="05" titulo="Empiece por una sede" a="#cierre" />
+          <Gancho n="05" titulo="Empieza por una sede" a="#cierre" />
         </section>
 
         {/* ═══ 05 · CIERRE ═══ */}
         <section className="wrap cierre" id="cierre">
           <div className="beam" aria-hidden="true" />
-          <h2 className="rv">Empiece por una sede</h2>
+          <h2 className="rv">Empieza por una sede</h2>
           <p className="lead rv rv-1" style={{ maxWidth: "56ch" }}>
-            Comience por la sede con mayor volumen de espacios comercializables y evalúe la
-            disponibilidad de esta temporada. Si el resultado es útil, incorpore las demás.
+            Comienza por la sede con más espacios para vender y revisa la disponibilidad de esta
+            temporada. Si el resultado es útil, suma las demás.
           </p>
           <div className="cierre__cta rv rv-2">
             <a className="btn btn--primary" href="/login#registro" onClick={irA("registro")}>Crear mi cuenta</a>
             <a className="btn btn--ghost" href="/login" onClick={irA("login")}>Ya tengo cuenta</a>
           </div>
           <p className="small rv rv-3">
-            Registro con Google o con correo corporativo. El plano de esta página es un ejemplo;
-            el de cada supermercado se levanta con sus propias sedes.
+            Registro con Google o con correo. El plano de esta página es un ejemplo; el de cada
+            supermercado se dibuja con sus propias sedes.
           </p>
+        </section>
+
+        {/* ═══ PARA SABER MÁS ═══ Las páginas de contenido (`src/publico/`):
+            llegan como HTML propio, sin la aplicación. */}
+        <section className="wrap sec guias" id="guias" aria-labelledby="lp-guias-t">
+          <header className="sec__head rv">
+            <p className="sec__num mono">PARA SABER MÁS</p>
+            <h2 id="lp-guias-t">Guías y respuestas</h2>
+          </header>
+          <ul className="guias__lista rv rv-1">
+            <li><a className="guia" href="/que-es-recabra"><b>Qué es RECABRA</b><span>Qué resuelve y para qué supermercados sirve.</span></a></li>
+            <li><a className="guia" href="/como-funciona"><b>Cómo funciona</b><span>Del plano al contrato, al montaje con foto y a los indicadores.</span></a></li>
+            <li><a className="guia" href="/guia/espacios-de-exhibicion-en-supermercados"><b>Guía: alquilar espacios de exhibición</b><span>Puntas de góndola, caras, entrepaños, neveras, participación y temporadas.</span></a></li>
+            <li><a className="guia" href="/glosario"><b>Glosario</b><span>Canon, planometría, planograma, entrepaño, participación y más.</span></a></li>
+            <li><a className="guia" href="/preguntas-frecuentes"><b>Preguntas frecuentes</b><span>Precio, datos, roles, proveedores y lo que el sistema no hace.</span></a></li>
+            <li><a className="guia" href="/precios"><b>Planes y precio</b><span>Qué incluye el plan gratis y cuándo hace falta el plan pago.</span></a></li>
+          </ul>
         </section>
       </main>
 
@@ -935,23 +1024,27 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
               </p>
             </div>
             <div className="pie__col">
-              <h4>Producto</h4>
+              <h2 className="pie__t">Producto</h2>
               <ul>
                 <li><a href="#que-hace">Funciones</a></li>
-                <li><a href="#como-se-usa">Implementación</a></li>
-                <li><a href="#precio">Precio</a></li>
+                <li><a href="/como-funciona">Cómo funciona</a></li>
+                <li><a href="/precios">Planes y precio</a></li>
+                <li><a href="/que-es-recabra">Qué es RECABRA</a></li>
               </ul>
             </div>
             <div className="pie__col">
-              <h4>Cuenta</h4>
+              <h2 className="pie__t">Guías</h2>
+              <ul>
+                <li><a href="/guia/espacios-de-exhibicion-en-supermercados">Alquilar espacios de exhibición</a></li>
+                <li><a href="/glosario">Glosario</a></li>
+                <li><a href="/preguntas-frecuentes">Preguntas frecuentes</a></li>
+              </ul>
+            </div>
+            <div className="pie__col">
+              <h2 className="pie__t">Cuenta y legal</h2>
               <ul>
                 <li><a href="/login#registro" onClick={irA("registro")}>Crear mi cuenta</a></li>
                 <li><a href="/login" onClick={irA("login")}>Ya tengo cuenta</a></li>
-              </ul>
-            </div>
-            <div className="pie__col">
-              <h4>Legal</h4>
-              <ul>
                 <li><a href="/politica-datos">Política de Tratamiento de Datos</a></li>
                 <li><a href="/politica-datos#derechos">Tratamiento de datos y derechos del titular</a></li>
               </ul>
@@ -959,9 +1052,16 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
           </div>
           <div className="pie__legal">
             <p className="tiny">
-              <span className="slot">[COMPLETAR: razón social]</span> · NIT <span className="slot">[COMPLETAR: NIT]</span> · <span className="slot">[COMPLETAR: ciudad, Colombia]</span><br />
+              {PUBLICO.razonSocial || <span className="slot">[COMPLETAR: razón social]</span>}
+              {" · NIT "}
+              {PUBLICO.nit || <span className="slot">[COMPLETAR: NIT]</span>}
+              {" · "}
+              {PUBLICO.ciudad || <span className="slot">[COMPLETAR: ciudad, Colombia]</span>}<br />
               Tratamiento de datos personales conforme a la Ley 1581 de 2012 y al Decreto 1377 de 2013.<br />
-              Para ejercer sus derechos como titular, escriba a <span className="slot">[COMPLETAR: correo de protección de datos]</span>.
+              Para ejercer los derechos del titular de los datos, el canal es{" "}
+              {PUBLICO.correoDatos
+                ? <a className="lnk" href={`mailto:${PUBLICO.correoDatos}`}>{PUBLICO.correoDatos}</a>
+                : <span className="slot">[COMPLETAR: correo de protección de datos]</span>}.
             </p>
             <p className="tiny">© {anio} RECABRA. Todos los derechos reservados.</p>
             <p className="tiny">

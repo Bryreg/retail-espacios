@@ -255,7 +255,7 @@ export default function Vista3D({ onSinSoporte, onVolver }: Props) {
       ref={cajaRef}
       tabIndex={0}
       role="group"
-      aria-label="Vista 3D del supermercado de ejemplo. Arrastrá o usá las flechas para girar la cámara, + y − para acercar, Esc para volver al plano."
+      aria-label="Vista 3D del supermercado de ejemplo. Arrastra o usa las flechas para girar la cámara, + y − para acercar, Esc para volver al plano."
     >
       <p className="escena3d__pie">
         {listo ? "Sede CENTRO · vista 3D de ejemplo" : "Cargando la vista 3D…"}

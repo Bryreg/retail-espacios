@@ -427,3 +427,10 @@ html[data-tema="oscuro"] { --alfa-tinte: 0.3; }
 /* La escala de la app (`escala.ts` la escribe en la raíz mientras el tablero
    está montado); fuera del tablero, 1. */
 :root { --escala: 1; }
+
+/* ── La portada servida, cuando no le toca (2026-11-23) ──────────────────────
+   `/` llega con la portada pública ya dibujada en el HTML. Quien tiene sesión
+   abierta, o entra por un enlace de montaje o de guía, no la tiene que ver ni
+   un instante: `assets/arranque-*.js` marca el <html> antes del primer pintado
+   y esto la esconde hasta que `main.tsx` monta lo que corresponde. */
+html.sin-portada #root > .lp { display: none; }

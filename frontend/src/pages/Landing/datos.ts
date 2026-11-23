@@ -41,6 +41,9 @@ export interface Pieza {
   /** Dónde queda, en palabras (lo mismo que dice la app adentro). */
   ubi?: string;
   prov?: string;
+  /** Lo que la app escribe debajo del código cuando el espacio está vendido
+   *  sólo en parte: «2 de 5 entrepaños vendidos», «queda 40 %», «libre 20 dic». */
+  detalle?: string;
   /** Plata en números: la landing la formatea con `pesos()`, sin librerías. */
   canon?: number;
   tarifa?: number;
@@ -56,10 +59,14 @@ export interface Pieza {
   alq: boolean;
 }
 
-/** La etiqueta de cada estado, palabra por palabra igual que `DashboardView`. */
+/** La etiqueta de cada estado, palabra por palabra igual que el plano de
+ *  Contratos (`components/Contrato/`): verde, ámbar, rojo y gris. La llave
+ *  `libera` es el ÁMBAR de siempre; desde que un mueble se vende por
+ *  entrepaños o por porcentaje ya no quiere decir sólo «se libera»: es
+ *  «disponible en parte» —algunas fechas, algunos entrepaños o un porcentaje—. */
 export const ETIQUETA: Record<Estado, string> = {
   libre: "Libre todo el periodo",
-  libera: "Se libera en el periodo",
+  libera: "Disponible en parte",
   tomado: "Tomado",
   resto: "Resto de la sala",
 };
@@ -90,15 +97,15 @@ const crudas: Cruda[] = [
   { sede: "CENTRO", code: "COL-06", tipo: "Columna", e: "resto", x: 29, y: 13.6, w: 0.7, d: 0.7, h: 3.6 },
 
   /* ── CENTRO · alquilables (10) ──────────────────────────────────────────── */
-  { sede: "CENTRO", code: "PUN-01", tipo: "Punta de góndola", ubi: "Frente a la entrada", e: "tomado", prov: "Bebidas Zafiro", canon: 1300000, fecha: "hasta el 28 sep", x: 1.4, y: 13.2, w: 1.8, d: 1.9, h: 2.6 },
-  { sede: "CENTRO", code: "PUN-02", tipo: "Punta de góndola", ubi: "Pasillo 2, de cara a las cajas", e: "libera", prov: "Confites Milagro", canon: 1150000, fecha: "libre desde el 26 sep", x: 13.3, y: 13.2, w: 1.8, d: 1.9, h: 2.6 },
+  { sede: "CENTRO", code: "PUN-01", tipo: "Punta de góndola", ubi: "Frente a la entrada", e: "tomado", prov: "Bebidas Zafiro", canon: 1300000, fecha: "hasta el 28 feb 2027", x: 1.4, y: 13.2, w: 1.8, d: 1.9, h: 2.6 },
+  { sede: "CENTRO", code: "PUN-02", tipo: "Punta de góndola", ubi: "Pasillo 2, de cara a las cajas", e: "libera", detalle: "2 de 5 entrepaños vendidos", prov: "Confites Milagro", canon: 480000, fecha: "EN1 y EN2, hasta el 31 ene 2027", x: 13.3, y: 13.2, w: 1.8, d: 1.9, h: 2.6 },
   { sede: "CENTRO", code: "PUN-05", tipo: "Punta de góndola", ubi: "Pasillo 5, contra la pared del fondo", e: "libre", tarifa: 1000000, x: 26.4, y: 3.0, w: 1.8, d: 1.9, h: 2.6 },
-  { sede: "CENTRO", code: "EXP-01", tipo: "Estiba (exhibición de piso)", ubi: "Frente a la entrada", e: "tomado", prov: "Galletas Doña Rita", canon: 1200000, fecha: "hasta el 30 nov", x: 5.4, y: 13.4, w: 3.2, d: 1.8, h: 1.5 },
+  { sede: "CENTRO", code: "EXP-01", tipo: "Estiba (exhibición de piso)", ubi: "Frente a la entrada", e: "tomado", prov: "Galletas Doña Rita", canon: 1200000, fecha: "hasta el 31 mar 2027", x: 5.4, y: 13.4, w: 3.2, d: 1.8, h: 1.5 },
   { sede: "CENTRO", code: "EXP-02", tipo: "Estiba (exhibición de piso)", ubi: "A 3 m de las cajas", e: "libre", tarifa: 1200000, x: 18.4, y: 13.4, w: 3.2, d: 1.8, h: 1.5 },
-  { sede: "CENTRO", code: "CRS-01", tipo: "Exhibidor cruz", ubi: "Pasillo central", e: "libera", prov: "Aseo Rocío", canon: 900000, fecha: "libre desde el 22 sep", x: 14.3, y: 5.4, w: 1.5, d: 2.6, h: 1.4 },
-  { sede: "CENTRO", code: "GON-04·A", tipo: "Góndola, por cara", ubi: "Pasillo 3, lado par", e: "tomado", prov: "Lácteos Monteverde", canon: 240000, fecha: "hasta el 31 oct", x: 4.5, y: 7.14, w: 8, d: 0.46, h: 2.4 },
-  { sede: "CENTRO", code: "GON-04·B", tipo: "Góndola, por cara", ubi: "Pasillo 4, lado impar", e: "libre", tarifa: 230000, x: 4.5, y: 8.6, w: 8, d: 0.46, h: 2.4 },
-  { sede: "CENTRO", code: "BEB-01", tipo: "Nevera de bebidas", ubi: "Pared de refrigerados", e: "tomado", prov: "Bebidas Zafiro", canon: 450000, fecha: "hasta el 30 nov", x: 19.2, y: 0.6, w: 6.2, d: 1.4, h: 3.2 },
+  { sede: "CENTRO", code: "CRS-01", tipo: "Exhibidor cruz", ubi: "Pasillo central", e: "libera", detalle: "libre 20 dic", prov: "Aseo Rocío", canon: 900000, fecha: "hasta el 19 dic 2026", x: 14.3, y: 5.4, w: 1.5, d: 2.6, h: 1.4 },
+  { sede: "CENTRO", code: "GON-04·A", tipo: "Góndola, por cara", ubi: "Pasillo 3, lado par", e: "tomado", prov: "Lácteos Monteverde", canon: 240000, fecha: "hasta el 30 abr 2027", x: 4.5, y: 7.14, w: 8, d: 0.46, h: 2.4 },
+  { sede: "CENTRO", code: "GON-04·B", tipo: "Góndola, por cara", ubi: "Pasillo 4, lado impar", e: "libera", detalle: "queda 40 %", prov: "Café Alto Bosque", canon: 138000, fecha: "60 % vendido, hasta el 31 mar 2027", x: 4.5, y: 8.6, w: 8, d: 0.46, h: 2.4 },
+  { sede: "CENTRO", code: "BEB-01", tipo: "Nevera de bebidas", ubi: "Pared de refrigerados", e: "tomado", prov: "Bebidas Zafiro", canon: 450000, fecha: "hasta el 28 feb 2027", x: 19.2, y: 0.6, w: 6.2, d: 1.4, h: 3.2 },
   { sede: "CENTRO", code: "FRU-02", tipo: "Frutas y verduras", ubi: "Entrada, mano derecha", e: "libre", tarifa: 380000, x: 24, y: 18.0, w: 4.5, d: 1.5, h: 1.2 },
 
   /* ── PALMAS · contexto ──────────────────────────────────────────────────── */
@@ -113,10 +120,10 @@ const crudas: Cruda[] = [
   { sede: "PALMAS", code: "COL-02", tipo: "Columna", e: "resto", x: 13.5, y: 10.0, w: 0.7, d: 0.7, h: 3.6 },
 
   /* ── PALMAS · alquilables (6) ───────────────────────────────────────────── */
-  { sede: "PALMAS", code: "PUN-01", tipo: "Punta de góndola", ubi: "Frente a la entrada", e: "tomado", prov: "Café Alto Bosque", canon: 1100000, fecha: "hasta el 15 dic", x: 0.9, y: 11.9, w: 1.8, d: 1.9, h: 2.6 },
+  { sede: "PALMAS", code: "PUN-01", tipo: "Punta de góndola", ubi: "Frente a la entrada", e: "tomado", prov: "Café Alto Bosque", canon: 1100000, fecha: "hasta el 15 ene 2027", x: 0.9, y: 11.9, w: 1.8, d: 1.9, h: 2.6 },
   { sede: "PALMAS", code: "PUN-03", tipo: "Punta de góndola", ubi: "Pasillo 3, de cara a las cajas", e: "libre", tarifa: 1000000, x: 12.3, y: 11.4, w: 1.8, d: 1.9, h: 2.6 },
-  { sede: "PALMAS", code: "CAJ-02", tipo: "Cabecera de caja", ubi: "Caja 2", e: "libera", prov: "Confites Milagro", canon: 850000, fecha: "libre desde el 24 sep", x: 6.6, y: 13.6, w: 2.8, d: 1.2, h: 1.7 },
-  { sede: "PALMAS", code: "ISL-01", tipo: "Isla de congelados", ubi: "Zona de congelados", e: "tomado", prov: "Cárnicos San Isidro", canon: 700000, fecha: "hasta el 31 oct", x: 15, y: 3.5, w: 4, d: 3.0, h: 1.3 },
+  { sede: "PALMAS", code: "CAJ-02", tipo: "Cabecera de caja", ubi: "Caja 2", e: "libre", tarifa: 850000, x: 6.6, y: 13.6, w: 2.8, d: 1.2, h: 1.7 },
+  { sede: "PALMAS", code: "ISL-01", tipo: "Isla de congelados", ubi: "Zona de congelados", e: "tomado", prov: "Cárnicos San Isidro", canon: 700000, fecha: "hasta el 30 jun 2027", x: 15, y: 3.5, w: 4, d: 3.0, h: 1.3 },
   { sede: "PALMAS", code: "GON-11·A", tipo: "Góndola, por cara", ubi: "Pasillo 1, lado par", e: "libre", tarifa: 230000, x: 4, y: 6.54, w: 7, d: 0.46, h: 2.4 },
   { sede: "PALMAS", code: "BAT-01", tipo: "Batea", ubi: "Pasillo central", e: "libre", tarifa: 320000, x: 15, y: 8.0, w: 3.2, d: 2.0, h: 1.0 },
 ];
@@ -154,7 +161,7 @@ export const PISOS = (Object.keys(SEDES) as Sede[]).map((rot) => {
   return { rot, x: s.dx - 0.8, y: s.dy - 0.8, w: s.w, d: s.d };
 });
 
-/** La pieza que abre sola su ficha al cargar: la que se libera el 26. */
+/** La pieza que abre sola su ficha al cargar: la punta vendida por entrepaños. */
 export const PIEZA_INICIAL = "CENTRO/PUN-02";
 
 /** Las dos caras de la misma góndola: el bloque 1 las separa para mostrarlas. */

@@ -4,6 +4,8 @@ Gestión de espacios comerciales en supermercados. Deploy: retail-espacios.onren
 
 **ANTES de trabajar, leé `docs/ESTADO.md`** — es el documento VIVO del proyecto: reglas duras vigentes, arquitectura actual, setup local y estado por área. Las sesiones lo mantienen actualizado con cada cambio grande; si tu cambio altera una regla o un flujo descrito ahí, actualizalo en el mismo PR.
 
+**Dónde quedó el trabajo** (lanzamiento comercial; manuales v1.2 y video de la portada en pausa; lo que le toca al dueño): `docs/ESTADO.md` › «Dónde retomar» › *Lanzamiento comercial: dónde quedó y qué sigue (2026-11-23)*. Los manuales y el material del video viven en la rama `claude/vibrant-wozniak-1ny6q4` (`docs/manuales/`), que no está en `main`.
+
 `docs/context/` es un **snapshot histórico** (2026-08-23, previo al rename a RECABRA y a los PRs #5–#29): conserva el PORQUÉ de las decisiones tempranas (modelo dual, pintado de caras 3D, auditorías de seguridad) — útil como arqueología, no como estado actual. Ante cualquier contradicción, manda `docs/ESTADO.md` y el código.
 
 `docs/engram/` es la **cola de entrada al store de Engram**: lo aprendido después de ese snapshot y todavía sin cargar (el rediseño de la pantalla principal, los gotchas de las sesiones de diseño). Se carga desde la máquina local, que es la que tiene Engram conectado.

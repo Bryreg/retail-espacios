@@ -1,10 +1,18 @@
 # RECABRA — estado del proyecto
 
 Documento de referencia para retomar el trabajo sin tener que reconstruir el contexto.
+**Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
+(2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
+
 Última actualización: 2026-11-23: **varios supermercados** — las conexiones a las bases de los
 clientes tienen tope y se sueltan solas, el arranque ya no prepara la base de cada cliente, y la
 consola aguanta cientos de cuentas. Medido con 200 supermercados: 37 conexiones de pico y arranque en
 1,4 s (antes el cliente 51 ya no se podía fundar). Ver *Varios supermercados (2026-11-23)*.
+
+Ese mismo día: **el sitio público sale como HTML** — la portada y seis páginas de
+contenido llegan dibujadas en el HTML servido (buscadores y asistentes de IA que no ejecutan
+JavaScript), con datos estructurados, `sitemap.xml`, `robots.txt` y `llms.txt` generados, 404 de
+verdad y todo lo público en español neutro. Ver *El sitio público sale como HTML (2026-11-23)*.
 
 Ese mismo día: **plan gratis** — un supermercado que se funda por el alta nace
 en plan gratis (todo menos contratos y reservas, con una sede de ejemplo); al querer guardar un
@@ -548,6 +556,77 @@ marca qué muebles se pueden alquilar y se les asignan contratos de proveedores.
 ---
 
 ## Dónde retomar
+
+### Lanzamiento comercial: dónde quedó y qué sigue (2026-11-23)
+
+**Para quien retoma sin el chat anterior.** El objetivo del dueño es lanzar RECABRA como sistema
+comercial y hacerle publicidad. Pidió tres cosas y las tres están en `main`: que la página se
+encuentre en Google y en las IA (*El sitio público sale como HTML*), que se pueda usar gratis hasta
+querer hacer contratos (*Plan gratis*) y que el sistema aloje varios supermercados (*Varios
+supermercados*). Antes de eso se cerró la revisión de punta a punta (*Pulido para producción*, #125).
+
+**Cómo trabaja el dueño** (vale para todo lo que sigue): responde en español; no revisa código, lee
+el resumen; decide con preguntas concretas. Se le pide la orden para mergear («mergea») y se mergea
+sólo con CI en verde. Reglas suyas vigentes: montos completos («$ 1.800.000», nunca «M»); el
+trabajador nunca ve plata; el interior de la app en voseo y **todo lo público en español neutro**;
+nada de datos, cifras ni testimonios inventados; los `[COMPLETAR]` legales son del abogado y no se
+toca el texto de la política ni `VERSION_POLITICA`; nunca tocar `backend/retail_espacios.db`; la base
+no se abre a internet; capturas y revisión sólo de computador, salvo el enlace de montaje y la guía
+(celular).
+
+**En pausa, para retomar** (todo en la rama `claude/vibrant-wozniak-1ny6q4`, que no está en `main`):
+
+- **Manuales v1.2.** El kit de capacitación por rol (Quien monta, Trabajador, Administrador, Dueño)
+  está en `docs/manuales/` en la versión 1.1 (21/11/2026): manual, hoja de bolsillo, ejercicios,
+  evaluación y guía del capacitador, con capturas reales. Hay que rehacerlo sobre la app de hoy:
+  cambiaron pantallas con #125 (cuentas de montajes, «Hay que corregir», tarifas en pesos, Renumerar
+  con confirmación, invitaciones, formulario de montaje en dos columnas) y con el plan gratis (rótulo
+  «Plan gratis», «Activar el plan», sede de ejemplo). Cómo se hace: `docs/manuales/herramientas/
+  COMO-SE-HACE.md` (levanta una copia sembrada, captura con Playwright, arma los PDF con `pdf.cjs`;
+  la versión está en `herramientas/version.json`). **Antes de rehacerlos, preguntarle al dueño si el
+  interior de la app pasa a lenguaje neutro** (lo dejó sin contestar): si dice que sí, es un cambio
+  de todos los textos de la app y los manuales se hacen después.
+- **Video explicativo de la portada.** Guion aprobado; el video no está hecho. Sin voz: la locución
+  la pone el dueño con ElevenLabs. Todo lo necesario está en `docs/manuales/video/README.md` (guion
+  literal, encargo, grabador a medio hacer, y los nombres de archivo que espera la portada). Se graba
+  sobre la sede de ejemplo de un supermercado recién fundado.
+
+**Lo que falta para hacer publicidad, del lado del dueño** (ninguno es código):
+
+1. **Legal.** La política de datos y los términos siguen como borrador con `[COMPLETAR]`; la
+   aceptación de términos en el alta está apagada (`TERMINOS_VIGENTES`). Todo lo que el abogado tiene
+   que mirar está en `docs/legal/para-el-abogado.md` (32 puntos, incluidos el plan gratis, las
+   promesas de la página pública y las cuentas sin uso).
+2. **Precio del plan pago.** Cargar `PLAN_PRECIO_COP` (y `PLAN_PRECIO_UNIDAD`) en Render y
+   reconstruir: lo leen la app y la página pública. Sin él, ninguna pantalla dice un número.
+3. **Dominio propio.** Se compra en un registrador (Render no vende dominios) y se conecta siguiendo
+   `docs/operacion.md` §14, en ese orden. Después, Search Console y Bing Webmaster Tools.
+4. **Pie legal y contacto** de la página pública: variables `SITIO_*` en Render.
+5. **Postgres pago con disco antes de la campaña.** Cada cuenta nueva ocupa ~11 MB aunque esté
+   vacía: una base de 1 GB alcanza para unas 80. Y el plan pago del servicio web (el gratuito se
+   duerme). Ver `docs/operacion.md` §15.
+6. **Cómo factura** (cuenta de cobro o factura electrónica, con su contador) y
+   `COBRO_INSTRUCCIONES_TRANSFERENCIA`. La pasarela (Wompi) quedó para después: el enganche es
+   `services/plan.activar_plan(origen="pasarela")`.
+7. **Operación del plan gratis:** cuando llega «RECABRA · piden activar el plan», esperar la
+   transferencia y activar en Consola › Lo operativo › Planes (`docs/operacion.md` §13).
+
+**Decisiones abiertas** (preguntar, no asumir): si el interior de la app pasa a español neutro; qué
+se hace con las cuentas gratis sin uso (archivar con aviso está listo y apagado:
+`ARCHIVAR_INACTIVAS`); si los rastreadores de IA de entrenamiento siguen permitidos
+(`ROBOTS_IA_ENTRENAMIENTO`); si se avisa en Contratos al vender por debajo de la tarifa (hoy no,
+por la regla que vigila `probar-vender`); cuándo se hace la mudanza de P2-4.
+
+**Pendientes técnicos conocidos, ninguno bloquea:** P2-4 (la base de Galerías es también la del
+registro; plan escrito en *Varios supermercados*); la portada todavía carga el paquete de la app para
+quien no tiene sesión; pasar el JSON-LD por el validador de Google con una URL real; probar el enlace
+de montaje en un iPhone real (sólo se probó emulado); probar el alta de un supermercado nuevo de
+punta a punta en producción; el simulacro de restauración de la copia contra la base real.
+
+**Cómo verificar antes de subir** (lo que evitó sorpresas en CI): además de lo de `CLAUDE.md`, correr
+pytest con `DATABASE_URL_PG_PRUEBA` apuntando a un Postgres 16 local (hay pruebas que en SQLite se
+saltean y en CI corren), no correr `vite build` mientras corre pytest (borra `dist/assets`), y
+recordar que en un worktree se saltean las pruebas que comparan contra git.
 
 ### Rediseño de la experiencia (UX): dibujos para aprobar (2026-10-26)
 
@@ -1877,6 +1956,60 @@ Operación: `docs/operacion.md` §15.
 **P2-4 sigue pendiente** (la base de Galerías es también la del registro), con plan escrito: traspaso
 inverso a `recabra_galerias` y redefinir «el de siempre» por slug. No bloquea el lanzamiento; conviene
 antes del primer simulacro de restauración en serio.
+
+### El sitio público sale como HTML (2026-11-23)
+
+Para el lanzamiento: que Google y los asistentes de IA encuentren, lean y citen la página. Antes el
+servidor entregaba `<div id="root">` vacío y un rastreador sin JavaScript leía 23 palabras; ahora lee
+unas 2.480 en `/`.
+
+**Qué se sirve.** La portada y seis páginas (`/que-es-recabra`, `/como-funciona`,
+`/guia/espacios-de-exhibicion-en-supermercados`, `/glosario`, `/preguntas-frecuentes`, `/precios`)
+llegan dibujadas. Lo arma el build (`frontend/scripts/sitio/generar.mjs`, plugin de `vite.config.ts`:
+React en Node, sin navegador) y lo sirve `backend/app/sitio_publico.py` con el mapa
+`dist/publico/rutas.json`; nunca se arma una ruta de disco con lo pedido.
+
+- **`/` es un archivo del build, no un render del servidor.** `main.tsx` lo hidrata sólo si `App` va a
+  mostrar la portada (`muestraLaPortada()`); con sesión o por un enlace de montaje o de guía,
+  `assets/arranque-*.js` la esconde antes del primer pintado (la CSP no admite scripts en línea). Por
+  eso el primer render de `Landing` no puede leer `localStorage`, `window` ni el reloj.
+- **Una dirección que no existe contesta 404.** Las rutas de la app están en
+  `scripts/sitio/rutas.mjs` (`RUTAS_DE_LA_APP`) y reciben un cascarón vacío (`dist/publico/app.html`):
+  una pantalla nueva con dirección propia se anota ahí o quien la recarga recibe «no existe» (lo
+  vigilan `test_sitio_publico.py` y `probar-sitio.mjs`). HEAD contesta en las páginas y sigue 405 en
+  `/api`.
+- **Las páginas de contenido son Markdown** en `src/publico/contenido/`; no cargan React ni el paquete
+  de la app. De su texto salen el HTML, el JSON-LD (`Organization`, `WebSite`, `SoftwareApplication`,
+  `FAQPage`, `HowTo`, `DefinedTermSet`, `BreadcrumbList`), `llms.txt`, `llms-full.txt` y `/<ruta>.md`.
+  El build falla si un dato estructurado no valida.
+- **Todo lo público está en español neutro** (impersonal o «tú»; H1 «Recabra cada metro.»), decisión
+  del dueño del 2026-11-23; el interior de la app sigue en voseo. La portada se revisó entera contra
+  el producto de hoy (`features/landing/outputs/copy.md` reescrito).
+- **El precio** sale de `PLAN_PRECIO_COP` y `PLAN_PRECIO_UNIDAD`, las mismas variables de la app (ver
+  *Plan gratis*): sin la primera, la página dice «El valor se informa al pedir la activación» y no
+  publica la oferta paga.
+
+**Variables del build** (hay que reconstruir; `ARG` en el `Dockerfile`): `SITIO_URL` (la única de la
+dirección; `APP_URL` se sigue aceptando), `PLAN_PRECIO_COP`/`PLAN_PRECIO_UNIDAD`, `SITIO_*` (contacto y
+pie legal; sin ellas el pie conserva los `[COMPLETAR]`), `GOOGLE_SITE_VERIFICATION`,
+`BING_SITE_VERIFICATION`, `ROBOTS_IA_ENTRENAMIENTO` (`permitir` por defecto). **Del arranque:**
+`DOMINIO_CANONICO` (+`DOMINIOS_VIEJOS`; 301 sólo de páginas, nunca `/api`), `INDEXNOW_KEY`,
+`NO_INDEXAR` (staging). El paso a dominio propio, en orden, está en `docs/operacion.md` §14.
+
+**Rastreo y caché.** `robots.txt`, `sitemap.xml` y `llms.txt` se generan (ya no hay
+`public/robots.txt`). Los rastreadores de búsqueda y respuesta van siempre permitidos; los de
+entrenamiento, configurables. `/login` no está cerrado en robots a propósito: lleva
+`X-Robots-Tag: noindex`, como toda la app. `/politica-datos` queda fuera del sitemap mientras sea
+borrador. `/assets/*` un año inmutable; el HTML `no-cache` con 304.
+
+**El video de la portada** va en `public/video/recabra-como-funciona.{mp4,jpg,webm,es.vtt}` y sus
+datos en `Landing/video.ts`; sin `.mp4` y `.jpg` no se dibuja la sección ni se publica el
+`VideoObject` (hoy no hay video).
+
+**Medido en local.** LCP móvil con red frenada 3816 → 2137 ms, CLS 0; accesibilidad 100. El tema
+claro de la portada ahora se mide con axe (`e2e/sitio-publico.e2e.ts`): tenía letra a 2,9:1.
+Pendiente: sacar el paquete de la app de la portada para quien no tiene sesión; pasar el JSON-LD por
+el validador de Google con una URL real; prerenderizar la política cuando deje de ser borrador.
 
 ### Plan gratis (2026-11-23)
 

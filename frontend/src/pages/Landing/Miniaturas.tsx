@@ -170,7 +170,7 @@ const ALTO_SALA = 300;
 const ROTULOS = [
   "Cuenta creada · sala vacía",
   "Dibujando la sala · todo en gris",
-  "16 espacios alquilables, pintados",
+  "10 espacios alquilables, pintados",
 ];
 
 export function SalaPasos({ children }: { children: ReactNode }) {

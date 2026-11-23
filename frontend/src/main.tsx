@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import "./index.css";
-import App from "./App";
+import App, { muestraLaPortada } from "./App";
 import { iniciarTema } from "./tema";
 import { migrateFromLegacy, useFixtureStore } from "./store/fixtureStore";
 import { useAuthStore } from "./store/authStore";
@@ -85,7 +85,8 @@ window.addEventListener("beforeunload", flushPendingLayout);
 // Una versión nueva publicada con la pestaña abierta (P1-19): recarga una vez.
 instalarRecargaPorVersion();
 
-createRoot(document.getElementById("root")!).render(
+const raiz = document.getElementById("root")!;
+const arbol = (
   <StrictMode>
     {/* La red de seguridad de toda la app (P1-19): un error de render ya no
         deja la pestaña en blanco, deja «Recargar». */}
@@ -94,3 +95,23 @@ createRoot(document.getElementById("root")!).render(
     </LimiteDeError>
   </StrictMode>
 );
+
+/* La portada llega DIBUJADA en el HTML de `/` (2026-11-23,
+   `scripts/sitio/generar.mjs`): la leen los buscadores y los asistentes que no
+   ejecutan JavaScript, y el titular pinta sin esperar a este archivo.
+   · Si es lo que `App` va a mostrar, se hidrata: el mismo DOM, ahora vivo.
+   · Si no —hay sesión, o es un enlace de montaje o de guía—, se descarta y se
+     monta la aplicación como siempre. `assets/arranque-*.js` ya la tenía
+     escondida (`html.sin-portada`) desde antes del primer pintado, así que
+     nadie con sesión la llega a ver. */
+const portadaServida = raiz.firstElementChild !== null;
+if (portadaServida && muestraLaPortada()) {
+  document.documentElement.classList.remove("sin-portada");
+  hydrateRoot(raiz, arbol);
+} else {
+  if (portadaServida) raiz.textContent = "";
+  const html = document.documentElement;
+  html.classList.remove("sin-portada", "lp-activa");
+  if (portadaServida) delete html.dataset.lpTema;
+  createRoot(raiz).render(arbol);
+}

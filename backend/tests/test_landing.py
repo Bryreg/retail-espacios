@@ -18,6 +18,12 @@ alrededor:
   y Open Graph). Un cliente de correo o de WhatsApp no ejecuta JavaScript: si
   esas etiquetas se ponen desde React, el enlace compartido no dice nada.
 
+Desde el 2026-11-23 `/` ya no es el mismo cascarón que el resto: el build deja
+la portada DIBUJADA en `index.html` y un cascarón vacío aparte para las rutas
+de la aplicación (`app/sitio_publico.py`). Lo que estas pruebas blindan no
+cambia: todas contestan 200, sin sesión, con su `<div id="root">`. El resto del
+contrato nuevo está en `test_sitio_publico.py`.
+
 Si `frontend/dist` no está construido, el catch-all ni se registra y estas
 pruebas se saltan: es el mismo estado en el que corre un backend de desarrollo
 puro.
@@ -77,13 +83,13 @@ def test_la_plantilla_declara_el_seo_de_la_landing():
     assert 'property="og:title"' in plantilla
     assert 'property="og:description"' in plantilla
     assert 'name="robots" content="index, follow"' in plantilla
-    assert 'lang="es"' in plantilla
+    assert 'lang="es-CO"' in plantilla
 
 
 @sin_dist
 def test_el_html_servido_es_una_pagina_en_español(client):
     html = client.get("/").text
-    assert 'lang="es"' in html
+    assert 'lang="es-CO"' in html
     assert "<title>" in html
 
 

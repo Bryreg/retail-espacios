@@ -147,6 +147,24 @@ const TOKEN_MONTAJE = (() => {
   return guardado;
 })();
 
+/**
+ * ¿El primer render de `App` es la PORTADA pública?
+ *
+ * Lo pregunta `main.tsx` antes de montar: la portada llega ya dibujada en el
+ * HTML (`scripts/sitio/generar.mjs`) y, si es lo que `App` va a mostrar, se
+ * HIDRATA en vez de dibujarla de nuevo. Son las mismas guardas de abajo, en el
+ * mismo orden; si una cambia, cambia acá también (`probar-sitio.mjs` lo mira).
+ */
+export function muestraLaPortada(): boolean {
+  if (typeof window === "undefined") return false;
+  const ruta = window.location.pathname;
+  if (ruta === "/politica-datos" || ruta === "/terminos") return false;
+  if (TOKEN_GUIA || TOKEN_MONTAJE) return false;
+  if (useAuthStore.getState().token) return false;
+  if (new URLSearchParams(window.location.search).has("montar")) return false;
+  return ruta === "/" || ruta === "" || ruta === "/index.html";
+}
+
 export default function App() {
   // Fase 10: «Crear mi cuenta» / «Ya tengo cuenta» de la landing abren el
   // ingreso ADENTRO de la portada (en la tarjeta del hero, al lado del plano).
