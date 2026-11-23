@@ -46,6 +46,7 @@ const { P } = await import("data:text/javascript;base64," + Buffer.from(r.output
 const ARCHIVOS = [
   "src/components/Plan/ActivarElPlan.tsx", "src/components/Plan/PlanEnPantalla.tsx", "src/components/Plan/usePlan.ts",
   "src/store/planStore.ts", "src/api/plan.ts", "src/api/porElPlan.ts", "src/components/plataforma/cartera-planes.tsx",
+  "src/pages/PlanesYPrecio.tsx",
 ];
 
 console.log("plan · el 402 del plan gratis");
@@ -184,6 +185,116 @@ await prueba("los textos: voseo, fechas cortas, y lo que la portada puede decir 
   for (const frase of ["Dibujar el plano de tus sedes y sus muebles", "Invitar a tu equipo", "Hacer contratos y reservas con tus proveedores"]) {
     assert.ok(py.includes(frase), `falta en lo que incluye cada plan: ${frase}`);
   }
+});
+
+console.log("plan · el módulo «Planes y precio» y el precio en Contratos (dibujados de verdad)");
+
+// Lo que se ve, dibujado con `react-dom/server` a partir del plan tal como lo
+// manda `GET /clientes/mi-plan` (las dos vistas no leen nada: reciben el plan).
+// Dentro del proyecto (no en /tmp): react queda externo y node lo busca
+// subiendo desde la carpeta del archivo.
+const { writeFileSync, rmSync } = await import("node:fs");
+const { pathToFileURL } = await import("node:url");
+const salidaPlanes = join(aqui, ".planes-bundle.mjs");
+const paquete = await build({
+  stdin: { contents: `
+    export { VistaDePlanes } from "./src/pages/PlanesYPrecio.tsx";
+    export { LineaDelPlanEnContratos } from "./src/components/Plan/PlanEnPantalla.tsx";
+    export { RUTA_DE, NOMBRE_DE, moduloDeRuta, puedeAbrir } from "./src/modulos.ts";
+  `, resolveDir: raiz, loader: "ts" },
+  bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic", logLevel: "silent",
+  loader: { ".css": "empty" }, define: { "import.meta.env": "{}" },
+  external: ["react", "react-dom", "react/jsx-runtime", "lucide-react", "axios", "firebase", "firebase/*"],
+});
+writeFileSync(salidaPlanes, paquete.outputFiles[0].text);
+let PL;
+try { PL = await import(pathToFileURL(salidaPlanes).href); } finally { rmSync(salidaPlanes, { force: true }); }
+const { createElement: h } = await import("react");
+const { renderToStaticMarkup } = await import("react-dom/server");
+const texto = (html) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").replace(/ ([.:,])/g, "$1").trim();
+const nada = () => {};
+const pagina = (plan, mas = {}) => texto(renderToStaticMarkup(h(PL.VistaDePlanes, {
+  plan, leyendo: false, pidiendo: false, error: "", onPedir: nada, onReintentar: nada, onVerSuscripcion: nada, ...mas,
+})));
+const linea = (plan, esAdmin = true) => texto(renderToStaticMarkup(h(PL.LineaDelPlanEnContratos, { plan, esAdmin, onVerPlanes: nada })));
+const INCLUYE = { incluye_gratis: ["Dibujar el plano de cada sede"], incluye_pago: ["Contratos y reservas"] };
+const PRECIO = { valor_cop: 490000, unidad: "sede_mes", descuento: { desde_sede: 6, pct: 20, valor_cop: 392000 }, cotizar_mas_de_sedes: 10 };
+const PAGO = { medio: "transferencia", instrucciones: null, instrucciones_al_pedir: true };
+const DUENIO = { plan: "gratis", duena: true, sede_de_ejemplo: null, solicitud: null, ...INCLUYE, precio: PRECIO, como_se_paga: PAGO };
+const ADMIN = { plan: "gratis", duena: false, sede_de_ejemplo: null, solicitud: null, ...INCLUYE, duenos: ["Ana Dueña"] };
+
+await prueba("«Planes y precio» es un módulo con dirección propia, sólo de administración, y no pisa `/precios` del sitio", () => {
+  assert.equal(PL.RUTA_DE.planes, "/planes");
+  assert.equal(PL.moduloDeRuta("/planes"), "planes");
+  assert.equal(PL.moduloDeRuta("/precios"), null, "`/precios` es la página pública, no un módulo");
+  assert.equal(PL.NOMBRE_DE.planes, "Planes y precio");
+  assert.equal(PL.puedeAbrir("planes", true), true);
+  assert.equal(PL.puedeAbrir("planes", false), false, "quien no administra no entra");
+  const menu = leer("src/components/Armazon/MenuDeModulos.tsx");
+  assert.match(menu, /<Link to=\{RUTA_DE\.planes\}[\s\S]{0,400}Planes y precio/, "no está en el menú lateral");
+  assert.match(leer("src/pages/Dashboard.tsx"), /data-fila-planes[\s\S]{0,200}Planes y precio/, "no está en el menú de la cuenta (el camino en el teléfono)");
+  assert.match(leer("src/pages/Dashboard.tsx"), /const PlanesYPrecio = lazy\(\(\) => import\("\.\/PlanesYPrecio"\)\)/, "el módulo no baja aparte");
+  assert.ok(leer("scripts/sitio/rutas.mjs").includes('"planes"'), "el servidor no la reconoce como dirección de la app: recargarla daría 404");
+});
+
+await prueba("al dueño, en plan gratis: los dos planes, el precio que mandó el servidor, el descuento y «Pedir la activación»", () => {
+  const t = pagina(DUENIO);
+  assert.match(t, /Planes y precio/);
+  assert.match(t, /Tu plan: Plan gratis/);
+  assert.match(t, /Plan gratis Sin costo/);
+  assert.match(t, /Plan pago \$ 490\.000 al mes por sede/);
+  assert.match(t, /Con 6 sedes o más, cada sede cuesta \$ 392\.000 al mes \(20 % menos\)\. Con más de 10 sedes, el valor se cotiza\./);
+  assert.match(t, /Dibujar el plano de cada sede/);
+  assert.match(t, /Contratos y reservas/);
+  assert.match(t, /Los datos para transferir aparecen aquí al pedir la activación\./);
+  assert.match(t, /Pedir la activación/);
+  // Sin precio configurado no se inventa un número.
+  const sin = pagina({ ...DUENIO, precio: null });
+  assert.doesNotMatch(sin, /\$/);
+  assert.match(sin, /El valor todavía no está publicado/);
+  // Con la solicitud enviada: lo dice, muestra los datos y ya no ofrece pedirla.
+  const pedida = pagina({ ...DUENIO, solicitud: { enviada_en: "2026-11-23T15:00:00Z", enviada_el: "2026-11-23" },
+    como_se_paga: { ...PAGO, instrucciones: "Banco de Ejemplo · 000-111" } });
+  assert.match(pedida, /Solicitud enviada el 23 nov 2026\./);
+  assert.match(pedida, /Banco de Ejemplo · 000-111/);
+  assert.doesNotMatch(pedida, /Pedir la activación/);
+});
+
+await prueba("a un administrador que no es dueño: los planes y a quién pedírselo, sin un monto ni datos para pagar", () => {
+  const t = pagina(ADMIN);
+  assert.match(t, /El precio y la activación los ve el dueño del supermercado \(Ana Dueña\)\./);
+  assert.doesNotMatch(t, /\$|transfer|Pedir la activación/i);
+  assert.match(t, /Contratos y reservas/);
+});
+
+await prueba("con el plan activo no hay precio de lista: dice que está activo y lleva a la suscripción", () => {
+  const t = pagina({ plan: "pago", duena: true, sede_de_ejemplo: null });
+  assert.match(t, /Tu plan: Plan pago, activo/);
+  assert.match(t, /Ver suscripción y facturación/);
+  assert.doesNotMatch(t, /\$|Pedir la activación|Sin costo/);
+});
+
+await prueba("sin poder leer el plan no se dibuja un plan inventado", () => {
+  const t = pagina(null, { leyendo: true });
+  assert.match(t, /Leyendo tu plan/);
+  assert.doesNotMatch(t, /Plan gratis|Plan pago|\$/);
+  // Y si la lectura falló, lo dice y ofrece reintentar: no queda «leyendo» para siempre.
+  const fallo = pagina(null);
+  assert.match(fallo, /No se pudo leer tu plan\./);
+  assert.match(fallo, /Reintentar/);
+  assert.doesNotMatch(fallo, /Plan gratis|Plan pago|\$/);
+});
+
+await prueba("en Contratos el precio aparece otra vez mientras se arma el contrato: al dueño con el monto, al administrador sin él", () => {
+  assert.equal(linea(DUENIO), "Plan gratis Puedes armar el contrato y ver el total. Para guardarlo hace falta el plan pago: $ 490.000 al mes por sede. Ver planes y precio");
+  assert.equal(linea(ADMIN), "Plan gratis Puedes armar el contrato y ver el total. Para guardarlo hace falta el plan pago. Ver planes y precio");
+  assert.equal(linea({ ...DUENIO, precio: null }), linea(ADMIN), "sin precio configurado no se inventa un número");
+  assert.equal(linea(DUENIO, false), "", "al trabajador no se le dibuja");
+  assert.equal(linea({ plan: "pago", duena: true, sede_de_ejemplo: null }), "", "con el plan activo no dice nada");
+  assert.equal(linea(null), "", "sin haber leído el plan no dice nada");
+  const tablero = leer("src/pages/Dashboard.tsx");
+  assert.match(tablero, /\{efectivo === "contratos" && <PlanEnContratos esAdmin=\{isAdmin\} onVerPlanes=\{\(\) => ir\("planes"\)\} \/>\}\s*\{\/\*[^*]*\*\/\}\s*<main/, "la línea no está montada en Contratos, antes del área (adentro le robaría alto a la pantalla)");
+  assert.match(tablero, /onVerPlanes=\{efectivo === "planes" \? undefined : \(\) => \{ usePlanStore\.getState\(\)\.cerrar\(\); ir\("planes"\); \}\}/, "«Activar el plan» no lleva al módulo");
 });
 
 console.log(`\n${hechas} pruebas del plan pasaron${process.exitCode ? ", hay fallas" : ""}.`);

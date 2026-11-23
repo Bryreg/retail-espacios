@@ -75,6 +75,34 @@ test("un supermercado nuevo: sede de ejemplo → arma un contrato → «Activar 
   await armarContrato(page, "PUN-01", "Proveedor Propio", "1800000");
   await expect(page.locator(".pie-contrato")).toContainText("1.800.000");
 
+  // ── 2b. Mientras arma el contrato, la pantalla ya le dice que guardarlo es
+  //        del plan pago, y lo lleva a «Planes y precio» sin perder lo armado ──
+  const enContratos = page.locator("[data-plan-en-contratos]");
+  await expect(enContratos).toContainText("Para guardarlo hace falta el plan pago");
+  expect(await enContratos.innerText()).not.toMatch(/\$\s?\d/);     // el precio no está configurado
+  expect(await graves(page, "[data-plan-en-contratos]")).toEqual([]);
+  await enContratos.getByRole("button", { name: "Ver planes y precio" }).click();
+  await expect(page).toHaveURL(/\/planes$/);
+  const modulo = page.locator("[data-planes-y-precio]");
+  await expect(modulo.getByRole("heading", { level: 1, name: "Planes y precio" })).toBeVisible();
+  await expect(modulo).toHaveAttribute("data-rol", "duenio");
+  await expect(modulo.locator("[data-mi-plan]")).toHaveText("Tu plan: Plan gratis");
+  await expect(modulo.getByRole("heading", { name: "Plan gratis" })).toBeVisible();
+  await expect(modulo.getByRole("heading", { name: "Plan pago" })).toBeVisible();
+  await expect(modulo).toContainText("Hacer contratos y reservas con tus proveedores");
+  await expect(modulo.locator("[data-precio]")).toHaveAttribute("data-precio", "no");
+  expect(await modulo.innerText()).not.toMatch(/\$\s?\d/);          // no se inventa un número
+  await expect(modulo).toContainText("aparecen aquí al pedir la activación");
+  await expect(modulo.getByRole("button", { name: "Pedir la activación" })).toBeVisible();
+  await expect(page.locator('.menu-lateral [data-modulo="planes"]')).toHaveAttribute("aria-current", "page");
+  expect(await graves(page, "[data-planes-y-precio]")).toEqual([]);
+  // Recargada en frío sigue siendo el módulo (el servidor la reconoce como de la app).
+  await page.reload();
+  await expect(page.locator("[data-planes-y-precio]").getByRole("heading", { level: 1 })).toBeVisible();
+  // Y el contrato sigue como lo dejó (el tablero no se volvió a montar al ir y venir).
+  await page.goBack();
+  await armarContrato(page, "PUN-01", "Proveedor Propio", "1800000");
+
   // ── 3. «Guardar contrato» abre «Activar el plan»; nada se guarda ────────
   await page.getByRole("button", { name: "Guardar contrato" }).click();
   const dialogo = page.locator("[data-activar-plan]");
@@ -188,6 +216,14 @@ test("quién ve qué: un administrador ve a quién pedírselo y el trabajador nu
   expect(await graves(page, "[data-activar-plan]")).toEqual([]);
   await dialogo.getByRole("button", { name: "Cerrar", exact: true }).last().click();
   await expect(page.getByLabel("Proveedor")).toHaveValue("Proveedor Propio");
+  // El módulo «Planes y precio»: los planes y a quién pedírselo, sin un monto.
+  await page.locator("[data-plan-en-contratos]").getByRole("button", { name: "Ver planes y precio" }).click();
+  const modulo = page.locator("[data-planes-y-precio]");
+  await expect(modulo).toHaveAttribute("data-rol", "admin");
+  await expect(modulo.locator("[data-pedirselo]")).toContainText(correoDuenia);
+  await expect(modulo.getByRole("button", { name: "Pedir la activación" })).toHaveCount(0);
+  expect(await modulo.innerText()).not.toMatch(/\$|transferencia|Banco/i);
+  expect(await graves(page, "[data-planes-y-precio]")).toEqual([]);
   // Lo que le contesta el servidor tampoco lleva plata.
   const suPlan = await (await request.get("/api/clientes/mi-plan", { headers: cabecera(beto) })).json();
   expect(Object.keys(suPlan).sort()).toEqual(["duena", "duenos", "incluye_gratis", "incluye_pago", "plan", "sede_de_ejemplo", "solicitud"]);
@@ -204,6 +240,13 @@ test("quién ve qué: un administrador ve a quién pedírselo y el trabajador nu
   await expect(suPagina.locator("[data-plan-en-la-cuenta]")).toContainText("Plan gratis");
   await expect(suPagina.getByText("Activar el plan")).toHaveCount(0);
   expect(await suPagina.locator("body").innerText()).not.toMatch(/\$\s?\d/);
+  // «Planes y precio» no es para quien no administra: ni en el menú, ni en la
+  // cuenta, ni escribiendo la dirección (vuelve al Inicio).
+  await expect(suPagina.locator('[data-modulo="planes"]')).toHaveCount(0);
+  await expect(suPagina.locator("[data-fila-planes]")).toHaveCount(0);
+  await suPagina.goto("/planes");
+  await expect(suPagina.locator("[data-planes-y-precio]")).toHaveCount(0);
+  await expect(suPagina.getByRole("heading", { level: 1, name: /^Hola/ })).toBeVisible();
   expect(await (await request.get("/api/clientes/mi-plan", { headers: cabecera(tito) })).json())
     .toEqual({ plan: "gratis", duena: false, sede_de_ejemplo: "EJEMPLO" });
   await suPagina.context().close();

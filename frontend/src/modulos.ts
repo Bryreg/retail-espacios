@@ -19,12 +19,15 @@
  *                   `/plano/muebles/<clave>` lo edita.
  *   `/plano/caras`  Plano › Caras: todas las caras de la sede con el estado de
  *                   su reparto y su montaje (2026-10-29).
+ *   `/planes`       Planes y precio: los dos planes, cuánto cuesta el plan pago
+ *                   y cómo se activa (2026-11-23). No es `/precios`, que es la
+ *                   página PÚBLICA del sitio.
  *
  * Todas montan el MISMO `Dashboard` (`App.tsx`, `path="/*"`): pasar de un
  * módulo a otro no lo vuelve a montar, así que un contrato a medio armar no se
  * pierde por ir a mirar el plano.
  */
-export type Modulo = "inicio" | "contratos" | "indicadores" | "montajes" | "plano" | "plano3d" | "muebles" | "caras";
+export type Modulo = "inicio" | "contratos" | "indicadores" | "montajes" | "plano" | "plano3d" | "muebles" | "caras" | "planes";
 
 export const RUTA_DE: Record<Modulo, string> = {
   inicio: "/",
@@ -35,6 +38,7 @@ export const RUTA_DE: Record<Modulo, string> = {
   plano3d: "/plano/3d",
   muebles: "/plano/muebles",
   caras: "/plano/caras",
+  planes: "/planes",
 };
 
 /** El módulo de una dirección. Lo que no es de ningún módulo da `null`: quien
@@ -49,6 +53,7 @@ export function moduloDeRuta(pathname: string): Modulo | null {
   if (p === "/plano/3d") return "plano3d";
   if (p === "/plano/muebles" || p.startsWith("/plano/muebles/")) return "muebles";
   if (p === "/plano/caras") return "caras";
+  if (p === "/planes") return "planes";
   return null;
 }
 
@@ -62,6 +67,7 @@ export const NOMBRE_DE: Record<Modulo, string> = {
   plano3d: "Plano de la sede · 3D",
   muebles: "Mis muebles",
   caras: "Plano de la sede · Caras",
+  planes: "Planes y precio",
 };
 
 /** Las tres vistas del Plano (2D, 3D, Mis muebles). */

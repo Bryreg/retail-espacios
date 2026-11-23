@@ -107,3 +107,36 @@ html[data-tema="oscuro"] .plan-fondo { background: rgba(4, 7, 10, 0.62); }
 .franja-ejemplo button:hover { background: var(--surface-3); }
 .franja-ejemplo button.peligro { color: var(--danger); }
 .franja-ejemplo button:disabled { opacity: 0.6; cursor: wait; }
+
+/* ── El módulo «Planes y precio» (`/planes`) ─────────────────────────────── */
+.planes-pagina {
+  flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 16px;
+  width: 100%; max-width: 920px; margin: 0 auto; padding: 20px 20px 28px; color: var(--ink-1);
+}
+.planes-cabeza { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.planes-cabeza h1 { margin: 0; font-size: var(--t-xl, 22px); font-weight: 700; }
+.planes-nota, .planes-activo p, .planes-como p { margin: 0; font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); }
+.planes-nota b, .planes-activo b { color: var(--ink-1); }
+.planes-tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.planes-tarjeta, .planes-como, .planes-activo {
+  display: grid; gap: 8px; padding: 16px 18px; min-width: 0;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
+}
+.planes-tarjeta[data-plan="pago"] { border-color: var(--line-strong); }
+.planes-tarjeta h2, .planes-como h2 { margin: 0; font-size: var(--t-md, 15px); font-weight: 700; }
+.planes-precio { margin: 0; font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.planes-precio .cifra { font-size: var(--t-xl, 22px); font-weight: 700; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.planes-precio b { color: var(--ink-1); }
+.planes-sub { margin: 0; font-size: var(--t-xs); line-height: 1.45; color: var(--ink-2); }
+.planes-tarjeta ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.planes-tarjeta li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; font-size: var(--t-sm); line-height: 1.4; color: var(--ink-2); }
+.planes-tarjeta li svg { margin-top: 2px; color: var(--ink-3); }
+.planes-tarjeta[data-plan="pago"] li svg { color: var(--accent); }
+.planes-como ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; list-style: decimal outside; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.planes-como ol li { display: list-item; }
+@media (max-width: 720px) {
+  .planes-pagina { padding: 14px 14px 24px; }
+  .planes-tarjetas { grid-template-columns: 1fr; }
+}
+/* En Contratos: la misma línea del Inicio, pegada arriba de la pantalla. */
+.plan-en-contratos { margin: 8px 12px 0; flex-shrink: 0; padding: 6px 12px; }

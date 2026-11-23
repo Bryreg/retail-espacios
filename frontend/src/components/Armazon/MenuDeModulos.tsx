@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BarChart3, FileText, Hammer, House, Map as IconoPlano, Settings } from "lucide-react";
+import { BarChart3, FileText, Hammer, House, Map as IconoPlano, Settings, Tag } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { RUTA_DE, puedeAbrir, type Modulo } from "../../modulos";
 
@@ -77,6 +77,17 @@ export function MenuLateral({ actual, esAdmin, clienteNombre, sede, onAjustes }:
       </div>
       {esAdmin && (
         <div className="grupo">
+          {/* «Planes y precio» (2026-11-23): un módulo con dirección propia,
+              pero de la cuenta —como Ajustes—, no del trabajo de todos los
+              días: por eso va acá y no en la barra de abajo del teléfono,
+              donde se llega por el menú de la cuenta. */}
+          <Link to={RUTA_DE.planes} className="item-menu" data-modulo="planes"
+            title="Qué incluye cada plan, cuánto cuesta el plan pago y cómo se activa"
+            aria-current={actual === "planes" ? "page" : undefined}>
+            <Tag {...ICONO_MENU} />
+            <span className="largo">Planes y precio</span>
+            <span className="corto" aria-hidden>Planes</span>
+          </Link>
           <button type="button" className="item-menu" onClick={onAjustes}
             title="Usuarios, avisos, nombres de los muebles, suscripción, copia y bitácora">
             <Settings {...ICONO_MENU} />

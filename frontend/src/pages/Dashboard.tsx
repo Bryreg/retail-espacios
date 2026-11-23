@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Settings, LogOut, X, Send, ShieldCheck, Download, ShieldAlert, FileText, MapPin, Inbox, Search, CircleHelp, ArrowLeft, Armchair, LayoutGrid, Moon, Sun } from "lucide-react";
+import { Settings, LogOut, X, Send, ShieldCheck, Download, ShieldAlert, FileText, MapPin, Inbox, Search, CircleHelp, ArrowLeft, Armchair, LayoutGrid, Moon, Sun, Tag } from "lucide-react";
 // El editor 3D va en su propio pedazo y se baja al entrar al modo «store»:
 // importado de una, cada carga del tablero (KPIs, Supervisar, Vender) bajaba y
 // parseaba ~160 KB gzip del editor y de la prueba de producto que no usaba.
@@ -8,6 +8,7 @@ const StoreEditor3D = lazy(() => import("../components/StoreEditor3D/StoreEditor
 const PlanificarCara = lazy(() => import("../components/Planograma/PlanificarCara"));
 const MisMuebles = lazy(() => import("./MisMuebles"));
 const CarasDeLaSede = lazy(() => import("./CarasDeLaSede"));
+const PlanesYPrecio = lazy(() => import("./PlanesYPrecio"));
 // Cada módulo es su propio pedazo (auditoría P2-20): el armazón (menú, barra,
 // Ajustes) llega primero y la pantalla del módulo después. Antes el pedazo del
 // tablero traía la pantalla comercial, el plano 2D y Montajes juntos (336 kB
@@ -40,7 +41,7 @@ import "../components/Ajustes/ajustes.css";
 import "../armazon.css";
 import SyncStatus from "../components/SyncStatus/SyncStatus";
 import AvisoCuentaBanner from "../components/AvisoCuentaBanner";
-import { FilaDelPlan, FranjaDeEjemplo, PlanEnAjustes } from "../components/Plan/PlanEnPantalla";
+import { FilaDelPlan, FranjaDeEjemplo, PlanEnAjustes, PlanEnContratos } from "../components/Plan/PlanEnPantalla";
 import { usePlan } from "../components/Plan/usePlan";
 import { usePlanStore } from "../store/planStore";
 // «Activar el plan» (plan gratis): baja recién cuando se abre.
@@ -1439,10 +1440,11 @@ function useQuienSoy(isAdmin: boolean) {
  *  barra —el texto de la persona, el sol/luna y la puerta—; ahora la barra
  *  deja lugar a lo que se usa todo el día y esto queda a un toque. En el
  *  teléfono, donde no hay menú lateral, también lleva Ajustes. */
-function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes }: {
+function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes, onPlanes }: {
   isAdmin: boolean;
   onLogout: () => void;
   onAjustes: () => void;
+  onPlanes: () => void;
 }) {
   const { clienteNombre, persona, rol } = useQuienSoy(isAdmin);
   // «Descargar mis datos» (auditoría P1-14): sólo con cuenta personal, que es
@@ -1513,6 +1515,12 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes }: {
             Tema claro u oscuro
             <span className="der">{tema === "claro" ? <Moon {...ICONO_BARRA} /> : <Sun {...ICONO_BARRA} />}</span>
           </button>
+          {isAdmin && (
+            <button type="button" role="menuitem" className="fila" data-fila-planes
+              onClick={() => { setAbierto(false); onPlanes(); }}>
+              <Tag {...ICONO_BARRA} /> Planes y precio
+            </button>
+          )}
           {isAdmin && (
             <button type="button" role="menuitem" className="fila solo-telefono"
               onClick={() => { setAbierto(false); onAjustes(); }}>
@@ -1771,7 +1779,7 @@ function Topbar({ modulo, ir, isAdmin, operador, onIrPlataforma, onAjustes, onLo
         </button>
       )}
 
-      <MenuDeLaCuenta isAdmin={isAdmin} onLogout={onLogout} onAjustes={onAjustes} />
+      <MenuDeLaCuenta isAdmin={isAdmin} onLogout={onLogout} onAjustes={onAjustes} onPlanes={() => ir("planes")} />
     </header>
   );
 }
@@ -1781,7 +1789,7 @@ function Topbar({ modulo, ir, isAdmin, operador, onIrPlataforma, onAjustes, onLo
 /** Los módulos cuya pantalla ya tiene su `<h1>` a la vista (el Inicio dice
  *  «Hola», Caras y Mis muebles su nombre). Los demás reciben uno para el lector
  *  de pantalla (auditoría P2-21: axe pedía un `<h1>` por página). */
-const CON_TITULO_PROPIO = new Set<Modulo>(["inicio", "caras", "muebles"]);
+const CON_TITULO_PROPIO = new Set<Modulo>(["inicio", "caras", "muebles", "planes"]);
 
 /** Mientras baja el pedazo de la pantalla del módulo (P2-20). */
 function AbriendoModulo({ nombre }: { nombre: string }) {
@@ -2077,6 +2085,12 @@ export default function Dashboard() {
             </div>
           )}
 
+          {/* En Contratos y en plan gratis: el precio, otra vez, mientras se
+              arma el contrato (no recién al guardarlo). Va ANTES del área, como
+              las barras de arriba: el área mide su alto (`--alto-area`) con lo
+              que queda, y la pantalla no se corta por abajo. */}
+          {efectivo === "contratos" && <PlanEnContratos esAdmin={isAdmin} onVerPlanes={() => ir("planes")} />}
+
           {/* El área de las pantallas: Vender y Supervisar miden el alto de su
               plano contra ESTE alto (`--alto-area`, medido), así el plano mide
               lo mismo en las dos sin adivinar cuánto mide el marco. */}
@@ -2133,6 +2147,11 @@ export default function Dashboard() {
               }>
                 <CarasDeLaSede />
               </Suspense>
+            ) : efectivo === "planes" ? (
+              <PlanesYPrecio onVerSuscripcion={() => {
+                setSeccionConfig("suscripcion");
+                useArmazon.getState().abrirAjustes("cuenta");
+              }} />
             ) : efectivo === "montajes" ? (
               <MountView initialCode={mountCode} onDone={() => ir("indicadores")} resaltar={montajeResaltado}
                 onAbrirPendientes={isAdmin ? (d) => resolverDesdeMontaje(d) : undefined} />
@@ -2168,7 +2187,8 @@ export default function Dashboard() {
           Contratos antes de guardar. Sólo a quien administra. */}
       {planAbierto && isAdmin && (
         <Suspense fallback={null}>
-          <ActivarElPlan onCerrar={() => usePlanStore.getState().cerrar()} />
+          <ActivarElPlan onCerrar={() => usePlanStore.getState().cerrar()}
+            onVerPlanes={efectivo === "planes" ? undefined : () => { usePlanStore.getState().cerrar(); ir("planes"); }} />
         </Suspense>
       )}
       {/* «Planificar la cara» (planogramas con destinos): encima de todo,

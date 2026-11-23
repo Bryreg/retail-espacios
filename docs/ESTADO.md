@@ -1931,6 +1931,33 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El módulo «Planes y precio» (2026-11-23)
+
+Pedido del dueño: que los precios tengan su módulo propio y que aparezcan otra vez cuando alguien
+se pone a armar un contrato.
+
+- **El módulo** (`/planes`, `pages/PlanesYPrecio.tsx`, lazy): los dos planes lado a lado, el precio
+  del plan pago con su descuento, cómo se activa y «Pedir la activación». Es un `Modulo` más
+  (`modulos.ts`), sólo de administración. Se llega por el menú lateral (junto a Ajustes), por el
+  menú de la cuenta (el camino en el teléfono: no está en la barra de abajo), por el buscador y
+  desde «Activar el plan». **No es `/precios`**, que es la página pública: `/planes` está en
+  `RUTAS_DE_LA_APP` y cerrada en `robots.txt` (`scripts/sitio/rutas.mjs`).
+- **En Contratos** (`PlanEnContratos`, en `Plan/PlanEnPantalla.tsx`): en plan gratis, una línea
+  arriba de la pantalla dice que guardar el contrato es del plan pago, con el precio, y lleva al
+  módulo. Va antes del área medida (`--alto-area`), como las barras de «Volver a…»: adentro le
+  robaba alto a Contratos.
+- **Quién ve qué no cambió, y lo sigue decidiendo el servidor** (`services/plan.mi_plan`, sin
+  tocar): el precio y cómo se paga le llegan sólo al dueño; un administrador ve los planes y a
+  quién pedírselo; quien no administra no entra al módulo ni ve la línea. Ningún número está
+  escrito en la pantalla: sale de `plan.precio` y pasa por `pesos()`.
+- **Con el plan ya activo no se muestra el precio de lista** (cada supermercado tiene lo que pactó;
+  Galerías no paga el precio de lista): el módulo dice que está activo y lleva a Ajustes › Cuenta ›
+  Suscripción y facturación.
+- **Pruebas:** `probar-plan.mjs` dibuja de verdad las dos vistas para cada rol (`VistaDePlanes` y
+  `LineaDelPlanEnContratos` reciben el plan, no lo leen); `plan-gratis.e2e.ts` recorre el módulo
+  como dueño, como administrador y como trabajador; `/planes` está en el recorrido de
+  accesibilidad y en el de rutas recargadas en frío.
+
 ### La mudanza de Galerías a su base propia (P2-4, 2026-11-23)
 
 **Programada; falta ejecutarla en producción** (lo hace el dueño desde la consola:

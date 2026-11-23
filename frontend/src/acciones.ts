@@ -36,7 +36,7 @@ export interface Accion {
    *  las cifras del mes): el buscador tampoco lo encuentra por esas palabras. */
   detalleSinPlata?: string;
   /** Dónde vive (el grupo del mapa de funciones). */
-  donde: "Inicio" | "Contratos" | "Indicadores" | "Montajes" | "Plano de la sede" | "Ajustes" | "Ayuda";
+  donde: "Inicio" | "Contratos" | "Indicadores" | "Montajes" | "Plano de la sede" | "Planes y precio" | "Ajustes" | "Ayuda";
   /** Cómo más le dice la gente: el buscador también las mira. */
   sinonimos: readonly string[];
   /** Sólo administración. */
@@ -106,6 +106,8 @@ export const ACCIONES: readonly Accion[] = [
     sinonimos: ["equipo", "invitar", "usuario", "rol", "permiso", "acceso"], admin: true, hacer: (c) => c.abrirAjustes("equipo") },
   { id: "permisos", texto: "Quién publica planogramas", detalle: "Sólo administración, o también el equipo en muebles internos.", donde: "Ajustes",
     sinonimos: ["planograma", "publicar", "permisos"], admin: true, hacer: (c) => c.abrirAjustes("equipo") },
+  { id: "planes", texto: "Planes y precio", detalle: "Qué incluye cada plan y cómo se activa el plan pago.", donde: "Planes y precio",
+    sinonimos: ["plan", "planes", "precio", "cuanto cuesta", "activar", "gratis", "pago"], admin: true, hacer: (c) => c.ir("planes") },
   { id: "suscripcion", texto: "Suscripción y facturación", detalle: "Estado, próxima cuenta de cobro y cómo pagar.", donde: "Ajustes",
     sinonimos: ["pago", "factura", "cobro", "plan", "suscripcion"], admin: true, hacer: (c) => c.abrirAjustes("cuenta") },
   { id: "copia", texto: "Copia de seguridad", detalle: "Un ZIP con todo: contratos, planos, montajes y archivos.", donde: "Ajustes",
@@ -225,6 +227,8 @@ export const AYUDA_DE_LA_PANTALLA: Record<Modulo, { titulo: string; que: string;
     pasos: ["«Crear un mueble»: qué mueble es, cuánto mide, y nombre y cómo se vende.", "Mientras escribes, a la derecha se dibuja en 3D.", "Al guardarlo, «Colocarlo en el plano» vuelve al 2D con el mueble listo para soltar.", "Retirar no borra nada: lo ya colocado sigue igual, y se reactiva desde «Retirados»."] },
   caras: { titulo: "Caras", que: "Todas las caras de la sede en una lista: cuáles faltan repartir, cuáles tienen un borrador sin publicar, cuáles piden revisión y cuáles están listas, con cómo va su montaje.",
     pasos: ["Arriba, cuántas hay en cada estado; toca uno para ver sólo esas.", "Arranca con los muebles que no se venden; «Lo libre» muestra lo que queda sin vender de los que sí.", "Cada fila tiene su botón: «Distribuir la cara», «Seguir y publicar», «Nueva versión» o «Revisar el montaje».", "Al salir de la cara, vuelves a esta lista con el estado al día."] },
+  planes: { titulo: "Planes y precio", que: "Los dos planes de RECABRA, lado a lado: qué incluye el plan gratis, qué suma el plan pago y cómo se activa. Con el plan ya activo, lleva a la suscripción.",
+    pasos: ["Arriba dice en qué plan está tu supermercado.", "El plan pago hace falta para guardar contratos y reservas; todo lo demás se hace en el plan gratis.", "El dueño del supermercado ve el precio y pide la activación desde aquí; se paga por transferencia."] },
 };
 
 /** La ayuda «?» de una pantalla, como la lee ese rol. */
