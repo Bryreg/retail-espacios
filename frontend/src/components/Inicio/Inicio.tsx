@@ -3,6 +3,7 @@ import { AlarmClock, Banknote, CircleDashed, FilePlus2, FileText, Hammer, Histor
 import { getBitacora, type LineaBitacora } from "../../api/auth";
 import { useNavigate } from "react-router-dom";
 import ConfiguracionInicial, { useConfiguracionInicial } from "./ConfiguracionInicial";
+import { PlanEnElInicio } from "../Plan/PlanEnPantalla";
 import { useArmazon } from "../../store/armazonStore";
 import { fechaCorta } from "../../utils/propuesta";
 import { diaEnColombia, horaEnColombia, hoyEnColombia } from "../../utils/canon";
@@ -153,6 +154,8 @@ export default function Inicio({
           )}
         </div>
       </header>
+
+      <PlanEnElInicio esAdmin={esAdmin} />
 
       {config.visible && (
         <ConfiguracionInicial pasos={config.pasos} hechos={config.hechos} onIr={irPaso} onOcultar={config.ocultar} />

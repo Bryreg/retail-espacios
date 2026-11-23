@@ -5,6 +5,7 @@ import { useAuthStore } from "../../store/authStore";
 import { getContacts, getUsuarios, type ContactBook, type UsuariosResponse } from "../../api/auth";
 export type { PasoInicial } from "../../utils/configuracionInicial";
 import { pasosIniciales, type PasoInicial } from "../../utils/configuracionInicial";
+import { useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -41,7 +42,11 @@ export function useConfiguracionInicial(esAdmin: boolean) {
     getUsuarios().then(setUsuarios).catch(() => setUsuarios(null));
   }, [esAdmin]);
   const tarifas = Object.values(rates?.default ?? {}).filter((v) => v > 0).length;
-  const pasos = useMemo(() => pasosIniciales({ sedes, porSede, tarifas, contactos, usuarios }), [sedes, porSede, tarifas, contactos, usuarios]);
+  // La sede de ejemplo no es una sede del supermercado (2026-11-23): con ella
+  // sola, «Crear las sedes» y «Dibujar el plano» siguen pendientes.
+  const ejemplo = useSedeDeEjemplo();
+  const propias = useMemo(() => sedes.filter((s) => s !== ejemplo), [sedes, ejemplo]);
+  const pasos = useMemo(() => pasosIniciales({ sedes: propias, porSede, tarifas, contactos, usuarios }), [propias, porSede, tarifas, contactos, usuarios]);
   const hechos = pasos.filter((p) => p.hecho).length;
   const ocultar = () => { try { localStorage.setItem(claveOculta(cliente), "1"); } catch { /* queda en esta pestaña */ } setOculta(true); };
   return {

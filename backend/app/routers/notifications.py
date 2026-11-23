@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.clientes import Cliente, cliente_del_pedido
 from app.auth import get_config, require_admin, require_auth, set_config
 from app.database import get_db
 from app.services.bitacora import anotar, plural
@@ -134,7 +135,7 @@ def preview_recipients(sede: Optional[str] = None, db: Session = Depends(get_db)
 
 
 @router.post("/test", dependencies=[Depends(require_admin)])
-def send_test_notification(db: Session = Depends(get_db)):
+def send_test_notification(db: Session = Depends(get_db), cliente: Cliente = Depends(cliente_del_pedido)):
     if not correo_configurado():
         return {
             "ok": False,
@@ -164,6 +165,12 @@ def send_test_notification(db: Session = Depends(get_db)):
                 "—o la lista de notificación— antes de enviar la prueba."
             ),
         }
+
+    # El tope de correos por día del plan gratis (sólo en plan gratis).
+    from app.services import limites_del_gratis
+
+    limites_del_gratis.anotar_correos(db, cliente, len(destinos))
+    db.commit()
 
     subject = "Correo de prueba — RECABRA"
     ajustes = smtp_settings()

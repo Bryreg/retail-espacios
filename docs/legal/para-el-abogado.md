@@ -101,14 +101,103 @@ fila como «qué cambió».
     página `/terminos` dice que todavía no hay términos publicados. Si se publican junto con la
     próxima versión de la política, el aviso de aceptación pide las dos cosas en un solo paso.
 
-## 4. El sitio público para el lanzamiento (2026-11-23)
+## 4. El plan gratis (2026-11-23): lo que cambia para los Términos y para la Política
+
+Desde el lanzamiento comercial, un supermercado que se funda por el autoservicio **nace en plan
+gratis** y pasa al plan pago cuando quiere hacer contratos o reservas. **No se tocó el texto de la
+política ni su versión**, ni el borrador de los términos: lo que sigue es lo que conviene escribir
+cuando se publiquen. Cada punto dice qué hace hoy la aplicación.
+
+14. **Términos §5 («Precio, cuentas de cobro y pago»): qué incluye cada plan.** Hoy el borrador
+    habla de un precio pactado y no de planes. La aplicación tiene dos:
+    - **Plan gratis** — dibujar el plano de las sedes y sus muebles, cargar tarifas de referencia y
+      temporadas, invitar al equipo, armar planogramas y guías de montaje, y recorrer una sede de
+      ejemplo. **No** deja crear, renovar, editar, confirmar ni cancelar contratos o reservas.
+    - **Plan pago** — todo lo anterior más los contratos y las reservas, con sus avisos por correo.
+    Propuesta: una cláusula que describa los dos planes con esas palabras y diga que el plan gratis
+    no tiene costo ni plazo. [COMPLETAR: si el plan gratis tiene plazo o es indefinido.]
+    [COMPLETAR: precio del plan pago y unidad —por supermercado o por sede, al mes—; la pantalla lo
+    toma de la configuración (`PLAN_PRECIO_COP`, `PLAN_PRECIO_UNIDAD`) y, mientras no esté, dice que
+    RECABRA escribe con el valor.]
+
+15. **Términos: que el plan gratis puede cambiar.** Los topes del plan gratis son configurables y
+    hoy valen: hasta 3 sedes (sin contar la de ejemplo), 400 muebles por sede, 10 personas en el
+    equipo contando invitaciones pendientes, 20 correos por día y 100 MB de archivos. Propuesta: una
+    cláusula que reserve a RECABRA cambiar lo que incluye el plan gratis y sus topes, con aviso
+    previo. [COMPLETAR: con cuántos días de aviso y por qué medio.] [VALIDAR CON ABOGADO: si un
+    cambio que le quita algo a quien ya usa el plan gratis necesita algo más que el aviso.]
+
+16. **Términos: cómo se activa el plan pago.** El dueño toca «Pedir la activación» (queda el
+    pedido con su correo y la fecha, y un aviso a RECABRA); paga por transferencia; RECABRA activa
+    el plan desde su consola, registra la suscripción y le escribe al dueño. Los datos para
+    transferir se le muestran al dueño **después** de pedir la activación. Sigue sin pasarela y sin
+    datos de tarjeta. Propuesta: describirlo así en §5, y decir desde cuándo corre el primer período
+    de cobro. [COMPLETAR: si el primer período corre desde la activación o desde el pago.] Si más
+    adelante se conecta una pasarela (el sistema quedó preparado, no conectado), cambian este punto,
+    la Política (un encargado nuevo) y la portada, que hoy dice que no se usa pasarela.
+
+17. **Términos §6–§8: bajar de pago a gratis no es «sólo lectura».** RECABRA puede pasar un
+    supermercado de pago a gratis (con motivo, que queda en un historial). En ese caso los contratos
+    que ya existían **se siguen viendo y siguen corriendo** (montajes, vencimientos, avisos); lo que
+    no se puede es hacer contratos nuevos ni modificar o cancelar los que hay. Es distinto de la
+    escalera de cobranza (gracia, sólo lectura, suspensión), que sigue igual. [COMPLETAR: en qué
+    casos RECABRA baja a gratis —falta de pago, fin del período pactado, a pedido del
+    supermercado— y con qué aviso.] [VALIDAR CON ABOGADO: que no poder cancelar un contrato propio
+    mientras se está en gratis no choque con §8 («los datos no se borran por falta de pago») ni con
+    los derechos del titular; hay una variable (`PLAN_GRATIS_DEJA_CANCELAR`) para permitirlo.]
+
+18. **Términos y Política: la sede de ejemplo.** Al fundarse en plan gratis, el supermercado recibe
+    una sede «EJEMPLO» con muebles, seis proveedores y marcas genéricos («Galletas (ejemplo)»…),
+    contratos, reservas y reportes de montaje **inventados**, y seis imágenes dibujadas (planometrías y
+    fotos de montaje). **No
+    lleva datos de ninguna persona real**: los proveedores no tienen correo ni teléfono y quien
+    «reportó» los montajes figura como «Persona de ejemplo». No manda correos, no cuenta en lo que
+    RECABRA mira de cada supermercado (§5.3 de la Política) y se borra de verdad con un botón.
+    Propuesta para los Términos: una frase que diga que esos datos son ficticios, que no
+    representan a ningún proveedor ni persona y que el supermercado puede borrarlos cuando quiera.
+    [VALIDAR CON ABOGADO: si hace falta mencionarla en la Política o alcanza con los Términos, dado
+    que no contiene datos personales.]
+
+19. **Política §2 y §6: datos nuevos que guarda RECABRA.** (a) La **solicitud de activación**: el
+    correo y el identificador de la cuenta del dueño que la pidió, la fecha, y quién de RECABRA la
+    atendió y cuándo. (b) El **plan** de cada supermercado y su **historial de cambios**: de qué a
+    qué, el motivo, quién lo cambió (el correo de quien opera RECABRA, o «sistema») y, si hubo pago,
+    la referencia de la transferencia. (c) En la base del supermercado, la cuenta de correos que
+    hizo salir en el día (un número, sin direcciones). Todo se borra cuando se borra el
+    supermercado; el correo de la solicitud entra en «Descargar mis datos» y se anonimiza con la
+    supresión de esa persona. Propuesta: sumar (a) y (b) a la tabla de §2 («de la relación
+    comercial») y a la de plazos de §6. [COMPLETAR: plazo de conservación de las solicitudes
+    atendidas o descartadas; hoy no se borran por plazo.]
+
+20. **Política §5.3 y §7.1 c): el reporte de transparencia.** El reporte que ve el dueño suma
+    cinco líneas posibles: «Vio el plan de todos los supermercados y sus pedidos de activación»,
+    «Vio el plan de tu supermercado y su historial», «Cambió el plan de tu supermercado», «Activó el
+    plan pago de tu supermercado» y «Cerró tu pedido de activación sin activar el plan». Ninguna
+    lleva montos ni la referencia del pago. Si §5.3 enumera lo que RECABRA hace sobre cada
+    supermercado, conviene sumar «consultar y cambiar su plan».
+
+21. **Política §6: cuentas gratis sin uso.** Hoy **la aplicación no borra ni archiva sola** un
+    supermercado en plan gratis que nadie usa: queda como cualquier otro hasta que su dueño pida la
+    supresión o RECABRA lo archive o lo borre a mano desde la consola. Si el dueño de RECABRA quiere
+    que las cuentas gratis sin uso se archiven o se borren pasado un tiempo, hay que decirlo en los
+    Términos y en §6 de la Política **antes** de programarlo. [COMPLETAR: si se van a borrar, tras
+    cuántos meses sin ingresar, con qué aviso previo por correo y si primero se archivan.]
+    [VALIDAR CON ABOGADO: el aviso y el plazo mínimos para borrar los datos de un supermercado que
+    no paga nada.]
+
+22. **Términos §15 («Aceptación»).** La aceptación versionada de los términos sigue apagada
+    (`TERMINOS_VIGENTES` vacío), también para quien se funda en plan gratis: hoy acepta sólo la
+    Política. Con el plan gratis abierto al público, conviene publicar los términos antes de hacer
+    publicidad: son los que dicen qué incluye lo gratis y qué pasa al pagar.
+
+## 5. El sitio público para el lanzamiento (2026-11-23)
 
 La portada y seis páginas nuevas de contenido (`/que-es-recabra`, `/como-funciona`,
 `/guia/espacios-de-exhibicion-en-supermercados`, `/glosario`, `/preguntas-frecuentes` y `/precios`)
 salen ahora a buscadores y a asistentes de IA. No se tocó el texto de la política ni
 `VERSION_POLITICA`. Lo que conviene que el abogado mire:
 
-14. **Lo que la página pública afirma sobre los datos** (son promesas hechas a quien todavía no
+23. **Lo que la página pública afirma sobre los datos** (son promesas hechas a quien todavía no
     aceptó nada). Textos, en `frontend/src/publico/contenido/preguntas-frecuentes.md` y en la portada:
     «Los datos de cada supermercado se guardan separados de los de los demás», «El dueño de la cuenta
     puede descargar una copia de seguridad completa y los datos del supermercado, y puede solicitar su
@@ -117,25 +206,25 @@ salen ahora a buscadores y a asistentes de IA. No se tocó el texto de la polít
     datos no se eliminan por falta de pago». [VALIDAR CON ABOGADO: que coincidan con la política y
     con los términos, sobre todo la última frente a la retención de cuentas sin uso.]
 
-15. **El pie legal ya no tiene que quedar con `[COMPLETAR]`.** La razón social, el NIT, la ciudad y
+24. **El pie legal ya no tiene que quedar con `[COMPLETAR]`.** La razón social, el NIT, la ciudad y
     el correo de protección de datos de la portada se completan con variables del despliegue
     (`SITIO_RAZON_SOCIAL`, `SITIO_NIT`, `SITIO_CIUDAD`, `SITIO_CORREO_DATOS`), sin tocar código.
     Tienen que ser los mismos datos que queden en la política.
 
-16. **La política sigue fuera del sitemap y de `llms.txt`** mientras diga «BORRADOR PARA REVISIÓN DE
+25. **La política sigue fuera del sitemap y de `llms.txt`** mientras diga «BORRADOR PARA REVISIÓN DE
     ABOGADO» (punto 8): se puede leer y la enlaza el pie, pero no se anuncia a los buscadores.
     Cuando esté cerrada, avisar para agregarla.
 
-17. **Rastreadores de inteligencia artificial.** `robots.txt` permite, por defecto, que los
+26. **Rastreadores de inteligencia artificial.** `robots.txt` permite, por defecto, que los
     rastreadores que entrenan modelos lean las páginas PÚBLICAS (texto comercial, sin datos
     personales); la aplicación y la API están cerradas para todos. Se cambia con
     `ROBOTS_IA_ENTRENAMIENTO=bloquear`. [VALIDAR CON ABOGADO: si los términos deben decir algo sobre
     el uso del contenido público del sitio.]
 
-18. **Sin analítica de terceros.** No se agregó ningún script de medición ni cookies. Si más adelante
+27. **Sin analítica de terceros.** No se agregó ningún script de medición ni cookies. Si más adelante
     se quiere medir campañas con una herramienta de un tercero, eso es un tratamiento nuevo: nueva
     versión de la política, con finalidad, encargado y transferencia.
 
-19. **El video de la portada** (cuando esté): se aloja en el propio sitio, sin reproductor de
+28. **El video de la portada** (cuando esté): se aloja en el propio sitio, sin reproductor de
     terceros. Si muestra pantallas de la aplicación, tienen que ser de la sede de ejemplo, sin datos
     de un supermercado ni de un proveedor real. [VALIDAR CON ABOGADO sólo si aparecen personas.]

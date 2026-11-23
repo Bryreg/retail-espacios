@@ -41,6 +41,8 @@ from app.database import get_db
 from app.models.models import SpaceLease, Supplier
 from app.models.vender import CondicionesDeContrato
 from app.routers.layout import reference_rates_raw
+from app.plan import exige_plan_pago
+from app.services import sede_de_ejemplo
 from app.services.layout_lookup import (
     Ambiguedad, Colision, PlanoIndexado, codigo_para_leer, contratos_que_chocan, describe_location, frase_de_choque, frase_tomada,
     motivo_para_no_vender_parte, sin_prefijo_de_sede,
@@ -667,7 +669,7 @@ def validar(lote: LoteIn, db: Session = Depends(get_db)):
     return validar_lote(db, lote)
 
 
-@router.post("/confirmar", response_model=ConfirmadoOut)
+@router.post("/confirmar", response_model=ConfirmadoOut, dependencies=[Depends(exige_plan_pago)])
 def confirmar(
     lote: LoteIn,
     request: Request,
@@ -822,6 +824,10 @@ def _avisar(
     condiciones, cobros = condiciones_de(db, [c.lease_id for c in creados])
     sin_montaje = ids_pendientes(db, [c.lease_id for c in creados]) if "montaje" in roles else set()
     encolados.montaje_pendiente = sorted(sin_montaje)
+    # La sede de ejemplo no manda un solo correo, tampoco al proveedor (2026-11-23).
+    ejemplo = sede_de_ejemplo.nombre(db)
+    if ejemplo is not None:
+        creados = [c for c in creados if (c.sede or sede_lote or "").strip().upper() != ejemplo]
 
     def valor_de(f: FilaOut) -> str:
         return texto_del_valor(f.valor, condiciones.get(f.lease_id), cobros.get(f.lease_id))

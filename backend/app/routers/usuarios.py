@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from app.auth import invalidar_cache_membresia, require_admin, sub_y_email_de_la_sesion
 from app.clientes import Cliente, buscar, cliente_del_pedido
 from app.database import get_db
+from app.services import limites_del_gratis
 from app.services.bitacora import anotar
 from app.services.cola_de_correos import enviar_ya_y_anotar
 from sqlalchemy.orm import Session
@@ -198,6 +199,12 @@ def invitar_usuario(
         for vieja in reemplazadas:
             vieja.anulada_en = ahora
             vieja.anulada_por = REEMPLAZADA
+        # Los topes del plan gratis (sólo en plan gratis): cuántas personas y
+        # cuántos correos por día puede hacer salir la cuenta. Antes de
+        # escribir la invitación; las reemplazadas ya no cuentan.
+        reg.flush()
+        limites_del_gratis.revisar_personas(reg, cliente, ahora)
+        limites_del_gratis.anotar_correos(db, cliente, 1)
         # `token_urlsafe(32)` — 256 bits, no adivinable e independiente de
         # JWT_SECRET: aunque el token viaje en la URL del correo, no revela
         # nada sobre la firma del sistema. Se guarda tal cual (no un hash):

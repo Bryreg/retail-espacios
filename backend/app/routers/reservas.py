@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_admin
 from app.clientes import Cliente, cliente_del_pedido
 from app.database import get_db
+from app.plan import exige_plan_pago, exige_plan_para_dar_de_baja
 from app.routers.bulk_leases import _avisar
 from app.services import reservas as servicio
 from app.services.bitacora import anotar
@@ -52,7 +53,7 @@ def leer_reservas(sede: Optional[str] = None, rol: str = Depends(require_admin),
     return servicio.listar(db, sede)
 
 
-@router.post("/{reserva_id}/confirmar")
+@router.post("/{reserva_id}/confirmar", dependencies=[Depends(exige_plan_pago)])
 def confirmar(
     reserva_id: int,
     cuerpo: ConfirmarIn,
@@ -77,7 +78,7 @@ def confirmar(
     return {"reserva_id": reserva_id, "lease_id": fila.lease_id, "espacio": fila.codigo, "avisos": avisos}
 
 
-@router.delete("/{reserva_id}", status_code=204)
+@router.delete("/{reserva_id}", status_code=204, dependencies=[Depends(exige_plan_para_dar_de_baja)])
 def cancelar(reserva_id: int, request: Request, rol: str = Depends(require_admin), db: Session = Depends(get_db)):
     """Cancela una reserva viva (queda en el registro con ``baja_en``)."""
     reserva = servicio.cancelar(db, reserva_id, actor_de(request, rol))

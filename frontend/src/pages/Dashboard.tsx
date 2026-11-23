@@ -40,6 +40,11 @@ import "../components/Ajustes/ajustes.css";
 import "../armazon.css";
 import SyncStatus from "../components/SyncStatus/SyncStatus";
 import AvisoCuentaBanner from "../components/AvisoCuentaBanner";
+import { FilaDelPlan, FranjaDeEjemplo, PlanEnAjustes } from "../components/Plan/PlanEnPantalla";
+import { usePlan } from "../components/Plan/usePlan";
+import { usePlanStore } from "../store/planStore";
+// «Activar el plan» (plan gratis): baja recién cuando se abre.
+const ActivarElPlan = lazy(() => import("../components/Plan/ActivarElPlan"));
 import MiSuscripcion from "../components/suscripcion/MiSuscripcion";
 import { soyOperador } from "../api/plataforma";
 import { useAuthStore, selectIsAdmin } from "../store/authStore";
@@ -1391,6 +1396,7 @@ function SettingsModal({
             )}
             {tema === "cuenta" && (
               <>
+                <PlanEnAjustes titulo={sectionLabelStyle} />
                 <SuscripcionSection enfocar={enfocar === "suscripcion"} />
                 <CopiaSection />
                 <TusDatosSection />
@@ -1456,6 +1462,9 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes }: {
   };
   const [abierto, setAbierto] = useState(false);
   const [tema, alternarTema] = useTema();
+  // «Plan gratis» al lado del rol (2026-11-23): dónde está el supermercado,
+  // sin franja ni aviso. Con el plan activo no dice nada.
+  const enPlanGratis = usePlan()?.plan === "gratis";
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!abierto) return;
@@ -1484,7 +1493,7 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes }: {
           <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink-1)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
             {persona ?? clienteNombre ?? rol}
           </span>
-          <span style={{ fontSize: 11, color: "var(--ink-3)" }}>{rol}</span>
+          <span style={{ fontSize: 11, color: "var(--ink-3)" }} data-rol-y-plan>{rol}{enPlanGratis ? " · Plan gratis" : ""}</span>
         </span>
       </button>
       {abierto && (
@@ -1493,6 +1502,7 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes }: {
             {clienteNombre && <b>{clienteNombre}</b>}
             <span>{persona ? `${persona} · ${rol}` : rol}</span>
           </div>
+          <FilaDelPlan esAdmin={isAdmin} onAbrir={() => setAbierto(false)} />
           {/* Claro / oscuro: TODA la fila es el control (2026-11-20). Antes
               era un texto con el botón sol/luna al costado, y tocar el texto
               —lo que uno toca— no hacía nada. Es una casilla del menú
@@ -1793,6 +1803,7 @@ export default function Dashboard() {
   const isAdmin = useAuthStore(selectIsAdmin);
   const logout = useAuthStore((s) => s.logout);
   const clienteNombre = useAuthStore((s) => s.clienteNombre);
+  const planAbierto = usePlanStore((s) => s.abierto);
   const sede = useFixtureStore((s) => s.sede);
 
   /** El módulo lo dice la dirección (`modulos.ts`). */
@@ -2013,6 +2024,8 @@ export default function Dashboard() {
           useArmazon.getState().abrirAjustes("cuenta");
         }}
       />
+      {/* La franja «Ejemplo», mientras la sede elegida es la de ejemplo. */}
+      <FranjaDeEjemplo esAdmin={isAdmin} />
 
       <div className="armazon" data-modulo={efectivo}>
         <MenuLateral actual={efectivo} esAdmin={isAdmin} clienteNombre={clienteNombre}
@@ -2150,6 +2163,14 @@ export default function Dashboard() {
           onDiccionario={() => { useArmazon.getState().setAyuda(false); ctx.ir("indicadores"); ctx.pedir("diccionario"); }} />
       )}
       </Suspense>
+      {/* «Activar el plan» (plan gratis): encima de la pantalla en uso, que no
+          se desmonta. Lo abre un 402 `X-Plan: gratis` (`api/client.ts`) o
+          Contratos antes de guardar. Sólo a quien administra. */}
+      {planAbierto && isAdmin && (
+        <Suspense fallback={null}>
+          <ActivarElPlan onCerrar={() => usePlanStore.getState().cerrar()} />
+        </Suspense>
+      )}
       {/* «Planificar la cara» (planogramas con destinos): encima de todo,
           desde el panel del mueble del plano. */}
       {planificando && (

@@ -7,6 +7,8 @@ import { hoyEnColombia } from "../../utils/canon";
 import { avisoDelRenombre } from "../../utils/impactoDeSede";
 import { DeleteSedeDialog, RenombrarSedeDialog, RenombreRechazadoDialog } from "../FloorPlan2D/DialogosDeSede";
 import { isRentable } from "../../types/fixtures";
+import { useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
+import { leerPlan } from "../Plan/usePlan";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -22,6 +24,7 @@ export default function SedesDeAjustes() {
   const activa = useFixtureStore((s) => s.sede);
   const porSede = useFixtureStore((s) => s.fixturesBySede);
   const { addSede, renameSede, removeSede, setSede } = useFixtureStore.getState();
+  const ejemplo = useSedeDeEjemplo();
   const [editando, setEditando] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const [nueva, setNueva] = useState("");
@@ -87,12 +90,16 @@ export default function SedesDeAjustes() {
                 <span className="aj-sede">
                   {/* «· la de ahora» en el mismo renglón que el nombre: suelto
                       caía en una línea propia (columna flex). */}
-                  <span><b className="mono">{s}</b>{s === activa && <small className="aj-actual"> · la de ahora</small>}</span>
+                  <span><b className="mono">{s}</b>{s === ejemplo && <small className="aj-actual"> · de ejemplo</small>}{s === activa && <small className="aj-actual"> · la de ahora</small>}</span>
                   <small>{muebles} {muebles === 1 ? "mueble" : "muebles"} · {contratables} que se venden</small></span>
               )}
               <span className="aj-fila-acc">
-                <button type="button" className="aj-icono" title="Renombrar" aria-label={`Renombrar ${s}`} onClick={() => { setEditando(s); setNombre(s); }}><Pencil {...ICONO} /></button>
-                {sedes.length > 1 && (
+                {/* La sede de ejemplo no se renombra (el servidor lo rechaza) y
+                    se puede borrar aunque sea la única. */}
+                {s !== ejemplo && (
+                  <button type="button" className="aj-icono" title="Renombrar" aria-label={`Renombrar ${s}`} onClick={() => { setEditando(s); setNombre(s); }}><Pencil {...ICONO} /></button>
+                )}
+                {(sedes.length > 1 || s === ejemplo) && (
                   <button type="button" className="aj-icono peligro" title="Eliminar" aria-label={`Eliminar ${s}`} onClick={() => setBorrando(s)}><Trash2 {...ICONO} /></button>
                 )}
               </span>
@@ -139,6 +146,8 @@ export default function SedesDeAjustes() {
             const siguiente = sedes.find((s) => s !== borrando);
             const r = await removeSede(borrando);
             if (!r.ok) return r.error ?? "No se pudo eliminar la sede.";
+            // Si era la de ejemplo, el plan ya no la nombra.
+            if (borrando === ejemplo) void leerPlan();
             if (activa === borrando && siguiente) setSede(siguiente);
             setBorrando(null);
             return null;

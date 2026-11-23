@@ -122,6 +122,14 @@ def app_de_prueba():
     # Y que la clave compartida se siembre también en los supermercados que la
     # suite funda (en producción sólo va en la base de siempre: P1-11).
     os.environ["LOGIN_LEGADO_TODOS"] = "1"
+    # Los supermercados que la suite funda por el alta nacen COMPLETOS y sin
+    # sede de ejemplo, como antes del plan gratis (2026-11-23): casi todas las
+    # pruebas fundan uno para vender o contar, y no son sobre el plan. Lo de
+    # producción —nacer gratis, con su sede de ejemplo— lo prueban
+    # `test_plan_gratis.py`, `test_compuerta_del_plan.py` y
+    # `test_sede_de_ejemplo.py`, que sacan estas dos variables (fixture `gratis`).
+    os.environ["PLAN_AL_FUNDAR"] = "pago"
+    os.environ["SEDE_DE_EJEMPLO"] = "0"
 
     # Imported here, and purged afterwards, so each test builds a fresh engine
     # bound to its own file instead of sharing the first test's database.
@@ -241,6 +249,16 @@ def admin(client):
 def worker(client):
     """Authorization header for the default worker."""
     return {"Authorization": f"Bearer {_token(client, CLAVE_WORKER)}"}
+
+
+@pytest.fixture()
+def gratis(client, monkeypatch):
+    """Como en producción: el supermercado que se funda por el alta nace en
+    plan gratis y con su sede de ejemplo (la suite, si no, los funda completos:
+    ver `app_de_prueba`)."""
+    monkeypatch.delenv("PLAN_AL_FUNDAR", raising=False)
+    monkeypatch.delenv("SEDE_DE_EJEMPLO", raising=False)
+    return client
 
 
 class RutaPlana:

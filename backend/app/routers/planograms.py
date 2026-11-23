@@ -33,6 +33,7 @@ from app.database import get_db
 from app.models.models import LeaseFile, Space, SpaceLease
 from app.models.vender import MontajePendiente
 from app.routers.montajes import avisar_los_listos
+from app.services.limites_del_gratis import cupo_de_archivos
 from app.services import montajes_pendientes
 from app.services.bitacora import anotar
 from app.services.contratos import contrato_para_montar
@@ -114,6 +115,8 @@ async def subir_planometria(
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
     cliente: Cliente = Depends(cliente_del_pedido),
+    # El cupo de archivos del plan gratis (`services/limites_del_gratis.py`).
+    _cupo: None = Depends(cupo_de_archivos),
 ):
     lease = db.query(SpaceLease).filter(SpaceLease.id == lease_id).first()
     if not lease:

@@ -179,6 +179,13 @@ ACCIONES.update({
     "supresion.solicitud": "Supresión de los datos del supermercado solicitada",
 })
 
+# El plan gratis (2026-11-23): el dueño pidió activar el plan pago, y la sede
+# de ejemplo que se borra con un botón (termina en «.baja»: es un borrado).
+ACCIONES.update({
+    "plan.solicitud": "Activación del plan pedida",
+    "ejemplo.baja": "Sede de ejemplo borrada",
+})
+
 # Lo que ya no puede pasar (2026-10-02) y por eso el filtro de la pantalla no lo
 # ofrece. El título se queda en ACCIONES: las filas viejas, de hasta un año, se
 # siguen leyendo con su nombre.

@@ -418,7 +418,14 @@ def _numeros_del_layout_con_partes(db) -> tuple[int, set[str], dict[str, tuple[s
     # Las tarifas de las fichas propias del cliente, UNA consulta por cliente y
     # no una por mueble: la consola recorre todos los planos de todos.
     propios = tarifas_propias(db)
+    # La sede de ejemplo de un supermercado en plan gratis no cuenta en nada de
+    # la plataforma (2026-11-23): ni como sede con plano ni sus espacios.
+    from app.services import sede_de_ejemplo
+
+    ejemplo = sede_de_ejemplo.nombre(db)
     for snap in db.query(LayoutSnapshot).all():
+        if ejemplo is not None and (snap.sede or "").strip().upper() == ejemplo:
+            continue
         try:
             fixtures = json.loads(snap.fixtures_json or "[]")
         except (ValueError, TypeError):
@@ -478,7 +485,10 @@ def _contratos_activos(db, desde: date, hasta: date) -> list[tuple[str, str, flo
     from app.models.vender import CobroPorVenta
     from app.services.meses import al_mes_de
 
-    filas = (
+    from app.services.sede_de_ejemplo import fuera_el_ejemplo
+
+    filas = fuera_el_ejemplo(
+        db,
         db.query(SpaceLease, Space.code, Supplier.name)
         .join(Space, Space.id == SpaceLease.space_id)
         .join(Supplier, Supplier.id == SpaceLease.supplier_id)
@@ -486,9 +496,8 @@ def _contratos_activos(db, desde: date, hasta: date) -> list[tuple[str, str, flo
             SpaceLease.start_date <= hasta,
             SpaceLease.end_date >= desde,
             ~SpaceLease.id.in_(db.query(CobroPorVenta.lease_id)),
-        )
-        .all()
-    )
+        ),
+    ).all()
     tramos = _tramos_que_corrieron(db, [lease for lease, _c, _n in filas])
     # El canon es lo de UN MES: `monthly_rent` guarda el total de todo el plazo
     # (fase 17), y sumarlo tal cual como «ingreso del mes» contaba un contrato
@@ -513,7 +522,10 @@ def _contratos_por_ventas(db, desde: date, hasta: date) -> list[tuple[str, str, 
     from app.models.vender import CobroPorVenta
     from app.services.cobros import cobrado_por_contrato
 
-    filas = (
+    from app.services.sede_de_ejemplo import fuera_el_ejemplo
+
+    filas = fuera_el_ejemplo(
+        db,
         db.query(SpaceLease, Space.code, Supplier.name)
         .join(CobroPorVenta, CobroPorVenta.lease_id == SpaceLease.id)
         .join(Space, Space.id == SpaceLease.space_id)
@@ -521,9 +533,8 @@ def _contratos_por_ventas(db, desde: date, hasta: date) -> list[tuple[str, str, 
         .filter(
             SpaceLease.start_date <= hasta,
             SpaceLease.end_date >= desde,
-        )
-        .all()
-    )
+        ),
+    ).all()
     if not filas:
         return []
     tramos = _tramos_que_corrieron(db, [lease for lease, _c, _n in filas])
@@ -592,12 +603,14 @@ def _contratos_del_cliente(db) -> list[tuple]:
     from app.services.historial import cerrados_a_mano, estado_del_contrato
     from app.services.meses import al_mes_de
 
-    filas = (
+    from app.services.sede_de_ejemplo import fuera_el_ejemplo
+
+    filas = fuera_el_ejemplo(
+        db,
         db.query(SpaceLease, Space.code, Supplier.name)
         .join(Space, Space.id == SpaceLease.space_id)
-        .join(Supplier, Supplier.id == SpaceLease.supplier_id)
-        .all()
-    )
+        .join(Supplier, Supplier.id == SpaceLease.supplier_id),
+    ).all()
     leases = [lease for lease, _c, _n in filas]
     tramos = _tramos_que_corrieron(db, leases)
     cerrados = cerrados_a_mano(db, [lease.id for lease in leases])
@@ -773,9 +786,13 @@ def _tarifas_limpias(db) -> dict:
     default = _clean_rates(raw.get("default") or {})
     by_sede_raw = raw.get("by_sede") or {}
     by_sede: dict[str, dict[str, float]] = {}
+    # Las tarifas de la sede de ejemplo no son las del supermercado (2026-11-23).
+    from app.services import sede_de_ejemplo
+
+    ejemplo = sede_de_ejemplo.nombre(db)
     if isinstance(by_sede_raw, dict):
         for sede, rates in by_sede_raw.items():
-            if not isinstance(sede, str):
+            if not isinstance(sede, str) or sede.strip().upper() == ejemplo:
                 continue
             limpio = _clean_rates(rates)
             if limpio:
@@ -1311,12 +1328,16 @@ def sumas_al_mes_y_total(periodos_por_slug: dict[str, list[str]]) -> dict[tuple[
             try:
                 for periodo in sorted(set(periodos)):
                     desde, hasta = rango_del_periodo(periodo)
-                    leases = (
+                    from app.models.models import Space
+                    from app.services.sede_de_ejemplo import fuera_el_ejemplo
+
+                    leases = fuera_el_ejemplo(
+                        db,
                         db.query(SpaceLease.monthly_rent, SpaceLease.start_date, SpaceLease.end_date)
+                        .join(Space, Space.id == SpaceLease.space_id)
                         .filter(SpaceLease.start_date <= hasta, SpaceLease.end_date >= desde,
-                                ~SpaceLease.id.in_(db.query(CobroPorVenta.lease_id)))
-                        .all()
-                    )
+                                ~SpaceLease.id.in_(db.query(CobroPorVenta.lease_id))),
+                    ).all()
                     total = sum(float(v or 0) for v, _i, _f in leases)
                     al_mes = sum(al_mes_de(v or 0, i, fin) for v, i, fin in leases)
                     sumas[(slug, periodo)] = (al_mes, total)
