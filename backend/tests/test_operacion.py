@@ -464,7 +464,8 @@ def test_la_consola_ve_la_salud_de_la_plataforma(client, monkeypatch):
         r = client.get("/api/plataforma/salud", headers=operadora)
         assert r.status_code == 200, r.text
         cuerpo = r.json()
-        assert set(cuerpo) == {"base", "clientes_degradados", "ultimo_mantenimiento", "correos_pendientes"}
+        assert set(cuerpo) == {"base", "clientes_degradados", "ultimo_mantenimiento", "correos_pendientes",
+                               "motores", "altas_en_espera"}
         assert cuerpo["base"]["cuota_mb"] >= 1 and cuerpo["clientes_degradados"] == []
         assert cuerpo["ultimo_mantenimiento"]["origen"] == "hilo"
         assert cuerpo["correos_pendientes"] == 0

@@ -758,13 +758,20 @@ def motor_de_paso(cliente: "Cliente"):
 
 @contextlib.contextmanager
 def sesion_de_paso(cliente: "Cliente"):
-    """Como `motor_de_paso`, con la sesión ya abierta (y cerrada al salir)."""
-    with motor_de_paso(cliente):
-        db = _sesion(cliente)
-        try:
-            yield db
-        finally:
-            db.close()
+    """Como `motor_de_paso`, con la sesión ya abierta (y cerrada al salir).
+
+    La sesión sale de `sesion_de`, como todas: es el punto que las pruebas de
+    frontera espían para saber qué rutas abren la base de un cliente
+    (`test_f01` de `test_auditoria_frontera.py`)."""
+    with _candado:
+        estaba = cliente.slug in _motores
+    db = sesion_de(cliente)
+    try:
+        yield db
+    finally:
+        db.close()
+        if not estaba:
+            _soltar_si_nadie_lo_usa(cliente.slug)
 
 
 def sesion_registro() -> Session:

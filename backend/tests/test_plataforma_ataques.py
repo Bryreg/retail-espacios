@@ -538,6 +538,10 @@ def test_e_el_operador_no_ve_ni_toca_datos_de_negocio_de_nadie(client, monkeypat
     # `db_name` de la fila con el de `DATABASE_URL`, sin abrir ninguna base.
     esperadas = {
         "slug", "nombre", "activo", "base_principal", "estado", "motivo", "cambiado_en", "cambiado_por",
+        # Desde el 2026-11-23, el uso de la cuenta: del REGISTRO (alta, último
+        # día que entró alguien —sin decir quién—, días sin ingresos, si está
+        # sin uso y si se le avisó que se archiva). Nada de la base del cliente.
+        "alta", "ultimo_ingreso", "dias_sin_ingreso", "sin_uso", "archivar_desde",
     }
     for fila in r.json()["clientes"]:
         assert set(fila) == esperadas, fila

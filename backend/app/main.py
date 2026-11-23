@@ -529,30 +529,6 @@ async def _bucle_de_motores():
             logger.exception("No se pudieron soltar los motores ociosos")
 
 
-def _congelar_lo_cargado() -> None:
-    """Le saca al recolector de basura lo que el arranque ya cargó (`gc.freeze`).
-
-    El programa cargado son cientos de miles de objetos que no se van a ir
-    nunca —modelos, rutas, esquemas—, y cada colección completa los recorría a
-    todos: medido el 2026-11-23, 100–450 ms con TODO el proceso frenado (corre
-    un solo worker), que con muchos clientes pasaba varias veces por minuto y
-    era la cola del p95. Congelados, la colección completa mira sólo lo que se
-    creó después.
-
-    Sólo fuera de desarrollo y de las pruebas: ahí la app se levanta y se baja
-    cientos de veces en un proceso, y congelar cada una sería no soltar ninguna
-    (`tests/test_suite_sin_fuga.py`). `GC_CONGELAR=0` lo apaga; `=1` lo fuerza.
-    """
-    import gc
-
-    pedido = (os.getenv("GC_CONGELAR") or "").strip()
-    en_pruebas = os.getenv("ENV", os.getenv("APP_ENV", "")).strip().lower() in ("dev", "test", "desarrollo")
-    if pedido == "0" or (en_pruebas and pedido != "1"):
-        return
-    gc.collect()
-    gc.freeze()
-
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     from app.observabilidad import configurar_logging, configurar_sentry, filtrar_el_registro_de_accesos
@@ -561,7 +537,6 @@ async def lifespan(_app: FastAPI):
     filtrar_el_registro_de_accesos()
     configurar_sentry()
     _preparar_bases()
-    _congelar_lo_cargado()
     # Background task: lease expiry + email reminders (runs immediately, then every 12 h)
     _stop_mantenimiento.clear()  # los tests abren y cierran la app muchas veces
     maintenance_task = asyncio.create_task(_lease_maintenance_loop())
