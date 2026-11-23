@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_config, require_admin, require_auth, set_config
 from app.database import get_db
-from app.services.bitacora import anotar
+from app.services.bitacora import anotar, plural
 from app.services.contacts import get_contacts, recipients_for, save_contacts
 from app.services.mailer import (
     clean_recipients, enviar_con_diagnostico, html_shell, correo_configurado, smtp_settings,
@@ -108,7 +108,7 @@ def write_contacts(payload: ContactBook, request: Request, rol: str = Depends(re
         {s: r.model_dump() for s, r in payload.by_sede.items()},
     )
     # Sin las direcciones: son del personal (auditoría P2-14).
-    anotar(db, request, rol, "ajustes.contactos", detalle=f"{len(payload.by_sede)} sede(s)")
+    anotar(db, request, rol, "ajustes.contactos", detalle=plural(len(payload.by_sede), "sede", "sedes"))
     db.commit()
     return ContactBook(
         gerente=saved["gerente"],

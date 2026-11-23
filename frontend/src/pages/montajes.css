@@ -33,7 +33,7 @@
 .mj-lista { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden; }
 .mj-fila {
   display: grid;
-  grid-template-columns: minmax(120px, 1.1fr) 96px minmax(160px, 1.6fr) 120px minmax(170px, 1.3fr) 170px;
+  grid-template-columns: minmax(120px, 1.1fr) 96px minmax(160px, 1.5fr) 120px minmax(232px, 1.3fr) 170px;
   gap: 12px; align-items: center; padding: 10px 16px;
   border-top: 1px solid var(--line-soft); font-size: var(--t-sm); color: var(--ink-1);
 }
@@ -53,11 +53,13 @@
 .mj-punto.sin_verificar { background: var(--signal-ink); }
 .mj-punto.no_realizado { background: var(--ocupado); }
 .mj-punto.verificado { background: var(--libre); }
-.mj-punto.verificado.mal { background: var(--ocupado); }
+.mj-punto.corregir { background: var(--ocupado); }
 /* Un reporte guardado en este equipo que todavía no llegó (sin conexión). */
 .mj-fila small.mj-sin-mandar {
   display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 99px;
   border: 1px solid var(--warning); background: var(--warning-50); color: var(--ink-1); font-weight: 600;
+  /* En un renglón (se partía en dos, 2026-11-22). */
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal;
 }
 .mj-accion { text-align: right; }
 .mj-btn {

@@ -63,7 +63,7 @@ export default function EnviarGuia({ versionId, titulo, onCerrar, onEnviada }: {
   const Fila = ({ c, quien }: { c: string; quien: string }) => (
     <label className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-sm">
       <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--ink-1-rgb))]" checked={marcados.has(c)} onChange={() => alternar(c)} />
-      <span className="min-w-0 flex-1 break-all">{c}</span><span className="text-xs text-ink-3">{quien}</span>
+      <span className="min-w-0 flex-1 break-words">{c}</span><span className="shrink-0 whitespace-nowrap text-xs text-ink-3">{quien}</span>
     </label>
   );
 
@@ -92,7 +92,7 @@ export default function EnviarGuia({ versionId, titulo, onCerrar, onEnviada }: {
         {error || (problema && (intento || escritos.malos.length > 0)) ? (
           <p role="alert" className="text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{error ?? problema}</p>
         ) : null}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div data-pie-del-dialogo className="flex flex-wrap justify-end gap-2">
           <button type="button" className={BOTON} onClick={onCerrar}>Cancelar</button>
           <button type="button" className="btn-principal inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
             disabled={haciendo || !d?.correo_listo} onClick={() => void enviar()} data-confirmar-enviar>

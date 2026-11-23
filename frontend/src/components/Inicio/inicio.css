@@ -179,6 +179,11 @@
 .ini-config > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .ini-config h2 { margin: 0; font-size: var(--t-md); font-weight: 700; color: var(--ink-1); }
 .ini-config > header p { margin: 2px 0 0; font-size: var(--t-xs); color: var(--ink-3); }
+.ini-config-der { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+/* Compacta (faltan uno o dos pasos): menos aire, la barra más fina. */
+.ini-config.compacta { padding: 12px 16px; }
+.ini-config.compacta .ini-config-avance { margin: 8px 0 4px; height: 4px; }
+.ini-config.compacta li { padding: 6px 0; }
 .ini-config-ocultar { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; color: var(--ink-3); font: inherit; font-size: var(--t-xs); cursor: pointer; }
 .ini-config-avance { height: 6px; margin: 12px 0; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .ini-config-avance i { display: block; height: 100%; background: var(--signal-ink); border-radius: 99px; }

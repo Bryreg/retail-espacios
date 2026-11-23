@@ -77,8 +77,8 @@ export default function MetasPorSede({ sedes }: { sedes: string[] }) {
           {sedes.map((s) => (
             <tr key={s} data-meta={s}>
               <td>{s}</td>
-              <td className="n"><input inputMode="numeric" placeholder={general.ocupacion} aria-label={`Meta de ocupación de ${s}`} value={porSede[s]?.ocupacion ?? ""} onChange={(e) => setPorSede({ ...porSede, [s]: { ...(porSede[s] ?? { ocupacion: "", canon_tarifa: "" }), ocupacion: e.target.value } })} /></td>
-              <td className="n"><input inputMode="numeric" placeholder={general.canon_tarifa} aria-label={`Meta de canon ÷ tarifa de ${s}`} value={porSede[s]?.canon_tarifa ?? ""} onChange={(e) => setPorSede({ ...porSede, [s]: { ...(porSede[s] ?? { ocupacion: "", canon_tarifa: "" }), canon_tarifa: e.target.value } })} /></td>
+              <td className="n"><input inputMode="numeric" className="aj-con-ejemplo" placeholder={general.ocupacion} aria-label={`Meta de ocupación de ${s}`} value={porSede[s]?.ocupacion ?? ""} onChange={(e) => setPorSede({ ...porSede, [s]: { ...(porSede[s] ?? { ocupacion: "", canon_tarifa: "" }), ocupacion: e.target.value } })} /></td>
+              <td className="n"><input inputMode="numeric" className="aj-con-ejemplo" placeholder={general.canon_tarifa} aria-label={`Meta de canon ÷ tarifa de ${s}`} value={porSede[s]?.canon_tarifa ?? ""} onChange={(e) => setPorSede({ ...porSede, [s]: { ...(porSede[s] ?? { ocupacion: "", canon_tarifa: "" }), canon_tarifa: e.target.value } })} /></td>
             </tr>
           ))}
         </tbody>

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { leerTerminos, type Terminos as TerminosVigentes } from "../api/legal";
 import { renderMarkdownLite } from "../legal/markdownLite";
+import { useEscalaDeLaApp } from "../escala";
+import { useIrAlAncla } from "../legal/useIrAlAncla";
 
 // ─── Página pública: Términos del servicio (auditoría P0-2) ─────────────────
 //
@@ -12,6 +14,8 @@ import { renderMarkdownLite } from "../legal/markdownLite";
 
 export default function Terminos() {
   const [terminos, setTerminos] = useState<TerminosVigentes | null>(null);
+  useEscalaDeLaApp({ soloAgrandar: true });
+  useIrAlAncla(terminos !== null);
 
   useEffect(() => {
     let vivo = true;

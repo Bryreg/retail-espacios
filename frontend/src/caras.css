@@ -76,10 +76,11 @@
 .cs-chip.falta { background: rgb(var(--entra-suave-rgb)); border-color: rgb(var(--entra-borde-rgb)); color: rgb(var(--entra-txt-rgb)); }
 .cs-chip.en_curso { background: var(--surface-2); border-color: var(--line-strong); color: var(--signal-ink); }
 .cs-chip.lista { background: rgb(var(--libre-suave-rgb)); border-color: rgb(var(--libre-borde-rgb)); color: rgb(var(--libre-txt-rgb)); }
+.cs-chip.vendida { background: rgb(var(--ocupado-suave-rgb)); border-color: rgb(var(--ocupado-borde-rgb)); color: rgb(var(--ocupado-txt-rgb)); }
 .cs-montaje { font-size: var(--t-sm); color: var(--ink-2); }
 .cs-montaje.mal { color: rgb(var(--entra-txt-rgb)); font-weight: 600; }
 .cs-montaje.bien { color: rgb(var(--libre-txt-rgb)); font-weight: 600; }
-.cs-accion { justify-self: end; }
+.cs-accion { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
 /* Tableta y teléfono: cada cara es una tarjeta (cara + estado arriba, lo
    demás debajo, el botón ancho). */

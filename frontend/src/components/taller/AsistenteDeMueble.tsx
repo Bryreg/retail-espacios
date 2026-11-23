@@ -509,7 +509,7 @@ function PasoNombre({ form, familia, nueva, de, cambiar, numerosA, generales }: 
         <input id="mm-nombre" className="mm-campo" value={form.nombre} maxLength={largo.nombre} data-campo="nombre"
           placeholder={nombreDeEjemplo(familia)} aria-invalid={de("nombre").length > 0 || undefined}
           onChange={(e) => cambiar("nombre", e.target.value)} />
-        <small>Así aparece en «Mis muebles» y en el plano.</small>
+        <small>Así aparece en «Mis muebles» y en el catálogo del plano; el buscador del plano lo encuentra por este nombre.</small>
         <Problemas lista={de("nombre")} campo="nombre" />
       </div>
 
@@ -611,14 +611,14 @@ function PasoNombre({ form, familia, nueva, de, cambiar, numerosA, generales }: 
 
       <details className="mm-mas" open={masAbierto} onToggle={(e) => setMasAbierto((e.target as HTMLDetailsElement).open)} data-mas-opciones>
         <summary>
-          Más opciones: clave <b className="codigo">{form.clave || "—"}</b> · tarifa «{form.tarifa ? rotuloDeTarifa(form.tarifa) : "la de su familia"}» · nota
+          Más opciones: tarifa «{form.tarifa ? rotuloDeTarifa(form.tarifa) : "la de su familia"}» · nota · código interno
         </summary>
         <div className="mm-mas-b">
           <div className="mm-campo-c">
-            <label htmlFor="mm-clave">Clave</label>
+            <label htmlFor="mm-clave">Código interno</label>
             <input id="mm-clave" className="mm-campo codigo" value={form.clave} disabled={!nueva} data-campo="clave"
               aria-invalid={de("clave").length > 0 || undefined} onChange={(e) => cambiar("clave", e.target.value)} />
-            <small>{nueva ? "Sale sola del nombre. Es lo que guarda el plano: después no cambia." : "No cambia: es lo que guarda el plano."}</small>
+            <small>{nueva ? "Sale solo del nombre y no se ve en el plano: es con lo que el sistema lo reconoce. Después no cambia." : "No cambia: es con lo que el sistema lo reconoce."}</small>
             <Problemas lista={de("clave")} campo="clave" />
           </div>
           <div className="mm-campo-c">

@@ -170,7 +170,16 @@ export default function RevisarMontaje({ versionId, onCerrar, onRevisada }: {
               <p className="text-xs text-ink-3">Esta versión ya fue reemplazada: se revisa la que rige.</p>
             ) : modo === "mirar" ? (
               <div className="flex flex-col gap-2.5 border-t border-line pt-3">
-                <b className="text-sm">¿Quedó como la guía?</b>
+                {/* Un «no se pudo» no se compara con la guía: no hay nada
+                    montado (preguntaba «¿Quedó como la guía?» igual). */}
+                {aviso?.estado === "no_se_pudo" ? (
+                  <>
+                    <b className="text-sm" data-pregunta-no-se-pudo>No se pudo montar. ¿Ya quedó montada después?</b>
+                    <span className="-mt-1.5 text-xs text-ink-3">Si la viste en la tienda como en la guía, marcala. Si todavía no, resolvé el motivo y esperá el aviso de quien monta.</span>
+                  </>
+                ) : (
+                  <b className="text-sm">¿Quedó como la guía?</b>
+                )}
               </div>
             ) : (
               <div className="flex flex-col gap-2.5 border-t border-line pt-3" data-que-quedo-mal>
@@ -210,7 +219,7 @@ export default function RevisarMontaje({ versionId, onCerrar, onRevisada }: {
               </div>
             )}
             {!reemplazada && (
-              <div className="flex flex-wrap justify-end gap-2">
+              <div data-pie-del-dialogo className="flex flex-wrap justify-end gap-2">
                 {modo === "mirar"
                   ? <button type="button" className={BOTON} onClick={() => { setModo("no"); setIntento(false); }} data-no-coincide><X {...ICONO} />No coincide</button>
                   : <button type="button" className={BOTON} onClick={() => setModo("mirar")}>Volver</button>}
@@ -220,7 +229,7 @@ export default function RevisarMontaje({ versionId, onCerrar, onRevisada }: {
                   {...(modo === "mirar" ? { "data-coincide": "" } : { "data-guardar-no-coincide": "" })}>
                   {modo === "mirar" ? <Check {...ICONO} /> : reenviar ? <Send {...ICONO} /> : <Check {...ICONO} />}
                   {haciendo ? "Guardando…"
-                    : modo === "mirar" ? (fotosNuevas.length ? "Sí, coincide" : "Lo vi en la tienda: coincide")
+                    : modo === "mirar" ? (aviso?.estado === "no_se_pudo" ? "Ya está montada: coincide" : fotosNuevas.length ? "Sí, coincide" : "Lo vi en la tienda: coincide")
                     : reenviar ? "Guardar y mandar la guía" : "Guardar: no coincide"}
                 </button>
               </div>

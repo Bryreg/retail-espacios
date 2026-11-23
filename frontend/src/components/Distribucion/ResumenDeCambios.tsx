@@ -29,7 +29,7 @@ export default function ResumenDeCambios({ titulo, lineas, mensaje, guardando, b
         {lineas.map((l, i) => <li key={i}>· {l}</li>)}
       </ul>
       {mensaje && <p role="alert" className="mt-2 text-xs" style={{ color: "rgb(var(--entra-txt-rgb))" }}>{mensaje}</p>}
-      <div className="mt-3 flex flex-wrap justify-end gap-2">
+      <div data-pie-del-dialogo className="mt-3 flex flex-wrap justify-end gap-2">
         <button type="button" className={BOTON} onClick={onVolver} disabled={guardando}>Volver</button>
         <button type="button" className="btn-principal inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
           disabled={bloqueado || guardando} onClick={onGuardar}>

@@ -169,6 +169,16 @@ ACCIONES.update({
 # pantalla pinta de rojo lo que termina así.
 ACCIONES["sede.renombrar"] = "Sede renombrada"
 
+# Pulido para producción (2026-11-22): cancelar una invitación pendiente desde
+# Ajustes › Equipo (termina en «.baja»: se pinta como un borrado, y lo es), y
+# los dos derechos del dueño que no dejaban rastro en la bitácora de su propio
+# supermercado: bajar los datos y pedir la supresión.
+ACCIONES.update({
+    "invitacion.baja": "Invitación cancelada",
+    "datos.descarga": "Datos del supermercado descargados",
+    "supresion.solicitud": "Supresión de los datos del supermercado solicitada",
+})
+
 # Lo que ya no puede pasar (2026-10-02) y por eso el filtro de la pantalla no lo
 # ofrece. El título se queda en ACCIONES: las filas viejas, de hasta un año, se
 # siguen leyendo con su nombre.
@@ -183,6 +193,12 @@ RETIRADAS = {"login.fallo", "clave.cambio", "contrato.barrido"}
 # de temporada, y corto para que la tabla no crezca sin techo en una base de
 # plan gratuito.
 DIAS_QUE_SE_GUARDA = 365
+
+
+def plural(n: int, uno: str, varios: str) -> str:
+    """«1 sede», «3 sedes»: el número con la palabra que le toca. La bitácora
+    decía «1 sede(s)», «17 mueble(s)» (2026-11-22)."""
+    return f"{n} {uno if n == 1 else varios}"
 
 
 def anotar(

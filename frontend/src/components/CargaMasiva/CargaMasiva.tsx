@@ -676,7 +676,7 @@ export default function CargaMasiva({
               style={{
                 alignSelf: "flex-start", marginTop: 4, height: 38, padding: "0 18px",
                 borderRadius: "var(--r-lg)", border: "none", background: "var(--accent)",
-                color: "#fff", fontSize: 13.5, fontWeight: 700,
+                color: "var(--accent-ink)", fontSize: 13.5, fontWeight: 700,
                 fontFamily: "inherit", cursor: "pointer",
               }}
             >

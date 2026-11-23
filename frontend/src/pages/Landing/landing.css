@@ -614,7 +614,9 @@ html.lp-activa body {
   .lp .legend li { font-size: var(--t-3xs); }
   .lp .legend .n { margin-left: 5px; }
   .lp .help { display: none; }
-  .lp .hud .rotulo { top: 8px; left: 10px; font-size: 10px; padding: 5px 9px; max-width: calc(100% - 160px); line-height: 1.35; }
+  /* Sin tocar las herramientas de la derecha (4 × 32 px + huecos): a 390 px la
+     píldora llegaba al botón «−» (2026-11-22). */
+  .lp .hud .rotulo { top: 8px; left: 10px; font-size: 10px; padding: 5px 9px; max-width: calc(100% - 186px); line-height: 1.35; }
   .lp .tools { top: 8px; right: 10px; }
   .lp .tool { height: 32px; min-width: 32px; padding: 0 8px; }
   .lp .tool span { display: none; }

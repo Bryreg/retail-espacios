@@ -14,6 +14,8 @@ interface ItemDelMenu {
   corto: string;
   /** Para qué sirve, en el `title`: el nombre solo no siempre lo dice. */
   para: string;
+  /** Lo que lee quien no administra, si `para` nombra plata (2026-11-22). */
+  paraSinPlata?: string;
   Icono: LucideIcon;
 }
 
@@ -25,7 +27,8 @@ export const ITEMS_DEL_MENU: ItemDelMenu[] = [
   { modulo: "contratos", largo: "Contratos", corto: "Contratos", Icono: FileText,
     para: "Qué está disponible para unas fechas y el contrato, ahí mismo" },
   { modulo: "indicadores", largo: "Indicadores", corto: "Indicadores", Icono: BarChart3,
-    para: "Cómo va la sede: canon, ocupación, vencimientos y lo que hay que revisar" },
+    para: "Cómo va la sede: canon, ocupación, vencimientos y lo que hay que revisar",
+    paraSinPlata: "Cómo va la sede: ocupación, vencimientos, montajes y lo que hay que revisar" },
   { modulo: "montajes", largo: "Montajes", corto: "Montajes", Icono: Hammer,
     para: "Que lo contratado y lo planificado quede armado en la tienda" },
   { modulo: "plano", largo: "Plano de la sede", corto: "Plano", Icono: IconoPlano,
@@ -37,8 +40,9 @@ function marcado(actual: Modulo | null): Modulo | null {
   return actual === "plano3d" || actual === "muebles" || actual === "caras" ? "plano" : actual;
 }
 
-function Item({ item, actual }: { item: ItemDelMenu; actual: Modulo | null }) {
-  const { modulo, largo, corto, para, Icono } = item;
+function Item({ item, actual, esAdmin }: { item: ItemDelMenu; actual: Modulo | null; esAdmin: boolean }) {
+  const { modulo, largo, corto, Icono } = item;
+  const para = esAdmin ? item.para : item.paraSinPlata ?? item.para;
   return (
     <Link
       to={RUTA_DE[modulo]}
@@ -69,7 +73,7 @@ export function MenuLateral({ actual, esAdmin, clienteNombre, sede, onAjustes }:
     <nav className="menu-lateral" aria-label="Módulos">
       <div className="marca">RECABRA</div>
       <div className="grupo">
-        {items.map((i) => <Item key={i.modulo} item={i} actual={actual} />)}
+        {items.map((i) => <Item key={i.modulo} item={i} actual={actual} esAdmin={esAdmin} />)}
       </div>
       {esAdmin && (
         <div className="grupo">
@@ -93,7 +97,7 @@ export function BarraDeAbajo({ actual, esAdmin }: { actual: Modulo | null; esAdm
   const items = ITEMS_DEL_MENU.filter((i) => puedeAbrir(i.modulo, esAdmin));
   return (
     <nav className="barra-abajo" aria-label="Módulos">
-      {items.map((i) => <Item key={i.modulo} item={i} actual={actual} />)}
+      {items.map((i) => <Item key={i.modulo} item={i} actual={actual} esAdmin={esAdmin} />)}
     </nav>
   );
 }

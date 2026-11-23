@@ -18,10 +18,13 @@ import "./linea.css";
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 const DIA = 86_400_000;
 
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** «30 nov 2026»: el formato corto de la app (decía «30/11/2026»). */
 function corta(fecha: string | Date | null): string {
   if (!fecha) return "—";
   const d = typeof fecha === "string" ? aFecha(fecha) : fecha;
-  return d.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
 }
 function iso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

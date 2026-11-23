@@ -21,6 +21,7 @@ import math
 
 from sqlalchemy.orm import Session
 
+from app.fechas import dia_corto
 from app.models.models import LayoutSnapshot
 from app.services import catalogo_muebles
 from app.services.partes import (
@@ -673,6 +674,25 @@ def sin_prefijo_de_sede(texto: str, sede: str) -> str:
     t = normalizar(texto)
     s = normalizar(sede)
     return t[len(s) + 1:] if s and t.startswith(f"{s}-") else t
+
+
+def codigo_para_leer(db: Session, codigo: str, sede: str) -> str:
+    """El código como lo escribe la pantalla (`codigoVisibleDe`), para los
+    correos de quien monta: «PUN-03·EN1», «GON-02·A·PC1», «GON-05·B», «PUN-04».
+    Sin la sede adelante y con la letra de la cara sólo si el mueble tiene dos
+    (2026-11-22: el correo decía «CENTRO-PUN-07» y Montajes «PUN-02-EN2»)."""
+    p = partir_codigo(codigo)
+    base = sin_prefijo_de_sede(p.base, sede) if sede else normalizar(p.base)
+    tramos = [base]
+    if p.cara == "B":
+        tramos.append("B")
+    else:
+        mueble = find_fixture_by_space_code(db, p.cara_entera)
+        if mueble is not None and caras_de(mueble) == 2:
+            tramos.append("A")
+    if p.parte is not None:
+        tramos.append(p.parte.sufijo)
+    return "·".join(tramos)
 
 
 class PlanoIndexado:
@@ -1449,14 +1469,14 @@ def contratos_que_quedarian_sin_mueble(
         if getattr(lease, "es_reserva", False):
             frases.append(
                 f"«{corto}» tiene una reserva de {quien} hasta el "
-                f"{lease.end_date.isoformat()}. Cancelala primero, o volvé a poner "
+                f"{dia_corto(lease.end_date)}. Cancelala primero, o volvé a poner "
                 f"el mueble: si se va del plano, la reserva queda viva y sin nada "
                 f"que la muestre."
             )
             continue
         frases.append(
             f"«{corto}» tiene un contrato de {quien} hasta el "
-            f"{lease.end_date.isoformat()}. Cancelalo primero, o volvé a poner "
+            f"{dia_corto(lease.end_date)}. Cancelalo primero, o volvé a poner "
             f"el mueble: si se va del plano, el contrato queda vivo y sin nada "
             f"que lo muestre."
         )

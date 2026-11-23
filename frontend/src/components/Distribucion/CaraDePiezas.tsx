@@ -194,7 +194,10 @@ export default function CaraDePiezas({ fixtureId, sede, onSoltar }: {
     ro.observe(svg);
     return () => ro.disconnect();
   }, [W, H, !!cara]);
-  const px = (n: number) => n / escala;
+  // En px de la app, como el resto del texto (la CTM ya trae la escala de la
+  // app: a 2560 × 1329 los rótulos quedaban chicos). Igual que el planograma.
+  const escalaDeLaApp = typeof document !== "undefined" ? (parseFloat(document.documentElement.dataset.escala ?? "") || 1) : 1;
+  const px = (n: number) => (n * escalaDeLaApp) / escala;
 
   const [cursor, setCursor] = useState<Punto | null>(null);
   /** Por dónde se pegó el punto que se apunta (las guías punteadas). */

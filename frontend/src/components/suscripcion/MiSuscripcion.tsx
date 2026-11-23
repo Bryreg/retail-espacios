@@ -41,6 +41,19 @@ function fecha(iso: string | null | undefined): string {
   return fechaCorta(diaEnColombia(iso));
 }
 
+const MESES_LARGOS = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+
+/** El período de una cuenta de cobro, `"2026-11"` → «noviembre 2026» (decía el
+ *  código). Lo que no tiene esa forma sale tal cual. */
+function mesDeCobro(periodo: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec((periodo ?? "").trim());
+  const nombre = m ? MESES_LARGOS[Number(m[2]) - 1] : undefined;
+  return m && nombre ? `${nombre} ${m[1]}` : periodo;
+}
+
 /** `$ 1.234.567`: pesos enteros, punto de miles. */
 function pesos(n: number): string {
   return "$ " + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -67,7 +80,9 @@ function estadoDeFactura(f: FacturaDeLaSuscripcion): string {
 const s = {
   bloque: { marginTop: 14 } as CSSProperties,
   titulo: { fontSize: 12, fontWeight: 600, color: "var(--ink-1)", marginBottom: 6 } as CSSProperties,
-  nota: { fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.5 } as CSSProperties,
+  // Letra ≥ 12 px de diseño: a la escala de los portátiles (0,9375) da ≥ 11 px
+  // efectivos; con 10,5–11,5 quedaba en ~9,8–10,8 (auditoría 2026-11-22).
+  nota: { fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5 } as CSSProperties,
   fila: {
     display: "flex", justifyContent: "space-between", gap: 10,
     padding: "4px 0", fontSize: 12, color: "var(--ink-2)",
@@ -76,9 +91,9 @@ const s = {
   lista: { borderTop: "1px solid var(--line-soft)" } as CSSProperties,
   item: {
     display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline",
-    padding: "6px 0", borderBottom: "1px solid var(--line-soft)", fontSize: 11.5, color: "var(--ink-2)",
+    padding: "6px 0", borderBottom: "1px solid var(--line-soft)", fontSize: 12, color: "var(--ink-2)",
   } as CSSProperties,
-  mut: { fontSize: 10.5, color: "var(--ink-3)" } as CSSProperties,
+  mut: { fontSize: 12, color: "var(--ink-3)" } as CSSProperties,
   caja: {
     background: "var(--surface-2)", border: "1px solid var(--line-soft)", borderRadius: "var(--r-md)",
     padding: "8px 10px",
@@ -89,7 +104,7 @@ const s = {
     background: "var(--surface-2)", color: "var(--ink-1)",
     fontSize: 12.5, fontFamily: "inherit", outline: "none",
   } as CSSProperties,
-  etiqueta: { display: "block", fontSize: 11, fontWeight: 500, color: "var(--ink-2)", margin: "6px 0 3px" } as CSSProperties,
+  etiqueta: { display: "block", fontSize: 12, fontWeight: 500, color: "var(--ink-2)", margin: "6px 0 3px" } as CSSProperties,
   boton: {
     height: 30, padding: "0 12px", borderRadius: "var(--r-md)",
     background: "var(--surface)", color: "var(--ink-2)", border: "1px solid var(--line)",
@@ -116,6 +131,11 @@ function DatosDeFacturacion({ datos, alGuardar }: { datos: Datos; alGuardar: () 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const guardar = async () => {
+    // Lo mismo que exige el servidor, dicho antes del viaje.
+    if (!razon.trim() || !nit.trim()) {
+      setMsg({ ok: false, text: !razon.trim() ? "Falta la razón social: es a nombre de quién salen las cuentas de cobro." : "Falta el NIT." });
+      return;
+    }
     setBusy(true);
     setMsg(null);
     try {
@@ -137,10 +157,14 @@ function DatosDeFacturacion({ datos, alGuardar }: { datos: Datos; alGuardar: () 
   return (
     <div style={s.bloque}>
       <div style={s.titulo}>Datos de facturación</div>
-      <label style={s.etiqueta}>Razón social</label>
-      <input style={s.input} value={razon} onChange={(e) => setRazon(e.target.value)} />
-      <label style={s.etiqueta}>NIT</label>
-      <input style={{ ...s.input, fontFamily: "var(--font-mono)" }} value={nit} onChange={(e) => setNit(e.target.value)} />
+      {/* Obligatorios (2026-11-22): una razón social vacía se guardaba igual. */}
+      <label style={s.etiqueta} htmlFor="fact-razon">Razón social</label>
+      <input id="fact-razon" required style={s.input} value={razon} onChange={(e) => setRazon(e.target.value)} />
+      <label style={s.etiqueta} htmlFor="fact-nit">NIT, con el dígito de verificación si lo tiene</label>
+      <input
+        id="fact-nit" required placeholder="900.123.456-7" inputMode="numeric"
+        style={{ ...s.input, fontFamily: "var(--font-mono)" }} value={nit} onChange={(e) => setNit(e.target.value)}
+      />
       <label style={s.etiqueta}>
         Correo de facturación (le llegan los avisos con montos; si es el de alguien de tu equipo que no es dueño, no
         se le mandan)
@@ -154,7 +178,7 @@ function DatosDeFacturacion({ datos, alGuardar }: { datos: Datos; alGuardar: () 
         </button>
       </div>
       {msg && (
-        <div style={{ marginTop: 8, fontSize: 11.5, fontWeight: 500, color: msg.ok ? "var(--success)" : "var(--danger)" }}>
+        <div style={{ marginTop: 8, fontSize: 12, fontWeight: 500, color: msg.ok ? "var(--success)" : "var(--danger)" }}>
           {msg.text}
         </div>
       )}
@@ -231,7 +255,7 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
             <div style={s.titulo}>Próxima a pagar</div>
             {prox ? (
               <div style={s.caja}>
-                <Fila etiqueta={`${prox.electronica ? "Factura" : "Cuenta de cobro"} ${prox.numero ?? ""} · ${prox.periodo}`}>
+                <Fila etiqueta={`${prox.electronica ? "Factura" : "Cuenta de cobro"} ${prox.numero ?? ""} · ${mesDeCobro(prox.periodo)}`}>
                   {cuandoVence(prox, datos.hoy)}
                 </Fila>
                 <Fila etiqueta="Total">{pesos(prox.total_cop)}</Fila>
@@ -280,7 +304,7 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
             {datos.facturas.map((f) => (
               <div key={f.id} style={s.item}>
                 <span>
-                  <span style={{ fontFamily: "var(--font-mono)" }}>{f.numero ?? "—"}</span> · {f.periodo}
+                  <span style={{ fontFamily: "var(--font-mono)" }}>{f.numero ?? "—"}</span> · {mesDeCobro(f.periodo)}
                   <div style={s.mut}>vence {fecha(f.vence_el)} · {estadoDeFactura(f)}</div>
                 </span>
                 <span style={s.cifra}>{pesos(f.total_cop)}</span>

@@ -59,6 +59,12 @@ export interface MiniMapaProps {
   /** Hace el plano elegible: se recibe el código corto del mueble tocado.
    *  Sin esto el mapa es de solo lectura, como en la pantalla del montaje. */
   onElegir?: (codigoCorto: string) => void;
+  /** «Cerca» (2026-11-22, el enlace de montaje en el celular): el encuadre se
+   *  acerca al destino —unos metros alrededor y la referencia más cercana—,
+   *  con los códigos de los muebles de al lado y las referencias en letra que
+   *  se lee. Sin esto, la tienda entera: en un celular el rótulo del destino
+   *  quedaba de 9,5 px y una punta, de cuatro píxeles. */
+  cerca?: boolean;
 }
 
 /** Alto mínimo y máximo del dibujo.
@@ -137,6 +143,7 @@ export default function MiniMapa({
   altoMax = ALTO_MAX,
   colorDe,
   onElegir,
+  cerca = false,
 }: MiniMapaProps) {
   const escena = useMemo(() => {
     if (fixtures.length === 0) return null;
@@ -155,10 +162,30 @@ export default function MiniMapa({
       const fp = footprint2D(f);
       return { x0: f.cx - fp.w / 2, x1: f.cx + fp.w / 2, z0: f.cz - fp.d / 2, z1: f.cz + fp.d / 2 };
     });
-    const minX = Math.min(...cajas0.map((c) => c.x0)) - M;
-    const maxX = Math.max(...cajas0.map((c) => c.x1)) + M;
-    const minZ = Math.min(...cajas0.map((c) => c.z0)) - M;
-    const maxZ = Math.max(...cajas0.map((c) => c.z1)) + M;
+    let minX = Math.min(...cajas0.map((c) => c.x0)) - M;
+    let maxX = Math.max(...cajas0.map((c) => c.x1)) + M;
+    let minZ = Math.min(...cajas0.map((c) => c.z0)) - M;
+    let maxZ = Math.max(...cajas0.map((c) => c.z1)) + M;
+    const iDestino = fixtures.findIndex((f) => f.code.toUpperCase() === code);
+    if (cerca && iDestino >= 0) {
+      // Unos metros alrededor del destino y, si está a mano, el pedazo más
+      // cercano de la referencia que da la frase («A unos 4 m de las cajas»).
+      const t = cajas0[iDestino];
+      let x0 = t.x0 - 4, x1 = t.x1 + 4, z0 = t.z0 - 3, z1 = t.z1 + 3;
+      let mejor: { x: number; z: number; d: number } | null = null;
+      fixtures.forEach((f, i) => {
+        if (i === iDestino || !REFERENCIAS[f.type]) return;
+        const c = cajas0[i];
+        const x = Math.min(Math.max((t.x0 + t.x1) / 2, c.x0), c.x1);
+        const z = Math.min(Math.max((t.z0 + t.z1) / 2, c.z0), c.z1);
+        const d = Math.hypot(x - (t.x0 + t.x1) / 2, z - (t.z0 + t.z1) / 2);
+        if (d <= 12 && (!mejor || d < mejor.d)) mejor = { x, z, d };
+      });
+      const m = mejor as { x: number; z: number; d: number } | null;
+      if (m) { x0 = Math.min(x0, m.x - 1.5); x1 = Math.max(x1, m.x + 1.5); z0 = Math.min(z0, m.z - 1.5); z1 = Math.max(z1, m.z + 1.5); }
+      // Ni más grande que la tienda ni fuera de ella.
+      minX = Math.max(minX, x0); maxX = Math.min(maxX, x1); minZ = Math.max(minZ, z0); maxZ = Math.min(maxZ, z1);
+    }
 
     const anchoM = Math.max(maxX - minX, 0.1);
     const fondoM = Math.max(maxZ - minZ, 0.1);
@@ -202,8 +229,27 @@ export default function MiniMapa({
 
     // Etiquetas de referencia: una sola por tipo, sobre el grupo más grande.
     // Repetir "Cajas" cinco veces sobre cinco cajas no orienta, ensucia.
-    const etiquetas: { x: number; y: number; texto: string; ancho: number }[] = [];
-    for (const [tipo, ref] of Object.entries(REFERENCIAS)) {
+    const etiquetas: { x: number; y: number; texto: string; ancho: number; codigo?: boolean }[] = [];
+    // De cerca, la letra es más grande y cada referencia y cada mueble de al
+    // lado dice qué es: es lo que se mira para orientarse frente al pasillo.
+    const letra = cerca ? 12.5 : 8.5;
+    const dentro = (x: number, y: number) => x >= 4 && x <= ancho - 4 && y >= 8 && y <= height - 6;
+    if (cerca) {
+      for (const c of cajas) {
+        if (c.destino) continue;
+        const ref = REFERENCIAS[c.f.type];
+        // El centro de lo que se ve de la caja (una pared de 26 m entra a medias).
+        const x = (Math.max(c.x, 0) + Math.min(c.x + c.w, ancho)) / 2;
+        const y = (Math.max(c.y, 0) + Math.min(c.y + c.h, height)) / 2;
+        if (!dentro(x, y)) continue;
+        const texto = ref ? ref.corto : isRentable(c.f) ? nombreDeMueble(c.f) : null;
+        if (!texto) continue;
+        const anchoT = texto.length * (ref ? 8.6 : 7.4) + 10;
+        if (etiquetas.some((e) => Math.abs(e.x - x) < (anchoT + e.ancho) / 2 && Math.abs(e.y - y) < 17)) continue;
+        etiquetas.push({ x, y, texto, ancho: anchoT, codigo: !ref });
+      }
+    }
+    for (const [tipo, ref] of Object.entries(cerca ? {} : REFERENCIAS)) {
       const grupo = fixtures.filter((f) => f.type === tipo);
       if (grupo.length === 0) continue;
       const cx = grupo.reduce((a, f) => a + f.cx, 0) / grupo.length;
@@ -231,11 +277,11 @@ export default function MiniMapa({
     const mx = (xPx: number) => minX + (xPx - offX) / escala;
     const mz = (yPx: number) => minZ + (yPx - offY) / escala;
 
-    return { cajas, destino: destino as Caja | null, etiquetas, height, px, py, mx, mz, escala };
-  }, [fixtures, targetCode, ancho, altoMax, colorDe]);
+    return { cajas, destino: destino as Caja | null, etiquetas, height, px, py, mx, mz, escala, letra };
+  }, [fixtures, targetCode, ancho, altoMax, colorDe, cerca]);
 
   if (!escena) return null;
-  const { cajas, destino, etiquetas, height, px, py, mx, mz } = escena;
+  const { cajas, destino, etiquetas, height, px, py, mx, mz, letra } = escena;
 
   /** Traduce el clic del navegador a metros de la tienda.
    *
@@ -292,18 +338,22 @@ export default function MiniMapa({
           </rect>
         ))}
 
-      {etiquetas.map((e) => (
+      {etiquetas.map((e, i) => (
         <text
-          key={e.texto}
+          key={`${e.texto}-${i}`}
           x={e.x}
-          y={e.y + 3}
+          y={e.y + letra * 0.35}
           textAnchor="middle"
           style={{
-            fontSize: 8.5,
+            fontSize: e.codigo ? letra : letra + 0.5,
             fontWeight: 700,
-            fill: "var(--ink-3)",
-            letterSpacing: "0.04em",
+            fill: e.codigo ? "var(--ink-2)" : "var(--ink-3)",
+            fontFamily: e.codigo ? "var(--font-mono)" : undefined,
+            letterSpacing: e.codigo ? undefined : "0.04em",
             textTransform: "uppercase",
+            paintOrder: "stroke",
+            stroke: "var(--surface-2)",
+            strokeWidth: cerca ? 3 : 0,
           }}
         >
           {e.texto}
@@ -375,13 +425,15 @@ export default function MiniMapa({
               zona más cargada del plano, que es la que hay que leer. */}
           {(() => {
             const texto = nombreDeMueble(destino.f);
-            const anchoPastilla = texto.length * 5.6 + 10;
+            // De cerca, la pastilla y su letra crecen con el resto.
+            const fsP = cerca ? 13 : 9.5, altoP = cerca ? 19 : 13;
+            const anchoPastilla = texto.length * (cerca ? 7.9 : 5.6) + (cerca ? 14 : 10);
             const cxD = destino.x + destino.w / 2;
             const radio = Math.max(destino.w, destino.h) / 2 + 11;
             // Arriba salvo que no quepa: contra el borde superior se voltea.
-            const arriba = destino.y + destino.h / 2 - radio - 13 > 2;
+            const arriba = destino.y + destino.h / 2 - radio - altoP > 2;
             const yPastilla = arriba
-              ? destino.y + destino.h / 2 - radio - 13
+              ? destino.y + destino.h / 2 - radio - altoP
               : destino.y + destino.h / 2 + radio + 3;
             return (
               <>
@@ -389,15 +441,17 @@ export default function MiniMapa({
                   x={cxD - anchoPastilla / 2}
                   y={yPastilla}
                   width={anchoPastilla}
-                  height={13}
-                  rx={6.5}
+                  height={altoP}
+                  rx={altoP / 2}
                   fill="var(--accent)"
                 />
+                {/* `--accent-ink`, la tinta sobre el acento de cada tema: en
+                    oscuro el acento es claro y el blanco no se leía. */}
                 <text
                   x={cxD}
-                  y={yPastilla + 9.3}
+                  y={yPastilla + altoP * 0.72}
                   textAnchor="middle"
-                  style={{ fontSize: 9.5, fontWeight: 700, fill: "#fff" }}
+                  style={{ fontSize: fsP, fontWeight: 700, fill: "var(--accent-ink)" }}
                 >
                   {texto}
                 </text>

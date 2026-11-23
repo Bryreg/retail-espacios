@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { horaEnColombia } from "../../utils/canon";
 import { createPortal } from "react-dom";
 import { useFixtureStore, selectHasPendingWork } from "../../store/fixtureStore";
 import { useAuthStore, selectIsAdmin } from "../../store/authStore";
@@ -83,7 +84,13 @@ export default function SyncStatus() {
   const hayConflicto = conflictSedes.length > 0;
   const rechazoSedes = Object.keys(rechazos);
   const hayRechazo = rechazoSedes.length > 0;
-  const hayPanel = hayConflicto || hayRechazo;
+  // El panel se puede ocultar (pulido 2026-11-22): abierto tapaba la barra de
+  // herramientas del plano (Rotar, Duplicar, Eliminar) y su «Guardado».
+  // Queda la palabra roja de arriba; tocarla lo vuelve a abrir. Un rechazo o
+  // un conflicto NUEVO lo abre otra vez solo.
+  const firmaDelPanel = JSON.stringify([rechazoSedes.map((x) => [x, rechazos[x].message]), conflictSedes]);
+  const [ocultoPara, setOcultoPara] = useState<string | null>(null);
+  const hayPanel = (hayConflicto || hayRechazo) && ocultoPara !== firmaDelPanel;
 
   // ── Dónde dibujar el panel ────────────────────────────────────────────────
   // El header lleva `overflow: hidden` para que la fila de pestañas no lo
@@ -132,6 +139,7 @@ export default function SyncStatus() {
   }, [hayConflicto, conflictSedes.join("|")]);
 
   async function handleSync() {
+    if (ocultoPara !== null && ocultoPara === firmaDelPanel) { setOcultoPara(null); return; }
     if (busy) return;
     const store = useFixtureStore.getState();
     // Push first so local work is never lost, then pull everyone else's.
@@ -166,7 +174,7 @@ export default function SyncStatus() {
   })();
 
   const lastSyncLabel = lastSyncedAt
-    ? new Date(lastSyncedAt).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })
+    ? horaEnColombia(new Date(lastSyncedAt).toISOString())
     : null;
 
   return (
@@ -226,6 +234,13 @@ export default function SyncStatus() {
               a pasar por la misma comprobación y volvería a fallar, así que
               «Conservar la mía» sería un lazo. Lo que destraba esto es corregir
               el nombre en el plano, y entonces el reintento entra solo. */}
+          <button type="button" onClick={() => setOcultoPara(firmaDelPanel)} data-ocultar-aviso-de-guardado
+            title="Ocultar este aviso (tocá el estado de arriba para volver a verlo)"
+            style={{ float: "right", marginLeft: 8, height: 28, padding: "0 10px", borderRadius: "var(--r-md)",
+              border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink-2)",
+              fontSize: 12, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}>
+            Ocultar
+          </button>
           {hayRechazo && (
             <div style={{ marginBottom: hayConflicto ? 14 : 0 }}>
               <p style={{ fontSize: 12, fontWeight: 600, color: "var(--danger)", marginBottom: 6 }}>
@@ -234,7 +249,7 @@ export default function SyncStatus() {
               {rechazoSedes.map((sede) => (
                 <div key={sede} style={{ marginBottom: 8 }}>
                   {rechazoSedes.length > 1 && (
-                    <p style={{ fontSize: 9.5, color: "var(--ink-3)", letterSpacing: "0.03em",
+                    <p style={{ fontSize: 11, color: "var(--ink-3)", letterSpacing: "0.03em",
                       textTransform: "uppercase", marginBottom: 2 }}>
                       {sede}
                     </p>
@@ -252,7 +267,7 @@ export default function SyncStatus() {
                   )}
                 </div>
               ))}
-              <p style={{ fontSize: 10.5, color: "var(--ink-3)", lineHeight: 1.45, marginTop: 2 }}>
+              <p style={{ fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.45, marginTop: 2 }}>
                 No se escribió nada en el servidor y el cambio sigue en esta computadora, sin
                 subir. {salidaDelRechazo(rechazoSedes.map((x) => rechazos[x].code))}
               </p>
@@ -301,7 +316,7 @@ export default function SyncStatus() {
                   </div>
                 );
               })}
-              <p style={{ fontSize: 10.5, color: "var(--ink-3)", lineHeight: 1.45, marginTop: 2 }}>
+              <p style={{ fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.45, marginTop: 2 }}>
                 «Conservar la mía» sube lo de esta computadora y pisa lo del servidor.
                 No borra nada de acá.
               </p>

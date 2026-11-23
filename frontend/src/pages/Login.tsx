@@ -10,13 +10,16 @@ import {
 } from "../utils/ingreso";
 import { altaCliente, sugerirSlug, SLUG_VALIDO } from "../api/clientes";
 import { leerTerminos } from "../api/legal";
-import { describeError } from "../api/client";
+import { describeError, LLAVE_SESION_CERRADA } from "../api/client";
+import { altoDeLaVentana, useEscalaDeLaApp } from "../escala";
 import {
   firebaseDisponible, loginConGoogle, loginConCorreo, registrarConCorreo,
   reenviarVerificacion, resetearClave, obtenerIdTokenFresco, signOutFirebase,
   describirErrorFirebase,
 } from "../api/firebase";
 import { useAuthStore } from "../store/authStore";
+import { fechaCorta } from "../utils/propuesta";
+import { diaEnColombia } from "../utils/canon";
 
 // ─── Login page ──────────────────────────────────────────────────────────────
 //
@@ -97,7 +100,7 @@ const inputStyle: React.CSSProperties = {
 const linkButtonStyle: React.CSSProperties = {
   background: "transparent", border: "none", padding: 0,
   color: "var(--accent)", cursor: "pointer",
-  fontSize: 11.5, fontWeight: 600, fontFamily: "inherit",
+  fontSize: 12, fontWeight: 600, fontFamily: "inherit",
   textAlign: "left",
 };
 
@@ -144,10 +147,25 @@ function AvisoInvitacion({ vista }: { vista: InvitacionVista | "invalida" }) {
       </div>
     );
   }
+  if (vista.estado === "cancelada" || vista.estado === "reemplazada") {
+    return (
+      <div style={cajaAvisoStyle} role="status" data-invitacion={vista.estado}>
+        {vista.estado === "reemplazada" ? (
+          <>
+            Esta invitación a <b style={{ color: "var(--ink-1)" }}>{vista.cliente_nombre}</b> se
+            reemplazó por una más nueva. Entrá desde el enlace del último correo que te llegó.
+          </>
+        ) : (
+          <>
+            Esta invitación a <b style={{ color: "var(--ink-1)" }}>{vista.cliente_nombre}</b> se
+            canceló. Si tenías que entrar, pedile una nueva a quien te invitó.
+          </>
+        )}
+      </div>
+    );
+  }
   if (vista.estado === "vencida") {
-    const fecha = new Date(vista.expira_en).toLocaleDateString("es-CO", {
-      day: "numeric", month: "short", year: "numeric",
-    });
+    const fecha = fechaCorta(diaEnColombia(vista.expira_en));
     return (
       <div style={cajaAvisoStyle} role="status">
         La invitación a <b style={{ color: "var(--ink-1)" }}>{vista.cliente_nombre}</b> venció
@@ -171,6 +189,41 @@ function AvisoInvitacion({ vista }: { vista: InvitacionVista | "invalida" }) {
   );
 }
 
+/** La pantalla de ingreso a página entera crece y se achica con la ventana,
+ *  como el tablero (auditoría 2026-11-22). Componente aparte porque el hook no
+ *  puede ser condicional y en la hoja de la portada no va. */
+function ConEscala() {
+  useEscalaDeLaApp();
+  return null;
+}
+
+/** «Token inválido o expirado» es lo que dice el servidor de un token de Google
+ *  o de correo que no sirve (venció mientras se completaba el formulario, por
+ *  ejemplo). Dicho para la persona. */
+function errorDeIdentidad(err: unknown, porDefecto: string): string {
+  const status = (err as { response?: { status?: number } })?.response?.status;
+  if (status === 401) {
+    const texto = describeError(err, "");
+    if (!texto || /token/i.test(texto)) {
+      return "No pudimos confirmar tu cuenta: la sesión de Google o de correo venció. Volvé a ingresar y probá de nuevo.";
+    }
+    return texto;
+  }
+  return describeError(err, porDefecto);
+}
+
+/** ¿La sesión anterior se cerró sola (un 401 adentro)? Se lee una vez y se
+ *  borra: el aviso es para esta llegada al ingreso, no para la próxima. */
+function leerSesionCerrada(): boolean {
+  try {
+    const habia = window.sessionStorage.getItem(LLAVE_SESION_CERRADA) === "1";
+    window.sessionStorage.removeItem(LLAVE_SESION_CERRADA);
+    return habia;
+  } catch {
+    return false;
+  }
+}
+
 /** `enHoja`: el formulario vive adentro de la hoja de ingreso que se abre
  *  sobre la landing (`components/HojaIngreso.tsx`): sin la pantalla completa
  *  ni la tarjeta con borde, y con el modo inicial que pidió el botón de la
@@ -181,6 +234,9 @@ export default function Login({ enHoja = false, modoInicial }: {
 } = {}) {
   const setAuth = useAuthStore((s) => s.setAuth);
   const setPedirTerminos = useAuthStore((s) => s.setPedirTerminos);
+  // «Tu sesión se cerró» (auditoría 2026-11-22): un 401 adentro dejaba a la
+  // persona en el ingreso (o en la portada) sin decir por qué.
+  const [sesionCerrada] = useState(() => (typeof window === "undefined" ? false : leerSesionCerrada()));
 
   // ─── El enlace de la invitación ─────────────────────────────────────────
   // Se lee UNA vez, al montar. `vistaInvitacion` es lo que dice el backend
@@ -310,7 +366,7 @@ export default function Login({ enHoja = false, modoInicial }: {
       setSinCliente(true);
       return;
     }
-    setFbError(describeError(err, "No se pudo verificar tu identidad."));
+    setFbError(errorDeIdentidad(err, "No se pudo verificar tu identidad."));
   };
 
   const cambiarAltaNombre = (v: string) => {
@@ -367,8 +423,9 @@ export default function Login({ enHoja = false, modoInicial }: {
         undefined, undefined, undefined, r.rol_cliente ?? "owner"
       );
     } catch (err) {
-      // 409/403/422/429: el detail del backend se muestra tal cual.
-      setAltaError(describeError(err, "No se pudo crear el supermercado."));
+      // 409/403/422/429: el detail del backend se muestra tal cual; un 401 (el
+      // token de Google o de correo ya no sirve), en palabras.
+      setAltaError(errorDeIdentidad(err, "No se pudo crear el supermercado."));
     } finally {
       setAltaBusy(false);
     }
@@ -580,15 +637,21 @@ export default function Login({ enHoja = false, modoInicial }: {
   const Raiz = enHoja ? "div" : "main";
   return (
     <Raiz
+      // `minHeight` y la tarjeta con `margin: auto` (2026-11-22): con
+      // `height: 100dvh` y centrado por flex, una tarjeta más alta que la
+      // ventana (invitación + error a 1280×650) quedaba cortada arriba y sin
+      // scroll. Así se centra cuando entra y se desplaza cuando no.
       style={enHoja ? { padding: 0 } : {
-        height: "100dvh",
-        display: "flex", alignItems: "center", justifyContent: "center",
+        minHeight: altoDeLaVentana,
+        display: "flex", flexDirection: "column",
         background: "var(--bg)",
         padding: 20,
       }}
     >
+      {!enHoja && <ConEscala />}
       <div
         style={{
+          margin: enHoja ? undefined : "auto",
           width: "100%", maxWidth: enHoja ? "none" : 348,
           background: enHoja ? "transparent" : "var(--surface)",
           border: enHoja ? 0 : "1px solid var(--line)",
@@ -611,6 +674,12 @@ export default function Login({ enHoja = false, modoInicial }: {
           Gestión de espacios comerciales
         </p>
 
+        {sesionCerrada && !membresias && !errorInvitacion && (
+          <div style={cajaAvisoStyle} role="status" data-sesion-cerrada>
+            <div style={{ fontWeight: 700, color: "var(--ink-1)", marginBottom: 2 }}>Tu sesión se cerró</div>
+            Venció, se cerró desde otro lado o cambiaron tu acceso. Volvé a entrar para seguir.
+          </div>
+        )}
         {firebaseDisponible && (
           <div style={{ width: "100%" }}>
             {vistaInvitacion && !errorInvitacion && !membresias && <AvisoInvitacion vista={vistaInvitacion} />}
@@ -622,7 +691,7 @@ export default function Login({ enHoja = false, modoInicial }: {
                   borderRadius: "var(--r-md)",
                   border: "1px solid var(--line)",
                   background: "var(--surface-2)",
-                  fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.5,
+                  fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5,
                 }}
               >
                 El ingreso con Google o correo no está disponible en este
@@ -667,7 +736,7 @@ export default function Login({ enHoja = false, modoInicial }: {
                     "Tu cuenta no tiene acceso a ningún supermercado."
                   )}
                 </p>
-                <p style={{ margin: "0 0 14px", fontSize: 11.5, color: "var(--ink-2)", lineHeight: 1.55 }}>
+                <p style={{ margin: "0 0 14px", fontSize: 12, color: "var(--ink-2)", lineHeight: 1.55 }}>
                   Si te invitaron, entrá con la misma cuenta a la que llegó la invitación.
                   Si no la encontrás, pedile a quien te invitó que te la mande de nuevo: la
                   invitación vence a los 7 días.
@@ -690,7 +759,7 @@ export default function Login({ enHoja = false, modoInicial }: {
                     existe, no a crear otro. */}
                 {!invitacion && (
                   <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
-                    <p style={{ margin: "0 0 6px", fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.5 }}>
+                    <p style={{ margin: "0 0 6px", fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5 }}>
                       ¿Vas a registrar tu supermercado en RECABRA?
                     </p>
                     <button type="button" onClick={() => setFundando(true)} style={linkButtonStyle}>
@@ -702,7 +771,7 @@ export default function Login({ enHoja = false, modoInicial }: {
             ) : sinCliente ? (
               // ── Fase 2: fundar el supermercado, ahora a pedido ──────────
               <div style={{ width: "100%", marginBottom: 18 }}>
-                <p style={{ margin: "0 0 14px", fontSize: 11.5, color: "var(--ink-2)", lineHeight: 1.5 }}>
+                <p style={{ margin: "0 0 14px", fontSize: 12, color: "var(--ink-2)", lineHeight: 1.5 }}>
                   Esto crea un supermercado <b>nuevo y vacío</b>, con vos como dueño,
                   separado de cualquier otro. Si trabajás para un supermercado que ya usa
                   RECABRA, no lo crees: pedile a su dueño una invitación a tu correo.
@@ -732,7 +801,7 @@ export default function Login({ enHoja = false, modoInicial }: {
                       placeholder="la_esquina"
                       style={{ ...inputStyle, fontFamily: "var(--font-mono)" }}
                     />
-                    <div style={{ marginTop: 5, fontSize: 10.5, color: "var(--ink-4)", lineHeight: 1.4 }}>
+                    <div style={{ marginTop: 5, fontSize: 12, color: "var(--ink-3)", lineHeight: 1.4 }}>
                       Minúsculas, sin espacios ni tildes, arranca con una letra. Así lo
                       identifica el sistema — no se puede cambiar después.
                     </div>
@@ -744,7 +813,7 @@ export default function Login({ enHoja = false, modoInicial }: {
                     style={{
                       display: "flex", alignItems: "flex-start", gap: 8,
                       marginBottom: 12, cursor: "pointer",
-                      fontSize: 11.5, color: "var(--ink-2)", lineHeight: 1.5,
+                      fontSize: 12, color: "var(--ink-2)", lineHeight: 1.5,
                     }}
                   >
                     <input
@@ -773,7 +842,7 @@ export default function Login({ enHoja = false, modoInicial }: {
                       style={{
                         display: "flex", alignItems: "flex-start", gap: 8,
                         marginBottom: 12, cursor: "pointer",
-                        fontSize: 11.5, color: "var(--ink-2)", lineHeight: 1.5,
+                        fontSize: 12, color: "var(--ink-2)", lineHeight: 1.5,
                       }}
                     >
                       <input
@@ -872,6 +941,13 @@ export default function Login({ enHoja = false, modoInicial }: {
             ) : (
               // ── Google + correo/contraseña ───────────────────────────────
               <div style={{ width: "100%", marginBottom: 18 }}>
+                {/* El modo registro dice qué es (2026-11-22): sólo cambiaban el
+                    botón y el enlace de abajo. */}
+                {fbMode === "registro" && (
+                  <h2 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 700, color: "var(--ink-1)" }} data-titulo-registro>
+                    Crear una cuenta
+                  </h2>
+                )}
                 <button
                   type="button"
                   onClick={conGoogle}
@@ -892,7 +968,7 @@ export default function Login({ enHoja = false, modoInicial }: {
 
                 <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "4px 0 12px" }}>
                   <div style={{ flex: 1, height: 1, background: "var(--line)" }} />
-                  <span style={{ fontSize: 11, color: "var(--ink-4)" }}>o con correo</span>
+                  <span style={{ fontSize: 12, color: "var(--ink-3)" }}>o con correo</span>
                   <div style={{ flex: 1, height: 1, background: "var(--line)" }} />
                 </div>
 
@@ -990,7 +1066,7 @@ export default function Login({ enHoja = false, modoInicial }: {
               borderRadius: "var(--r-md)",
               border: "1px solid var(--line)",
               background: "var(--surface-2)",
-              fontSize: 11.5, color: "var(--ink-3)", lineHeight: 1.5,
+              fontSize: 12, color: "var(--ink-3)", lineHeight: 1.5,
             }}
           >
             El ingreso no está configurado en este servidor. Escribinos para que
@@ -1006,7 +1082,7 @@ export default function Login({ enHoja = false, modoInicial }: {
             href="/politica-datos"
             target="_blank"
             rel="noreferrer"
-            style={{ fontSize: 10.5, color: "var(--ink-4)", textDecoration: "none" }}
+            style={{ fontSize: 12, color: "var(--ink-3)", textDecoration: "none" }}
           >
             Política de Tratamiento de Datos Personales
           </a>

@@ -18,11 +18,11 @@ export type EstadoDeMontajeEnElMapa = "no_realizado" | "no_coincide" | "sin_mont
 export const ORDEN_DEL_MONTAJE: readonly EstadoDeMontajeEnElMapa[] = ["no_realizado", "no_coincide", "sin_montar", "guia", "por_verificar"];
 
 export const TEXTO_DEL_MONTAJE: Record<EstadoDeMontajeEnElMapa, string> = {
-  no_realizado: "no realizado",
+  no_realizado: "no se pudo",
   no_coincide: "no coincide",
   sin_montar: "sin montar",
   guia: "guía sin enviar",
-  por_verificar: "por verificar",
+  por_verificar: "sin verificar",
 };
 
 /** Lo que el mapa sabe de UNA cara. La plata es `null` para quien no la ve. */
@@ -120,12 +120,12 @@ export function porcentajesQueSuman(valores: readonly number[]): number[] {
 
 export type TipoDeAccion =
   | "renovar" | "vencido" | "ventas" | "no_montado" | "planograma_no_se_pudo"
-  | "planograma_sin_montar" | "planograma_por_revisar" | "planograma_no_coincide" | "sin_montar";
+  | "planograma_sin_montar" | "planograma_por_revisar" | "planograma_no_coincide" | "sin_montar" | "no_coincide";
 
 /** Qué tan alta va cada tipo: lo que ya es plata que se pierde, primero. */
 const PESO: Record<TipoDeAccion, number> = {
   vencido: 100, renovar: 90, ventas: 80, no_montado: 70, planograma_no_se_pudo: 60,
-  planograma_sin_montar: 50, sin_montar: 45, planograma_no_coincide: 40, planograma_por_revisar: 30,
+  planograma_sin_montar: 50, sin_montar: 45, no_coincide: 42, planograma_no_coincide: 40, planograma_por_revisar: 30,
 };
 
 export interface Accion {

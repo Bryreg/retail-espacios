@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Check, CircleAlert, CircleCheck, ListChecks, Printer, RefreshCw, Send, X } from "lucide-react";
+import { Camera, Check, CircleAlert, CircleCheck, ImagePlus, ListChecks, Printer, RefreshCw, Send, X } from "lucide-react";
 import { describeError } from "../api/client";
 import { avisarMontaje, leerGuiaDelEnlace, subirFoto, urlDeFoto, type Guia, type MotivoDeNoMontaje } from "../api/guia";
 import { rechazoDe } from "../api/participaciones";
@@ -32,6 +32,13 @@ export default function GuiaDeMontaje() {
   const [subiendo, setSubiendo] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const archivo = useRef<HTMLInputElement>(null);
+  /** La galería, aparte: con `capture`, Android sólo ofrece la cámara (como en
+   *  el formulario de montaje). */
+  const galeria = useRef<HTMLInputElement>(null);
+  /** Se está corrigiendo un aviso ya mandado: vuelve a abrir la pregunta.
+   *  Sin esto, después de «Avisar» el botón seguía activo y cada toque
+   *  mandaba otro aviso (2026-11-22). */
+  const [corrigiendo, setCorrigiendo] = useState(false);
   const [como, setComo] = useState<"montada" | "no_se_pudo">("montada");
   const [motivo, setMotivo] = useState<MotivoDeNoMontaje | null>(null);
   const [nota, setNota] = useState("");
@@ -64,6 +71,7 @@ export default function GuiaDeMontaje() {
     } finally {
       setSubiendo(false);
       if (archivo.current) archivo.current.value = "";
+      if (galeria.current) galeria.current.value = "";
     }
   }
 
@@ -78,7 +86,8 @@ export default function GuiaDeMontaje() {
     try {
       const r = await avisarMontaje(como === "montada" ? { estado: "montada" } : { estado: "no_se_pudo", motivo, nota: nota.trim() || null });
       setGuia((g) => (g ? { ...g, aviso: r.aviso, correccion: null } : g));
-      setAviso({ ok: true, texto: como === "montada" ? "Listo: avisaste que quedó montada. Gracias." : "Listo: avisaste que no se pudo. Gracias." });
+      setCorrigiendo(false);
+      setAviso({ ok: true, texto: "Gracias: le llegó a quien administra la sede." });
     } catch (e) {
       setAviso({ ok: false, texto: rechazoDe(e)?.message || describeError(e, "No se pudo avisar. Probá de nuevo.") });
     } finally {
@@ -91,7 +100,7 @@ export default function GuiaDeMontaje() {
       <div className="mx-auto flex w-full max-w-[920px] flex-col gap-3 p-3 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-semibold uppercase tracking-widest text-ink-3">RECABRA · guía de montaje</p>
-          <TemaToggle />
+          <TemaToggle estilo={{ width: 44, height: 44, marginRight: -8 }} />
         </div>
         {estado === "cargando" && <p className="text-sm text-ink-2">Abriendo la guía…</p>}
         {estado === "vencido" && (
@@ -103,7 +112,7 @@ export default function GuiaDeMontaje() {
         {estado === "error" && (
           <div className="rounded-2xl border border-line bg-surface p-4 text-sm">
             <p>{error}</p>
-            <button type="button" className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold" onClick={leer}>
+            <button type="button" className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm font-semibold" onClick={leer}>
               <RefreshCw {...ICONO} />Probar de nuevo
             </button>
           </div>
@@ -128,12 +137,29 @@ export default function GuiaDeMontaje() {
                   <ListChecks {...ICONO} style={{ color: "rgb(var(--libre-txt-rgb))" }} />Marcaste <b>{marcados[0]} de {marcados[1]}</b> números
                 </p>
               )}
-              {guia.aviso && !aviso && (
-                <p className="text-xs text-ink-3" data-ya-avisaste>
-                  Ya avisaste {guia.aviso.estado === "montada" ? "que quedó montada" : "que no se pudo"} · {cuandoPaso(guia.aviso.en, guia.hoy)}. Si cambió algo, avisá de nuevo.
-                </p>
-              )}
-              <b className="text-base">¿Cómo quedó?</b>
+              {/* Ya avisó (y nadie pidió corregir): queda hecho, con la hora y
+                  «Corregir el aviso». Antes el formulario seguía abierto y cada
+                  toque mandaba otro aviso. */}
+              {guia.aviso && !guia.correccion && !corrigiendo ? (
+                <div className="flex flex-col gap-2 rounded-xl border p-3" data-ya-avisaste
+                  style={{ borderColor: "rgb(var(--libre-borde-rgb))", background: "rgb(var(--libre-suave-rgb))" }}>
+                  <p className="flex items-start gap-2 text-sm">
+                    <CircleCheck {...ICONO} style={{ color: "rgb(var(--libre-txt-rgb))", marginTop: 2, flexShrink: 0 }} />
+                    <span>
+                      <b>Ya avisaste {guia.aviso.estado === "montada" ? "que quedó montada" : "que no se pudo"}</b> · {cuandoPaso(guia.aviso.en, guia.hoy)}.
+                      {guia.aviso.estado === "no_se_pudo" && guia.aviso.motivo_legible ? ` ${guia.aviso.motivo_legible}.` : ""}
+                    </span>
+                  </p>
+                  {aviso?.ok && <p role="status" className="text-xs text-ink-2">{aviso.texto}</p>}
+                  <button type="button" className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-semibold"
+                    onClick={() => { setCorrigiendo(true); setAviso(null); setComo(guia.aviso!.estado); setMotivo(guia.aviso!.motivo); setNota(guia.aviso!.nota ?? ""); }}
+                    data-corregir-aviso>
+                    Corregir el aviso
+                  </button>
+                </div>
+              ) : (
+              <>
+              <b className="text-base">{corrigiendo ? "Corregí cómo quedó" : "¿Cómo quedó?"}</b>
               <div className="grid grid-cols-2 gap-0.5 rounded-xl border border-line bg-surface-2 p-[3px]" role="radiogroup" aria-label="Cómo quedó">
                 {([["montada", "Quedó montada", Check], ["no_se_pudo", "No se pudo", X]] as const).map(([id, texto, Icono]) => (
                   <button key={id} type="button" role="radio" aria-checked={como === id} onClick={() => { setComo(id); setAviso(null); }} data-como={id}
@@ -143,15 +169,20 @@ export default function GuiaDeMontaje() {
                 ))}
               </div>
               <input ref={archivo} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void subir(e.target.files?.[0])} />
+              <input ref={galeria} type="file" accept="image/*" className="hidden" onChange={(e) => void subir(e.target.files?.[0])} />
               {como === "montada" ? (
                 <>
-                  <button type="button" className="flex items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line bg-surface p-3 text-left"
+                  <button type="button" className="flex min-h-[56px] items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-line bg-surface p-3 text-left"
                     onClick={() => archivo.current?.click()} disabled={subiendo} data-tomar-foto>
                     <Camera {...ICONO} />
                     <span className="flex flex-col">
                       <b className="text-sm">{subiendo ? "Subiendo la foto…" : guia.fotos.length ? "Sumar otra foto" : "Sumar una foto"}</b>
                       <span className="text-xs text-ink-3">No es obligatoria{guia.fotos.length ? ` · ${guia.fotos.length} ${guia.fotos.length === 1 ? "tomada" : "tomadas"}` : ""}</span>
                     </span>
+                  </button>
+                  <button type="button" className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-sm font-semibold text-ink-2 underline underline-offset-2"
+                    onClick={() => galeria.current?.click()} disabled={subiendo} data-foto-de-la-galeria>
+                    <ImagePlus {...ICONO} />o elegir una de la galería
                   </button>
                   {guia.fotos.length > 0 && (
                     <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" data-fotos-de-la-guia>
@@ -172,7 +203,7 @@ export default function GuiaDeMontaje() {
                       </button>
                     ))}
                   </div>
-                  <textarea className="min-h-[64px] w-full resize-y rounded-lg border border-line bg-surface px-2.5 py-2 text-sm text-ink-1 placeholder:text-ink-3 focus:border-accent focus:outline-none"
+                  <textarea className="min-h-[64px] w-full resize-y rounded-lg border border-line bg-surface px-2.5 py-2 text-base text-ink-1 placeholder:text-ink-3 focus:border-accent focus:outline-none"
                     value={nota} maxLength={1000} placeholder="¿Qué pasó? (opcional)" onChange={(e) => setNota(e.target.value)} aria-label="Qué pasó" />
                 </>
               )}
@@ -180,14 +211,22 @@ export default function GuiaDeMontaje() {
                 onClick={() => void avisar()} disabled={avisando} data-avisar>
                 <Send {...ICONO} />{avisando ? "Avisando…" : como === "montada" ? "Avisar que quedó montada" : "Avisar que no se pudo"}
               </button>
-              {aviso && (
+              {corrigiendo && (
+                <button type="button" className="inline-flex min-h-[44px] items-center justify-center text-sm font-semibold text-ink-2"
+                  onClick={() => { setCorrigiendo(false); setAviso(null); }}>
+                  Dejar el aviso como estaba
+                </button>
+              )}
+              {aviso && !aviso.ok && (
                 <p role="status" className="flex items-center justify-center gap-1.5 text-center text-xs"
-                  style={{ color: aviso.ok ? "rgb(var(--libre-txt-rgb))" : "rgb(var(--ocupado-txt-rgb))" }}>
-                  {aviso.ok && <CircleCheck {...ICONO} />}{aviso.texto}
+                  style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>
+                  {aviso.texto}
                 </p>
               )}
+              </>
+              )}
               <p className="text-center text-xs text-ink-3">Le llega a quien administra la sede. Sin precios.</p>
-              <button type="button" className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold"
+              <button type="button" className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm font-semibold"
                 onClick={imprimirLaGuia} data-imprimir-guia>
                 <Printer {...ICONO} />Imprimir la hoja
               </button>

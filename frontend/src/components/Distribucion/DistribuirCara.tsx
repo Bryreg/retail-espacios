@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { horaEnColombia } from "../../utils/canon";
 import {
   ArrowLeft, ArrowLeftToLine, ArrowRightToLine, Box, BoxSelect, Check, CircleAlert, CircleCheck, Copy, Crosshair, Eraser, GripVertical,
   History, Maximize2, Minimize2, MoreHorizontal, PenLine, Redo2, RotateCcw, Trash2, Undo2, Wand2, X,
@@ -183,7 +184,7 @@ const ESTADOS: Record<EstadoDeDistribucion, string> = {
   sin_mueble: "Sin mueble",
 };
 
-const hora = (ms: number) => new Date(ms).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
+const hora = (ms: number) => horaEnColombia(new Date(ms).toISOString());
 /** Cuándo pasó una entrada REAL del historial: «17 oct 2026, 03:24 p. m.».
  *  El día como el de una derivada (`fechaLegible`); la hora, sólo acá. */
 const cuandoFue = (iso: string) => {
@@ -1370,7 +1371,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
             para que valgan, tocá «Listo, guardar la cara».
           </p>
           {mensajeDePregunta && <p role="alert" className="mt-2 text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{mensajeDePregunta}</p>}
-          <div className="mt-3 flex flex-wrap justify-end gap-2">
+          <div data-pie-del-dialogo className="mt-3 flex flex-wrap justify-end gap-2">
             <button type="button" className={BOTON} onClick={cerrarPregunta}>Seguir acá</button>
             <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO} onClick={() => void descartarYSeguir()}>
               {preguntaVisible.tipo === "salir" ? "Salir sin guardar" : "Cambiar sin guardar"}
@@ -1390,7 +1391,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
             </p>
           ))}
           {guardado.estado === "error" && guardado.mensaje && <p role="alert" className="mt-2 text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{guardado.mensaje}</p>}
-          <div className="mt-3 flex justify-end gap-2">
+          <div data-pie-del-dialogo className="mt-3 flex justify-end gap-2">
             <button type="button" className={BOTON} onClick={cerrarPregunta}>Dejarlo así</button>
             <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO}
               onClick={async () => { await st().descartar(); if (st().guardado.estado !== "error") cerrarPregunta(); }}>

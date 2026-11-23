@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Clock, MapPin, RefreshCw } from "lucide-react";
 import { describeError } from "../api/client";
-import { miEspacio, planometriaUrl, reportar, type EspacioMontaje } from "../api/montaje";
+import { miEspacio, planometriaUrl, reportar, tokenDelEnlace, type EspacioMontaje } from "../api/montaje";
+import { porQueNoEntra } from "../utils/enlaceDeMontaje";
 import FormularioMontaje, {
   type EspacioAMontar, type PlanoDelEspacio,
 } from "../components/Montaje/FormularioMontaje";
@@ -51,11 +52,19 @@ function fechaLarga(iso: string): string {
   return Number.isNaN(d.getTime()) ? "" : `${d.getDate()} de ${MESES[d.getMonth()]}`;
 }
 
-type Estado = "cargando" | "listo" | "vencido" | "cancelado" | "error";
+type Estado = "cargando" | "listo" | "vencido" | "incompleto" | "cancelado" | "error";
 
-export default function Montaje() {
+/** El tamaño para el pulgar (2026-11-22): los enlaces de texto de esta
+ *  pantalla medían 20 px de alto. */
+const TOQUE = 44;
+
+export default function Montaje({ sinToken = false }: {
+  /** El enlace llegó sin su token (`?montar=…` sin `t`): el correo lo cortó.
+   *  Antes caía en la portada pública, como si fuera otra cosa. */
+  sinToken?: boolean;
+} = {}) {
   const [espacio, setEspacio] = useState<EspacioMontaje | null>(null);
-  const [estado, setEstado] = useState<Estado>("cargando");
+  const [estado, setEstado] = useState<Estado>(sinToken ? "incompleto" : "cargando");
   const [error, setError] = useState("");
   /** El reporte que se acaba de guardar en esta pantalla. */
   const [recien, setRecien] = useState<MountConfirmation | null>(null);
@@ -63,6 +72,7 @@ export default function Montaje() {
   const [corrigiendo, setCorrigiendo] = useState(false);
 
   const cargar = useCallback(() => {
+    if (sinToken) return;
     setEstado("cargando");
     setError("");
     miEspacio()
@@ -73,7 +83,8 @@ export default function Montaje() {
         // señal, y eso se resuelve reintentando.
         const codigo = (e as { response?: { status?: number } })?.response?.status;
         if (codigo === 401) {
-          setEstado("vencido");
+          // Vencido o cortado: son dos cosas distintas y se arreglan distinto.
+          setEstado(porQueNoEntra(tokenDelEnlace()));
           return;
         }
         // 410: el enlace dice su contrato y ese contrato se canceló.
@@ -84,7 +95,7 @@ export default function Montaje() {
         setError(describeError(e, "No se pudo cargar el espacio."));
         setEstado("error");
       });
-  }, []);
+  }, [sinToken]);
 
   useEffect(cargar, [cargar]);
 
@@ -148,6 +159,19 @@ export default function Montaje() {
     );
   }
 
+  if (estado === "incompleto") {
+    return (
+      <Aviso
+        titulo="Este enlace está incompleto"
+        texto={
+          "Le falta un pedazo: a veces el correo lo corta al abrirlo o al copiarlo. " +
+          "Volvé al correo y tocá el botón «Ver dónde queda y confirmar». Si sigue igual, " +
+          "pedile a quien administra el supermercado que te lo mande de nuevo."
+        }
+      />
+    );
+  }
+
   if (estado === "cancelado") {
     return (
       <Aviso
@@ -205,20 +229,33 @@ export default function Montaje() {
   // (rediseño UX, etapa 7): quien monta lee qué corregir y lo registra de nuevo.
   const aCorregir = !recien && reportado?.verificacion?.resultado === "no_coincide" ? reportado.verificacion : null;
   if (reportado && !corrigiendo && !porElGuardado) {
-    return (
-      <Marco espacio={espacio}>
-        {aCorregir && (
-          <div data-hay-que-corregir style={{ ...TARJETA, marginBottom: 12, borderColor: "var(--warning)", background: "var(--warning-50)" }}>
-            <b style={{ fontSize: 15, color: "var(--ink-1)" }}>Hay que corregir el montaje</b>
-            <div style={{ fontSize: 13.5, color: "var(--ink-1)", lineHeight: 1.5, marginTop: 4 }}>{aCorregir.nota}</div>
-            <button onClick={() => { setCorrigiendo(true); setRecien(null); }} style={BOTON}>
+    // Con «no coincide» manda la corrección: una tarjeta, un botón. Antes, debajo,
+    // un ✓ verde «Este espacio ya se reportó como montado» con otro «Corregir»:
+    // las dos cosas se contradecían.
+    if (aCorregir) {
+      return (
+        <Marco espacio={espacio}>
+          <div data-hay-que-corregir style={{ ...TARJETA, borderColor: "var(--warning)", background: "var(--warning-50)" }}>
+            <b style={{ fontSize: 16, color: "var(--ink-1)" }}>Hay que corregir el montaje</b>
+            {aCorregir.nota && (
+              <div style={{ fontSize: 14, color: "var(--ink-1)", lineHeight: 1.5, marginTop: 6 }}>{aCorregir.nota}</div>
+            )}
+            <div style={{ fontSize: 13, color: "var(--ink-2)", lineHeight: 1.5, marginTop: 8 }}>
+              Quien revisó la foto dijo que no coincide con cómo debe quedar.
+              {reportado.reportado_por ? ` El reporte anterior es de ${reportado.reportado_por}.` : ""}
+            </div>
+            <button type="button" onClick={() => { setCorrigiendo(true); setRecien(null); }} style={{ ...BOTON, width: "100%", justifyContent: "center", minHeight: 48 }}>
               Corregir y registrar de nuevo
             </button>
           </div>
-        )}
+        </Marco>
+      );
+    }
+    return (
+      <Marco espacio={espacio}>
         <div style={{ ...TARJETA, borderColor: "var(--success-100)", background: "var(--success-50)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <Check size={18} style={{ color: "var(--success)" }} />
+            <Check size={18} style={{ color: "var(--success)" }} aria-hidden />
             <b style={{ fontSize: 16 }}>
               {recien
                 ? "Listo, quedó reportado"
@@ -237,13 +274,15 @@ export default function Montaje() {
           </div>
           {/* `recien` se queda: es el reporte al que vuelve «Volver». Antes se
               borraba y, con `espacio.ultimo` todavía vacío (es de cuando se
-              abrió la página), el formulario quedaba sin «Volver». */}
+              abrió la página), el formulario quedaba sin «Volver». Un botón
+              de 44 px de alto (era un enlace de texto de 20 px). */}
           <button
+            type="button"
             onClick={() => setCorrigiendo(true)}
             style={{
-              marginTop: 12, background: "none", border: "none", padding: 0,
-              color: "var(--accent-700)", fontWeight: 600, fontSize: 13.5,
-              fontFamily: "inherit", cursor: "pointer", textDecoration: "underline",
+              marginTop: 12, minHeight: TOQUE, width: "100%", padding: "0 14px", borderRadius: "var(--r-lg)",
+              border: "1px solid var(--line-strong)", background: "var(--surface)",
+              color: "var(--ink-1)", fontWeight: 600, fontSize: 14.5, fontFamily: "inherit", cursor: "pointer",
             }}
           >
             {recien ? "Corregir lo que acabo de reportar" : "Corregir el reporte"}
@@ -254,8 +293,9 @@ export default function Montaje() {
   }
 
   return (
-    <Marco espacio={espacio}>
+    <Marco espacio={espacio} sinRelleno>
       <FormularioMontaje
+        scrollPropio={false}
         item={item}
         vecinos={espacio.vecinos as UnifiedFixture[]}
         plano={plano}
@@ -282,15 +322,20 @@ const TARJETA: React.CSSProperties = {
 
 const BOTON: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", gap: 6,
-  marginTop: 14, padding: "10px 16px", borderRadius: "var(--r-lg)",
-  background: "var(--accent)", color: "#fff", border: "none",
+  marginTop: 14, padding: "10px 16px", minHeight: 44, borderRadius: "var(--r-lg)",
+  background: "var(--accent)", color: "var(--accent-ink)", border: "none",
   fontSize: 14.5, fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
 };
 
 /** Encabezado propio: sin esto la pantalla arranca en un formulario suelto y no
  *  se sabe de qué tienda se está hablando. No lleva navegación a ninguna otra
  *  parte porque no hay ninguna otra parte a la que este enlace dé acceso. */
-function Marco({ espacio, children }: { espacio: EspacioMontaje; children: React.ReactNode }) {
+function Marco({ espacio, children, sinRelleno = false }: {
+  espacio: EspacioMontaje; children: React.ReactNode;
+  /** El formulario trae su propio margen (y su barra de «Confirmar» pegada
+   *  abajo, que no tiene que quedar flotando sobre un relleno). */
+  sinRelleno?: boolean;
+}) {
   const quedan = espacio.vence ? diasHasta(espacio.vence) : Infinity;
   const sufijoParte = espacio.parte ? `${espacio.parte.token}${espacio.parte.n ?? ""}` : null;
   return (
@@ -315,7 +360,7 @@ function Marco({ espacio, children }: { espacio: EspacioMontaje; children: React
             textTransform: "uppercase", color: "var(--ink-3)" }}>
             Montaje
           </div>
-          <TemaToggle estilo={{ marginLeft: "auto" }} />
+          <TemaToggle estilo={{ marginLeft: "auto", width: TOQUE, height: TOQUE, marginRight: -8, marginTop: -8, marginBottom: -8 }} />
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 3 }}>
           {/* Con una parte, el código de su cara y la parte aparte: decía
@@ -351,7 +396,7 @@ function Marco({ espacio, children }: { espacio: EspacioMontaje; children: React
         </div>
       )}
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "14px 14px 40px" }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: sinRelleno ? 0 : "14px 14px 40px" }}>
         {children}
       </div>
     </div>

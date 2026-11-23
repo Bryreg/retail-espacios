@@ -107,6 +107,8 @@ interface ModoVenderProps {
   onSumarEnTodas?: (tipo: string, parte: string) => void;
   sede: string;
   rango: DateRange | null;
+  /** Las fechas del contrato cambiaron: «¿Para qué fechas?» las sigue. */
+  onFechas?: (desde: string, hasta: string) => void;
   /** Lo cargado y sin guardar («Snacks Norte, 2 espacios»), o `null`: quien
    *  monta Vender lo usa para preguntar antes de cambiar de sede. Va por
    *  acá y no por el store del armazón: Vender no alcanza Supervisar. */
@@ -572,6 +574,11 @@ function Avisos({ avisos }: { avisos?: ResumenContrato["avisos"] }) {
 /** «Qué pasa ahora» (rediseño UX 2026-10, etapa 4): el camino de un contrato
  *  recién guardado hasta quedar armado en la tienda, en cuatro pasos, con lo
  *  que ya pasó marcado. Sin plata ni nombres ajenos: lo mira el proveedor. */
+/** «Navidad», «Navidad y Escolar», «Navidad, Escolar y Semana Santa». */
+function listaConY(xs: readonly string[]): string {
+  return xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
+}
+
 function QuePasaAhora({ datos }: { datos: ResumenContrato }) {
   const alProveedor = !!datos.avisos?.smtp_listo && datos.avisos.proveedor.length > 0;
   // Una renovación que heredó la planometría ya mandó el aviso de montaje al
@@ -669,8 +676,19 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
             contrato que ya tiene su planometría no tiene nada que cargar. Una
             reserva tampoco: la planometría se cuelga del contrato, al
             confirmarla (§8). */}
+        {/* Con el camino a un toque (2026-11-22): decía dónde, sin llevar. */}
         {!reserva && (!editado || (!editado.reemplazo && !editado.conPlanometria)) && notaDeLaPlanometria && (
-          <p className="nota-guardado" data-planometria-en-supervisar>{notaDeLaPlanometria}</p>
+          <p className="nota-guardado" data-planometria-en-supervisar>
+            {notaDeLaPlanometria}
+            {onVerFicha && !editado && (
+              <>
+                {" "}
+                <button type="button" className="enlace" onClick={onVerFicha} data-cargar-planometria>
+                  Abrir la ficha para cargarla
+                </button>
+              </>
+            )}
+          </p>
         )}
         {!reserva && !editado && <QuePasaAhora datos={datos} />}
         {/* En tinta y no en amarillo, y no es un descuido: el amarillo dice
@@ -706,10 +724,10 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
 function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
   const {
     espacios, ultimo, sede, rango, semilla, onQuitar, onCambiarCara, onCambiarParte,
-    onGuardado, onCancelar, onResaltar, ocupacionDe, onVenderAsi, onSalirDeEdicion, planoPendiente, onBorrador,
+    onGuardado, onCancelar, onResaltar, ocupacionDe, onVenderAsi, onSalirDeEdicion, planoPendiente, onBorrador, onFechas,
   } = props;
   const c = useContrato({
-    espacios, sede, rango, semilla, ocupacionDe, onQuitar, onCambiarCara, onCambiarParte, onGuardado, planoPendiente,
+    espacios, sede, rango, semilla, ocupacionDe, onQuitar, onCambiarCara, onCambiarParte, onGuardado, planoPendiente, onFechas,
   });
   // Lo que se perdería al cambiar de sede (2026-10-28): el selector de sede
   // pregunta antes si hay algo cargado.
@@ -723,6 +741,9 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
   useEffect(() => () => avisarBorrador.current?.(null), []);
   /** «Qué cambia» desplegado en el pie (plegado, es UNA línea). */
   const [verCambios, setVerCambios] = useState(false);
+  /** La frase del contrato, entera: en ventana baja va en un renglón y se
+   *  abre al tocarla (el pie pegado abajo se comía la mitad del panel). */
+  const [fraseEntera, setFraseEntera] = useState(false);
   const idCambios = useId();
   /** «Editar contrato»: el contrato guardado que se reabrió. */
   const edita = c.edita;
@@ -903,21 +924,26 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
               ? `${c.dias} día${c.dias === 1 ? "" : "s"} · ${c.textoDeMeses(c.nMeses)} · ${c.lineas.length} ${c.lineas.length === 1 ? "línea" : "líneas"}`
               : " "}
           </p>
+          {/* Las temporadas que cubre: el argumento de venta que una planilla
+              no puede dar, y el control de que las fechas quedaron donde se
+              querían. En UN renglón, debajo del plazo (2026-11-22): una
+              pastilla por temporada, una debajo de otra, llenaba medio panel
+              a 1280×650 en una renovación de seis meses. Editando, el pie
+              dice qué cambia: las temporadas no. */}
+          {!edita && c.cubre.length > 0 && (
+            <p className="cubre-linea" data-cubre title={`Cubre ${listaConY(c.cubre)}`}>
+              <BadgeCheck {...ICONO} /> <span>Cubre {listaConY(c.cubre)}</span>
+            </p>
+          )}
         </div>
         <div className="total-der">
           {porVentas ? (
             <span className="n n-ventas">{porVentas.cifra}</span>
+          ) : c.total > 0 ? (
+            <span className="n">{pesosExactos(c.total)}</span>
           ) : (
-            <span className="n">{c.total > 0 ? pesosExactos(c.total) : "—"}</span>
-          )}
-          {/* Las temporadas que cubre: el argumento de venta que una planilla
-              no puede dar, y el control de que las fechas quedaron donde se
-              querían. */}
-          {/* Editando, el pie dice qué cambia: las temporadas no. */}
-          {!edita && c.cubre.length > 0 && (
-            <div className="cubre">
-              {c.cubre.map((t) => <span className="sello" key={t}>Cubre {t}</span>)}
-            </div>
+            /* Sin nada elegido todavía: no una barra negra pesada. */
+            <span className="n n-vacio">$ —</span>
           )}
         </div>
       </div>
@@ -1021,7 +1047,10 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
           Sólo cuando ya se puede guardar —antes, lo que falta lo dice arriba—
           y no editando (ahí lo dice «Qué cambia»). */}
       {!edita && c.puedeGuardar && c.lineas.length > 0 && (
-        <p className="frase-contrato" data-frase-del-contrato>
+        <p className={"frase-contrato" + (fraseEntera ? "" : " plegada")} data-frase-del-contrato
+          title={fraseEntera ? undefined : "Tocá para leerla entera"} onClick={() => setFraseEntera((x) => !x)}
+          role="button" tabIndex={0} aria-expanded={fraseEntera}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFraseEntera((x) => !x); } }}>
           <b>{c.proveedor.trim()}</b>
           {c.reservando ? " reserva " : " contrata "}
           <span className="mono">{c.lineas.map((l) => l.visible).join(", ")}</span>
@@ -1143,9 +1172,10 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
           <div className="banda-edicion" data-editando={edita.leaseId}>
             <FilePenLine {...ICONO} />
             <div>
-              <b>Editando el contrato de {nombreDelContrato(edita.antes)}</b>
+              {/* El código no se parte («PUN-↵01» a 1280): va entero, en su línea si hace falta. */}
+              <b>Editando el contrato de <span className="cod">{nombreDelContrato(edita.antes)}</span></b>
               <span>
-                {edita.antes.proveedor} · {diaConAnio(edita.antes.desde)} → {diaConAnio(edita.antes.hasta)}
+                {edita.antes.proveedor} · {rangoCorto(edita.antes.desde, edita.antes.hasta)}
               </span>
             </div>
             <button type="button" className="btn-texto" onClick={onSalirDeEdicion ?? onCancelar} disabled={guardando}>

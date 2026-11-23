@@ -17,7 +17,7 @@ from app.models.models import LayoutSnapshot, Space
 from app.models.participaciones import Distribucion
 from app.services import participaciones as servicio_participaciones
 from app.services import reglas_participacion as reglas
-from app.services.bitacora import anotar
+from app.services.bitacora import anotar, plural
 from app.services.ciclo_participaciones import actor_de, anotar_historial
 from app.services.catalogo_muebles import tipo_base
 from app.services import papelera
@@ -792,7 +792,7 @@ def save_settings(payload: LayoutSettingsIn, request: Request, rol: str = Depend
     set_config(db, CATALOG_LABELS_KEY, json.dumps(payload.catalog_labels))
     set_config(db, SETTINGS_UPDATED_KEY, now.isoformat())
     # La bitácora (auditoría P2-14): cuántas sedes quedaron.
-    anotar(db, request, rol, "ajustes.sedes", detalle=f"{len(payload.sedes)} sede(s)")
+    anotar(db, request, rol, "ajustes.sedes", detalle=plural(len(payload.sedes), "sede", "sedes"))
     try:
         db.commit()
     except IntegrityError:
@@ -855,14 +855,26 @@ def _metas_guardadas(db: Session) -> dict | None:
     return crudo if isinstance(crudo, dict) else None
 
 
+def _sin_canon(meta) -> dict:
+    """La meta sin la de canon ÷ tarifa: es una meta de PLATA (cuánto se cobra
+    contra la tarifa), y el trabajador no ve plata ni la pantalla que la usa
+    (2026-11-22: le llegaba `canon_tarifa: 95`)."""
+    return {k: v for k, v in (meta or {}).items() if k != "canon_tarifa"} if isinstance(meta, dict) else meta
+
+
 @router.get("/metas")
-def get_metas(response: Response, db: Session = Depends(get_db)):
+def get_metas(response: Response, role: str = Depends(require_auth), db: Session = Depends(get_db)):
     _no_store(response)
     guardadas = _metas_guardadas(db)
     if not guardadas:
-        return {"general": dict(METAS_POR_DEFECTO), "sedes": {}, "por_defecto": True}
-    return {"general": guardadas.get("general", dict(METAS_POR_DEFECTO)),
-            "sedes": guardadas.get("sedes", {}), "por_defecto": False}
+        salida = {"general": dict(METAS_POR_DEFECTO), "sedes": {}, "por_defecto": True}
+    else:
+        salida = {"general": guardadas.get("general", dict(METAS_POR_DEFECTO)),
+                  "sedes": guardadas.get("sedes", {}), "por_defecto": False}
+    if role != "admin":
+        salida["general"] = _sin_canon(salida["general"])
+        salida["sedes"] = {k: _sin_canon(v) for k, v in (salida["sedes"] or {}).items()}
+    return salida
 
 
 @router.put("/metas")
@@ -917,7 +929,7 @@ def save_season_windows(payload: SeasonWindowsIn, request: Request, rol: str = D
     }
     set_config(db, SEASONS_KEY, json.dumps(clean))
     set_config(db, SEASONS_UPDATED_KEY, now.isoformat())
-    anotar(db, request, rol, "ajustes.temporadas", detalle=f"{len(clean)} temporada(s)")
+    anotar(db, request, rol, "ajustes.temporadas", detalle=plural(len(clean), "temporada", "temporadas"))
     db.commit()
     return SeasonWindowsOut(
         windows={k: SeasonWindow(**v) for k, v in clean.items()},
@@ -1045,7 +1057,7 @@ def save_reference_rates(payload: ReferenceRatesIn, request: Request, rol: str =
     set_config(db, RATES_UPDATED_KEY, now.isoformat())
     # La bitácora (auditoría P2-14): cuántas tarifas quedaron, sin los montos.
     anotar(db, request, rol, "ajustes.tarifas",
-           detalle=f"{len(default)} general(es) · {sum(len(v) for v in by_sede.values())} por sede")
+           detalle=f"{plural(len(default), 'general', 'generales')} · {sum(len(v) for v in by_sede.values())} por sede")
     db.commit()
     return ReferenceRatesOut(default=default, by_sede=by_sede, updated_at=now)
 
@@ -1149,8 +1161,8 @@ def importacion_aplicar(
             db, request, rol,
             accion="contrato.importado",
             detalle=(
-                f"{len(plan.importables)} contrato(s) importados del JSON del "
-                f"layout: " + ", ".join(x.espacio for x in plan.importables)
+                f"{plural(len(plan.importables), 'contrato importado', 'contratos importados')} "
+                f"del JSON del layout: " + ", ".join(x.espacio for x in plan.importables)
             ),
         )
         # `anotar` no hace commit —lo hace quien llama— y el servicio ya cerró
@@ -1713,7 +1725,7 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                 detail={
                     "code": "nombre_reservado",
                     "message": (
-                        f"Este guardado le pondría a {len(reservados)} mueble(s) de «{sede}» un "
+                        f"Este guardado le pondría a {_plural(len(reservados), 'mueble', 'muebles')} de «{sede}» un "
                         "nombre que se lee como el código de una parte."
                     ),
                     "choques": reservados,
@@ -1739,7 +1751,7 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                 detail={
                     "code": "medidas_imposibles",
                     "message": (
-                        f"Este guardado le pondría a {len(imposibles)} mueble(s) de «{sede}» "
+                        f"Este guardado le pondría a {_plural(len(imposibles), 'mueble', 'muebles')} de «{sede}» "
                         "medidas que no se pueden dibujar."
                     ),
                     "choques": imposibles,
@@ -1780,8 +1792,9 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                 detail={
                     "code": "contratos_vivos",
                     "message": (
-                        f"Este guardado sacaría de «{sede}» {len(huerfanos)} "
-                        f"espacio(s) que tienen contrato vivo."
+                        f"Este guardado sacaría de «{sede}» "
+                        + (f"1 espacio que tiene contrato vivo." if len(huerfanos) == 1
+                           else f"{len(huerfanos)} espacios que tienen contrato vivo.")
                     ),
                     "choques": huerfanos,
                 },
@@ -1808,8 +1821,9 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
                 detail={
                     "code": "partes_vendidas",
                     "message": (
-                        f"Este guardado movería {len(movidas)} parte(s) que tienen contrato "
-                        f"vivo o firmado en «{sede}»."
+                        f"Este guardado movería "
+                        + (f"1 parte que tiene" if len(movidas) == 1 else f"{len(movidas)} partes que tienen")
+                        + f" contrato vivo o firmado en «{sede}»."
                     ),
                     "choques": movidas,
                 },
@@ -1826,21 +1840,24 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
         nuevas = [f for f in fixtures if isinstance(f, dict)]
         for code, frases, mensaje in (
             ("participaciones_vivas", participaciones_vivas(db, sede, previas, nuevas),
-             "Este guardado cambiaría cómo se vende(n) {n} cara(s) de «{sede}» con participaciones vivas."),
+             lambda n: f"Este guardado cambiaría cómo se {'vende' if n == 1 else 'venden'} "
+                       f"{_plural(n, 'cara', 'caras')} de «{sede}» con participaciones vivas."),
             ("slots_vendidos_en_participacion", slots_vendidos_en_participacion(previas, nuevas),
-             "Este guardado pasaría a participación {n} mueble(s) de «{sede}» con espacios internos vendidos."),
+             lambda n: f"Este guardado pasaría a participación {_plural(n, 'mueble', 'muebles')} de «{sede}» "
+                       "con espacios internos vendidos."),
             ("slots_en_participacion", slots_en_participacion(previas, nuevas),
-             "Este guardado vendería espacios internos en {n} mueble(s) de «{sede}» que se venden por "
-             "participación."),
+             lambda n: f"Este guardado vendería espacios internos en {_plural(n, 'mueble', 'muebles')} de «{sede}» "
+                       f"que se {'vende' if n == 1 else 'venden'} por participación."),
             # Auditoría P1-15: la venta paralela por repisa, en cualquier mueble.
             ("repisas_vendidas", slots_vendidos_en_el_plano(previas, nuevas),
-             "Este guardado vendería repisas del 3D en {n} mueble(s) de «{sede}»: lo vendido va con contrato."),
+             lambda n: f"Este guardado vendería repisas del 3D en {_plural(n, 'mueble', 'muebles')} de «{sede}»: "
+                       "lo vendido va con contrato."),
         ):
             if frases:
                 logger.info("layout %s: guardado rechazado (%s) — %s", sede, code, " · ".join(frases))
                 raise HTTPException(
                     status_code=409,
-                    detail={"code": code, "message": mensaje.format(n=len(frases), sede=sede),
+                    detail={"code": code, "message": mensaje(len(frases)),
                             "choques": frases},
                 )
 
@@ -1889,7 +1906,7 @@ def save_layout(sede: str, payload: LayoutIn, request: Request, db: Session = De
     # Una línea de resumen por guardado (auditoría P2-14): la sede y cuántos
     # muebles quedaron; el detalle del plano está en sus revisiones.
     anotar(db, request, "admin", "plano.guardado", entidad="sede", entidad_id=sede,
-           detalle=f"{len([f for f in fixtures if isinstance(f, dict)])} mueble(s)")
+           detalle=plural(len([f for f in fixtures if isinstance(f, dict)]), "mueble", "muebles"))
     try:
         db.commit()
     except IntegrityError:

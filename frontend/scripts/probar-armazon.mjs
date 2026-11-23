@@ -107,7 +107,8 @@ prueba("«Pendientes» lleva el mismo número en todos los módulos: la copia qu
   assert.match(v, /const pedidoDelArmazon = useArmazon\(\(s\) => s\.pedido\);\s*useEffect\(\(\) => \{\s*if \(soloLaCuenta\) return;/);
   assert.match(v, /if \(soloLaCuenta \|\| !pedidoVender \|\| !isAdmin\) return;/);
   assert.match(v, /if \(soloLaCuenta \|\| !pedidoSupervisar \|\| !isAdmin\) return;/);
-  assert.match(v, /if \(soloLaCuenta \|\| !inicio \|\| cuentasDeRevision\.hoy === 0\) return;/);
+  // Con el aviso de la política puesto, la bandeja espera (2026-11-22).
+  assert.match(v, /if \(soloLaCuenta \|\| !inicio \|\| cuentasDeRevision\.hoy === 0 \|\| avisoLegalPuesto\) return;/);
   // La cuenta es la de siempre (Supervisar), no otra.
   const dash = sinComentarios(leer("pages", "Dashboard.tsx"));
   assert.match(dash, /<DashboardView soloLaCuenta inicio modo="supervisar"/);
@@ -227,9 +228,14 @@ prueba("Contratos: la línea no pide proveedores ni plata, y cada pantalla tiene
   assert.doesNotMatch(linea, /proveedor|supplierName|negotiatedValue|valor_/i, "la línea de la sede dibuja proveedor o plata");
   const v = sinComentarios(leer("pages", "DashboardView.tsx"));
   assert.match(v, /const mapRange: DateRange \| null = modoEfectivo === "vender" \? rangoVender : rangoSupervisar;/, "Contratos e Indicadores comparten el periodo");
-  // El contrato sigue a «¿Para qué fechas?» mientras nadie toque sus fechas.
+  // «¿Para qué fechas?» y las fechas del contrato son UN período (2026-11-22):
+  // lo de arriba mueve el contrato y el contrato mueve lo de arriba (el plano
+  // se colorea con el período que se vende).
   const c = sinComentarios(leer("components", "Contrato", "Contrato.tsx"));
-  assert.match(c, /useEffect\(\(\) => \{\s*if \(fechasTocadas\.current \|\| !rango\) return;/);
+  assert.doesNotMatch(c, /fechasTocadas/, "el contrato volvió a soltarse de «¿Para qué fechas?» al tocar sus fechas");
+  assert.match(c, /if \(!semilla\?\.edita\?\.arranco\) setDesdeCrudo\(d\);\s*setHastaCrudo\(h\);/);
+  assert.match(c, /avisarFechas\.current\?\.\(desde, hasta\);/, "las fechas del contrato no suben a «¿Para qué fechas?»");
+  assert.match(v, /onFechas=\{\(d, h\) => \{[\s\S]{0,200}setMapRange\(\{ from: a, to: b \}\)/, "Contratos no pasa las fechas del contrato al plano");
 });
 
 console.log("\narmazón · Indicadores (etapa 5)");

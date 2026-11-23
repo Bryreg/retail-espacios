@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Check, ChevronLeft, CloudOff, FileText, Image as ImageIcon, MapPin, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Camera, Check, ChevronLeft, CloudOff, FileText, Image as ImageIcon, MapPin, Maximize2, X } from "lucide-react";
 import { describeError } from "../../api/client";
 import type { MountConfirmation, MountMotivo } from "../../api/mounts";
 import MiniMapa, { describirUbicacion } from "../MiniMapa/MiniMapa";
 import { prepararFoto, MAX_SUBIDA } from "../../utils/foto";
-import type { UnifiedFixture } from "../../types/fixtures";
+import { isDoubleGondola, type UnifiedFixture } from "../../types/fixtures";
+import { codigoParaLeer } from "../../utils/codigoParaLeer";
 import type { DibujoDeMontaje } from "../../api/montaje";
 import MiZonaEnLaCara from "./MiZonaEnLaCara";
+import VisorDeImagen from "./VisorDeImagen";
+import "./formulario.css";
 import {
   borrarBorrador, claveDeBorrador, cuandoSeGuardo, esErrorDeRed, guardarBorrador, leerBorrador, type BorradorDeMontaje,
 } from "../../utils/borradorDeMontaje";
@@ -52,6 +55,9 @@ export interface EspacioAMontar {
   proveedor: string;
   desde: string;
   hasta: string;
+  /** El mueble tiene dos caras: el código se escribe con la letra de la cara
+   *  («GON-02·A·PC1»). Sin saberlo, lo dice el plano (`vecinos`). */
+  doble?: boolean;
   /** Vender por partes: qué parte del mueble es, dicho para quien la arma
    *  («Puerta 2 de 3, contando de izquierda a derecha mirando el frente»).
    *  Sin esto, el mueble o la cara entera. */
@@ -83,14 +89,25 @@ const MOTIVOS: { id: MountMotivo; label: string }[] = [
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-function fecha(iso: string): string {
+function fecha(iso: string, conAño: boolean): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return y && m && d ? `${d} ${MESES[m - 1]}` : iso;
+  return y && m && d ? `${d} ${MESES[m - 1]}${conAño ? ` ${y}` : ""}` : iso;
+}
+
+/** «Del 1 oct al 31 dic 2026»; si cruza de año, el año en las dos puntas:
+ *  «Del 1 nov 2026 al 31 ene 2027». */
+function rangoDeFechas(desde: string, hasta: string): string {
+  if (!desde && !hasta) return "";
+  if (!hasta) return `Desde el ${fecha(desde, true)}`;
+  if (!desde) return `Hasta el ${fecha(hasta, true)}`;
+  const cruza = desde.slice(0, 4) !== hasta.slice(0, 4);
+  return `Del ${fecha(desde, cruza)} al ${fecha(hasta, true)}`;
 }
 
 
 export default function FormularioMontaje({
   item, vecinos, plano, dibujo, donde: dondeDelServidor, quienReporta, onEnviar, onCancel, onSaved, onDescartado,
+  scrollPropio = true,
 }: {
   item: EspacioAMontar;
   /** Todos los muebles de la sede: el plano necesita el contexto, no solo el destino. */
@@ -124,6 +141,10 @@ export default function FormularioMontaje({
    *  el formulario sólo por ese reporte cuando el espacio ya estaba reportado,
    *  y al descartarlo vuelve a mostrar el reporte que sí llegó. */
   onDescartado?: () => void;
+  /** El formulario tiene su propio desplazamiento (Montajes, adentro del
+   *  tablero). Por el enlace se desplaza la página entera: así la barra de
+   *  «Confirmar» se pega abajo de la pantalla del celular. */
+  scrollPropio?: boolean;
 }) {
   const [foto, setFoto] = useState<File | null>(null);
   const [vista, setVista] = useState<string | null>(null);
@@ -135,11 +156,20 @@ export default function FormularioMontaje({
    *  hueco subiría el archivo sin reducir. */
   const [preparando, setPreparando] = useState(false);
   const galeriaRef = useRef<HTMLInputElement>(null);
+  /** La planometría en el visor de la página. */
+  const [enGrande, setEnGrande] = useState(false);
+  const cerrarVisor = useCallback(() => setEnGrande(false), []);
+  /** «Dónde queda»: de cerca (lo que se usa frente al pasillo) o la tienda. */
+  const [vistaMapa, setVistaMapa] = useState<"cerca" | "tienda">("cerca");
   const enviandoRef = useRef(false);
 
   // El mueble puede no estar en el layout: un contrato guardado sobre un
   // espacio que después se borró del plano deja el reporte válido pero sin
   // dónde dibujarlo. Mejor omitir el mapa que mostrar uno que no señala nada.
+  const muebleDelPlano = useMemo(
+    () => vecinos.find((f) => f.code.toUpperCase() === item.fixtureCode.trim().toUpperCase()) ?? null,
+    [vecinos, item.fixtureCode],
+  );
   const tieneMapa = useMemo(
     () => vecinos.some((f) => f.code.toUpperCase() === item.fixtureCode.trim().toUpperCase()),
     [vecinos, item.fixtureCode],
@@ -214,7 +244,7 @@ export default function FormularioMontaje({
     // móviles y creaban dos reportes del mismo montaje.
     if (enviandoRef.current) return;
     if (modo === "no_montado" && !motivo) {
-      setError("Elegí el motivo para que quede claro a quién reclamarle.");
+      setError("Elegí qué pasó.");
       return;
     }
     // El servidor también lo exige. Acá se repite para no gastarle al
@@ -306,36 +336,32 @@ export default function FormularioMontaje({
   }
 
   const campo: React.CSSProperties = {
-    width: "100%", padding: "10px 12px", borderRadius: "var(--r-md)",
+    width: "100%", padding: "10px 12px", minHeight: 44, borderRadius: "var(--r-md)",
     border: "1px solid var(--line)", background: "var(--surface-2)",
-    color: "var(--ink-1)", fontSize: 15, fontFamily: "inherit", outline: "none",
+    color: "var(--ink-1)", fontSize: 16, fontFamily: "inherit", outline: "none",
   };
 
+  /** Hay referencia (planometría, zona o mapa): en el computador, dos columnas. */
+  const conRef = !!plano || !!dibujo || tieneMapa;
+
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: "var(--bg)", padding: "12px 14px 44px" }}>
+    <div className={`fm${scrollPropio ? " fm-scroll" : ""}`} data-formulario-montaje>
+      <div className={`fm-grid${conRef ? " con-ref" : ""}`}>
       {/* Sólo cuando hay a dónde volver. Por el enlace del correo se entra
           directo a este espacio: un "Volver" ahí no lleva a ninguna parte. */}
       {onCancel && (
-        <button
-          onClick={onCancel}
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 12,
-            background: "none", border: "none", color: "var(--ink-2)",
-            fontSize: 13.5, cursor: "pointer", fontFamily: "inherit", padding: 0,
-          }}
-        >
-          <ChevronLeft size={15} /> Volver
+        <button type="button" className="fm-volver" onClick={onCancel}>
+          <ChevronLeft size={16} aria-hidden /> Volver
         </button>
       )}
 
-      <div
-        style={{
-          padding: "14px", borderRadius: "var(--r-lg)", background: "var(--surface)",
-          border: "1px solid var(--line)", marginBottom: 16,
-        }}
-      >
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-3)" }}>
-          {item.sede} · {item.corto}
+      {/* El espacio, la pregunta y «Confirmar»: en el computador, la columna
+          de la derecha; en el celular sus partes se ordenan con la referencia
+          en el medio (`order`, `formulario.css`). */}
+      <div className="fm-lado">
+      <div className="fm-top fm-tarjeta" style={{ padding: 14 }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--ink-3)" }}>
+          {item.sede} · {codigoParaLeer(item.corto, item.doble ?? (muebleDelPlano ? isDoubleGondola(muebleDelPlano) : false))}
         </div>
         {/* Cuál puerta, contada desde dónde: con tres puertas iguales, es lo
             único que evita armar la exhibición en la equivocada. */}
@@ -351,14 +377,14 @@ export default function FormularioMontaje({
           {item.marca && <>{item.marca} · </>}{item.label}
         </div>
         <div style={{ fontSize: 12.5, color: "var(--ink-3)", marginTop: 6 }}>
-          Del {fecha(item.desde)} al {fecha(item.hasta)}
+          {rangoDeFechas(item.desde, item.hasta)}
         </div>
       </div>
 
       {/* El reporte que no llegó va primero: el trabajo ya está hecho, falta
           mandarlo, y es lo que se ve al abrir el enlace otra vez. */}
       {pendiente && (
-        <div role="status" data-reporte-guardado
+        <div role="status" data-reporte-guardado className="fm-pend"
           style={{
             display: "grid", gap: 10, marginBottom: 16, padding: 14, borderRadius: "var(--r-lg)",
             background: "var(--entra-suave)", border: "1px solid var(--entra-borde)", color: "var(--ink-1)",
@@ -393,108 +419,15 @@ export default function FormularioMontaje({
         </div>
       )}
 
-      {/* Dónde queda. Va antes de la pregunta a propósito: primero se camina
-          hasta el mueble, después se responde. El plano se dibuja con los
-          muebles de la sede, y si el destino no aparece en el layout se omite
-          entero en vez de mostrar un plano sin señalar nada. */}
-      {/* Cómo debe quedar. Va ARRIBA del mapa y de la cámara: es lo que hay que
-          mirar antes de armar, no después. */}
-      {plano && (
-        <a
-          href={plano.url}
-          target="_blank"
-          rel="noreferrer"
-          style={{
-            display: "block", textDecoration: "none", marginBottom: 16,
-            padding: "12px 12px 10px", borderRadius: "var(--r-lg)",
-            background: "var(--surface)", border: "1px solid var(--accent-200)",
-          }}
-        >
-          <div
-            style={{
-              display: "flex", alignItems: "center", gap: 5, marginBottom: 8,
-              fontSize: 11.5, fontWeight: 700, color: "var(--accent-700)",
-              letterSpacing: "0.03em", textTransform: "uppercase",
-            }}
-          >
-            <ImageIcon size={12} /> Así debe quedar
-          </div>
-          {plano.tipo === "application/pdf" ? (
-            <div
-              style={{
-                display: "flex", alignItems: "center", gap: 9, padding: "12px 11px",
-                borderRadius: "var(--r-md)", background: "var(--accent-50)",
-                color: "var(--accent-700)", fontSize: 13, fontWeight: 600,
-              }}
-            >
-              <FileText size={17} />
-              Abrir la planometría (PDF)
-            </div>
-          ) : (
-            <img
-              src={plano.url}
-              alt="Cómo debe quedar la exhibición"
-              style={{
-                display: "block", width: "100%", maxHeight: 260, objectFit: "contain",
-                borderRadius: "var(--r-md)", background: "var(--surface-2)",
-              }}
-            />
-          )}
-          <div style={{ fontSize: 11.5, color: "var(--ink-3)", marginTop: 8, textAlign: "center" }}>
-            Tocá para verla en grande
-          </div>
-        </a>
-      )}
-
-      {/* Tu zona en la cara (fase 2 · G1): entre «Así debe quedar» y «Dónde
-          queda». Sólo la de quien monta, en gris lo demás; sin distribución
-          confirmada no llega `dibujo` y no sale nada. */}
-      {dibujo && <MiZonaEnLaCara dibujo={dibujo} mueble={muebleDeLaZona} />}
-
-      {tieneMapa && (
-        <div
-          style={{
-            padding: "12px 12px 10px", borderRadius: "var(--r-lg)",
-            background: "var(--surface)", border: "1px solid var(--line)",
-            marginBottom: 16,
-          }}
-        >
-          <div
-            style={{
-              display: "flex", alignItems: "center", gap: 5, marginBottom: 8,
-              fontSize: 11.5, fontWeight: 700, color: "var(--ink-3)",
-              letterSpacing: "0.03em", textTransform: "uppercase",
-            }}
-          >
-            <MapPin size={12} /> Dónde queda
-          </div>
-          <MiniMapa fixtures={vecinos} targetCode={item.fixtureCode} />
-          {ubicacion && (
-            <div style={{ fontSize: 12.5, color: "var(--ink-2)", marginTop: 8, textAlign: "center" }}>
-              {ubicacion}
-            </div>
-          )}
-        </div>
-      )}
-
+      <div className="fm-accion">
       {/* La pregunta, en botones grandes para el pulgar */}
-      <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+      <div className="fm-pregunta" role="group" aria-label="¿Lo montaste?">
         {([
-          { id: "montado" as const, label: "Lo monté", icon: <Check size={17} />, color: "var(--success)" },
-          { id: "no_montado" as const, label: "No pude", icon: <X size={17} />, color: "var(--warning)" },
+          { id: "montado" as const, label: "Lo monté", icon: <Check size={17} aria-hidden /> },
+          { id: "no_montado" as const, label: "No pude", icon: <X size={17} aria-hidden /> },
         ]).map((b) => (
-          <button
-            key={b.id}
-            onClick={() => { setModo(b.id); setError(""); }}
-            style={{
-              flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
-              minHeight: 52, borderRadius: "var(--r-lg)",
-              fontSize: 15.5, fontWeight: 700, fontFamily: "inherit", cursor: "pointer",
-              border: `1.5px solid ${modo === b.id ? b.color : "var(--line)"}`,
-              background: modo === b.id ? b.color : "var(--surface)",
-              color: modo === b.id ? "#fff" : "var(--ink-2)",
-            }}
-          >
+          <button key={b.id} type="button" data-modo={b.id} aria-pressed={modo === b.id}
+            onClick={() => { setModo(b.id); setError(""); }}>
             {b.icon} {b.label}
           </button>
         ))}
@@ -509,9 +442,11 @@ export default function FormularioMontaje({
             {MOTIVOS.map((m) => (
               <button
                 key={m.id}
+                type="button"
+                aria-pressed={motivo === m.id}
                 onClick={() => { setMotivo(m.id); setError(""); }}
                 style={{
-                  textAlign: "left", padding: "11px 12px", borderRadius: "var(--r-md)",
+                  textAlign: "left", padding: "11px 12px", minHeight: 44, borderRadius: "var(--r-md)",
                   fontSize: 14, fontFamily: "inherit", cursor: "pointer",
                   border: `1px solid ${motivo === m.id ? "var(--accent)" : "var(--line)"}`,
                   background: motivo === m.id ? "var(--accent-50)" : "var(--surface)",
@@ -565,21 +500,13 @@ export default function FormularioMontaje({
                     borderRadius: "var(--r-lg)", border: "1px solid var(--line)", display: "block",
                   }}
                 />
-                <button
-                  onClick={() => elegirFoto(null)}
-                  aria-label="Quitar foto"
-                  style={{
-                    position: "absolute", top: 8, right: 8,
-                    width: 30, height: 30, borderRadius: 99,
-                    background: "rgba(20,19,15,.7)", border: "none",
-                    color: "#fff", cursor: "pointer",
-                  }}
-                >
-                  <X size={15} />
+                <button type="button" className="fm-quitar" onClick={() => elegirFoto(null)} aria-label="Quitar foto">
+                  <X size={18} aria-hidden />
                 </button>
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => inputRef.current?.click()}
                 style={{
                   width: "100%", minHeight: 92, display: "flex", flexDirection: "column",
@@ -591,18 +518,11 @@ export default function FormularioMontaje({
                   fontSize: 14, fontFamily: "inherit", cursor: "pointer",
                 }}
               >
-                <Camera size={22} />
+                <Camera size={22} aria-hidden />
                 {preparando ? "Preparando…" : "Tomar foto"}
               </button>
             )}
-            <button
-              onClick={() => galeriaRef.current?.click()}
-              style={{
-                width: "100%", marginTop: 8, padding: "9px 0",
-                background: "none", border: "none", color: "var(--ink-3)",
-                fontSize: 13, fontFamily: "inherit", cursor: "pointer",
-              }}
-            >
+            <button type="button" className="fm-galeria" onClick={() => galeriaRef.current?.click()}>
               {vista ? "Cambiar por otra de la galería" : "o elegir una de la galería"}
             </button>
           </div>
@@ -612,7 +532,7 @@ export default function FormularioMontaje({
               Reporta <span style={{ fontWeight: 600, color: "var(--ink-2)" }}>{quienReporta}</span>
             </div>
           ) : (
-            <div style={{ marginBottom: 12 }}>
+            <label style={{ display: "block", marginBottom: 12 }}>
               <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink-2)", marginBottom: 6 }}>
                 Tu nombre
               </div>
@@ -621,12 +541,13 @@ export default function FormularioMontaje({
                 value={quien}
                 onChange={(e) => setQuien(e.target.value)}
                 placeholder="Quién reporta"
+                autoComplete="name"
                 style={campo}
               />
-            </div>
+            </label>
           )}
 
-          <div style={{ marginBottom: 16 }}>
+          <label style={{ display: "block", marginBottom: 12 }}>
             <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--ink-2)", marginBottom: 6 }}>
               Nota <span style={{ fontWeight: 400, color: "var(--ink-3)" }}>· opcional</span>
             </div>
@@ -637,10 +558,10 @@ export default function FormularioMontaje({
               placeholder="Algo que haya que saber"
               style={{ ...campo, resize: "none" }}
             />
-          </div>
+          </label>
 
           {error && (
-            <div style={{ marginBottom: 10, fontSize: 13, color: "var(--danger)" }}>{error}</div>
+            <div role="alert" style={{ marginBottom: 10, fontSize: 13.5, color: "var(--danger)" }}>{error}</div>
           )}
           {sinSenal && !error && (
             <div role="status" data-sin-senal
@@ -656,12 +577,17 @@ export default function FormularioMontaje({
               </span>
             </div>
           )}
-
-          {/* EL botón principal de la pantalla de montaje. «Lo monté» / «No
-              pude» de más arriba NO son la acción: son una elección, y siguen
-              en tinta con el color del estado en el ícono. La acción que
-              cierra el trabajo es ésta. */}
+        </>
+      )}
+      </div>
+      {/* EL botón principal de la pantalla de montaje. «Lo monté» / «No
+          pude» de más arriba NO son la acción: son una elección, y siguen
+          en tinta con el color del estado en el ícono. La acción que
+          cierra el trabajo es ésta, pegada abajo mientras se baja. */}
+      {modo && (
+        <div className="fm-confirmar" data-barra-confirmar>
           <button
+            type="button"
             className="btn-principal"
             onClick={enviar}
             disabled={enviando}
@@ -672,12 +598,75 @@ export default function FormularioMontaje({
           >
             {enviando ? "Enviando…" : sinSenal ? "Reintentar ahora" : "Confirmar"}
           </button>
-          <p style={{ margin: "8px 0 0", fontSize: 11.5, color: "var(--ink-3)", textAlign: "center" }}>
+          <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--ink-3)", textAlign: "center" }}>
             {sinSenal
               ? `Guardado en este equipo ${cuandoSeGuardo(sinSenal)} · todavía no llegó al sistema.`
               : "La fecha y la hora las pone el sistema al recibir el reporte."}
           </p>
-        </>
+        </div>
+      )}
+      </div>
+      {conRef && (
+        <div className="fm-ref">
+          {/* Cómo debe quedar. Va ARRIBA del mapa y de la cámara: es lo que hay
+              que mirar antes de armar, no después. La imagen se abre en un
+              visor DENTRO de la página (antes, pelada en otra pestaña). */}
+          {plano && (
+            <div className="fm-tarjeta" style={{ borderColor: "var(--accent-200)" }}>
+              <div className="fm-rotulo" style={{ color: "var(--accent-700)" }}>
+                <ImageIcon size={12} aria-hidden /> Así debe quedar
+              </div>
+              {plano.tipo === "application/pdf" ? (
+                <a href={plano.url} target="_blank" rel="noreferrer"
+                  style={{
+                    display: "flex", alignItems: "center", gap: 9, minHeight: 48, padding: "12px 11px", textDecoration: "none",
+                    borderRadius: "var(--r-md)", background: "var(--accent-50)",
+                    color: "var(--accent-700)", fontSize: 13.5, fontWeight: 600,
+                  }}>
+                  <FileText size={17} aria-hidden />
+                  Abrir la planometría (PDF)
+                </a>
+              ) : (
+                <button type="button" className="fm-plano" onClick={() => setEnGrande(true)} data-ver-en-grande>
+                  <img src={plano.url} alt="Cómo debe quedar la exhibición" />
+                  <span><Maximize2 size={13} aria-hidden style={{ marginRight: 5 }} />Tocá para verla en grande</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Tu zona en la cara (fase 2 · G1): entre «Así debe quedar» y «Dónde
+              queda». Sólo la de quien monta, en gris lo demás; sin distribución
+              confirmada no llega `dibujo` y no sale nada. */}
+          {dibujo && <MiZonaEnLaCara dibujo={dibujo} mueble={muebleDeLaZona} />}
+
+          {/* Dónde queda. Primero se camina hasta el mueble, después se responde.
+              De cerca (el mueble y lo que tiene alrededor, con letra que se
+              lee) o la tienda entera; si el destino no aparece en el plano se
+              omite entero en vez de mostrar un plano sin señalar nada. */}
+          {tieneMapa && (
+            <div className="fm-tarjeta" data-donde-queda>
+              <div className="fm-rotulo">
+                <MapPin size={12} aria-hidden /> Dónde queda
+                <span className="fm-rotulo-der fm-vista" role="group" aria-label="Qué mostrar del plano">
+                  <button type="button" aria-pressed={vistaMapa === "cerca"} onClick={() => setVistaMapa("cerca")}>Cerca</button>
+                  <button type="button" aria-pressed={vistaMapa === "tienda"} onClick={() => setVistaMapa("tienda")}>Toda la tienda</button>
+                </span>
+              </div>
+              <MiniMapa fixtures={vecinos} targetCode={item.fixtureCode} cerca={vistaMapa === "cerca"} altoMax={vistaMapa === "cerca" ? 300 : 360} />
+              {ubicacion && (
+                <div style={{ fontSize: 13, color: "var(--ink-2)", marginTop: 8, textAlign: "center" }}>
+                  {ubicacion}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      </div>
+      {enGrande && plano && (
+        <VisorDeImagen url={plano.url} titulo={`Así debe quedar · ${codigoParaLeer(item.corto, item.doble ?? (muebleDelPlano ? isDoubleGondola(muebleDelPlano) : false))}`} onCerrar={cerrarVisor} />
       )}
     </div>
   );

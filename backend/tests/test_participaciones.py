@@ -1195,7 +1195,7 @@ def test_el_guardado_del_plano_no_rompe_lo_vendido_por_participacion(client, adm
     _plano_en_la_base(plano)
     d = _rechazo(client, admin, _con("GON-02", plano, partes={"division": "participacion"}))
     assert d == {"code": "slots_vendidos_en_participacion",
-                 "message": "Este guardado pasaría a participación 1 mueble(s) de «NAVE» con espacios internos "
+                 "message": "Este guardado pasaría a participación 1 mueble de «NAVE» con espacios internos "
                             "vendidos.",
                  "choques": ["«GON-02» tiene espacios internos vendidos: no pasa a participación hasta que "
                              "terminen."]}

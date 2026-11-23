@@ -80,6 +80,9 @@ function porcentaje(n: number): string {
 const fila: React.CSSProperties = {
   display: "flex", flexDirection: "column", gap: 6, padding: "8px 6px",
   borderTop: "1px solid var(--line-soft)",
+  // `.fila-r` centra (es una rejilla): acá cada renglón va a todo el ancho,
+  // desde la izquierda (el código y el proveedor salían centrados).
+  alignItems: "stretch",
 };
 const renglon: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: 9, minWidth: 0,
@@ -240,9 +243,10 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
         </div>
       ) : (
         <form
-          style={{ ...renglon, justifyContent: "flex-end" }}
+          style={{ ...renglon, justifyContent: "flex-start" }}
           onSubmit={(e) => { e.preventDefault(); void guardar(); }}
         >
+          <span style={{ color: "var(--ink-3)", flexShrink: 0 }}>Vendido</span>
           <label style={{
             display: "inline-flex", alignItems: "center", gap: 4, height: 28, padding: "0 8px",
             border: "1px solid var(--brd-control)", borderRadius: "var(--r-md)", background: "var(--surface)",
@@ -251,7 +255,7 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
             <span aria-hidden style={{ color: "var(--ink-3)" }}>$</span>
             <input
               inputMode="numeric"
-              placeholder="vendido"
+              placeholder="0"
               aria-label={`Lo vendido en ${cod}, ${cuando}`}
               value={ventas === null ? "" : ventas.toLocaleString("es-CO")}
               onChange={(e) => setCifras(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 15))}
@@ -263,7 +267,7 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
             />
           </label>
           {/* Lo que se cobra, mientras se escribe: «→ $ 360.000». */}
-          <b style={{ ...cifra, fontWeight: 700, minWidth: "11ch", textAlign: "right" }} data-monto-previo>
+          <b style={{ ...cifra, fontWeight: 700, minWidth: "11ch", textAlign: "right", marginLeft: "auto" }} data-monto-previo>
             {ventas !== null ? `→ ${money(montoDeVentas(ventas, corte.porcentaje))}` : ""}
           </b>
           <button
@@ -331,7 +335,9 @@ export function FilaDeReserva({ r, sede, onCambio }: {
   onCambio: (aviso?: string | null) => void;
 }) {
   const [enCurso, setEnCurso] = useState<"confirmar" | "cancelar" | null>(null);
-  const [preguntando, setPreguntando] = useState(false);
+  /** Qué se está preguntando antes de hacerlo: confirmar también (la vuelve
+   *  contrato y manda los correos: con un clic era fácil, 2026-11-22). */
+  const [preguntando, setPreguntando] = useState<"confirmar" | "cancelar" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cod = useCodigoVisible(sede)(r.espacio);
   const hoy = HOY();
@@ -364,7 +370,9 @@ export function FilaDeReserva({ r, sede, onCambio }: {
       <div style={renglon}>
         <span style={codigo}>{cod}</span>
         <span style={quien}>{r.proveedor ?? "—"}{r.marca ? ` · ${r.marca}` : ""}</span>
-        {r.valor !== null && r.valor > 0 && <span style={cifra}>{money(r.valor)}</span>}
+        {/* El total del plazo, dicho: junto a «Valor al mes» de la ficha
+            se leía como otro precio al mes. */}
+        {r.valor !== null && r.valor > 0 && <span style={cifra}>{money(r.valor)} en total</span>}
         <Mira />
       </div>
       <div style={renglon}>
@@ -375,13 +383,25 @@ export function FilaDeReserva({ r, sede, onCambio }: {
             {caduca}
           </span>
         </span>
-        {preguntando ? (
+        {preguntando === "cancelar" ? (
           <>
             <span style={{ flexShrink: 0, color: "var(--ink-1)" }}>¿Cancelarla?</span>
             <button type="button" style={boton} disabled={!!enCurso} onClick={() => void hacer("cancelar")}>
               <X {...ICONO} /> {enCurso === "cancelar" ? "Cancelando…" : "Sí, cancelar"}
             </button>
-            <button type="button" style={{ ...boton, borderColor: "var(--line)" }} disabled={!!enCurso} onClick={() => setPreguntando(false)}>
+            <button type="button" style={{ ...boton, borderColor: "var(--line)" }} disabled={!!enCurso} onClick={() => setPreguntando(null)}>
+              No
+            </button>
+          </>
+        ) : preguntando === "confirmar" ? (
+          <>
+            <span style={{ flexShrink: 1, minWidth: 0, color: "var(--ink-1)" }} data-pregunta-confirmar>
+              ¿Pasarla a contrato? Salen los correos del contrato.
+            </span>
+            <button type="button" style={boton} disabled={!!enCurso} onClick={() => void hacer("confirmar")}>
+              <Check {...ICONO} /> {enCurso === "confirmar" ? "Confirmando…" : "Sí, confirmar"}
+            </button>
+            <button type="button" style={{ ...boton, borderColor: "var(--line)" }} disabled={!!enCurso} onClick={() => setPreguntando(null)}>
               No
             </button>
           </>
@@ -392,7 +412,7 @@ export function FilaDeReserva({ r, sede, onCambio }: {
               style={boton}
               disabled={!!enCurso}
               title="Pasa a contrato con el precio que se guardó al reservar"
-              onClick={() => void hacer("confirmar")}
+              onClick={() => setPreguntando("confirmar")}
             >
               <Check {...ICONO} /> {enCurso === "confirmar" ? "Confirmando…" : "Confirmar"}
             </button>
@@ -400,7 +420,7 @@ export function FilaDeReserva({ r, sede, onCambio }: {
               type="button"
               style={{ ...boton, borderColor: "var(--line)", color: "var(--ink-2)" }}
               disabled={!!enCurso}
-              onClick={() => setPreguntando(true)}
+              onClick={() => setPreguntando("cancelar")}
             >
               <X {...ICONO} /> Cancelar
             </button>

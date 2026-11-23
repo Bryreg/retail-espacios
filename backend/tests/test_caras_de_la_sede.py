@@ -91,3 +91,38 @@ def test_todas_las_caras_con_su_estado_y_primero_lo_que_pide_algo(client, admin,
     # Quien no administra: sólo lo que no se vende.
     _por, orden = _caras(client, worker)
     assert set(orden) == {"INT-01", "INT-02"}
+
+
+@RELOJ
+def test_una_cara_vendida_entera_dice_hasta_cuando_y_no_se_ofrece_repartir(client, admin, worker):
+    """Pulido 2026-11-22: «Lo libre de las que se venden» contaba «Sin repartir»
+    una punta vendida entera y ofrecía «Distribuir la cara». Lo vendido entero
+    no se reparte: la cara dice hasta cuándo está vendida (encadenando la
+    renovación que empieza al día siguiente) y el resumen del panel también."""
+    plano = PLANO + [_mueble("MET-02", 8), _mueble("MET-03", 10)]
+    r = client.put("/api/layout/NAVE", headers=admin, json={"fixtures": plano, "base_updated_at": None})
+    assert r.status_code == 200, r.text
+    filas = [
+        {"fila": 1, "espacio": "MET-02", "sede": "NAVE", "proveedor": "Colombina", "valor": 500_000,
+         "desde": date(2026, 10, 1).isoformat(), "hasta": date(2026, 11, 30).isoformat()},
+        {"fila": 2, "espacio": "MET-02", "sede": "NAVE", "proveedor": "Colombina", "valor": 500_000,
+         "desde": date(2026, 12, 1).isoformat(), "hasta": date(2027, 2, 28).isoformat()},
+        # MET-03 se vende más adelante: hoy queda lugar.
+        {"fila": 3, "espacio": "MET-03", "sede": "NAVE", "proveedor": "Alpina", "valor": 500_000,
+         "desde": date(2026, 12, 1).isoformat(), "hasta": date(2027, 1, 31).isoformat()},
+    ]
+    r = client.post("/api/leases/bulk/confirmar", headers=admin, json={"sede": "NAVE", "filas": filas})
+    assert r.status_code == 200 and r.json()["creados"] == 3, r.text
+
+    por, _ = _caras(client, admin)
+    assert por["MET-02"]["vendida_hasta"] == "2027-02-28"
+    assert por["MET-03"]["vendida_hasta"] is None
+    assert por["INT-01"]["vendida_hasta"] is None
+    assert por["MET-01"]["vendida_hasta"] is None
+
+    r = client.get("/api/planogramas/resumen", headers=admin, params={"sede": "NAVE"})
+    assert r.status_code == 200, r.text
+    assert r.json()["vendidas"] == [{"fixture_id": "f-MET-02", "cara": "A", "hasta": "2027-02-28"}]
+    # Lo comercial es de administración.
+    r = client.get("/api/planogramas/resumen", headers=worker, params={"sede": "NAVE"})
+    assert r.json()["vendidas"] == []

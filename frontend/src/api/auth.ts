@@ -91,7 +91,9 @@ export const loginOauth = (
 // supermercado o explica por qué no.
 
 export interface InvitacionVista {
-  estado: "vigente" | "usada" | "vencida";
+  /** `cancelada` / `reemplazada` (2026-11-22): alguien la canceló en Ajustes ›
+   *  Equipo, o llegó una invitación nueva al mismo correo. */
+  estado: "vigente" | "usada" | "vencida" | "cancelada" | "reemplazada";
   cliente_nombre: string;
   rol: "owner" | "admin" | "worker";
   /** Enmascarado por el backend: `b•••o@gmail.com`. */
@@ -106,7 +108,9 @@ export const verInvitacion = (token: string): Promise<InvitacionVista> =>
  *  cuenta que la invitada, invitación vencida o inexistente, o un acceso que
  *  ya estaba y lo desactivaron. `mensaje` viene redactado para la persona. */
 export interface ErrorDeInvitacion {
-  codigo: "invitacion_otro_correo" | "invitacion_vencida" | "invitacion_invalida" | "invitacion_sin_acceso";
+  codigo:
+    | "invitacion_otro_correo" | "invitacion_vencida" | "invitacion_invalida" | "invitacion_sin_acceso"
+    | "invitacion_anulada";
   mensaje: string;
   correo?: string;
   cliente_nombre?: string;
@@ -160,6 +164,8 @@ export interface Miembro {
 }
 
 export interface InvitacionPendiente {
+  /** Para «Cancelar invitación» (2026-11-22). */
+  id: number;
   email: string;
   rol: "owner" | "admin" | "worker";
   expira_en: string;
@@ -200,6 +206,11 @@ export const setMiembroActivo = (usuarioId: number, activo: boolean): Promise<{ 
  *  sesión que la persona tenga abierta deja de valer y vuelve a entrar. */
 export const setMiembroRol = (usuarioId: number, rol: Miembro["rol"]): Promise<{ ok: boolean }> =>
   client.patch<{ ok: boolean }>(`/usuarios/${usuarioId}`, { rol }).then((r) => r.data);
+
+/** «Cancelar invitación» (2026-11-22): el enlace del correo deja de servir y lo
+ *  dice. Una invitación nueva al mismo correo también reemplaza a la anterior. */
+export const cancelarInvitacion = (invitacionId: number): Promise<{ ok: boolean }> =>
+  client.delete<{ ok: boolean }>(`/usuarios/invitaciones/${invitacionId}`).then((r) => r.data);
 
 
 export interface NotificationConfig {
@@ -272,7 +283,11 @@ export interface LineaBitacora {
   titulo: string;
   entidad?: string | null;
   entidad_id?: string | null;
+  /** Como se anotó: lo leen por programa Equipo y «Descargar mis datos». */
   detalle?: string | null;
+  /** El detalle para leer en la pantalla (lo arma el servidor al leer):
+   *  código corto («GON-01·B·PC1»), fechas cortas, sin números internos. */
+  texto?: string | null;
 }
 
 export const getBitacora = (params?: { limite?: number; accion?: string }): Promise<LineaBitacora[]> =>

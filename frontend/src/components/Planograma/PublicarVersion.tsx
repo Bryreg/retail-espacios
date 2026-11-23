@@ -71,7 +71,7 @@ export default function PublicarVersion({ numero, vigente, antes, despues, nombr
             {errores.length > 0 && <ul className="mt-0.5 list-disc pl-4">{errores.map((e) => <li key={e.frase}>{e.frase}</li>)}</ul>}
           </div>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div data-pie-del-dialogo className="flex flex-wrap justify-end gap-2">
           <button type="button" className={BOTON} onClick={onCerrar}>Volver</button>
           <button type="button" className="btn-principal inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
             disabled={!!problema || haciendo} onClick={() => void publicar()} data-confirmar-publicar>

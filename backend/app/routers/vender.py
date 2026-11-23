@@ -12,7 +12,7 @@ cada contrato tenga su planometría (y un porcentaje, su zona confirmada):
 from datetime import date
 from typing import Literal, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy.orm import Session
 
@@ -113,6 +113,19 @@ def para_editar(lease_id: int, rol: str = Depends(require_admin), db: Session = 
     return editar_contrato.para_editar(db, lease_id)
 
 
+def _previa_rechazada(e: HTTPException) -> dict:
+    """La vista previa (``?validar=1``) que no pasa es una RESPUESTA, no un
+    error (2026-11-22): Contratos pregunta mientras se arma el contrato —con el
+    proveedor o el precio todavía sin escribir— y cada pregunta dejaba un 409
+    en la consola. Devuelve 200 con ``ok: false`` y las mismas filas del 409
+    ``contrato_invalido``; cualquier otro rechazo sigue siendo el error que era.
+    Guardar de verdad sigue respondiendo 409."""
+    d = e.detail if isinstance(e.detail, dict) else None
+    if e.status_code == 409 and d and d.get("code") == "contrato_invalido":
+        return {"ok": False, "filas": d.get("filas", []), "message": d.get("message")}
+    raise e
+
+
 @router.post("/vender")
 def vender(
     cuerpo: VenderIn,
@@ -130,6 +143,8 @@ def vender(
     if validar:
         try:
             servicio.guardar(db, pedido, actor_de(request, rol), validar=True)
+        except HTTPException as e:
+            return _previa_rechazada(e)
         finally:
             db.rollback()
         return {"ok": True, "filas": []}
@@ -164,6 +179,8 @@ def _editar(pedido: dict, request: Request, background_tasks: BackgroundTasks, v
     if validar:
         try:
             editar_contrato.editar(db, pedido, actor, validar=True)
+        except HTTPException as e:
+            return _previa_rechazada(e)
         finally:
             db.rollback()
         return {"ok": True, "filas": []}

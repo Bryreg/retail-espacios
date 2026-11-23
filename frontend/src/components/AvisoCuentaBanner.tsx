@@ -45,9 +45,14 @@ export default function AvisoCuentaBanner({ onVerSuscripcion }: { onVerSuscripci
       <span style={{ fontSize: 12, fontWeight: 700, color: "var(--warning)", whiteSpace: "nowrap" }}>
         {soloLectura ? "Cuenta en solo lectura" : "Pago pendiente"}
       </span>
+      {/* En sólo lectura, qué se puede y qué no, antes de dónde está el
+          detalle (decía «…en la suscripción. — no se pueden…»). Equipo y la
+          cuenta siguen andando a propósito (spec de cobranza, decisión 3: la
+          dueña maneja a su gente para poder ponerse al día), así que el texto
+          no dice «ningún cambio». */}
       <span style={{ flex: 1, fontSize: 12, color: "var(--ink-2)", lineHeight: 1.4 }}>
+        {soloLectura && "Se puede ver y consultar todo, pero no guardar cambios en el plano, los contratos ni los montajes hasta ponerse al día. "}
         {texto}
-        {soloLectura && " — no se pueden guardar cambios hasta regularizar el pago."}
       </span>
       {duena && onVerSuscripcion && (
         <button type="button" onClick={onVerSuscripcion} style={botonDeFranja}>
@@ -61,7 +66,7 @@ export default function AvisoCuentaBanner({ onVerSuscripcion }: { onVerSuscripci
         title="Volver a consultar el estado de la cuenta"
         style={{ ...botonDeFranja, opacity: revisando ? 0.6 : 1 }}
       >
-        {revisando ? "Consultando…" : "Reintentar"}
+        {revisando ? "Mirando…" : "Volver a mirar el estado"}
       </button>
     </div>
   );

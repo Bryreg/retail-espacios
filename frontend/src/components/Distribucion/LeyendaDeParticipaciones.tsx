@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { create } from "zustand";
+import { X } from "lucide-react";
 import {
   cancelarReserva, espacioDeLaCara, leerCara, rechazoDe, terminoDeOut,
   type CaraOut, type ParticipacionOut, type TerminoOut, type ZonaOut,
@@ -401,9 +402,22 @@ export function Dialogo({ titulo, onCerrar, children, ancho = "max-w-sm", cerrar
       onMouseDown={(e) => { if (cerrarAfuera && e.target === e.currentTarget) onCerrar(); }}
       className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-4 outline-none"
     >
-      <div className={`flex max-h-[90vh] w-full ${ancho} flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink-1 shadow-2xl`}>
-        <p className="border-b border-line px-4 py-3 text-sm font-bold">{titulo}</p>
-        <div className="flex-1 overflow-y-auto px-4 py-3">{children}</div>
+      {/* El alto se mide en la ventana de verdad: con la app escalada (`zoom`
+          1,48 a 2560 × 1329) un `90vh` medía 133 % de la ventana. */}
+      <div className={`flex w-full ${ancho} flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink-1 shadow-2xl`}
+        style={{ maxHeight: `calc(90dvh / var(--escala, 1))` }}>
+        <div className="flex items-center gap-2 border-b border-line py-2 pl-4 pr-2">
+          <p className="min-w-0 flex-1 text-sm font-bold">{titulo}</p>
+          {/* Siempre una salida a la vista (Versiones no tenía ninguna). */}
+          <button type="button" onClick={onCerrar} aria-label="Cerrar" title="Cerrar" data-cerrar-dialogo
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-2 hover:bg-surface-2">
+            <X size={16} strokeWidth={1.75} aria-hidden />
+          </button>
+        </div>
+        {/* Los botones del final (`data-pie-del-dialogo`) quedan pegados abajo
+            mientras se baja: a 1366 × 657 «Agregar a la cara» y «Guardar y
+            mandar la guía» quedaban debajo del pliegue. Ver `index.css`. */}
+        <div className="flex-1 overflow-y-auto px-4 py-3" data-dialogo-cuerpo>{children}</div>
       </div>
     </div>
   );
@@ -478,7 +492,7 @@ export function PreguntaDeCancelar({ pregunta, aviso, onAviso, onCerrar, datos }
         <p className="mt-2 text-[11px] text-ink-3">Lo que ya estaba guardado no se toca: el cambio se ve cuando vuelvas a guardar la cara.</p>
       )}
       {aviso && <p role="alert" className="mt-2 text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{aviso}</p>}
-      <div className="mt-3 flex justify-end gap-2">
+      <div data-pie-del-dialogo className="mt-3 flex justify-end gap-2">
         <button type="button" className={BOTON} onClick={onCerrar} disabled={haciendo}>Dejarlo así</button>
         <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO} onClick={() => void cancelar()} disabled={haciendo}>
           {haciendo ? "Cancelando…" : "Sí, cancelar"}

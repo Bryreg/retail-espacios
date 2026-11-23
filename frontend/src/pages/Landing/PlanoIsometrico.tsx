@@ -214,6 +214,19 @@ function Escenario() {
     if (y < 8) y = sy + 18;
     x = Math.max(8, Math.min(r.width - fw - 8, x));
     y = Math.max(8, Math.min(r.height - fh - 8, y));
+    // Que no tape la leyenda «Estado en el periodo» (a 1280 × 650 la ficha de
+    // PUN-02, que se abre sola, quedaba encima, 2026-11-22): si se pisan, se
+    // corre a la derecha de la leyenda o, si no entra, arriba de ella.
+    const leyenda = caja.querySelector<HTMLElement>(".legend");
+    if (leyenda) {
+      const l = leyenda.getBoundingClientRect();
+      const lx = l.left - r.left, ly = l.top - r.top;
+      const pisa = x < lx + l.width + 8 && x + fw > lx - 8 && y < ly + l.height + 8 && y + fh > ly - 8;
+      if (pisa && l.width > 0) {
+        if (lx + l.width + 8 + fw <= r.width - 8) x = lx + l.width + 8;
+        else y = Math.max(8, ly - fh - 8);
+      }
+    }
     ficha.style.left = x + "px";
     ficha.style.top = y + "px";
   }, []);

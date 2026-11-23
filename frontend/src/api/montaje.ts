@@ -24,6 +24,11 @@ export function usarToken(token: string): void {
 
 montajeClient.interceptors.request.use((config) => {
   if (TOKEN) config.headers.Authorization = `Bearer ${TOKEN}`;
+  // La URL es la misma para todos los enlaces: que el navegador nunca conteste
+  // con lo que guardó para otro token (un 410 de un contrato cancelado quedaba
+  // pegado para siempre; el servidor ya manda `no-store`, esto salta lo que un
+  // navegador haya guardado antes de ese arreglo).
+  config.headers["Cache-Control"] = "no-cache";
   // Multipart necesita su boundary, y sólo el navegador puede generarlo.
   if (typeof FormData !== "undefined" && config.data instanceof FormData) {
     delete config.headers["Content-Type"];
@@ -122,6 +127,9 @@ export const reportar = (input: ReporteInput): Promise<MountConfirmation> => {
     .post<MountConfirmation>("/montaje/reportar", form, { timeout: TIMEOUT_SUBIDA })
     .then((r) => r.data);
 };
+
+/** El token del enlace (para `porQueNoEntra`, `utils/enlaceDeMontaje.ts`). */
+export const tokenDelEnlace = (): string => TOKEN;
 
 /** La planometría del propio espacio. Va por query param porque ni un `<img>`
  *  ni un `<iframe>` mandan la cabecera Authorization. */

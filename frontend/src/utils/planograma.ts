@@ -338,15 +338,26 @@ export function comoEstaLaCara(c: {
 }
 
 /** Las cuentas de arriba de Plano › Caras: cuántas en cada grupo. */
-export function contarCaras(caras: readonly { estado: EstadoDeLaCara }[]): { sinRepartir: number; enCurso: number; paraRevisar: number; listas: number } {
+export function contarCaras(caras: readonly { estado: EstadoDeLaCara; vendida_hasta?: string | null }[]): { sinRepartir: number; enCurso: number; paraRevisar: number; listas: number } {
   const n = (e: EstadoDeLaCara[]) => caras.filter((c) => e.includes(c.estado)).length;
-  return { sinRepartir: n(["sin_repartir"]), enCurso: n(["borrador", "programada"]), paraRevisar: n(["para_revisar"]), listas: n(["lista"]) };
+  // Una cara vendida entera no está «sin repartir»: no tiene nada que repartir.
+  const sinRepartir = caras.filter((c) => c.estado === "sin_repartir" && !sinLugarHoy(c)).length;
+  return { sinRepartir, enCurso: n(["borrador", "programada"]), paraRevisar: n(["para_revisar"]), listas: n(["lista"]) };
 }
 
 /** El filtro de Plano › Caras: lo que no se vende (el de entrada), lo libre
  *  de lo que se vende, o todas. */
 export type FiltroDeCaras = "internas" | "lo_libre" | "todas";
 
-export function filtrarCaras<T extends { comercializable: boolean }>(caras: readonly T[], f: FiltroDeCaras): T[] {
-  return f === "todas" ? [...caras] : caras.filter((c) => c.comercializable === (f === "lo_libre"));
+export function filtrarCaras<T extends { comercializable: boolean; estado?: EstadoDeLaCara; vendida_hasta?: string | null }>(caras: readonly T[], f: FiltroDeCaras): T[] {
+  if (f === "todas") return [...caras];
+  // «Lo libre»: una cara vendida entera hoy no tiene lo libre que repartir.
+  return caras.filter((c) => c.comercializable === (f === "lo_libre") && !(f === "lo_libre" && sinLugarHoy(c)));
+}
+
+/** Vendida entera hoy y sin nada repartido: no hay lo libre. No se cuenta
+ *  «Sin repartir» ni se ofrece «Distribuir la cara» (pulido 2026-11-22). Si ya
+ *  tenía un reparto, se sigue mostrando como está. */
+export function sinLugarHoy(c: { estado?: EstadoDeLaCara; vendida_hasta?: string | null }): boolean {
+  return !!c.vendida_hasta && (c.estado === undefined || c.estado === "sin_repartir");
 }

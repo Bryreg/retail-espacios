@@ -35,6 +35,13 @@ def hoy() -> date:
 _MESES_CORTOS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
 
+def fecha_corta(d: date) -> str:
+    """«3 nov 2026», siempre con el año: el formato corto de la pantalla
+    (`fechaCorta` del navegador), para lo que se lee fuera de contexto, como la
+    bitácora."""
+    return f"{d.day} {_MESES_CORTOS[d.month - 1]} {d.year}"
+
+
 def dia_corto(d: date) -> str:
     """«3 nov»; con el año si no es el de hoy («3 ene 2027»). Es como se dicen
     las fechas delante del proveedor, en Vender (nunca ISO)."""

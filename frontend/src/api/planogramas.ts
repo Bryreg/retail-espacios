@@ -129,6 +129,9 @@ export interface ResumenDePlanogramas {
   }[];
   quien_publica: QuienPublica;
   puede_planificar: boolean;
+  /** Las caras que se venden y hoy están vendidas enteras, con hasta cuándo
+   *  (sólo administración). Lo vendido entero no se reparte. */
+  vendidas?: { fixture_id: string; cara: "A" | "B"; hasta: string }[];
 }
 
 /** Plano › Caras (2026-10-29): el estado de cada cara de la sede. */
@@ -154,6 +157,9 @@ export interface CaraDeLaSede {
   vigente: VersionOut | null;
   montaje: EstadoDeMontaje | null;
   programada: VersionOut | null;
+  /** Vendida entera (o por partes) desde hoy sin un día libre: hasta cuándo.
+   *  Lo libre no existe hasta esa fecha. */
+  vendida_hasta?: string | null;
 }
 
 export interface CarasDeLaSede {

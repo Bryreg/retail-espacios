@@ -30,7 +30,9 @@ export const PARA_TODOS = ["kpis.expired", "kpis.expiring", "kpis.noContract", "
 /** Llevan proveedores, plata, fechas de otro o participaciones. */
 export const SOLO_ADMINISTRACION = [
   "cortesSinCargar.pendientes", "revisionPc.secciones", "faltaPlanometria.filas",
-  "montaje.noMontado", "montaje.sinMontar", "montaje.viejos",
+  // «Contratado sin montar» sin lo que ya está en «Falta planometría»
+  // (`sinMontarAvisable`, 2026-11-22): sale de `montaje.sinMontar`.
+  "montaje.noMontado", "sinMontarAvisable", "montaje.viejos",
   "reservasSinConfirmar.vivas", "kpis.belowReference",
   // `pendientesDelPlano`: lo que sólo vive en el plano (importables e incompletos).
   "importacion",

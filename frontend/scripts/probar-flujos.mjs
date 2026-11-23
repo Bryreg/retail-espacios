@@ -101,17 +101,24 @@ await prueba("el formulario guarda sin señal, reintenta al volver y ofrece lo g
   assert.equal((f.match(/btn-principal/g) ?? []).length, 1, "un solo amarillo: «Confirmar»");
 });
 
-await prueba("«Ubicar la zona» abre esa fila en Pendientes y deja volver a Montajes", () => {
+await prueba("«Adjuntar planometría» y «Ubicar la zona» HACEN eso, con la vuelta a Montajes (2026-11-22)", () => {
   const m = sinComentarios(leer("src/pages/MountView.tsx"));
-  assert.ok(/onAbrirPendientes\(\{ codigo: f\.pendiente\?\.code \?\? f\.codigo/.test(m));
+  assert.ok(/onAbrirPendientes\(\{\s*codigo: f\.pendiente\?\.code \?\? f\.codigo/.test(m));
+  assert.ok(m.includes("leaseId: avisos?.get("), "Montajes no manda el contrato que espera la planometría");
   const a = sinComentarios(leer("src/store/armazonStore.ts"));
   assert.ok(a.includes("abrirDesdeMontaje: (d) => set({ desdeMontaje: d, bandejaAbierta: true"));
-  const d = sinComentarios(leer("src/pages/DashboardView.tsx"));
-  assert.ok(d.includes("data-tira-montaje") && d.includes('setAttribute("data-desde-montaje", "1")'));
-  assert.ok(d.includes('replace(/-PC\\d+$/i, "")'), "la participación se busca por su cara");
+  assert.ok(a.includes("resolverDesdeMontaje: (d) => set({ desdeMontaje: d, bandejaAbierta: false"), "la acción directa abre Pendientes encima");
   const db = sinComentarios(leer("src/pages/Dashboard.tsx"));
+  // La zona: «Distribuir la cara» de esa cara; la planometría: la ficha.
+  assert.ok(db.includes("st.pedirEnfoque3D(f.id, cara, { distribucion: {} });"), "«Ubicar la zona» no abre Distribuir");
+  assert.ok(db.includes("resolverDesdeMontaje({ ...d, planometriaPedida: true })") && db.includes('ir("indicadores")'), "«Adjuntar planometría» no abre la ficha");
   assert.ok(db.includes('desdeMontaje && efectivo !== "montajes"') && db.includes("data-volver-montaje"));
   assert.ok(db.includes("setMontajeResaltado(d.codigo)"), "al volver, la fila queda marcada");
+  const d = sinComentarios(leer("src/pages/DashboardView.tsx"));
+  assert.ok(d.includes("soltarPlanometriaDelMontaje()") && d.includes("setPlanometriaPedida({ codigo: d.codigo.toUpperCase(), leaseId: d.leaseId"), "la ficha no abre la planometría pedida");
+  // Sin el contrato o el mueble, Pendientes en esa fila, como antes.
+  assert.ok(d.includes("data-tira-montaje") && d.includes('setAttribute("data-desde-montaje", "1")'));
+  assert.ok(d.includes('replace(/-PC\\d+$/i, "")'), "la participación se busca por su cara");
 });
 
 await prueba("después de verificar, el siguiente sin verificar (sin otro amarillo)", () => {
@@ -143,8 +150,10 @@ await prueba("cambiar de sede con un contrato a medio cargar pregunta antes", ()
 
 await prueba("las etiquetas «Cubre …» bajan de renglón y el rótulo no se parte", () => {
   const css = leer("src/vender.css");
-  assert.ok(css.includes("grid-template-columns: minmax(max-content, 1fr) minmax(0, auto);"));
-  assert.ok(css.includes(".pie-contrato .cubre { margin-top: 0; flex: 0 1 auto; min-width: 0; flex-wrap: wrap;"));
+  // Lo que cubre va en UN renglón con «…» (2026-11-22) y el rótulo no se parte.
+  assert.ok(css.includes("grid-template-columns: minmax(0, 1fr) auto;"));
+  assert.ok(css.includes(".pie-contrato .total .rotulo { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }"));
+  assert.ok(/\.cubre-linea span \{ min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/.test(css));
   const a = leer("src/armazon.css");
   assert.ok(/@media \(max-width: 389px\)/.test(a), "375 px: la barra del Plano");
 });

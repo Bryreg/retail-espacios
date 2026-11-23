@@ -27,7 +27,7 @@ from fastapi.responses import StreamingResponse
 from app.clientes import Cliente, motor_de, sesion_de, sesion_registro
 from app.fechas import ahora
 from app.routers.derechos import require_owner
-from app.services.bitacora import anotar
+from app.services.bitacora import anotar, plural
 from app.services.copia import armar_copia
 
 router = APIRouter(prefix="/clientes", tags=["copia"])
@@ -115,7 +115,7 @@ def mi_copia(request: Request, dueno: tuple = Depends(require_owner)):
         try:
             anotar(
                 db, request, "admin", "copia.descarga",
-                detalle=f"{filas} filas · {archivos} archivos · {_peso(tamano)}",
+                detalle=f"{plural(filas, 'fila', 'filas')} · {plural(archivos, 'archivo', 'archivos')} · {_peso(tamano)}",
             )
             db.commit()
         finally:

@@ -2,6 +2,7 @@ import type { AvisoDeMontaje, MotivoDeNoMontaje } from "../api/guia";
 import type { EstadoDeMontaje } from "../api/planogramas";
 import type { CaraPorSupervisar, ResultadoDeRevision } from "../api/supervision";
 import type { AvisosContrato } from "../types";
+import { diaEnColombia, horaEnColombia } from "./canon";
 
 /**
  * La supervisión de los planogramas (fase 4 de la distribución, 2026-10-25):
@@ -46,15 +47,15 @@ export const diaCorto = (iso: string): string => `${Number(iso.slice(8, 10))} ${
  *  (`AAAA-MM-DD`, el del servidor). La hora, la del navegador. */
 export function cuandoPaso(isoInstante: string | null, hoy: string): string {
   if (!isoInstante) return "";
-  const d = new Date(isoInstante);
-  if (Number.isNaN(d.getTime())) return "";
-  const dia = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const hora = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  // El día y la hora de Colombia, con la forma de todo lo de quien monta
+  // («hoy 2:54 p. m.»; decía «hoy 14:54», con la hora del navegador).
+  const hora = horaEnColombia(isoInstante);
+  if (!hora) return "";
+  const dia = diaEnColombia(isoInstante);
   if (dia === hoy) return `hoy ${hora}`;
-  const ayer = new Date(`${hoy}T12:00:00`);
-  ayer.setDate(ayer.getDate() - 1);
-  const iAyer = `${ayer.getFullYear()}-${String(ayer.getMonth() + 1).padStart(2, "0")}-${String(ayer.getDate()).padStart(2, "0")}`;
-  if (dia === iAyer) return `ayer ${hora}`;
+  const ayer = new Date(`${hoy}T12:00:00Z`);
+  ayer.setUTCDate(ayer.getUTCDate() - 1);
+  if (dia === ayer.toISOString().slice(0, 10)) return `ayer ${hora}`;
   return diaCorto(dia);
 }
 

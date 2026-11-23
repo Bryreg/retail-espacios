@@ -56,7 +56,8 @@ function estadoDelCorte(err: unknown): EstadoQueCorta | null {
 }
 
 // A 401 means the token expired or was revoked — drop the session so the
-// route guard sends the user back to the login screen.
+// route guard sends the user back to the login screen, saying why
+// (`sesionCerradaSola`).
 //
 // Un 402 es el interruptor de estado de cuenta (Fase 2). El servidor ya cortaba
 // bien; lo que faltaba era que la pantalla lo acusara. `aviso_cuenta` viaja una
@@ -70,11 +71,31 @@ function estadoDelCorte(err: unknown): EstadoQueCorta | null {
 // `AvisoCuentaBanner` pone la franja si es `solo_lectura`. NO se cierra la
 // sesión: el owner tiene que poder seguir adentro para ver el motivo y pagar,
 // que es la misma razón por la que el login lo deja entrar.
+/** Dónde queda, entre el 401 y la pantalla de ingreso, que la sesión se cerró
+ *  sola (`sessionStorage`: muere con la pestaña). La lee `Login.tsx`. */
+export const LLAVE_SESION_CERRADA = "recabra-sesion-cerrada";
+
+/** Un 401 con una sesión abierta: el token venció, alguien lo cerró desde
+ *  otro lado o le cambiaron el acceso a la persona (rol, desactivada). Antes
+ *  se borraba la sesión sin decir nada y, en `/`, la persona caía en la
+ *  portada pública (auditoría 2026-11-22). Ahora queda el motivo para el
+ *  ingreso y, si estaba adentro, va al ingreso y no a la portada. */
+function sesionCerradaSola(): void {
+  const estado = useAuthStore.getState();
+  if (!estado.token) return;
+  try { window.sessionStorage.setItem(LLAVE_SESION_CERRADA, "1"); } catch { /* sin aviso, igual sale */ }
+  try {
+    const ruta = window.location.pathname;
+    if (ruta === "/" || ruta === "" || ruta === "/index.html") window.history.replaceState(null, "", "/login");
+  } catch { /* sin `history`, cae en la portada como antes */ }
+  estado.logout();
+}
+
 client.interceptors.response.use(
   (r) => r,
   (err) => {
     if (err.response?.status === 401) {
-      useAuthStore.getState().logout();
+      sesionCerradaSola();
     } else {
       const estado = estadoDelCorte(err);
       if (estado) {

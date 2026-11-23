@@ -67,7 +67,7 @@ export default function SeasonsModal({ onClose }: { onClose: () => void }) {
   };
   const th: React.CSSProperties = {
     padding: "0 10px 7px", textAlign: "left", whiteSpace: "nowrap",
-    fontSize: 9.5, fontWeight: 700, color: "var(--ink-3)",
+    fontSize: 11, fontWeight: 700, color: "var(--ink-3)",
     textTransform: "uppercase", letterSpacing: "0.08em",
   };
   const td: React.CSSProperties = {
@@ -209,11 +209,11 @@ export default function SeasonsModal({ onClose }: { onClose: () => void }) {
         <div
           style={{
             padding: "10px 18px", borderTop: "1px solid var(--line-soft)",
-            fontSize: 10.5, color: "var(--ink-3)",
+            fontSize: 11, color: "var(--ink-3)",
           }}
         >
-          Se guarda solo y se comparte con las demás estaciones. El año entrante las anclas se
-          mueven por su cuenta y estas ventanas siguen puestas.
+          Se guarda solo y lo ven los demás computadores. El año que viene las fechas de cada
+          temporada se mueven solas y estas ventanas siguen puestas.
         </div>
       </div>
     </div>

@@ -582,12 +582,17 @@ def test_el_409_de_vender_no_compara_con_la_tarifa_en_ninguna_parte(client, admi
     # mensaje de la fila junta errores Y avisos).
     respuestas = [
         _vender(client, admin, _pedido(_entera("GON-02", 1), _entera("NEV-03-PU1", 1)), codigo=409),
-        _vender(client, admin, _pedido(_entera("GON-02", 1)), codigo=409, validar=True),
         _editar(client, admin, lease_id, _entera("GON-02", 1), codigo=409),
-        _editar(client, admin, lease_id, _entera("GON-02", 1), codigo=409, validar=True),
     ]
-    for r in respuestas:
-        assert r["detail"]["code"] == "contrato_invalido", r
+    # La vista previa no pasa: 200 con ``ok: false`` y las mismas filas.
+    previas = [
+        _vender(client, admin, _pedido(_entera("GON-02", 1)), validar=True),
+        _editar(client, admin, lease_id, _entera("GON-02", 1), validar=True),
+    ]
+    for r in previas:
+        assert r["ok"] is False and r["filas"], r
+    for r in respuestas + previas:
+        assert r.get("ok") is False or r["detail"]["code"] == "contrato_invalido", r
         todo = json.dumps(r, ensure_ascii=False).lower()
         for prohibido in ("tarifa", "referencia", "por debajo", "2.000.000", "2000000"):
             assert prohibido not in todo, (prohibido, todo)

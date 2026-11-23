@@ -15,11 +15,11 @@ export default function Diccionario({ esAdmin }: { esAdmin: boolean }) {
         <section key={m.id} className="ind-bloque" id={`metrica-${m.id}`}>
           <h3><BookOpen {...ICONO} /> {m.nombre}</h3>
           <dl>
-            <dt>Fórmula</dt><dd>{m.formula}</dd>
+            <dt>Fórmula</dt><dd>{esAdmin ? m.formula : m.formulaSinPlata ?? m.formula}</dd>
             <dt>Periodo</dt><dd>{m.periodo}</dd>
             <dt>Comparación</dt><dd>{m.comparacion}</dd>
             <dt>Umbral</dt><dd>{m.umbral}</dd>
-            <dt>Datos</dt><dd>{m.origen}</dd>
+            <dt>Datos</dt><dd>{esAdmin ? m.origen : m.origenSinPlata ?? m.origen}</dd>
           </dl>
         </section>
       ))}

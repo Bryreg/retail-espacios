@@ -42,7 +42,7 @@ from app.models.models import SpaceLease, Supplier
 from app.models.vender import CondicionesDeContrato
 from app.routers.layout import reference_rates_raw
 from app.services.layout_lookup import (
-    Ambiguedad, Colision, PlanoIndexado, contratos_que_chocan, describe_location, frase_de_choque, frase_tomada,
+    Ambiguedad, Colision, PlanoIndexado, codigo_para_leer, contratos_que_chocan, describe_location, frase_de_choque, frase_tomada,
     motivo_para_no_vender_parte, sin_prefijo_de_sede,
 )
 from app.services.alta_de_contrato import (
@@ -66,7 +66,7 @@ from app.services.condiciones import ETIQUETA_DEL_VALOR, condiciones_de, texto_d
 from app.services.contacts import recipients_for
 from app.schemas.pesos import PesosOpcional
 from app.services.mailer import (
-    app_base_url, correo_configurado, fecha_de_correo, format_cop, html_shell, send_mail_to_bg,
+    app_base_url, correo_configurado, fecha_de_correo, format_cop, html_de_montaje, html_shell, send_mail_to_bg,
 )
 from app.services.cola_de_correos import encolar_correo
 
@@ -872,8 +872,10 @@ def _avisar(
             # y esta fecha el correo sólo decía «Abrir RECABRA»: quien monta sin
             # cuenta propia —la mayoría, gente del proveedor— recibía un aviso
             # con el que no podía hacer nada.
-            rows = [
-                (escape(f.codigo or ""),
+            # Un bloque por espacio con un botón grande (2026-11-22): con la
+            # tabla de dos columnas, a 360 px el enlace era una línea de texto.
+            espacios = [
+                (escape(codigo_para_leer(db, f.codigo or "", f.sede or sede)),
                  # Cuál puerta, contada desde dónde: sin esto, la puerta 2
                  # de una nevera de tres se arma en la que primero se ve.
                  (f"<strong>{escape(f.parte)}</strong><br>" if f.parte else "")
@@ -881,9 +883,8 @@ def _avisar(
                  + f"{escape(f.proveedor or '')}{f' · {escape(f.marca)}' if f.marca else ''} · "
                  # La fecha como la lee una persona (20/11/2026), no la de la
                  # base: «desde el 2026-11-20» (2026-11-20).
-                 f"desde el {fecha_de_correo(f.desde)}<br>"
-                 f'<a href="{_enlace_de_montaje(f, cliente)}" style="color:#0369A1;font-weight:600;">'
-                 "Ver dónde queda y confirmar</a>")
+                 f"desde el {fecha_de_correo(f.desde)}",
+                 _enlace_de_montaje(f, cliente))
                 for f in a_montar
             ]
             pie = (
@@ -898,7 +899,7 @@ def _avisar(
             )
             encolar_correo(
                 background_tasks, db, send_mail_to_bg, who["montaje"], asunto,
-                html_shell(asunto, rows, pie),
+                html_de_montaje(asunto, espacios, pie),
             )
 
     # La constancia al proveedor va agrupada POR PROVEEDOR: uno que se llevó seis

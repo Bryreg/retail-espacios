@@ -106,6 +106,20 @@ export function totalDeMensual(mensual: number, desde: string, hasta: string): n
 }
 
 /** «1 mes», «3 meses», «1,5 meses», «0,03 meses». */
+/** El plazo como se cuenta (`meses`): los meses completos y los días que
+ *  sobran, cada uno un treintavo de mes. «1 mes y 1 día», «3 meses», «20
+ *  días». Para «tarifa al mes × …»: «× 1,03 meses = $ 620.000» no daba la
+ *  cuenta (600.000 × 1,03 = 618.000; eran 31/30 de mes). */
+export function textoDelPlazo(m: number): string {
+  if (!(m > 0)) return "0 días";
+  let completos = Math.floor(m + 1e-9);
+  let dias = Math.round((m - completos) * 30);
+  if (dias >= 30) { completos += 1; dias -= 30; }
+  const tMes = completos === 0 ? "" : completos === 1 ? "1 mes" : `${completos} meses`;
+  const tDia = dias === 0 ? "" : dias === 1 ? "1 día" : `${dias} días`;
+  return tMes && tDia ? `${tMes} y ${tDia}` : tMes || tDia;
+}
+
 export function textoDeMeses(m: number): string {
   if (m === 1) return "1 mes";
   const dos = Math.round(m * 100) / 100;

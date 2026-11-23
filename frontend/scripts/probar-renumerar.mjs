@@ -279,9 +279,12 @@ prueba("una banda que vuelve a aparecer NO se fusiona con la primera", () => {
 });
 
 prueba("el recorrido se dice en palabras, con el plural puesto", () => {
-  assert.match(R.textoDelRecorrido(sedeDe(PLANO)), /^2 bandas sobre X, y dentro de cada banda de menor a mayor Z\.$/);
+  // En palabras de quien mira el plano, sin «bandas sobre Z» ni «eje».
+  assert.match(R.textoDelRecorrido(sedeDe(PLANO)), /^Se recorre en 2 franjas de izquierda a derecha y, en cada una, de arriba hacia abajo/);
   const una = { ...sedeDe(PLANO), bandas: 1 };
-  assert.match(R.textoDelRecorrido(una), /^1 banda sobre X/);
+  assert.match(R.textoDelRecorrido(una), /^Se recorre en 1 franja /);
+  assert.match(R.textoDelRecorrido({ ...una, eje_recorrido: "x", eje_bandas: "z" }), /^Se recorre en 1 franja de arriba hacia abajo y, en cada una, de izquierda a derecha/);
+  assert.doesNotMatch(R.textoDelRecorrido(sedeDe(PLANO)), /\b[XZ]\b|eje|banda/);
 });
 
 console.log("\nrenumerar · qué se va a escribir, dicho antes de apretar");

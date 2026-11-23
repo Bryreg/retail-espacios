@@ -173,4 +173,86 @@ prueba("Login.tsx no le habla de usted a nadie (2026-11-20)", () => {
   assert.match(login, /Escribinos para que/);
 });
 
+console.log("Las páginas públicas y la sesión que se cierra (pulido, 2026-11-22)");
+
+// La política: cursivas, títulos con `id` y el ancla «derechos» de la portada.
+const legal = await build({
+  stdin: {
+    contents: `
+      import { renderToStaticMarkup } from "react-dom/server";
+      import { renderMarkdownLite, anclaDelTitulo } from "../src/legal/markdownLite";
+      import * as Q from "../src/legal/queCambio";
+      export const pintar = (md, alias) => renderToStaticMarkup(renderMarkdownLite(md, alias));
+      export { anclaDelTitulo, Q };
+    `,
+    resolveDir: aqui, loader: "tsx",
+  },
+  bundle: true, format: "esm", platform: "node", write: false, jsx: "automatic", logLevel: "silent",
+  banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+});
+const salidaLegal = join(mkdtempSync(join(tmpdir(), "legal-")), "l.mjs");
+writeFileSync(salidaLegal, legal.outputFiles[0].text);
+const L = await import(pathToFileURL(salidaLegal).href);
+const politica = fuente("legal", "politica-datos.md");
+
+prueba("la política se lee sin asteriscos sueltos: las cursivas son cursivas", () => {
+  const html = L.pintar(politica);
+  for (const palabra of ["fantasma", "dormida", "se libera", "asesoría", "owner"]) {
+    assert.match(html, new RegExp(`<em>${palabra}</em>`), `«${palabra}» no salió en cursiva`);
+  }
+  const texto = html.replace(/<[^>]+>/g, "");
+  assert.doesNotMatch(texto, /\*\S[^*]*\S?\*/, "quedó un *asterisco* sin pintar");
+  assert.equal(L.pintar("**negrita** y *cursiva*"), "<p style=\"margin:0 0 14px;color:var(--ink-2);font-size:13px;line-height:1.7\"><strong>negrita</strong> y <em>cursiva</em></p>");
+  // Un asterisco suelto (con espacio) no abre una cursiva.
+  assert.doesNotMatch(L.pintar("3 * 4 = 12 * 1"), /<em>/);
+});
+
+prueba("cada título tiene un id estable y #derechos lleva a la sección 7", () => {
+  assert.equal(L.anclaDelTitulo("7. Derechos del titular y cómo se ejercen"), "7-derechos-del-titular-y-como-se-ejercen");
+  assert.equal(L.anclaDelTitulo("**2.1** Usuarios de la plataforma"), "2-1-usuarios-de-la-plataforma");
+  const pagina = fuente("pages", "PoliticaDatos.tsx");
+  const alias = /const ALIAS = (\{[^}]+\})/.exec(pagina);
+  assert.ok(alias, "PoliticaDatos.tsx no declara las anclas con nombre");
+  const html = L.pintar(politica, Function(`return ${alias[1]}`)());
+  assert.match(html, /<h2 id="7-derechos-del-titular-y-como-se-ejercen"[^>]*><span id="derechos"/);
+  assert.match(html, /<h3 id="7-1-como-se-ejercen-dentro-del-sistema"/);
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length, "hay dos títulos con el mismo id");
+  // La portada enlaza a ese ancla.
+  assert.match(readFileSync(join(raiz, "src", "pages", "Landing", "Landing.tsx"), "utf8"), /href="\/politica-datos#derechos"/);
+  assert.match(pagina, /useIrAlAncla\(\)/, "la página no busca el ancla después de dibujarse");
+});
+
+prueba("el aviso de re-aceptar dice la versión y qué cambió, de la fila del historial (§11)", () => {
+  const n = L.Q.novedadesDeLaPolitica(politica);
+  assert.ok(n && /^\d{4}-\d{2}-v\d+$/.test(n.version), "no encontró la versión");
+  const vigente = /VERSION_POLITICA\s*=\s*"([^"]+)"/.exec(readFileSync(join(raiz, "..", "backend", "app", "models", "consentimiento.py"), "utf8"));
+  assert.equal(n.version, vigente[1], "la versión del documento no es la del backend");
+  assert.ok(n.texto && n.texto.length > 40, "no encontró qué cambió");
+  assert.doesNotMatch(n.texto, /\*\*|`/);
+  assert.match(fuente("components", "ModalConsentimiento.tsx"), /data-novedades-politica/);
+});
+
+prueba("el ingreso no corta la tarjeta: minHeight y margin auto, no height:100dvh centrado", () => {
+  assert.doesNotMatch(login, /height:\s*"100dvh"/);
+  assert.match(login, /minHeight: altoDeLaVentana/);
+  assert.match(login, /margin: enHoja \? undefined : "auto"/);
+  assert.match(login, /<ConEscala \/>/, "el ingreso a página entera no escala como el tablero");
+});
+
+prueba("una sesión que se cierra sola lo dice en el ingreso (y desde / no va a la portada)", () => {
+  const cliente = fuente("api", "client.ts");
+  assert.match(cliente, /status === 401\) \{\s*sesionCerradaSola\(\)/);
+  assert.match(cliente, /replaceState\(null, "", "\/login"\)/);
+  assert.match(cliente, /sessionStorage\.setItem\(LLAVE_SESION_CERRADA/);
+  assert.match(login, /leerSesionCerrada\(\)/);
+  assert.match(login, /Tu sesión se cerró/);
+});
+
+prueba("el modo registro tiene título y un token que no sirve se dice en palabras", () => {
+  assert.match(login, /fbMode === "registro" && \(\s*<h2[^>]*>\s*Crear una cuenta/);
+  assert.match(login, /setAltaError\(errorDeIdentidad\(err/);
+  assert.match(login, /No pudimos confirmar tu cuenta/);
+});
+
 console.log(`\n${hechas} pruebas`);

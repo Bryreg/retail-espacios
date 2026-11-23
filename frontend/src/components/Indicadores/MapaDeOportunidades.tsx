@@ -58,6 +58,10 @@ export interface DatosDelMapa {
   /** El cliente principal: el que más paga (administración) o el que más
    *  espacios tiene. */
   cliente: { nombre: string; espacios: number; alMes: number | null; pct: number | null } | null;
+  /** Caras sin contrato hoy pero reservadas (para hoy o para más adelante):
+   *  no cuentan en «Caras sin contrato», y el plano las pinta libres si la
+   *  reserva empieza después. Se dice, para que 4 y 5 no parezcan un error. */
+  reservadas?: number;
 }
 
 export interface ManejoDelMapa {
@@ -89,6 +93,13 @@ const NOMBRE_DE_LA_CAPA: Record<CapaDelMapa, string> = {
   acciones: "Acciones prioritarias", ingreso: "Ingreso contratado", vence: "Ingreso por vencer · 90 días",
   montaje: "Caras con montaje pendiente", vacias: "Caras sin contrato", parcial: "Venta parcial", cliente: "Cliente",
 };
+/** Los mismos nombres para quien no ve plata: cuentas, no ingreso (2026-11-22;
+ *  el trabajador leía «Ingreso contratado» en el mapa). */
+const NOMBRE_SIN_PLATA: Partial<Record<CapaDelMapa, string>> = {
+  ingreso: "Caras con contrato", vence: "Contratos por vencer · 90 días",
+};
+const nombreDeLaCapa = (capa: CapaDelMapa, plata: boolean): string =>
+  (plata ? undefined : NOMBRE_SIN_PLATA[capa]) ?? NOMBRE_DE_LA_CAPA[capa];
 
 function Estado({ tono, texto }: { tono: Tono; texto: string }) {
   return <span className={`mo-estado ${tono}`}><i aria-hidden />{texto}</span>;
@@ -100,7 +111,7 @@ function Leyenda({ capa, verPlata }: { capa: CapaDelMapa; verPlata: boolean }) {
     acciones: [s("alta", "Prioridad alta"), s("media", "Prioridad media"), <span key="n">El número es el orden de la lista de abajo</span>],
     ingreso: [s("rampa", verPlata ? "Altura y tono: lo que paga cada espacio al mes" : "Espacios con contrato vigente")],
     vence: [s("critico", "Hasta 30 días"), s("serio", "31 a 60"), s("aviso", "61 a 90"), <span key="o">Las ondas marcan la urgencia</span>],
-    montaje: [s("m-alta", "No realizado"), s("m-media", "Sin montar o no coincide"), s("m-azul", "Por verificar o guía sin enviar")],
+    montaje: [s("m-alta", "No se pudo"), s("m-media", "Sin montar o no coincide"), s("m-azul", "Por verificar o guía sin enviar")],
     vacias: [s("fantasma", "Sin contrato: el volumen que falta vender")],
     parcial: [s("sol", "Vendido"), s("res", "Reservado"), s("fantasma", "Libre: lo que falta vender"),
       <span key="p">{verPlata ? "% vendido junto al código" : "En las puntas, un bloque por entrepaño"}</span>],
@@ -152,19 +163,22 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
     {
       capa: "vence", titulo: plata ? "Ingreso por vencer · 30 días" : "Contratos por vencer · 30 días", ancla: "Por vencer",
       valor: plata ? pesos(datos.vence30.alMes ?? 0) : String(datos.vence30.contratos),
-      detalle: <>{datos.vence30.contratos} contrato{datos.vence30.contratos === 1 ? "" : "s"} · en 90 días: {plata ? `${pesos(datos.vence90.alMes ?? 0)} (${datos.vence90.contratos})` : datos.vence90.contratos}</>,
+      detalle: <>{datos.vence30.contratos} contrato{datos.vence30.contratos === 1 ? "" : "s"} · en 90 días, {datos.vence90.contratos} contrato{datos.vence90.contratos === 1 ? "" : "s"}{plata ? ` por ${pesos(datos.vence90.alMes ?? 0)} al mes` : ""}</>,
       estado: datos.vence30.contratos > 0 ? { tono: "critico", texto: "Sin renovar" } : datos.vence90.contratos > 0 ? { tono: "aviso", texto: "Vencen en 90 días" } : { tono: "bien", texto: "Nada por vencer" },
     },
     {
       // Cuenta CARAS (una vez cada una, con su estado más urgente) y suma lo
       // que hay que verificar: no es la cuenta de «Montajes por resolver» del
       // Inicio (contratos y planogramas, uno por uno), y el rótulo lo dice.
-      capa: "montaje", titulo: NOMBRE_DE_LA_CAPA.montaje, ancla: "Sin montar",
+      // Las palabras de los filtros de Montajes (`utils/montajes.ts`): la guía
+      // sin enviar es un planograma sin montar.
+      capa: "montaje", titulo: NOMBRE_DE_LA_CAPA.montaje, ancla: "Montaje pendiente",
       valor: String(montajes.length),
       detalle: montajes.length === 0 ? "nada pendiente"
-        : ([["sin_montar", "sin montar", "sin montar"], ["no_realizado", "no realizado", "no realizados"], ["no_coincide", "no coincide", "no coinciden"],
-          ["guia", "guía sin enviar", "guías sin enviar"], ["por_verificar", "por verificar", "por verificar"]] as const)
-          .filter(([k]) => cuentaMontaje(k) > 0).map(([k, uno, varios]) => `${cuentaMontaje(k)} ${cuentaMontaje(k) === 1 ? uno : varios}`).join(" · "),
+        : ([[["sin_montar", "guia"], "sin montar", "sin montar"], [["no_realizado"], "no se pudo montar", "no se pudieron montar"], [["no_coincide"], "no coincide", "no coinciden"],
+          [["por_verificar"], "montada sin verificar", "montadas sin verificar"]] as const)
+          .map(([ks, uno, varios]) => [ks.reduce((t, k) => t + cuentaMontaje(k), 0), uno, varios] as const)
+          .filter(([n]) => n > 0).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`).join(" · "),
       estado: cuentaMontaje("no_realizado") > 0 ? { tono: "critico", texto: plata ? "Requieren gestión" : "Avisale a quien administra" } : montajes.length > 0 ? { tono: "aviso", texto: "Por resolver" } : { tono: "bien", texto: "Al día" },
     },
   ];
@@ -172,7 +186,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
     {
       capa: "vacias", titulo: "Caras sin contrato", ancla: "Libres",
       valor: String(vacias.length),
-      detalle: plata ? `${pesos(suma(vacias.map((e) => e.tarifa)))} al mes a tarifa` : `de ${comerciales.length} caras`,
+      detalle: `${plata ? `${pesos(suma(vacias.map((e) => e.tarifa)))} al mes a tarifa` : `de ${comerciales.length} caras`}${datos.reservadas ? ` · sin contar ${datos.reservadas === 1 ? "1 reservada" : `${datos.reservadas} reservadas`}` : ""}`,
       estado: faltanParaMeta > 0 ? { tono: "aviso", texto: `Meta ${datos.ocupacion.meta} %: faltan ${faltanParaMeta}` } : { tono: "bien", texto: `En la meta de ${datos.ocupacion.meta} %` },
     },
     {
@@ -200,7 +214,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
       case "acciones":
         return {
           titulo: "Acciones prioritarias",
-          sub: datos.acciones.length ? "Ordenadas por impacto en el ingreso y por plazo. Al señalar un indicador, sus espacios se encienden en el mapa." : "Nada urgente: no hay renovaciones, ventas ni montajes pendientes.",
+          sub: datos.acciones.length ? `Ordenadas por ${plata ? "impacto en el ingreso y por " : ""}plazo. Al señalar un indicador, sus espacios se encienden en el mapa.` : "Nada urgente: no hay renovaciones, ventas ni montajes pendientes.",
           items: datos.acciones.map((a) => ({
             clave: a.clave, codigo: a.codigo, sub: `${a.asunto}${a.detalle ? ` · ${a.detalle}` : ""} · ${a.plazo}`,
             valor: plata && a.impacto ? pesos(a.impacto) : null, boton: a.boton, onClick: a.onClick,
@@ -208,7 +222,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
         };
       case "ingreso":
         return {
-          titulo: `${NOMBRE_DE_LA_CAPA.ingreso} · ${conIngreso.length} caras`,
+          titulo: `${nombreDeLaCapa("ingreso", plata)} · ${conIngreso.length} caras`,
           sub: `${plata ? `${pesos(datos.canon ?? 0)} al mes en` : "Los espacios con contrato vigente:"} ${datos.contratos} contrato${datos.contratos === 1 ? "" : "s"} (la cara entera o cada parte).${plata ? " La altura de cada columna es lo que paga ese espacio." : ""}`,
           items: [...conIngreso].sort((a, b) => (b.ingresoAlMes ?? 0) - (a.ingresoAlMes ?? 0)).map((e) => ({
             clave: e.clave, codigo: e.codigo, sub: e.clientes.join(", ") || e.tipo,
@@ -218,7 +232,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
       case "vence": {
         const lista = en("vence").sort((a, b) => a.vence!.dias - b.vence!.dias);
         return {
-          titulo: `${NOMBRE_DE_LA_CAPA.vence} · ${lista.length} espacio${lista.length === 1 ? "" : "s"}`,
+          titulo: `${nombreDeLaCapa("vence", plata)} · ${lista.length} espacio${lista.length === 1 ? "" : "s"}`,
           sub: plata ? `Sin renovar: ${pesos(datos.vence90.alMes ?? 0)} al mes en ${datos.vence90.contratos} contrato${datos.vence90.contratos === 1 ? "" : "s"}.` : `${datos.vence90.contratos} contrato${datos.vence90.contratos === 1 ? "" : "s"} sin renovar.`,
           items: lista.map((e) => ({
             clave: e.clave, codigo: e.vence!.codigo,
@@ -232,7 +246,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
         const lista = [...montajes].sort((a, b) => orden.indexOf(a.montaje!) - orden.indexOf(b.montaje!));
         return {
           titulo: `${NOMBRE_DE_LA_CAPA.montaje} · ${lista.length}`,
-          sub: "Contratos que ya corren sin montar, montajes que no se pudieron hacer y planogramas por verificar.",
+          sub: "Una fila por cara: sin montar (ya corre o empieza en 7 días o menos), no se pudo, montada sin verificar o verificada que no coincide. Montajes los lista uno por uno.",
           items: lista.map((e) => ({
             clave: e.clave, codigo: e.codigo,
             sub: `${TEXTO_DEL_MONTAJE[e.montaje!].replace(/^./, (c) => c.toUpperCase())}${e.montajeDetalle ? ` · ${e.montajeDetalle}` : ""}`,
@@ -370,11 +384,11 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
       </div>
 
       <div className="mo-grilla">
-        <div className="mo-rail" aria-label="Indicadores de ingreso y operación">{izq.map(tarjeta)}</div>
+        <div className="mo-rail" aria-label={plata ? "Indicadores de ingreso y operación" : "Indicadores de la operación"}>{izq.map(tarjeta)}</div>
         <section className="mo-mapa" aria-label="Mapa de decisión">
           <div className="mo-mapa-cab">
             <h2>Mapa de decisión · {datos.sede}</h2>
-            <span className="mo-capa" data-capa-activa={capa}>{capa === "cliente" && datos.cliente ? `Cliente: ${datos.cliente.nombre}` : NOMBRE_DE_LA_CAPA[capa]}</span>
+            <span className="mo-capa" data-capa-activa={capa}>{capa === "cliente" && datos.cliente ? `Cliente: ${datos.cliente.nombre}` : nombreDeLaCapa(capa, plata)}</span>
             {/* Quien no administra no contrata: para él es el plano, a secas. */}
             <button type="button" className="mo-link der" onClick={manejo.onPlanoParaContratar}>
               {plata ? "Plano para contratar" : "Ver el plano"} <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden />
@@ -393,7 +407,7 @@ export default function MapaDeOportunidades({ datos, manejo, capaInicial = null 
               if (item) item.onClick(); else manejo.onFicha(clave);
             }}
             resaltada={enLaLista}
-            descripcion={`Mapa de ${datos.sede}: ${NOMBRE_DE_LA_CAPA[capa]}. La misma información está en la lista de abajo.`}
+            descripcion={`Mapa de ${datos.sede}: ${nombreDeLaCapa(capa, plata)}. La misma información está en la lista de abajo.`}
           />
         </section>
         <div className="mo-rail" aria-label="Indicadores de capacidad y clientes">{der.map(tarjeta)}</div>

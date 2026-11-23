@@ -1012,3 +1012,23 @@ def test_el_enlace_de_un_contrato_de_vender_no_lleva_la_plata_nueva(client, admi
         assert crudo.status_code == 200, crudo.text
         for plata in ("2468000", "13.7", "valor_tecleado", "porcentaje", "corte", "ventas"):
             assert plata not in crudo.text, f"quien monta ve «{plata}»"
+
+
+def test_el_correo_de_montaje_se_lee_en_el_celular(client, admin, monkeypatch):
+    """2026-11-22: a 360 px la tabla de dos columnas quedaba apretada y el
+    enlace era una línea de texto de 13 px. Ahora, un bloque por espacio con
+    un botón grande, y el código como lo escribe la pantalla («GON-09·A», sin
+    la sede adelante)."""
+    import re
+
+    enviados = _vender_por_lote(client, admin, monkeypatch, HOY, HOY + timedelta(days=60))
+    htmls = [html for _to, subject, html in enviados if "por montar" in subject]
+    assert htmls
+    todo = "".join(htmls)
+    assert "<table" not in todo, "el correo de montaje volvió a la tabla de dos columnas"
+    botones = re.findall(r'<a href="[^"]+\?montar=[^"]+" style="display:block;[^"]*padding:14px', todo)
+    assert len(botones) == 2, "cada espacio, con su botón grande"
+    assert "Ver dónde queda y confirmar" in todo
+    texto = re.sub(r"<[^>]+>", " ", todo)
+    assert "NAVE-PUN-04" not in texto and "NAVE-GON-09" not in texto, "el código con la sede adelante"
+    assert "PUN-04" in texto and "GON-09·A" in texto

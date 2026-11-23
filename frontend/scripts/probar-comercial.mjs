@@ -314,10 +314,13 @@ prueba("Supervisar: las participaciones sólo para quien administra; puertas, tr
     "partesConContrato no filtra las participaciones");
   assert.match(def("PartesDeLaCara"), /partesConContrato\(fixture, estado, indice, sede, false\)/,
     "«Por puertas» lista participaciones (las muestra ParticipacionesDeLaCara)");
-  assert.match(t, /const partesVisiblesDe = useCallback\(\s*\(f: UnifiedFixture\): FaceEntry\[\] => partesConContrato\(f, estadoComercial, indicePartes, sede, isAdmin\),/,
-    "las filas de Supervisar no dependen de quién mira");
-  assert.match(t, /const visibles = isAdmin \? partes : fixtures\.flatMap\(partesVisiblesDe\)\.map\(reserva\);\s*const faces = visibles\.length \? \[\.\.\.caras, \.\.\.visibles\] : caras;/,
-    "los totales y las listas de «Para revisar» le muestran al trabajador contratos de participación");
+  // Desde el 2026-11-22 el trabajador SÍ ve los contratos de participación
+  // como filas (sin plata ni %): su Inicio decía «Contratos activos 8» con 18
+  // vigentes, y Montajes ya se los listaba como contratos.
+  assert.match(t, /const partesVisiblesDe = partesVendidasDe;/,
+    "las filas de los contratos dependen de quién mira: al trabajador le faltan las participaciones");
+  assert.match(t, /const visibles = partes;\s*const faces = visibles\.length \? \[\.\.\.caras, \.\.\.visibles\] : caras;/,
+    "los totales y las listas no cuentan los contratos de participación para el trabajador");
   assert.match(t, /const partes = partesVisiblesDe\(f\);\s*return \(partes\.length \? \[\.\.\.commercialFacesOf\(f\), \.\.\.partes\] : commercialFacesOf\(f\)\)\s*\.map\(\(e\) => conLaReserva\(e, estadoComercial, sede\)\);/,
     "«Estado por espacio» le muestra al trabajador contratos de participación");
 });
@@ -370,7 +373,7 @@ prueba("BLOQUES DE SUPERVISAR DENTRO DE isAdmin: tarjetas, ficha y tabla de part
   assert.ok(seccionRa.length > 200, "no está la sección «Marcado reservado a mano» en Corregir");
   assert.match(seccionRa, /acciones=\{isAdmin \? \[/, "«Liberar» o «Reservar de verdad» se le ofrecen al trabajador");
   assert.doesNotMatch(seccionRa, /negotiatedValue|formatCOP|supplierName|brandCategory|observation/, "la sección dice plata, proveedor o nota");
-  for (const n of ["kpis.belowReference", "importacion", "montaje.noMontado", "montaje.sinMontar", "montaje.viejos",
+  for (const n of ["kpis.belowReference", "importacion", "montaje.noMontado", "sinMontarAvisable", "montaje.viejos",
     "cortesSinCargar.pendientes", "reservasSinConfirmar.vivas", "faltaPlanometria.filas", "revisionPc.secciones"]) {
     assert.ok(SOLO_ADMINISTRACION.includes(n), `«${n}» salió de la lista de lo de administración`);
   }
@@ -395,7 +398,9 @@ prueba("la palabra del trabajador para una cara por participación nunca lleva %
   const ficha = t.slice(t.indexOf("function CaraPorParticipacion("), t.indexOf("function NoContractState("));
   assert.ok(ficha.length > 0, "no está CaraPorParticipacion");
   assert.doesNotMatch(ficha, /pct\(|quedaPb|%/, "la ficha del trabajador muestra un %");
-  assert.match(ficha, /palabraDeLaCara\(pc\.dispo\)/);
+  // Lo que quiere decir hoy, sin repetir el título («Se vende por
+  // participación · Hoy: Por participación.», 2026-11-22).
+  assert.match(ficha, /pc\.dispo === "tomado" \? "tomada, sin lugar para vender" : pc\.dispo === "parcial" \? "con contratos y con lugar para vender" : "libre, sin contratos"/);
   // La pastilla de estado también es la palabra (para los dos roles).
   assert.match(t, /parcial: \{ meta: \{ \.\.\.STATUS_META\.reserved, label: palabraDeLaCara\("parcial"\) \}/);
 });
@@ -503,7 +508,8 @@ prueba("la ficha del plano 2D: estado por ocupación y «Contratado» por partic
   assert.match(plano, /porParticipacion=\{esPorParticipacion\(selectedItem\.id\)\}/);
   assert.match(panel, /const dispoPc = esPc \? \(dispoDeCara\?\.\(activeFace\) \?\? null\) : null;/);
   assert.match(panel, /const estadoVisto: SpaceStatus = estadoParaPintar\(face\.status, dispoPc\);/);
-  assert.match(panel, /const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: rotuloPorOcupacion\(face\.status, dispoPc\) \?\? STATUS_LABELS\[face\.status\];/);
+  // «Parcial» se lee «Vendido en parte», como la pastilla (pulido 2026-11-22).
+  assert.match(panel, /const porOcupacion = rotuloPorOcupacion\(face\.status, dispoPc\);\s*const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: \(porOcupacion === PALABRA_POR_OCUPACION\.parcial \? "Vendido en parte" : porOcupacion\) \?\? STATUS_LABELS\[face\.status\];/);
   // La pastilla: el color y la palabra por ocupación.
   assert.match(panel, /\.\.\.\(rentable \? STATUS_BADGE_STYLE\[esReserva \? "reserved" : estadoVisto\] : NON_RENTABLE_BADGE_STYLE\)/, "la pastilla no usa el color por ocupación");
   assert.match(panel, /\{rentable \? rotuloVisto : NON_RENTABLE_LABEL\}/, "la pastilla dice «Disponible» sobre una cara por participación");
@@ -881,7 +887,7 @@ prueba("una RESERVA viva de una cara o una parte no es un contrato en Supervisar
   assert.match(k, /const reserva = \(e: FaceEntry\) => conLaReserva\(e, estadoComercial, sede\);/);
   assert.match(k, /const caras = fixtures\.flatMap\(commercialFacesOf\)\.map\(reserva\);/, "el canon y la ocupación cuentan una reserva de cara como contrato");
   assert.match(k, /const partes = fixtures\.flatMap\(partesVendidasDe\)\.map\(reserva\);/, "una parte reservada cuenta como contrato");
-  assert.match(k, /const visibles = isAdmin \? partes : fixtures\.flatMap\(partesVisiblesDe\)\.map\(reserva\);/);
+  assert.match(k, /const visibles = partes;/);
   assert.match(v, /const espaciosDelMueble = useCallback\(\s*\(f: UnifiedFixture\): FaceEntry\[\] => \{[^}]*?\.map\(\(e\) => conLaReserva\(e, estadoComercial, sede\)\);/,
     "la tabla y «Contratado sin montar» cuentan una reserva como contrato");
   // El montaje se clasifica en `clasificarMontajes`: con las filas de la
@@ -893,7 +899,7 @@ prueba("una RESERVA viva de una cara o una parte no es un contrato en Supervisar
   assert.match(m, /clasificarMontajes\(fixtures\.flatMap\(espaciosDelMueble\)\)/, "el montaje no sale de las filas con la reserva marcada");
   assert.match(m, /partesVendidasDe\(f\)\]\)\s*\.map\(\(e\) => conLaReserva\(e, estadoComercial, sede\)\)/, "el montaje de toda la sede no marca la reserva");
   // «Reservado» dice hasta cuándo, en la tabla y en la ficha; y no se renueva.
-  assert.match(v, /\{entry\.reservaHasta && \(\s*<span style=\{\{ color: "var\(--ink-3\)" \}\}> hasta \{diaCorto\(entry\.reservaHasta\)\}<\/span>/);
+  assert.match(v, /\{entry\.reservaHasta && \(\s*<span style=\{\{ color: "var\(--ink-3\)" \}\}> · caduca \{diaCorto\(entry\.reservaHasta\)\}<\/span>/);
   assert.match(v, /if \(entry\.reservaHasta \|\| !entry\.supplierName\.trim\(\) \|\| !entry\.endDate\) return false;/, "una reserva se ofrece a renovar");
   // La fecha no se le pega al mueble (ni viaja en el PUT del plano), y el mapa crudo la compara.
   const mueble0 = { id: "f", code: "GON-02", type: "cross", sede: "CENTRO" };
@@ -1379,7 +1385,7 @@ prueba("la pastilla roja es la suma de los tres grupos, y cada aviso de cada sec
   };
   const DIBUJO = {
     hoy: ["cortesSinCargar.pendientes", "participacionesPorGrupo.hoy", "planometriaPorGrupo.hoy", "kpis.expired.map", "montaje.noMontado.map", "reservasPorGrupo.hoy"],
-    dias30: ["kpis.expiring.map", "participacionesPorGrupo.dias30", "planometriaPorGrupo.dias30", "montaje.sinMontar.map", "reservasPorGrupo.dias30"],
+    dias30: ["kpis.expiring.map", "participacionesPorGrupo.dias30", "planometriaPorGrupo.dias30", "sinMontarAvisable.map", "reservasPorGrupo.dias30"],
     corregir: ["fantasmas.map", "<ImportarDelPlano", "kpis.noContract.map", "participacionesPorGrupo.corregir", "kpis.belowReference.map", "montaje.viejos.map"],
   };
   const bloques = Object.fromEntries(Object.keys(DIBUJO).map((g) => [g, bloque(g)]));
@@ -1390,7 +1396,7 @@ prueba("la pastilla roja es la suma de los tres grupos, y cada aviso de cada sec
     }
   }
   for (const l of ["kpis.expired", "kpis.expiring", "kpis.noContract", "fantasmas", "cortesSinCargar.pendientes", "revisionPc.secciones",
-    "faltaPlanometria.filas", "montaje.noMontado", "montaje.sinMontar", "montaje.viejos", "reservasSinConfirmar.vivas", "kpis.belowReference", "importacion.importables"]) {
+    "faltaPlanometria.filas", "montaje.noMontado", "sinMontarAvisable", "montaje.viejos", "reservasSinConfirmar.vivas", "kpis.belowReference", "importacion.importables"]) {
     assert.ok(avisosDef.includes(`of ${l}`) || avisosDef.includes(`...${l}`), `«${l}» se dibuja y no cuenta`);
   }
   // Lo partido entre «Hoy» y «30 días» se parte con la misma regla que se cuenta.
@@ -1525,7 +1531,7 @@ prueba("«Cargar planometría» llega al contrato de la fila aunque todavía no 
   assert.match(pl, /if \(leaseIdPedido && isAdmin\) \{\s*\/?\/?[^\n]*\n?\s*setPlano\(await planometriaDelContrato\(leaseIdPedido\)\);\s*setLeaseId\(leaseIdPedido\);/,
     "con el contrato de la fila, la planometría no se lee y se carga sobre ESE contrato");
   const api = sinComent(fuenteDe("api/planograms.ts"));
-  assert.match(api, /export const planometriaDelContrato = \(leaseId: number\)[^=]*=>\s*client\s*\.get<Planometria>\(`\/leases\/\$\{leaseId\}\/planometria`\)/);
+  assert.match(api, /export const planometriaDelContrato = \(leaseId: number\)[^=]*=>\s*client\s*\.get<Planometria \| null>\(`\/leases\/\$\{leaseId\}\/planometria`\)/);
   const fp = sinComent(fuenteDe("components/Supervisar/FaltaPlanometria.tsx"));
   assert.match(fp, /onClick=\{\(\) => onCargar\(f, visible\(f\.espacio\)\)\}/, "«Cargar planometría» no manda la fila con su código visible");
   const t = sinComent(fuenteDe("pages/DashboardView.tsx"));
@@ -1540,7 +1546,7 @@ prueba("«Cargar planometría» llega al contrato de la fila aunque todavía no 
   const back = readFileSync(join(raiz, "..", "backend", "app", "routers", "planograms.py"), "utf8");
   // Sólo administración (desde el 2026-10-30 el rol viaja como parámetro, para la bitácora).
   assert.match(back, /"\/leases\/\{lease_id\}\/planometria",\s*response_model=PlanometriaOut,\s*status_code=201,\s*\)\s*async def subir_planometria\([\s\S]{0,300}?rol: str = Depends\(require_admin\)/);
-  assert.match(back, /"\/leases\/\{lease_id\}\/planometria",\s*response_model=PlanometriaOut,\s*dependencies=\[Depends\(require_auth\)\],/);
+  assert.match(back, /"\/leases\/\{lease_id\}\/planometria",\s*response_model=Optional\[PlanometriaOut\],\s*dependencies=\[Depends\(require_auth\)\],/);
 });
 
 prueba("«Bajo tarifa» compara lo que el contrato paga AL MES con la tarifa (que es al mes), y la fila dice esa misma cifra (`bajoLaTarifa`, ejecutado)", () => {
@@ -1931,7 +1937,7 @@ prueba("Vender en edición: manda `edita` con el leaseId y `esperado`, sin la no
   assert.match(m, /Ya arrancó: el «Desde» no se mueve\./);
   assert.match(m, /\{!edita\?\.arranco && <AtajosDeFecha c=\{c\} \/>\}/, "los atajos mueven el «Desde» de uno que arrancó");
   // La banda, «Qué cambia», el aviso de los correos y el botón.
-  assert.match(m, /<b>Editando el contrato de \{nombreDelContrato\(edita\.antes\)\}<\/b>/);
+  assert.match(m, /<b>Editando el contrato de <span className="cod">\{nombreDelContrato\(edita\.antes\)\}<\/span><\/b>/);
   assert.match(m, /<X \{\.\.\.ICONO\} \/> Salir sin cambios/);
   assert.match(m, /<b>Al guardar, se envía de nuevo a los correos:<\/b> comercial · el proveedor \(\{c\.correoDestino\}\) · montaje/);
   assert.match(m, /\{edita \? \(c\.cambioAjeno \? \(\s*<button className="btn-texto" type="button" onClick=\{onSalirDeEdicion \?\? onCancelar\} data-volver-tras-cambio>\s*<ArrowLeft \{\.\.\.ICONO\} \/> Volver a Indicadores/,

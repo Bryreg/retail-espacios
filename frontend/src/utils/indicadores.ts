@@ -8,7 +8,7 @@
  *
  * Las fechas van como `YYYY-MM-DD` y la plata, entera.
  */
-import { filtroDe, type EstadoDeMontaje as EstadoDeLaLista } from "./montajes";
+import { filtroDeLaFila, type EstadoDeMontaje as EstadoDeLaLista } from "./montajes";
 
 export type EstadoContraMeta = "ok" | "bajo" | "muy_bajo";
 
@@ -79,26 +79,27 @@ export function montajesDelMes(contratos: readonly { desde: string; estado: Esta
 }
 
 /** Un montaje para la cuenta de «por resolver»: su estado con las palabras de
- *  Montajes (`utils/montajes.ts`) y si ya le tocaba (el contrato corre, el
- *  planograma rige). */
-export interface MontajeQueCuenta { estado: EstadoDeLaLista; empezo: boolean }
+ *  Montajes (`utils/montajes.ts`) y desde cuándo corre (el contrato, desde su
+ *  inicio; el planograma, desde que rige). */
+export interface MontajeQueCuenta { estado: EstadoDeLaLista; desde: string | null }
 
-/** Montajes por resolver (2026-11-20): UNA cuenta para el Inicio y para todo
- *  lo que diga «sin montar» fuera de Montajes, con la regla de los filtros de
- *  Montajes (`filtroDe`). «Sin montar» es lo que ya empezó y nadie reportó
- *  montado —sin ventana de días: un contrato de hace dos meses sin reporte
- *  sigue en el filtro «Sin montar» de Montajes, y antes el Inicio lo dejaba
- *  afuera por tener más de 30—; «no realizado», lo que se reportó que no se
- *  pudo. Lo que todavía no empieza no está por resolver: Montajes lo lista en
- *  «Sin montar» porque hay que montarlo, pero no está atrasado. */
-export function montajesPorResolver(montajes: readonly MontajeQueCuenta[]): { sinMontar: number; noRealizado: number; total: number } {
-  let sinMontar = 0, noRealizado = 0;
+/** Montajes por resolver: UNA cuenta para el Inicio y para todo lo que diga
+ *  «sin montar» fuera de Montajes, con la regla de Montajes
+ *  (`filtroDeLaFila`, `utils/montajes.ts`): «Sin montar» es lo que nadie
+ *  reportó montado y ya corre o empieza en 7 días o menos —sin ventana hacia
+ *  atrás: un contrato de hace dos meses sin reporte sigue sin montar—; «no
+ *  se pudo», lo que se reportó que no se pudo; «hay que corregir», lo que se
+ *  montó y quien verificó dijo que no coincide. Lo que empieza más adelante
+ *  está en «Más adelante» de Montajes: no está por resolver. */
+export function montajesPorResolver(montajes: readonly MontajeQueCuenta[], hoy: string): { sinMontar: number; noRealizado: number; corregir: number; total: number } {
+  let sinMontar = 0, noRealizado = 0, corregir = 0;
   for (const m of montajes) {
-    const f = filtroDe(m.estado);
+    const f = filtroDeLaFila(m.estado, m.desde, hoy);
     if (f === "no_realizado") noRealizado++;
-    else if (f === "sin_montar" && m.empezo) sinMontar++;
+    else if (f === "corregir") corregir++;
+    else if (f === "sin_montar") sinMontar++;
   }
-  return { sinMontar, noRealizado, total: sinMontar + noRealizado };
+  return { sinMontar, noRealizado, corregir, total: sinMontar + noRealizado + corregir };
 }
 
 /** «Ver los 24 en Pendientes ›», y con uno «Ver 1 en Pendientes ›» (decía
@@ -141,6 +142,20 @@ export function aCsv(columnas: readonly string[], filas: readonly (readonly (str
   return "﻿" + [columnas, ...filas].map((f) => f.map(celda).join(";")).join("\r\n") + "\r\n";
 }
 
+/** Una fecha `AAAA-MM-DD` para Excel en español: «01/12/2026». Lo que no es
+ *  una fecha queda como vino (vacío, sin fecha). */
+export function fechaParaCsv(iso: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso ?? "").trim());
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso ?? "");
+}
+
+/** La fase de un contrato con palabras de persona, para el CSV (decía
+ *  «vigente» en minúscula, la clave interna). */
+export function faseParaCsv(fase: string): string {
+  return fase === "vigente" ? "Vigente" : fase === "pendiente" ? "Firmado, por empezar"
+    : fase === "vencido" ? "Vencido" : fase === "sin_contrato" ? "Sin contrato" : fase;
+}
+
 /** Bajar un CSV con ese nombre (en el navegador). */
 export function bajarCsv(nombre: string, contenido: string): void {
   const url = URL.createObjectURL(new Blob([contenido], { type: "text/csv;charset=utf-8" }));
@@ -163,14 +178,18 @@ export interface Metrica {
   origen: string;
   /** Lleva plata: el trabajador no la ve. */
   plata: boolean;
+  /** Lo que lee quien no administra de una métrica sin plata cuya fórmula
+   *  nombra la tarifa o el ingreso (2026-11-22). */
+  formulaSinPlata?: string;
+  origenSinPlata?: string;
 }
 
 /** El diccionario de métricas: la definición exacta de cada cifra. */
 export const METRICAS: readonly Metrica[] = [
   { id: "canon", nombre: "Canon mensual contratado", plata: true,
-    formula: "Suma, sobre los contratos vigentes hoy, de su valor total repartido en sus meses (el «al mes»), más lo cargado en los cortes de este mes de los contratos que se cobran por % de las ventas.",
-    periodo: "El mes en curso.", comparacion: "Contra el mes anterior (lo devengado ese mes: cada contrato por los días que corrió).",
-    umbral: "Sin meta propia: se lee junto al potencial a tarifa.", origen: "Contratos de la base (space_leases) y cortes de ventas." },
+    formula: "Lo que pagan al mes los contratos vigentes hoy: el valor total de cada uno repartido en sus meses (el «al mes»), más lo cargado en los cortes de ventas de los que se cobran por % de las ventas, repartido igual. Es la suma de Indicadores › Contratos › Vigentes hoy, y de ese mismo total salen los porcentajes de «Quién paga» y del cliente principal.",
+    periodo: "Hoy.", comparacion: "La curva de 12 meses y el «frente a» del mes anterior miden otra cosa: lo devengado en cada mes, cada contrato por los días que corrió.",
+    umbral: "Sin meta propia: se lee junto al potencial a tarifa.", origen: "Los contratos de la sede y los cortes de ventas cargados." },
   { id: "potencial", nombre: "Potencial a tarifa", plata: true,
     formula: "Suma de la tarifa de referencia al mes de cada cara que se vende en la sede, esté o no contratada.",
     periodo: "Un mes, con la tarifa de hoy.", comparacion: "El canon como porcentaje del potencial.",
@@ -197,7 +216,7 @@ export const METRICAS: readonly Metrica[] = [
     formula: "Para los espacios disponibles hoy, los días desde que terminó su último contrato.",
     periodo: "Hasta hoy.", comparacion: "—", umbral: "—", origen: "El historial de contratos de la base." },
   { id: "montajes", nombre: "Montajes de los contratos del mes", plata: false,
-    formula: "Contratos que empiezan este mes y cuántos están en la tienda (montados, verificados o no), por estado: verificado, sin verificar, sin montar, no realizado.",
+    formula: "Contratos que empiezan este mes y cuántos están en la tienda (montados, verificados o no), por estado: verificado, sin verificar, sin montar, no se pudo.",
     periodo: "El mes en curso.", comparacion: "En la tienda contra el total.",
     umbral: "—", origen: "Contratos y reportes de montaje (con su verificación)." },
   { id: "vence_30", nombre: "Ingreso por vencer en 30 días", plata: true,
@@ -205,17 +224,23 @@ export const METRICAS: readonly Metrica[] = [
     periodo: "Los próximos 30 días (y, al lado, los 90).", comparacion: "—",
     umbral: "Todo lo sin renovar pide acción; hasta 7 días es prioridad alta.", origen: "Contratos de la base (el vigente y el próximo de cada espacio)." },
   { id: "montajes_pendientes", nombre: "Caras con montajes pendientes", plata: false,
-    formula: "Caras con algo por montar o revisar: contratos que ya corren sin reporte, montajes que no se pudieron hacer, planogramas sin montar, sin guía, que no coinciden o por verificar. Una cara cuenta una vez, con su estado más urgente: por eso puede ser menos que los «Montajes por resolver» del Inicio, que cuenta cada contrato y cada planograma.",
-    periodo: "Hoy.", comparacion: "—", umbral: "«No realizado» pide gestión.", origen: "Reportes de montaje y planogramas." },
+    formula: "Caras con algo por montar o revisar, con las palabras de Montajes: sin montar (contratos y planogramas sin reporte que ya corren o empiezan en 7 días o menos, también los que esperan la planometría o la zona y los planogramas con la guía sin enviar), no se pudo, montado sin verificar y verificado que no coincide. Una cara cuenta una vez, con su estado más urgente: por eso puede ser menos que los «Montajes por resolver» del Inicio, que cuenta cada contrato y cada planograma (sin montar, no se pudo y hay que corregir).",
+    periodo: "Hoy.", comparacion: "—", umbral: "«No se pudo» pide gestión.", origen: "Reportes de montaje y planogramas." },
   { id: "caras_sin_contrato", nombre: "Caras sin contrato", plata: false,
     formula: "Caras que se venden y hoy no tienen contrato, partes vendidas ni participaciones que las ocupen. Para administración, su valor a tarifa al mes.",
-    periodo: "Hoy.", comparacion: "Cuántas faltan para la meta de ocupación.", umbral: "—", origen: "El plano de la sede, los contratos y las tarifas." },
+    formulaSinPlata: "Caras que se venden y hoy no tienen contrato, partes vendidas ni participaciones que las ocupen.",
+    periodo: "Hoy.", comparacion: "Cuántas faltan para la meta de ocupación.", umbral: "—", origen: "El plano de la sede, los contratos y las tarifas.",
+    origenSinPlata: "El plano de la sede y los contratos." },
   { id: "venta_parcial", nombre: "Venta parcial", plata: false,
     formula: "Caras con algo vendido y lugar para vender más: partes libres (entrepaños, puertas) o lo que no está comprometido de una cara por participación. Para administración, lo libre a tarifa al mes.",
-    periodo: "Hoy.", comparacion: "—", umbral: "—", origen: "Contratos de las partes, la ocupación por participación y las tarifas." },
+    formulaSinPlata: "Caras con algo vendido y lugar para vender más: partes libres (entrepaños, puertas) o lo que no está comprometido de una cara por participación.",
+    periodo: "Hoy.", comparacion: "—", umbral: "—", origen: "Contratos de las partes, la ocupación por participación y las tarifas.",
+    origenSinPlata: "Contratos de las partes y la ocupación por participación." },
   { id: "cliente_principal", nombre: "Cliente principal", plata: false,
     formula: "El proveedor que más paga al mes en la sede (administración) o el que tiene más espacios con contrato vigente (quien no administra), con su parte del ingreso.",
-    periodo: "Hoy.", comparacion: "—", umbral: "Avisa si tiene un contrato por vencer en 90 días.", origen: "Contratos de la base y cortes de ventas." },
+    formulaSinPlata: "El proveedor que tiene más espacios con contrato vigente en la sede, y cuántos son.",
+    periodo: "Hoy.", comparacion: "—", umbral: "Avisa si tiene un contrato por vencer en 90 días.", origen: "Contratos de la base y cortes de ventas.",
+    origenSinPlata: "Contratos de la base." },
   { id: "brecha", nombre: "Brecha del potencial", plata: true,
     formula: "Potencial a tarifa − canon del mes, partido por causa: caras sin contrato (a tarifa), capacidad libre en caras vendidas en parte (a tarifa) y el resto, precio y cobro (precios distintos a la tarifa, ventas sin cargar, contratos por empezar).",
     periodo: "Un mes, con la tarifa de hoy.", comparacion: "Cada causa como parte de la brecha.", umbral: "—", origen: "Contratos, ocupación por participación y tarifas." },

@@ -57,3 +57,8 @@ class IntentoExport(Base):
     id = Column(Integer, primary_key=True, index=True)
     usuario_id = Column(Integer, nullable=False, index=True)
     at = Column(DateTime(timezone=True), nullable=False, index=True)
+    # Qué se pidió (2026-11-22): NULL es una descarga (los datos del
+    # supermercado, «Descargar mis datos»), como todas las filas de antes;
+    # ``"reporte"`` es abrir el reporte de transparencia, que cuenta aparte
+    # (`routers/derechos.py`). Columna de la migración `0003_invitacion_anulada`.
+    tipo = Column(String, nullable=True)

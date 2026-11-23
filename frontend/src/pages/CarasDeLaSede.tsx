@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { LayoutGrid, RotateCcw, Shapes } from "lucide-react";
+import { LayoutGrid, Percent, RotateCcw, Shapes } from "lucide-react";
+import { useAbrirEnDistribucion } from "../components/Distribucion/ParticipacionesDeLaCara";
 import { describeError } from "../api/client";
 import { leerCaras, type CaraDeLaSede, type EstadoDeMontaje } from "../api/planogramas";
 import { useAuthStore, selectIsAdmin } from "../store/authStore";
 import { useFixtureStore } from "../store/fixtureStore";
 import { usePlanograma } from "../store/planogramaStore";
-import { comoEstaLaCara, contarCaras, filtrarCaras, type FiltroDeCaras } from "../utils/planograma";
+import { comoEstaLaCara, contarCaras, filtrarCaras, sinLugarHoy, type FiltroDeCaras } from "../utils/planograma";
+import { fechaCorta } from "../utils/propuesta";
+import { conNombrePropio, familiaDe, rotuloDeRecabra } from "../catalogo/nombresPropios";
 import "../caras.css";
 
 /**
@@ -46,6 +49,7 @@ const FILTROS: { f: FiltroDeCaras; texto: string }[] = [
 export default function CarasDeLaSede() {
   const sede = useFixtureStore((s) => s.sede);
   const isAdmin = useAuthStore(selectIsAdmin);
+  const nombresPropios = useFixtureStore((s) => s.catalogLabels);
   const abierta = usePlanograma((s) => s.abierta);
   const [caras, setCaras] = useState<CaraDeLaSede[] | null>(null);
   const [puede, setPuede] = useState(false);
@@ -72,7 +76,7 @@ export default function CarasDeLaSede() {
     const q = busqueda.trim().toLocaleLowerCase("es");
     return delFiltro.filter((c) => {
       const como = comoEstaLaCara(c);
-      if (grupo === "falta" && como.estado !== "sin_repartir") return false;
+      if (grupo === "falta" && (como.estado !== "sin_repartir" || sinLugarHoy(c))) return false;
       if (grupo === "en_curso" && como.estado !== "borrador" && como.estado !== "programada") return false;
       if (grupo === "para_revisar" && como.estado !== "para_revisar") return false;
       if (grupo === "lista" && como.estado !== "lista") return false;
@@ -82,6 +86,10 @@ export default function CarasDeLaSede() {
   }, [delFiltro, grupo, busqueda]);
 
   const abrir = (c: CaraDeLaSede) => void usePlanograma.getState().abrir({ sede, fixtureId: c.fixture_id, cara: c.cara });
+  // Una cara que se vende por porcentaje se distribuye en UN lugar: el mismo
+  // que abre «Distribuir la cara» en la ficha del plano (ubicar a cada marca).
+  // Desde acá abría el planograma de lo libre, otro editor para la misma cara.
+  const abrirPorcentaje = useAbrirEnDistribucion();
   const contador = (g: Exclude<Grupo, null>, n: number, titulo: string, texto: string) => (
     <button type="button" className={`cs-cuenta ${g}`} aria-pressed={grupo === g} data-cuenta={g}
       onClick={() => setGrupo(grupo === g ? null : g)}>
@@ -136,20 +144,42 @@ export default function CarasDeLaSede() {
               <ul className="cs-lista" aria-label="Caras">
                 {filas.map((c) => {
                   const como = comoEstaLaCara(c);
-                  const nombre = c.nombre && c.nombre.toUpperCase() !== c.codigo.replace(/-B$/, "").toUpperCase() ? c.nombre : null;
+                  // Vendida entera: lo libre no existe hasta que termine. Ni
+                  // «Sin repartir» ni «Distribuir la cara».
+                  const vendida = sinLugarHoy(c) ? c.vendida_hasta! : null;
+                  // El nombre de la familia como lo dicen acá (o el de RECABRA),
+                  // no el `label` guardado: el plano 2D lo reescribe al guardar
+                  // y la fila decía «Góndola de la casa» y después «Góndola Doble».
+                  const familia = c.tipo ? { type: c.tipo, gondolaType: c.tipo === "gondola" ? (c.caras === 2 ? "double" : "wall") : null } : null;
+                  const nombre = familia ? conNombrePropio(familia, nombresPropios, rotuloDeRecabra(familiaDe(familia))) : null;
                   return (
-                    <li key={`${c.fixture_id}:${c.cara}`} className="cs-fila" data-cara-de-la-lista={c.codigo} data-estado={como.estado}>
+                    <li key={`${c.fixture_id}:${c.cara}`} className="cs-fila" data-cara-de-la-lista={c.codigo} data-estado={vendida ? "vendida" : como.estado}>
                       <div className="cs-cara">
                         <b className="mono">{c.codigo.replace(/-B$/, "")}{c.caras === 2 ? ` · ${c.cara}` : ""}</b>
                         <span>{nombre ?? (c.comercializable ? (c.por_participacion ? "Por porcentaje · lo libre" : "Se vende · lo libre") : "No se vende")}</span>
                       </div>
                       <div className={`cs-destinos${c.destinos.length ? "" : " vacio"}`}>{c.destinos.length ? c.destinos.join(" · ") : <span className="cs-tenue">—</span>}</div>
-                      <div className="cs-estado"><span className={`cs-chip ${como.tono}`}>{como.titulo}</span></div>
+                      <div className="cs-estado">
+                        {vendida
+                          ? <span className="cs-chip vendida" title="Lo vendido entero no se reparte: cuando termine, acá se reparte lo libre.">Vendida entera hasta el {fechaCorta(vendida)}</span>
+                          : <span className={`cs-chip ${como.tono}`}>{como.titulo}</span>}
+                      </div>
                       <div className={`cs-montaje${c.montaje ? "" : " vacio"} ${c.montaje === "no_coincide" || c.montaje === "no_se_pudo" ? "mal" : c.montaje === "coincide" ? "bien" : ""}`}>
                         {c.montaje ? MONTAJE[c.montaje] : <span className="cs-tenue">—</span>}
                       </div>
                       <div className="cs-accion">
-                        {(puede || como.estado !== "sin_repartir") && (
+                        {!vendida && c.por_participacion && isAdmin ? (
+                          <>
+                            <button type="button" className="cs-bt" onClick={() => abrirPorcentaje(c.fixture_id, c.cara)}
+                              data-distribuir-porcentaje={c.codigo} title="Ubicar a cada marca en la cara">
+                              <Percent {...ICONO} />Distribuir la cara
+                            </button>
+                            <button type="button" className={como.tono === "falta" ? "cs-bt fuerte" : "cs-bt"} onClick={() => abrir(c)}
+                              data-abrir-cara={c.codigo} title="Repartir lo que no se vendió (marca propia, promociones). Lo vendido no se toca.">
+                              <Shapes {...ICONO} />Lo libre
+                            </button>
+                          </>
+                        ) : !vendida && (puede || como.estado !== "sin_repartir") && (
                           <button type="button" className={como.tono === "falta" ? "cs-bt fuerte" : "cs-bt"}
                             onClick={() => abrir(c)} data-abrir-cara={c.codigo}>
                             {como.tono === "falta" ? <Shapes {...ICONO} /> : <LayoutGrid {...ICONO} />}

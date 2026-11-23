@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useState } from "react";
-import { ArrowRight, Check, Info, Minus, Plus, Printer, Ruler } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, Check, Info, Maximize2, Minus, Plus, Printer, Ruler, X } from "lucide-react";
 import type { Guia } from "../../api/guia";
 import type { ColorDeDestino } from "../../api/planogramas";
 import {
@@ -57,9 +57,28 @@ export function CaraDeLaGuia({ guia, destinos, repisas }: { guia: Guia; destinos
   const { ancho: W, alto: H, exclusiones: E } = guia.superficie;
   const b = bordesUtiles(E);
   const niveles = nivelesDesdeArriba(E, repisas);
-  const k = Math.max(W, H);
+  // La medida de la letra y de los márgenes. Con la MAYOR de las dos medidas,
+  // una góndola de 11,6 × 1,8 m salía con la letra y la regla del tamaño de un
+  // mueble de 11 m de alto: el dibujo, una tira de 50 px en el celular, los
+  // nombres cortados y los círculos de los estantes encimados (2026-11-22).
+  // Tope: tres veces el alto.
+  const k = Math.min(Math.max(W, H), 3 * H);
   const fs = k * 0.032;
-  const mI = k * 0.075, mB = k * 0.11, m = k * 0.02;
+  const mB = k * 0.11, m = k * 0.02;
+  // Los círculos de los estantes, a la izquierda. En una cara larga y baja
+  // (una góndola de 11 m por 1,8 m) el tamaño de letra sale del largo, y cinco
+  // círculos de ese tamaño no caben uno debajo del otro: se encimaban («1–5»
+  // ilegible). Si no caben en una columna, van en dos, alternados, y el radio
+  // nunca pasa de lo que deja el paso entre estantes.
+  const centros = niveles.map(([a, z]) => (1 - (a + z) / 2) * H);
+  const paso = centros.length > 1 ? Math.min(...centros.slice(1).map((c, i) => Math.abs(c - centros[i]))) : Infinity;
+  const rIdeal = fs * 0.8;
+  const unaColumna = rIdeal * 2.15 <= paso;
+  const rEst = unaColumna ? rIdeal : Math.min(rIdeal, paso * 0.98);
+  const dxEst = unaColumna ? 0 : rEst * 2.1;
+  const xEst0 = -(rEst * 1.5);
+  const mI = Math.max(k * 0.075, -(xEst0 - dxEst) + rEst * 1.3);
+  const xEst = (i: number) => (unaColumna ? -mI * 0.5 : xEst0 - (i % 2) * dxEst);
   const relleno = (P: readonly Poligono[]) => trapecios([...P], E).map((t) => camino(t, W, H)).join(" ");
   const marcas = [...new Set([0, ...destinos.flatMap((d) => (d.poligono ? [d.hastaCm] : [])), Math.round(W * 1000) / 10])].sort((a, z) => a - z);
   // Las rayas van todas; el número, sólo si no pisa al de al lado (el 0 y el
@@ -71,6 +90,9 @@ export function CaraDeLaGuia({ guia, destinos, repisas }: { guia: Guia; destinos
   for (const c of marcas.slice(1, -1)) if (c - ultimo >= aire && total - c >= aire * 1.75) { conNumero.add(c); ultimo = c; }
   return (
     <svg viewBox={`${-mI} ${-m} ${W + mI + m} ${H + m + mB}`} className="guia-cara" role="img"
+      // Un mínimo de alto en pantalla (`--alto-min-cara`): una cara ancha se
+      // desliza de costado en vez de achicarse hasta no leerse.
+      style={{ ["--aspecto-cara" as string]: String((W + mI + m) / (H + m + mB)) }}
       aria-label={`${guia.codigo} cara ${guia.cara}, versión ${guia.version.numero}, con sus destinos numerados`}>
       <defs>
         <pattern id={`${uid}-r`} width={k * 0.025} height={k * 0.025} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -110,8 +132,8 @@ export function CaraDeLaGuia({ guia, destinos, repisas }: { guia: Guia; destinos
       ))}
       {niveles.map(([a, z], i) => (
         <g key={`n${i}`} data-estante={i + 1}>
-          <circle cx={-mI * 0.5} cy={(1 - (a + z) / 2) * H} r={fs * 0.8} fill="#fff" stroke="#0A1014" strokeWidth={k * 0.003} />
-          <text x={-mI * 0.5} y={(1 - (a + z) / 2) * H} textAnchor="middle" dominantBaseline="central" className="guia-est" style={{ fontSize: fs * 0.85 }}>{i + 1}</text>
+          <circle cx={xEst(i)} cy={(1 - (a + z) / 2) * H} r={rEst} fill="#fff" stroke="#0A1014" strokeWidth={k * 0.003} />
+          <text x={xEst(i)} y={(1 - (a + z) / 2) * H} textAnchor="middle" dominantBaseline="central" className="guia-est" style={{ fontSize: rEst * 1.06 }}>{i + 1}</text>
         </g>
       ))}
       <line x1={0} x2={W} y1={H + mB * 0.35} y2={H + mB * 0.35} stroke="#0A1014" strokeWidth={k * 0.003} />
@@ -124,6 +146,54 @@ export function CaraDeLaGuia({ guia, destinos, repisas }: { guia: Guia; destinos
         </g>
       ))}
     </svg>
+  );
+}
+
+/** La cara en pantalla (2026-11-22): con un alto mínimo, y si es más ancha que
+ *  la pantalla se desliza de costado (lo dice); «Ver en grande» la abre
+ *  encima de todo, más alta. Al imprimir, la cara entera en el ancho de la
+ *  hoja, como siempre. */
+function MarcoDeLaCara({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const marco = useRef<HTMLDivElement>(null);
+  const cerrar = useRef<HTMLButtonElement>(null);
+  const [desborda, setDesborda] = useState(false);
+  const [grande, setGrande] = useState(false);
+  useEffect(() => {
+    const el = marco.current;
+    if (!el) return;
+    const medir = () => setDesborda(el.scrollWidth > el.clientWidth + 4);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!grande) return;
+    cerrar.current?.focus();
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setGrande(false); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [grande]);
+  return (
+    <>
+      <div className="guia-cara-marco" ref={marco}>{children}</div>
+      <div className="guia-cara-acciones guia-solo-pantalla">
+        {desborda && <span>Deslizá de costado para ver toda la cara →</span>}
+        <button type="button" className="guia-btn" onClick={() => setGrande(true)} data-cara-en-grande>
+          <Maximize2 {...ICONO} />Ver en grande
+        </button>
+      </div>
+      {grande && (
+        <div className="guia-capa guia-solo-pantalla" role="dialog" aria-modal="true" aria-label={titulo}>
+          <div className="guia-capa-barra">
+            <b>{titulo}</b>
+            <button ref={cerrar} type="button" className="guia-btn" onClick={() => setGrande(false)}><X {...ICONO} />Cerrar</button>
+          </div>
+          <div className="guia-capa-cuerpo">{children}</div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -148,11 +218,17 @@ export default function HojaDeGuia({ guia, marcable = false, generada, onMarcado
   useEffect(() => {
     onMarcados?.(destinos.filter((d) => hechos.has(`d${d.destino_id}`)).length, destinos.length);
   }, [hechos, destinos, onMarcados]);
+  // 44 × 44 para el pulgar; el cuadro que se ve, el de la hoja impresa.
   const Caja = ({ k }: { k: string }) => marcable ? (
-    <button type="button" className={`guia-check${hechos.has(k) ? " on" : ""}`} role="checkbox" aria-checked={hechos.has(k)} aria-label="Listo" onClick={() => marcar(k)}>
-      {hechos.has(k) && <Check size={14} strokeWidth={2.5} aria-hidden />}
+    <button type="button" className="guia-toque" role="checkbox" aria-checked={hechos.has(k)} aria-label="Listo" onClick={() => marcar(k)}>
+      <span className={`guia-check${hechos.has(k) ? " on" : ""}`} aria-hidden>
+        {hechos.has(k) && <Check size={16} strokeWidth={2.5} />}
+      </span>
     </button>
   ) : <span className="guia-check" aria-hidden />;
+  // Una cara mucho más ancha que alta (una góndola de 11 m): el dibujo arriba,
+  // a todo el ancho, y las fichas debajo.
+  const ancha = guia.superficie.ancho / Math.max(guia.superficie.alto, 0.01) > 2.2;
   const nombreDelMueble = (guia.fixture.label ?? "").trim();
   return (
     <article className="guia-hoja" data-hoja-de-guia>
@@ -181,9 +257,11 @@ export default function HojaDeGuia({ guia, marcable = false, generada, onMarcado
 
       <section className="guia-paso">
         <h3><span>2</span>Qué va dónde</h3>
-        <div className="guia-dos">
-          <div>
-            <CaraDeLaGuia guia={guia} destinos={destinos} repisas={repisas} />
+        <div className={`guia-dos${ancha ? " ancha" : ""}`}>
+          <div style={{ minWidth: 0 }}>
+            <MarcoDeLaCara titulo={`${guia.codigo} · cara ${guia.cara} · versión ${guia.version.numero}`}>
+              <CaraDeLaGuia guia={guia} destinos={destinos} repisas={repisas} />
+            </MarcoDeLaCara>
             <p className="guia-nota">Los estantes se cuentan <b>desde arriba</b>. Las medidas, en centímetros <b>desde el borde izquierdo</b> del mueble, mirándolo de frente.</p>
           </div>
           <div className="guia-fichas">

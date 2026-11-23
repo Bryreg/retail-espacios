@@ -26,6 +26,9 @@ export const hayTokenDeGuia = (): boolean => TOKEN !== "";
 
 guiaClient.interceptors.request.use((config) => {
   if (TOKEN) config.headers.Authorization = `Bearer ${TOKEN}`;
+  // Misma URL para todos los enlaces: nada de lo guardado para otro token
+  // (ver `api/montaje.ts`).
+  config.headers["Cache-Control"] = "no-cache";
   if (typeof FormData !== "undefined" && config.data instanceof FormData) delete config.headers["Content-Type"];
   return config;
 });
