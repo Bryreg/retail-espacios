@@ -47,6 +47,10 @@ Por transferencia bancaria contra cuenta de cobro. RECABRA no usa pasarela de pa
 
 Primero aparece un aviso en pantalla y el servicio sigue igual. Si la mora continúa, y con aviso previo por correo, la cuenta pasa a solo lectura: se puede consultar todo, pero no registrar cambios. Los datos no se eliminan por falta de pago; al ponerse al día, todo sigue donde quedó.
 
+### ¿Qué pasa con una cuenta gratis que no se usa?
+
+Una cuenta del plan gratis en la que nadie entra durante 30 días se elimina, con todo lo que tenga cargado. Antes, a los 15 días sin uso, el dueño de la cuenta recibe un aviso por correo: con entrar una vez, la cuenta se conserva. Esto no aplica a las cuentas con plan pago ni a las que alguna vez registraron un contrato.
+
 ## Espacios y contratos
 
 ### ¿Qué espacios se pueden vender?

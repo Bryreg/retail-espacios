@@ -38,10 +38,10 @@ export interface ClientePlataforma {
   ultimo_ingreso: string | null;
   /** Días desde ese ingreso —o desde el alta, si nadie entró—. */
   dias_sin_ingreso: number | null;
-  /** Activo y sin que nadie entre hace `INACTIVIDAD_DIAS` (90) o más. */
+  /** Activo y sin que nadie entre hace `INACTIVIDAD_DIAS` (15) o más. */
   sin_uso: boolean;
   /** Si se le avisó por correo que la cuenta se archiva por falta de uso,
-   *  desde qué día (`YYYY-MM-DD`). Sólo con `ARCHIVAR_INACTIVAS` prendido. */
+   *  desde qué día (`YYYY-MM-DD`). Sólo con `ELIMINAR_INACTIVAS` prendido: ese día la cuenta se elimina. */
   archivar_desde: string | null;
 }
 

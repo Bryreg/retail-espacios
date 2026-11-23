@@ -44,7 +44,7 @@ de cifrado.
 | `RETENCION_*` | Opcionales: los plazos de conservación (§12). Sin ellas, los propuestos. |
 | `ALTAS_POR_DIA`, `ALTAS_POR_IP_DIA`, `ALTAS_POR_USUARIO` | Opcionales: los topes del alta (10, 3 y 2). Para una campaña, ver §13. |
 | `DB_CONEXIONES_CLIENTES`, `DB_MOTORES_MAX`, `DB_MOTOR_OCIOSO_S` | Opcionales: cuántas conexiones y motores de clientes mantiene el servicio (30, 300 y 300 s). Sólo se tocan al cambiar de plan de Postgres (§13). |
-| `ARCHIVAR_INACTIVAS` | **Vacía** (apagado): el archivado de cuentas sin uso sólo ensaya. Prenderla es una decisión del dueño (§13). |
+| `ELIMINAR_INACTIVAS` | **Vacía** (apagado): la eliminación de cuentas gratis sin uso sólo ensaya. Con `1`, se eliminan a los 30 días con aviso el día 15 (§15, «Cuentas sin uso»). Se prende cuando los Términos y la Política publicados lo digan. |
 
 ### En Render (el servicio → Settings)
 
@@ -631,26 +631,35 @@ de campaña conviene subir `ALTAS_POR_DIA` a lo que se espere recibir (cada alta
 
 ### Cuentas sin uso
 
-**Nada se borra nunca por falta de uso.** Lo que hay:
+**Decisión del dueño (2026-11-23): una cuenta del plan gratis sin uso se elimina a los
+30 días, con aviso por correo el día 15.** Está programado y **APAGADO**
+(`ELIMINAR_INACTIVAS`). Lo que hay:
 
 1. **Se ven**: en la consola, Estados de cuenta muestra el último ingreso de cada
-   supermercado y marca «sin uso» a los que llevan `INACTIVIDAD_DIAS` (90) sin que
+   supermercado y marca «sin uso» a los que llevan `INACTIVIDAD_DIAS` (15) sin que
    nadie entre; el filtro «sin uso» las junta.
 2. **No cuestan conexiones**: su motor se suelta solo. Cuestan disco (11 MB) y un
    paso de ~50 ms en cada vuelta de mantenimiento.
-3. **Archivarlas con aviso previo está listo y APAGADO** (`ARCHIVAR_INACTIVAS`).
-   Apagado, cada vuelta de mantenimiento deja en el log `Cuentas sin uso, ENSAYO …`
-   con cuántas avisaría y cuántas archivaría. Prendido (`1`): a una cuenta **sin
-   suscripción**, con estado activo, sin ingresos en 90 días, sin contratos vivos y
-   sin movimiento en su bitácora, le manda un correo a sus dueñas con la fecha
-   (30 días después, `INACTIVIDAD_AVISO_DIAS`); si nadie entra, ese día la
-   **archiva** —lo mismo que «Archivar» de la consola: no borra nada y se deshace
-   con «Reactivar»— y le avisa a la operadora. Si alguien entra, el aviso se anula.
-   Antes de prenderlo: leer el ensayo en el log y que el abogado vea el punto de
-   `docs/legal/para-el-abogado.md`.
-4. **Borrar** la base de una cuenta abandonada sigue siendo a mano, desde la
-   consola (archivada, escribiendo su código): es una decisión del dueño y del
-   abogado, no del sistema.
+3. **A quién alcanza** (todo a la vez): en **plan gratis dicho por su fila de plan**
+   (un cliente sin fila —Galerías, los de antes, los fundados a mano— no se toca
+   nunca), sin suscripción, con estado de cuenta activo, sin ingresos en 15 días,
+   **sin ningún contrato propio, ni vivo ni pasado** (los de la sede de ejemplo no
+   cuentan) y sin movimiento en su bitácora en ese plazo.
+4. **Qué pasa.** Apagado, cada vuelta de mantenimiento deja en el log
+   `Cuentas sin uso, ENSAYO …` con cuántas avisaría y cuántas eliminaría. Prendido
+   (`1`): el día 15 sin uso les escribe a las dueñas con la fecha (15 días después,
+   `INACTIVIDAD_AVISO_DIAS`) y dice que eliminar no se puede deshacer; si alguien
+   entra, el aviso se anula. Si nadie entra, ese día la archiva, **borra su base y
+   sus filas del registro** —lo mismo que «Borrar» de la consola,
+   `services/baja.py`—, les escribe a las dueñas y a la operadora, y deja la línea
+   `borrado_por_inactividad` en la bitácora de la plataforma. Si el borrado falla,
+   la cuenta queda archivada con su base intacta y se reintenta en la vuelta
+   siguiente.
+5. **No hay papelera.** Lo único que queda de una cuenta eliminada es lo que esté en
+   las copias de seguridad de esos días (§ respaldo), mientras duren.
+6. **Antes de prenderlo:** leer el ensayo en el log, y que los Términos y la
+   Política publicados ya lo digan (`docs/legal/para-el-abogado.md`, puntos 21 y
+   29). La variable de antes, `ARCHIVAR_INACTIVAS`, ya no hace nada.
 
 ### El ingreso de emergencia con varios clientes
 

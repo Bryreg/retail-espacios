@@ -1,5 +1,5 @@
-"""Cuentas sin uso: verlas siempre y —**apagado por defecto**— archivarlas con
-aviso previo por correo.
+"""Cuentas sin uso: verlas siempre y —**apagado por defecto**— eliminarlas
+con aviso previo por correo.
 
 Con el alta abierta y un plan gratis van a entrar cuentas que alguien crea,
 mira diez minutos y no vuelve a abrir. No molestan a nadie —su motor se suelta
@@ -7,12 +7,12 @@ solo (`clientes.soltar_motores_ociosos`) y en reposo no gastan conexiones—,
 pero cada una ocupa unos 11 MB de disco y una vuelta de mantenimiento cada
 tres horas, para siempre.
 
-**La regla que esto respeta: los datos jamás se borran por estado.** Acá no se
-borra nada, nunca. Lo único que puede pasar —y sólo con el interruptor
-prendido— es ARCHIVAR: el mismo «Archivar» de la consola, que saca a la cuenta
-del ingreso y del análisis sin tocar su base y se deshace con «Reactivar».
-Borrar la base de alguien es una decisión del dueño y del abogado, y sigue
-siendo a mano, desde la consola, con el código escrito.
+**Decisión del dueño (2026-11-23): una cuenta gratis sin uso se ELIMINA a los
+30 días**, con un aviso por correo el día 15. Hasta ese día este módulo sólo
+archivaba («acá no se borra nada, nunca»). Ahora, con el interruptor prendido,
+BORRA: la base del supermercado y sus filas del registro, por el mismo camino
+que «Borrar» de la consola (`services/baja.py`). No hay vuelta atrás, y por
+eso las condiciones son más estrictas que las que tenía el archivado.
 
 ── Dos cosas distintas ─────────────────────────────────────────────────────
 
@@ -21,37 +21,48 @@ siendo a mano, desde la consola, con el código escrito.
    entre. La consola lo muestra en «Estados de cuenta» («Sin uso · último
    ingreso 3 ago 2026»). No abre la base de nadie.
 
-2. **Archivarlas** (`correr`, desde el mantenimiento; `ARCHIVAR_INACTIVAS=1`).
-   Con el interruptor apagado sólo ENSAYA y deja en el log qué haría.
+2. **Eliminarlas** (`correr`, desde el mantenimiento; `ELIMINAR_INACTIVAS=1`).
+   Con el interruptor apagado sólo ENSAYA y deja en el log qué haría. La
+   variable de antes, `ARCHIVAR_INACTIVAS`, ya no prende nada: quien la haya
+   dejado puesta esperaba archivar, no borrar.
 
 ── A quién alcanza (todas a la vez) ────────────────────────────────────────
 
 · cliente activo, con estado de cuenta «activo», que no es el de la base
   principal;
-· **sin suscripción** (el plan gratis: a quien paga no lo toca esto, lo que
-  pase con su cuenta es de la cobranza);
-· nadie con acceso entró en `INACTIVIDAD_DIAS` (90) días —o nunca, y la cuenta
+· **en plan gratis, dicho por su fila de plan** (`planes_cliente`): un cliente
+  sin fila es «completo» —Galerías, los de antes, los que se fundan a mano— y
+  no se toca nunca; tampoco el que tiene suscripción o el plan pago puesto a
+  mano;
+· nadie con acceso entró en `INACTIVIDAD_DIAS` (15) días —o nunca, y la cuenta
   tiene esa edad—;
-· **y su base lo confirma**: ningún contrato vivo ni por empezar, y ninguna
-  línea en su bitácora en ese plazo (un supermercado puede no entrar nunca y
-  estar trabajando por los enlaces de montaje). Eso lo mira la vuelta de
+· **y su base lo confirma**: NINGÚN contrato propio, ni vivo ni pasado (los de
+  la sede de ejemplo no cuentan: los sembró el alta), y ninguna línea en su
+  bitácora en ese plazo. Un supermercado que alguna vez tuvo un contrato fue
+  cliente de pago: su historia no se borra sola. Eso lo mira la vuelta de
   mantenimiento, que ya abre cada base; de un cliente que no se pudo leer no
-  se sabe, y lo que no se sabe no se archiva.
+  se sabe, y lo que no se sabe no se borra.
 
 ── Los pasos ───────────────────────────────────────────────────────────────
 
-1. **Aviso**: un correo a las dueñas (membresía `owner` activa) que dice desde
-   cuándo no entra nadie, qué día se archiva y que con entrar una vez alcanza.
-   Sólo si el correo SALIÓ queda la fila en `avisos_de_inactividad`, con la
-   fecha prometida (hoy + `INACTIVIDAD_AVISO_DIAS`, 30). Sin a quién escribir,
-   o con el correo caído, no hay aviso y por lo tanto no hay archivado.
-2. **Si alguien vuelve** —un ingreso, un contrato, una línea en la bitácora,
-   una suscripción— el aviso se anula.
-3. **Si no**, llegada la fecha prometida se archiva, queda la línea en la
-   bitácora de la plataforma (`archivo_por_inactividad`, firmada
-   `sistema:inactividad`) y se le avisa a la operadora.
-4. Si la operadora la reactiva, no se le vuelve a avisar hasta pasados otros
-   `INACTIVIDAD_DIAS`.
+1. **Aviso** (día 15 sin uso): un correo a las dueñas (membresía `owner`
+   activa) que dice desde cuándo no entra nadie, qué día se elimina, que eso
+   no se puede deshacer y que con entrar una vez alcanza. Sólo si el correo
+   SALIÓ queda la fila en `avisos_de_inactividad`, con la fecha prometida (hoy
+   + `INACTIVIDAD_AVISO_DIAS`, 15: el día 30). Sin a quién escribir, o con el
+   correo caído, no hay aviso y por lo tanto no hay borrado.
+2. **Si alguien vuelve** —un ingreso, una línea en la bitácora, un contrato,
+   una suscripción, el plan pago— el aviso se anula.
+3. **Si no**, llegada la fecha prometida: se archiva (nadie entra mientras se
+   borra), queda la línea en la bitácora de la plataforma
+   (`borrado_por_inactividad`, firmada `sistema:inactividad`), se borra, y se
+   les escribe a las dueñas y a la operadora. Si el borrado falla, la cuenta
+   queda archivada con su base intacta y se reintenta en la vuelta siguiente.
+4. Si la operadora reactiva una que quedó archivada, no se le vuelve a avisar
+   hasta pasados otros `INACTIVIDAD_DIAS`.
+
+Los nombres de la tabla (`archivar_desde`, `archivado_en`) son los de cuando
+esto archivaba: el esquema sólo se agrega, no se renombra.
 """
 from __future__ import annotations
 
@@ -66,13 +77,13 @@ from app.fechas import fecha_corta, hoy as hoy_en_colombia
 
 log = logging.getLogger("recabra.inactividad")
 
-INTERRUPTOR = "ARCHIVAR_INACTIVAS"
-ACCION_BITACORA = "archivo_por_inactividad"
+INTERRUPTOR = "ELIMINAR_INACTIVAS"
+ACCION_BITACORA = "borrado_por_inactividad"
 ACTOR = "sistema:inactividad"
 
-#: Menos que esto no se acepta: un «1» tecleado por error no puede archivarle
-#: la cuenta a medio mundo en la próxima vuelta.
-MINIMO_DIAS_SIN_USO = 30
+#: Menos que esto no se acepta: un «1» tecleado por error no puede borrarle la
+#: cuenta a medio mundo en la próxima vuelta.
+MINIMO_DIAS_SIN_USO = 15
 MINIMO_DIAS_DE_AVISO = 15
 
 
@@ -89,13 +100,13 @@ def _dias(variable: str, defecto: int, minimo: int) -> int:
 
 
 def dias_sin_uso() -> int:
-    """`INACTIVIDAD_DIAS` (90): desde cuántos días sin ingresos una cuenta está «sin uso»."""
-    return _dias("INACTIVIDAD_DIAS", 90, MINIMO_DIAS_SIN_USO)
+    """`INACTIVIDAD_DIAS` (15): desde cuántos días sin ingresos una cuenta está «sin uso»."""
+    return _dias("INACTIVIDAD_DIAS", 15, MINIMO_DIAS_SIN_USO)
 
 
 def dias_de_aviso() -> int:
-    """`INACTIVIDAD_AVISO_DIAS` (30): cuánto pasa entre el correo de aviso y el archivado."""
-    return _dias("INACTIVIDAD_AVISO_DIAS", 30, MINIMO_DIAS_DE_AVISO)
+    """`INACTIVIDAD_AVISO_DIAS` (15): cuánto pasa entre el correo de aviso y el borrado."""
+    return _dias("INACTIVIDAD_AVISO_DIAS", 15, MINIMO_DIAS_DE_AVISO)
 
 
 def _dia(momento) -> Optional[date]:
@@ -154,23 +165,23 @@ def uso_por_cliente(reg, hoy: Optional[date] = None) -> dict[str, dict]:
 
 
 def senales_de_la_base(db, hoy: Optional[date] = None) -> dict:
-    """Lo que sólo la base del supermercado sabe: cuántos contratos tiene vivos
-    o por empezar, y cuándo fue la última línea de su bitácora. Sólo lee."""
+    """Lo que sólo la base del supermercado sabe: cuántos contratos PROPIOS
+    tiene —de cualquier fecha y estado: vivos, vencidos o cancelados; los de la
+    sede de ejemplo no cuentan, los sembró el alta— y cuándo fue la última
+    línea de su bitácora. Sólo lee."""
     from sqlalchemy import func
 
-    from app.models.models import AuditEntry, SpaceLease
+    from app.models.models import AuditEntry, Space, SpaceLease
+    from app.services import sede_de_ejemplo
 
-    hoy = hoy or hoy_en_colombia()
-    vivos = (
-        db.query(SpaceLease)
-        .filter(SpaceLease.is_active == True, SpaceLease.end_date >= hoy)  # noqa: E712
-        .count()
-    )
-    return {"contratos_vivos": vivos, "ultima_actividad": _dia(db.query(func.max(AuditEntry.at)).scalar())}
+    propios = sede_de_ejemplo.fuera_el_ejemplo(
+        db, db.query(SpaceLease).join(Space, Space.id == SpaceLease.space_id)
+    ).count()
+    return {"contratos": propios, "ultima_actividad": _dia(db.query(func.max(AuditEntry.at)).scalar())}
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# Archivarlas (apagado por defecto)
+# Eliminarlas (apagado por defecto)
 # ════════════════════════════════════════════════════════════════════════════
 
 @dataclass
@@ -183,7 +194,7 @@ class Plan:
     sin_mandar: list[str] = field(default_factory=list)    # el correo no salió: se reintenta
     en_espera: list[str] = field(default_factory=list)     # avisadas, todavía en plazo
     volvieron: list[str] = field(default_factory=list)     # aviso anulado: hubo uso
-    archivadas: list[str] = field(default_factory=list)    # se archivaron (o se archivarían)
+    eliminadas: list[str] = field(default_factory=list)    # se borraron (o se borrarían)
     errores: list[str] = field(default_factory=list)
 
     def resumen(self) -> str:
@@ -195,7 +206,7 @@ class Plan:
         partes = [
             f"{len(self.sin_uso)} sin uso hace {dias_sin_uso()} días o más",
             f"{len(self.avisadas)} {'recibirían' if self.ensayo else 'recibieron'} el aviso{lista(self.avisadas)}",
-            f"{len(self.archivadas)} {'se archivarían' if self.ensayo else 'archivadas'}{lista(self.archivadas)}",
+            f"{len(self.eliminadas)} {'se eliminarían' if self.ensayo else 'eliminadas'}{lista(self.eliminadas)}",
         ]
         if self.en_espera:
             partes.append(f"{len(self.en_espera)} avisadas, en plazo")
@@ -213,7 +224,7 @@ class Plan:
         return {
             "hoy": self.hoy.isoformat(), "ensayo": self.ensayo, "interruptor": prendido(),
             "sin_uso": len(self.sin_uso), "avisadas": sorted(self.avisadas),
-            "archivadas": sorted(self.archivadas), "volvieron": sorted(self.volvieron),
+            "eliminadas": sorted(self.eliminadas), "volvieron": sorted(self.volvieron),
             "en_espera": len(self.en_espera), "resumen": self.resumen(),
         }
 
@@ -231,24 +242,37 @@ def _duenias(reg, slug: str) -> list[str]:
     return sorted({(e or "").strip().lower() for (e,) in filas if (e or "").strip()})
 
 
-def mensaje(nombre: str, ultimo_ingreso: Optional[date], dias: int, archivar_el: date) -> tuple[str, str]:
+def mensaje(nombre: str, ultimo_ingreso: Optional[date], dias: int, eliminar_el: date) -> tuple[str, str]:
     """El asunto y el cuerpo del aviso. En «usted», como los correos de la
     cuenta que RECABRA le manda a la dueña (los de cobro)."""
     from app.services.mailer import html_shell
 
-    asunto = f"RECABRA · Su cuenta de {nombre} lleva {dias} días sin uso"
+    asunto = f"RECABRA · Su cuenta de {nombre} lleva {dias} días sin uso y se va a eliminar"
     filas = [
         ("Supermercado", escape(nombre)),
         ("Último ingreso", fecha_corta(ultimo_ingreso) if ultimo_ingreso else "Nadie ha entrado todavía"),
-        ("Se archiva el", fecha_corta(archivar_el)),
+        ("Se elimina el", fecha_corta(eliminar_el)),
     ]
     pie = (
-        "Nadie ha entrado a esta cuenta en ese tiempo. Si quiere conservarla activa, basta con entrar a "
-        f"RECABRA antes del {fecha_corta(archivar_el)}. Si no la va a usar, no tiene que hacer nada: ese día "
-        "la archivamos. Archivar no borra nada: sus datos quedan guardados y la cuenta se puede reactivar "
-        "escribiéndole a RECABRA."
+        "Nadie ha entrado a esta cuenta en ese tiempo. Si quiere conservarla, basta con entrar a "
+        f"RECABRA antes del {fecha_corta(eliminar_el)}. Si no la va a usar, no tiene que hacer nada: ese día "
+        "la eliminamos, con el plano, los muebles, las tarifas y el equipo que haya cargado. Una cuenta "
+        "eliminada no se puede recuperar; si más adelante quiere volver, puede crear una nueva."
     )
     return asunto, html_shell(asunto, filas, pie)
+
+
+def mensaje_de_eliminada(nombre: str) -> tuple[str, str]:
+    """Lo que se le escribe a la dueña el día que su cuenta se eliminó."""
+    from app.services.mailer import html_shell
+
+    asunto = f"RECABRA · Su cuenta de {nombre} fue eliminada por falta de uso"
+    pie = (
+        "Se lo avisamos por correo y nadie entró en el plazo. La cuenta y lo que tenía cargado ya no "
+        "existen y no se pueden recuperar. Si quiere volver a usar RECABRA, puede crear una cuenta nueva "
+        "cuando quiera."
+    )
+    return asunto, html_shell(asunto, [("Supermercado", escape(nombre))], pie)
 
 
 def _candidata(slug: str, uso: dict, senales: Optional[dict], hoy: date) -> bool:
@@ -256,7 +280,9 @@ def _candidata(slug: str, uso: dict, senales: Optional[dict], hoy: date) -> bool
     cuenta —activa, sin suscripción, estado activo— las filtra `correr`.)"""
     if not uso.get("sin_uso") or senales is None:
         return False
-    if senales.get("contratos_vivos"):
+    # Sin el dato no se decide (una señal vieja, sin `contratos`, no autoriza
+    # un borrado): tiene que decir, explícito, que no hay ninguno.
+    if senales.get("contratos") != 0:
         return False
     actividad = senales.get("ultima_actividad")
     return actividad is None or (hoy - actividad).days >= dias_sin_uso()
@@ -289,14 +315,17 @@ def correr(
     try:
         uso = uso_por_cliente(reg, dia)
         con_suscripcion = {s for (s,) in reg.query(Suscripcion.cliente_slug).all()}
-        # Y quien tiene el plan pago puesto a mano por la operadora («pasar a
-        # pago sin pago», `models/plan.py`): paga o es invitado, no se archiva.
+        # Sólo el plan gratis DICHO por su fila (`models/plan.py`). Sin fila es
+        # «completo» (Galerías, los de antes, los fundados a mano) y con «pago»
+        # puesto a mano por la operadora paga o es invitado: ninguno se borra.
         from app.models.plan import PlanDeCliente
-        con_plan_pago = {s for (s,) in reg.query(PlanDeCliente.slug).filter(PlanDeCliente.plan == "pago").all()}
+        en_plan_gratis = {s for (s,) in reg.query(PlanDeCliente.slug).filter(PlanDeCliente.plan == "gratis").all()}
         estados = {e.slug: e.estado for e in reg.query(EstadoCliente).all()}
         avisos = {a.cliente_slug: a for a in reg.query(AvisoDeInactividad).all()}
         filas = reg.query(ClienteRow).order_by(ClienteRow.slug).all()
-        archivadas_ahora: list[tuple[str, str]] = []
+        #: (slug, nombre, correos de las dueñas): archivadas en esta vuelta —o
+        #: en una anterior, si el borrado falló— y listas para borrar.
+        por_borrar: list[tuple[str, str, list[str]]] = []
 
         for fila in filas:
             if parar is not None and parar():
@@ -307,7 +336,12 @@ def correr(
                 if es_el_de_siempre(fila):
                     continue
                 if not fila.activo:
-                    continue  # ya archivada (por esto o a mano): nada que hacer
+                    # Archivada. Si la archivó ESTO (llegó su fecha y el borrado
+                    # falló), se reintenta; si fue a mano, no es de acá.
+                    if (not ensayo and aviso is not None and aviso.avisado_en is not None
+                            and aviso.archivado_en is not None):
+                        por_borrar.append((slug, fila.nombre, _duenias(reg, slug)))
+                    continue
                 if aviso is not None and aviso.archivado_en is not None:
                     # La operadora la reactivó: el reloj arranca de nuevo.
                     if not ensayo:
@@ -318,8 +352,8 @@ def correr(
                         reg.commit()
                     continue
                 elegible = (
-                    slug not in con_suscripcion
-                    and slug not in con_plan_pago
+                    slug in en_plan_gratis
+                    and slug not in con_suscripcion
                     and (estados.get(slug) or "activo") == "activo"
                     and _candidata(slug, uso.get(slug) or {}, senales.get(slug), dia)
                 )
@@ -336,8 +370,12 @@ def correr(
                     elif not elegible:
                         plan.en_espera.append(slug)  # no se pudo leer su base: no se decide hoy
                     elif aviso.archivar_desde is not None and dia >= aviso.archivar_desde:
-                        plan.archivadas.append(slug)
+                        plan.eliminadas.append(slug)
                         if not ensayo:
+                            # Primero se archiva (nadie entra mientras se borra)
+                            # y queda la constancia; el borrado va al final,
+                            # con el registro ya cerrado.
+                            correos = _duenias(reg, slug)
                             fila.activo = False
                             aviso.archivado_en = datetime.now(timezone.utc)
                             reg.add(BitacoraPlataforma(
@@ -346,7 +384,7 @@ def correr(
                                 en=datetime.now(timezone.utc),
                             ))
                             reg.commit()
-                            archivadas_ahora.append((slug, fila.nombre))
+                            por_borrar.append((slug, fila.nombre, correos))
                     else:
                         plan.en_espera.append(slug)
                     continue
@@ -388,9 +426,42 @@ def correr(
     finally:
         reg.close()
 
-    if archivadas_ahora:
-        # Archivar cambia quién puede entrar: las cachés de `buscar` las vacía
-        # el ORM al confirmar; las de la consola, acá.
+    borradas: list[tuple[str, str]] = []
+    if por_borrar:
+        from app.services.baja import NoSeBorra, borrar_archivado
+
+        for slug, nombre, correos in por_borrar:
+            if parar is not None and parar():
+                break
+            try:
+                borrar_archivado(slug)
+            except NoSeBorra as e:
+                # Queda archivada, con su base intacta: se reintenta en la
+                # vuelta siguiente (o la operadora la reactiva o la borra).
+                log.error("No se pudo eliminar la cuenta sin uso %s: %s", slug, e)
+                plan.errores.append(slug)
+                if slug in plan.eliminadas:
+                    plan.eliminadas.remove(slug)
+                continue
+            except Exception:  # noqa: BLE001
+                log.exception("El borrado de la cuenta sin uso %s falló", slug)
+                plan.errores.append(slug)
+                if slug in plan.eliminadas:
+                    plan.eliminadas.remove(slug)
+                continue
+            borradas.append((slug, nombre))
+            if slug not in plan.eliminadas:
+                plan.eliminadas.append(slug)  # un reintento que esta vez salió
+            asunto, cuerpo = mensaje_de_eliminada(nombre)
+            for destino in correos:
+                try:
+                    mailer.send_mail_to([destino], asunto, cuerpo)
+                except Exception:  # noqa: BLE001 — el correo de despedida no deshace nada
+                    log.exception("No salió el correo de cuenta eliminada de %s", slug)
+
+    if borradas:
+        # Borrar cambia quién puede entrar y qué lista la consola: las cachés
+        # de `buscar` las vacía el ORM al confirmar; las de la consola, acá.
         try:
             from app.plataforma_metricas import limpiar_cache_metricas
 
@@ -399,11 +470,11 @@ def correr(
             pass
         destino = correos_de_operador()
         if destino:
-            filas_html = [(escape(nombre), escape(slug)) for slug, nombre in archivadas_ahora]
-            asunto = "RECABRA · cuentas archivadas por falta de uso"
+            filas_html = [(escape(nombre), escape(slug)) for slug, nombre in borradas]
+            asunto = "RECABRA · cuentas eliminadas por falta de uso"
             mailer.send_mail_to(destino, asunto, mailer.html_shell(
                 asunto, filas_html,
-                "Se les avisó por correo y nadie entró en el plazo. No se borró nada: se reactivan desde la "
-                "consola, en «Estados de cuenta».",
+                "Estaban en plan gratis, sin ningún contrato propio. Se les avisó por correo y nadie entró "
+                "en el plazo. Se borró su base y sus filas del registro: no se pueden reactivar.",
             ))
     return plan

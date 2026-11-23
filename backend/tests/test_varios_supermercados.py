@@ -23,9 +23,10 @@ entonces:
 import ast
 import io
 import json
+import os
 import threading
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -845,22 +846,43 @@ def _vaciar_bitacora(slug):
         db.commit()
 
 
+def _en_plan_gratis(*slugs):
+    """Lo que deja el alta por autoservicio: la fila de plan que dice «gratis».
+    La suite funda completos (sin fila), y a ésos esto no los toca nunca."""
+    from app.clientes import sesion_registro
+    from app.models.plan import PlanDeCliente
+
+    reg = sesion_registro()
+    try:
+        for slug in slugs:
+            reg.merge(PlanDeCliente(slug=slug, plan="gratis", cambiado_en=datetime.now(timezone.utc), cambiado_por="alta"))
+        reg.commit()
+    finally:
+        reg.close()
+
+
+def _sin_uso(dias_sin_entrar=20, slugs=None):
+    for slug in slugs or SLUGS:
+        _alta_hace(slug, 200)
+        _ultimo_login(f"duenia@{slug}.co", dias_sin_entrar)
+        _vaciar_bitacora(slug)
+
+
 def test_las_cuentas_sin_uso_no_se_tocan_con_el_interruptor_apagado(client, tres, monkeypatch):
     """El valor por defecto: sólo ensaya. Dice qué haría y no manda un correo
-    ni archiva a nadie."""
+    ni borra a nadie. Y la variable de antes ya no prende nada."""
     from app import clientes
     from app.services import cuentas_inactivas, mailer
 
-    monkeypatch.delenv("ARCHIVAR_INACTIVAS", raising=False)
+    monkeypatch.delenv("ELIMINAR_INACTIVAS", raising=False)
+    monkeypatch.setenv("ARCHIVAR_INACTIVAS", "1")  # la de cuando esto archivaba
     enviados = []
     monkeypatch.setattr(mailer, "send_mail_to", lambda para, asunto, cuerpo: enviados.append((para, asunto)) or True)
-    for slug in SLUGS:
-        _alta_hace(slug, 200)
-        _ultimo_login(f"duenia@{slug}.co", 150)
-        _vaciar_bitacora(slug)
+    _en_plan_gratis(*SLUGS)
+    _sin_uso()
     plan = cuentas_inactivas.correr(_senales(client, SLUGS))
     assert plan.ensayo and sorted(plan.sin_uso) == sorted(SLUGS) and sorted(plan.avisadas) == sorted(SLUGS)
-    assert "ENSAYO (ARCHIVAR_INACTIVAS apagado)" in plan.resumen() and "3 recibirían el aviso" in plan.resumen()
+    assert "ENSAYO (ELIMINAR_INACTIVAS apagado)" in plan.resumen() and "3 recibirían el aviso" in plan.resumen()
     assert enviados == [] and all(clientes.buscar(s) is not None for s in SLUGS)
     # La vuelta de mantenimiento lo deja dicho en su resumen.
     import app.main as principal
@@ -868,75 +890,157 @@ def test_las_cuentas_sin_uso_no_se_tocan_con_el_interruptor_apagado(client, tres
     assert principal._run_lease_maintenance()["cuentas_sin_uso"]["ensayo"] is True
 
 
-def test_prendido_avisa_espera_y_archiva_sin_borrar_nada(client, admin, tres, monkeypatch):
+def test_los_plazos_son_los_que_decidio_el_duenio(monkeypatch):
+    """Aviso el día 15 sin uso, borrado 15 días después (el día 30). Y un
+    número tecleado por error no los acorta."""
+    from app.services import cuentas_inactivas
+
+    for variable in ("INACTIVIDAD_DIAS", "INACTIVIDAD_AVISO_DIAS"):
+        monkeypatch.delenv(variable, raising=False)
+    assert (cuentas_inactivas.dias_sin_uso(), cuentas_inactivas.dias_de_aviso()) == (15, 15)
+    monkeypatch.setenv("INACTIVIDAD_DIAS", "1")
+    monkeypatch.setenv("INACTIVIDAD_AVISO_DIAS", "0")
+    assert (cuentas_inactivas.dias_sin_uso(), cuentas_inactivas.dias_de_aviso()) == (15, 15)
+    monkeypatch.setenv("INACTIVIDAD_DIAS", "60")
+    assert cuentas_inactivas.dias_sin_uso() == 60
+
+
+def test_prendido_avisa_espera_y_elimina(client, admin, tres, monkeypatch):
     """El ciclo entero: a quién alcanza y a quién no, el correo de aviso, la
-    cuenta que vuelve, la que se archiva (su base queda intacta y se reactiva),
-    y la constancia."""
+    cuenta que vuelve, la que se elimina (su base y su registro), y la
+    constancia."""
     from app import clientes
-    from app.clientes import sesion_registro
+    from app.clientes import nombre_de_base, sesion_registro, url_para
+    from app.models.identidad import Membresia
     from app.models.inactividad import AvisoDeInactividad
+    from app.models.models import ClienteRow
+    from app.models.plan import PlanDeCliente
     from app.models.plataforma import BitacoraPlataforma
     from app.services import cuentas_inactivas, mailer
 
-    monkeypatch.setenv("ARCHIVAR_INACTIVAS", "1")
+    monkeypatch.setenv("ELIMINAR_INACTIVAS", "1")
     monkeypatch.setenv("OPERADOR_EMAILS", "op@recabra.co")
     enviados = []
     monkeypatch.setattr(mailer, "send_mail_to", lambda para, asunto, cuerpo: enviados.append((para, asunto, cuerpo)) or True)
     esperar_mantenimiento()
 
-    # «norte» y «sur»: nadie entra hace 150 días y no tienen nada. «oeste»
-    # tampoco entra, pero tiene un contrato vivo: NO es una cuenta sin uso.
-    _sembrar(client, tres["oeste"], "Postobon")
+    # «norte» y «sur»: en plan gratis, nadie entra hace 20 días y no tienen
+    # nada. «oeste» tampoco entra, pero tiene un contrato: NO se toca.
+    _sembrar(client, tres["oeste"], "Postobon")   # antes de pasar a gratis: en gratis no se hacen contratos
+    _en_plan_gratis(*SLUGS)
     for slug in SLUGS:
         _alta_hace(slug, 200)
-        _ultimo_login(f"duenia@{slug}.co", 150)
+        _ultimo_login(f"duenia@{slug}.co", 20)
     for slug in ("norte", "sur"):
         _vaciar_bitacora(slug)
     hoy = hoy_en_colombia()
 
     plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy)
-    assert sorted(plan.avisadas) == ["norte", "sur"] and plan.archivadas == []
+    assert sorted(plan.avisadas) == ["norte", "sur"] and plan.eliminadas == []
     assert sorted(p for p, _a, _c in enviados) == [["duenia@norte.co"], ["duenia@sur.co"]]
     asunto, cuerpo = next((a, c) for p, a, c in enviados if p == ["duenia@norte.co"])
-    assert asunto == "RECABRA · Su cuenta de Supermercado norte lleva 150 días sin uso"
-    assert "Archivar no borra nada" in cuerpo and "basta con entrar" in cuerpo
+    assert asunto == "RECABRA · Su cuenta de Supermercado norte lleva 20 días sin uso y se va a eliminar"
+    assert "no se puede recuperar" in cuerpo and "basta con entrar" in cuerpo and "Se elimina el" in cuerpo
     enviados.clear()
 
-    # Al día siguiente: no se repite el aviso ni se archiva antes de la fecha.
+    # Al día siguiente: no se repite el aviso ni se borra antes de la fecha.
     plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=1))
-    assert plan.avisadas == [] and plan.archivadas == [] and sorted(plan.en_espera) == ["norte", "sur"]
-    assert enviados == []
+    assert plan.avisadas == [] and plan.eliminadas == [] and sorted(plan.en_espera) == ["norte", "sur"]
+    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=14))
+    assert plan.eliminadas == [] and enviados == []
 
     # La dueña de «sur» entra: el aviso se anula.
     _ultimo_login("duenia@sur.co", 0)
-    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=2))
+    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=14))
     assert plan.volvieron == ["sur"]
 
-    # Llegada la fecha, «norte» se archiva. Nada más.
-    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=30))
-    assert plan.archivadas == ["norte"], plan.resumen()
+    # Llegada la fecha (15 días después del aviso), «norte» se elimina. Nada más.
+    base_de_norte = url_para(nombre_de_base("norte"))[len("sqlite:///"):]
+    assert os.path.exists(base_de_norte)
+    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=15))
+    assert plan.eliminadas == ["norte"] and plan.errores == [], plan.resumen()
     assert clientes.buscar("norte") is None and clientes.buscar("sur") is not None
     assert clientes.buscar("oeste") is not None and clientes.buscar("galerias") is not None
     assert client.get("/api/suppliers/", headers=tres["norte"]).status_code == 401
-    assert [p for p, a, _c in enviados if "archivadas" in a] == [["op@recabra.co"]]
+    assert not os.path.exists(base_de_norte), "la base de la cuenta eliminada sigue ahí"
+    # A la dueña se le dice que se eliminó; a la operadora, cuáles.
+    assert [p for p, a, _c in enviados if "fue eliminada por falta de uso" in a] == [["duenia@norte.co"]]
+    assert [p for p, a, _c in enviados if "cuentas eliminadas" in a] == [["op@recabra.co"]]
     reg = sesion_registro()
     try:
-        linea = reg.query(BitacoraPlataforma).filter(BitacoraPlataforma.accion == "archivo_por_inactividad").one()
+        linea = reg.query(BitacoraPlataforma).filter(BitacoraPlataforma.accion == "borrado_por_inactividad").one()
         assert linea.email == "sistema:inactividad" and linea.periodo.startswith("norte:")
-        assert reg.query(AvisoDeInactividad).filter_by(cliente_slug="norte").one().archivado_en is not None
+        # Del registro se fue todo lo que colgaba de su código: quien funde
+        # «norte» otra vez no hereda equipo, plan ni aviso.
+        assert reg.query(ClienteRow).filter_by(slug="norte").count() == 0
+        assert reg.query(Membresia).filter_by(cliente_slug="norte").count() == 0
+        assert reg.query(PlanDeCliente).filter_by(slug="norte").count() == 0
+        assert reg.query(AvisoDeInactividad).filter_by(cliente_slug="norte").count() == 0
     finally:
         reg.close()
-
-    # Su base está entera: reactivada desde la consola, vuelve con todo.
-    cab = _operadora(client, monkeypatch)
-    r = client.post("/api/plataforma/clientes/norte/reactivar", headers=cab, json={"motivo": "pidió volver"})
-    assert r.status_code == 200, r.text
-    assert client.get("/api/suppliers/", headers=tres["norte"]).status_code == 200
-    # Y no se le vuelve a avisar enseguida.
+    # Y no se repite: la vuelta siguiente no encuentra nada que hacer con ella.
     enviados.clear()
-    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=31))
-    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=32))
-    assert "norte" not in plan.avisadas and enviados == []
+    plan = cuentas_inactivas.correr(_senales(client, ("sur", "oeste")), hoy + timedelta(days=16))
+    assert plan.eliminadas == [] and plan.errores == [] and enviados == []
+
+
+def test_solo_el_plan_gratis_dicho_por_su_fila(client, tres, monkeypatch):
+    """Un cliente SIN fila de plan es «completo» —Galerías, los de antes, los
+    que se fundan a mano— y no se avisa ni se elimina jamás, por más que nadie
+    entre. Tampoco el que tiene el plan pago puesto a mano."""
+    from app.clientes import sesion_registro
+    from app.models.plan import PlanDeCliente
+    from app.services import cuentas_inactivas, mailer
+
+    monkeypatch.setenv("ELIMINAR_INACTIVAS", "1")
+    monkeypatch.setattr(mailer, "send_mail_to", lambda *a, **k: True)
+    esperar_mantenimiento()
+    _sin_uso(dias_sin_entrar=400)
+    _en_plan_gratis("sur")
+    reg = sesion_registro()
+    try:
+        reg.merge(PlanDeCliente(slug="norte", plan="pago", cambiado_en=datetime.now(timezone.utc), cambiado_por="op@recabra.co"))
+        reg.commit()
+    finally:
+        reg.close()
+    hoy = hoy_en_colombia()
+    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy)
+    assert plan.sin_uso == ["sur"] and plan.avisadas == ["sur"]      # «oeste» no tiene fila; «norte» es de pago
+    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=400))
+    assert plan.eliminadas == ["sur"]
+
+
+def test_una_cuenta_que_alguna_vez_tuvo_un_contrato_no_se_elimina(client, tres, monkeypatch):
+    """«Sin contratos» es ninguno, ni vivo ni pasado: quien tuvo uno fue cliente
+    de pago y su historia no se borra sola. Los de la sede de ejemplo, que
+    siembra el alta, no cuentan."""
+    from app import clientes
+    from app.models.models import SpaceLease
+    from app.services import cuentas_inactivas, mailer, sede_de_ejemplo
+
+    monkeypatch.setenv("ELIMINAR_INACTIVAS", "1")
+    monkeypatch.setattr(mailer, "send_mail_to", lambda *a, **k: True)
+    esperar_mantenimiento()
+    # «norte»: un contrato de hace años, ya vencido y cancelado.
+    _sembrar(client, tres["norte"], "Postobon")
+    _en_plan_gratis(*SLUGS)
+    with clientes.sesion_de_paso(clientes.buscar("norte")) as db:
+        for c in db.query(SpaceLease).all():
+            c.start_date, c.end_date, c.is_active = date(2020, 1, 1), date(2020, 3, 31), False
+        db.commit()
+    # «sur»: sólo la sede de ejemplo, con sus contratos sembrados.
+    with clientes.sesion_de_paso(clientes.buscar("sur")) as db:
+        sede_de_ejemplo.sembrar(db)
+        db.commit()
+        assert db.query(SpaceLease).count() > 0
+    _sin_uso()
+    senales = _senales(client, SLUGS)
+    assert senales["norte"]["contratos"] == 1 and senales["sur"]["contratos"] == 0
+    plan = cuentas_inactivas.correr(senales)
+    assert sorted(plan.avisadas) == ["oeste", "sur"] and "norte" not in plan.sin_uso
+    # Y una señal sin el dato (de una versión vieja del mantenimiento) no autoriza nada.
+    plan = cuentas_inactivas.correr({s: {"ultima_actividad": None} for s in SLUGS}, hoy_en_colombia() + timedelta(days=60))
+    assert plan.eliminadas == [] and plan.sin_uso == []
 
 
 def test_quien_paga_o_tiene_la_cuenta_cortada_no_entra_en_esto(client, tres, monkeypatch):
@@ -948,13 +1052,11 @@ def test_quien_paga_o_tiene_la_cuenta_cortada_no_entra_en_esto(client, tres, mon
     from app.models.plataforma import EstadoCliente
     from app.services import cuentas_inactivas, mailer
 
-    monkeypatch.setenv("ARCHIVAR_INACTIVAS", "1")
+    monkeypatch.setenv("ELIMINAR_INACTIVAS", "1")
     monkeypatch.setattr(mailer, "send_mail_to", lambda *a, **k: True)
     esperar_mantenimiento()
-    for slug in SLUGS:
-        _alta_hace(slug, 200)
-        _ultimo_login(f"duenia@{slug}.co", 150)
-        _vaciar_bitacora(slug)
+    _en_plan_gratis(*SLUGS)
+    _sin_uso()
     reg = sesion_registro()
     try:
         reg.add(Suscripcion(cliente_slug="norte", modo="manual", valor_cop=1_800_000, creado_por="op@x.co",
@@ -969,49 +1071,16 @@ def test_quien_paga_o_tiene_la_cuenta_cortada_no_entra_en_esto(client, tres, mon
     assert plan.sin_uso == ["oeste"] and plan.avisadas == ["oeste"]
 
 
-def test_el_plan_pago_puesto_a_mano_no_es_una_cuenta_sin_uso(client, tres, monkeypatch):
-    """Una cuenta con el plan pago puesto por la operadora («pasar a pago sin
-    pago»: no tiene suscripción) no se avisa ni se archiva; las del plan gratis
-    y las de antes (sin fila de plan) siguen la regla de siempre."""
-    from datetime import datetime, timezone
-
-    from app.clientes import sesion_registro
-    from app.models.plan import PlanDeCliente
-    from app.services import cuentas_inactivas, mailer
-
-    monkeypatch.setenv("ARCHIVAR_INACTIVAS", "1")
-    monkeypatch.setattr(mailer, "send_mail_to", lambda *a, **k: True)
-    esperar_mantenimiento()
-    for slug in SLUGS:
-        _alta_hace(slug, 200)
-        _ultimo_login(f"duenia@{slug}.co", 150)
-        _vaciar_bitacora(slug)
-    reg = sesion_registro()
-    try:
-        ahora = datetime.now(timezone.utc)
-        reg.merge(PlanDeCliente(slug="norte", plan="pago", cambiado_en=ahora, cambiado_por="op@recabra.co"))
-        reg.merge(PlanDeCliente(slug="sur", plan="gratis", cambiado_en=ahora, cambiado_por="alta"))
-        reg.commit()
-    finally:
-        reg.close()
-
-    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy_en_colombia())
-    assert "norte" not in plan.avisadas and "norte" not in plan.sin_uso
-    assert "sur" in plan.avisadas and "oeste" in plan.avisadas
-
-
-def test_sin_poder_leer_su_base_o_sin_a_quien_escribirle_no_se_archiva(client, tres, monkeypatch):
+def test_sin_poder_leer_su_base_o_sin_a_quien_escribirle_no_se_elimina(client, tres, monkeypatch):
     from app.clientes import buscar, sesion_registro
     from app.models.identidad import Membresia
     from app.services import cuentas_inactivas, mailer
 
-    monkeypatch.setenv("ARCHIVAR_INACTIVAS", "1")
+    monkeypatch.setenv("ELIMINAR_INACTIVAS", "1")
     monkeypatch.setattr(mailer, "send_mail_to", lambda *a, **k: False)  # el correo está caído
     esperar_mantenimiento()
-    for slug in SLUGS:
-        _alta_hace(slug, 200)
-        _ultimo_login(f"duenia@{slug}.co", 150)
-        _vaciar_bitacora(slug)
+    _en_plan_gratis(*SLUGS)
+    _sin_uso()
     reg = sesion_registro()
     try:
         reg.query(Membresia).filter(Membresia.cliente_slug == "oeste").update({"activo": False})
@@ -1022,9 +1091,47 @@ def test_sin_poder_leer_su_base_o_sin_a_quien_escribirle_no_se_archiva(client, t
     hoy = hoy_en_colombia()
     for dias in (0, 31, 62):
         plan = cuentas_inactivas.correr(senales, hoy + timedelta(days=dias))
-        assert plan.archivadas == [] and plan.avisadas == []
+        assert plan.eliminadas == [] and plan.avisadas == []
         assert plan.sin_mandar == ["norte"] and plan.sin_destino == ["oeste"] and "sur" not in plan.sin_uso
     assert all(buscar(s) is not None for s in SLUGS)
+
+
+def test_si_el_borrado_falla_queda_archivada_y_se_reintenta(client, tres, monkeypatch):
+    """El `DROP` puede fallar. La cuenta no queda a medias: archivada, con su
+    base intacta, y la vuelta siguiente lo intenta de nuevo. Si la operadora la
+    reactiva en el medio, no se borra."""
+    from app import clientes
+    from app.services import baja, cuentas_inactivas, mailer
+
+    monkeypatch.setenv("ELIMINAR_INACTIVAS", "1")
+    monkeypatch.setattr(mailer, "send_mail_to", lambda *a, **k: True)
+    esperar_mantenimiento()
+    _en_plan_gratis("norte", "sur")
+    _sin_uso()
+    hoy = hoy_en_colombia()
+    assert sorted(cuentas_inactivas.correr(_senales(client, SLUGS), hoy).avisadas) == ["norte", "sur"]
+
+    de_verdad = baja.borrar_archivado
+
+    def falla(slug):
+        raise baja.NoSeBorra("base", "No se pudo borrar la base del cliente.")
+
+    monkeypatch.setattr(baja, "borrar_archivado", falla)
+    plan = cuentas_inactivas.correr(_senales(client, SLUGS), hoy + timedelta(days=15))
+    assert sorted(plan.errores) == ["norte", "sur"] and plan.eliminadas == []
+    assert clientes.buscar("norte") is None                       # archivada: nadie entra
+    assert {c.slug for c in clientes.listar(solo_activos=False)} >= {"norte", "sur"}   # pero siguen ahí
+
+    # La operadora reactiva «sur»: deja de ser de esto.
+    cab = _operadora(client, monkeypatch)
+    assert client.post("/api/plataforma/clientes/sur/reactivar", headers=cab, json={"motivo": "pidió volver"}).status_code == 200
+    monkeypatch.setattr(baja, "borrar_archivado", de_verdad)
+    plan = cuentas_inactivas.correr(_senales(client, ("sur", "oeste")), hoy + timedelta(days=16))
+    assert plan.eliminadas == ["norte"] and plan.errores == []
+    assert clientes.buscar("sur") is not None
+    # Y a «sur» no se le vuelve a avisar enseguida.
+    plan = cuentas_inactivas.correr(_senales(client, ("sur", "oeste")), hoy + timedelta(days=17))
+    assert "sur" not in plan.avisadas and plan.eliminadas == []
 
 
 def test_las_metricas_de_la_consola_abren_cada_base_de_paso(client, tres, monkeypatch):

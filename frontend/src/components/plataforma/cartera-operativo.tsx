@@ -480,7 +480,7 @@ function UltimoIngreso({ fila }: { fila: ClientePlataforma }) {
           {fila.dias_sin_ingreso !== null ? plural(fila.dias_sin_ingreso, "día", "días") : ""}
         </div>
       )}
-      {fila.archivar_desde && <div className="mut">Avisado: se archiva el {fechaCorta(fila.archivar_desde)}</div>}
+      {fila.archivar_desde && <div className="mut">Avisado: se elimina el {fechaCorta(fila.archivar_desde)}</div>}
     </>
   );
 }

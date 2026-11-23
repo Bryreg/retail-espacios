@@ -176,14 +176,19 @@ cuando se publiquen. Cada punto dice qué hace hoy la aplicación.
     lleva montos ni la referencia del pago. Si §5.3 enumera lo que RECABRA hace sobre cada
     supermercado, conviene sumar «consultar y cambiar su plan».
 
-21. **Política §6: cuentas gratis sin uso.** Hoy **la aplicación no borra ni archiva sola** un
-    supermercado en plan gratis que nadie usa: queda como cualquier otro hasta que su dueño pida la
-    supresión o RECABRA lo archive o lo borre a mano desde la consola. Si el dueño de RECABRA quiere
-    que las cuentas gratis sin uso se archiven o se borren pasado un tiempo, hay que decirlo en los
-    Términos y en §6 de la Política **antes** de programarlo. [COMPLETAR: si se van a borrar, tras
-    cuántos meses sin ingresar, con qué aviso previo por correo y si primero se archivan.]
-    [VALIDAR CON ABOGADO: el aviso y el plazo mínimos para borrar los datos de un supermercado que
-    no paga nada.]
+21. **Política §6 y Términos: las cuentas gratis sin uso se eliminan.** **Decisión del dueño
+    (2026-11-23):** una cuenta del plan gratis en la que nadie entra durante 30 días **se elimina**
+    (la base del supermercado y sus filas del registro: equipo, invitaciones, plan), con un aviso
+    por correo a los dueños el día 15. Está programado y **apagado** (`ELIMINAR_INACTIVAS`): se
+    prende cuando los Términos y §6 de la Política publicados ya lo digan. Alcanza sólo a cuentas
+    en plan gratis, sin suscripción, con la cuenta al día, sin ingresos ni movimiento en 15 días y
+    **sin ningún contrato propio, ni vivo ni pasado** (una cuenta que alguna vez pagó no se borra
+    sola). La página pública ya lo dice (`preguntas-frecuentes.md` y `precios.md`). Propuesta para
+    los Términos: una cláusula con esas condiciones, el plazo y el aviso; para §6 de la Política,
+    una fila «Cuentas del plan gratis sin uso · 30 días sin ingresos, con aviso a los 15 · Se
+    borran solas». [VALIDAR CON ABOGADO: que 15 días de aviso por correo alcancen para borrar los
+    datos de un supermercado que no paga nada, y qué pasa con los datos personales del equipo
+    (las cuentas de las personas no se borran: quedan sin ese supermercado).]
 
 22. **Términos §15 («Aceptación»).** La aceptación versionada de los términos sigue apagada
     (`TERMINOS_VIGENTES` vacío), también para quien se funda en plan gratis: hoy acepta sólo la
@@ -234,17 +239,13 @@ salen ahora a buscadores y a asistentes de IA. No se tocó el texto de la polít
 Lo que se preparó para alojar muchos supermercados y que conviene mirar antes de salir a hacer
 publicidad. Nada de esto cambió el texto de la política ni su versión.
 
-29. **Cuentas sin uso: archivado con aviso previo (hoy APAGADO).** El sistema puede, si el dueño lo
-    prende (`ARCHIVAR_INACTIVAS`), avisar por correo a la dueña de un supermercado del plan gratis
-    que lleva 90 días sin que nadie entre, sin contratos vivos y sin movimiento, y **archivar** la
-    cuenta 30 días después si nadie volvió. Archivar no borra ni un dato: la cuenta deja de poder
-    usarse y se reactiva pidiéndolo. Para definir: (a) si los términos del servicio tienen que
-    decir este plazo y este aviso (hoy no lo dicen); (b) **cuánto tiempo se conservan los datos de
-    una cuenta archivada por falta de uso antes de suprimirlos**, y con qué aviso —el sistema no
-    borra nada solo: borrar la base de un supermercado es hoy una acción manual de la operadora—;
-    (c) el texto del correo de aviso (está en `backend/app/services/cuentas_inactivas.py`,
-    `mensaje`), que promete «Archivar no borra nada: sus datos quedan guardados y la cuenta se
-    puede reactivar escribiéndole a RECABRA».
+29. **Cuentas sin uso: el correo de aviso y el de despedida.** Ver el punto 21 (la regla ya no
+    archiva: elimina). Los dos textos están en `backend/app/services/cuentas_inactivas.py`
+    (`mensaje` y `mensaje_de_eliminada`). El aviso dice desde cuándo no entra nadie, qué día se
+    elimina, que «una cuenta eliminada no se puede recuperar» y que con entrar una vez se
+    conserva; el de despedida confirma que se eliminó. Para definir: (a) si el aviso tiene que
+    citar la cláusula de los Términos; (b) cuánto tiempo siguen los datos en las copias de
+    seguridad después de eliminada la cuenta (hoy, lo que dure la copia), y si hay que decirlo.
 
 30. **El último ingreso de cada supermercado, en la consola del operador.** La tabla de estados de
     cuenta muestra el último DÍA en que entró alguien con acceso a ese supermercado (sin decir

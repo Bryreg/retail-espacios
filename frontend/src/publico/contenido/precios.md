@@ -50,6 +50,10 @@ Hay tres momentos, y en ninguno se pierden datos:
 
 Se conserva todo: el plano, los muebles, las tarifas y el equipo. La sede de ejemplo se puede borrar cuando ya no haga falta.
 
+### ¿El plan gratis tiene plazo?
+
+No tiene plazo mientras la cuenta se use. Una cuenta del plan gratis en la que nadie entra durante 30 días se elimina, con todo lo que tenga cargado. Antes, a los 15 días sin uso, el dueño de la cuenta recibe un aviso por correo: con entrar una vez, la cuenta se conserva.
+
 ### ¿Hay que dar una tarjeta para empezar?
 
 No. Para crear la cuenta solo hace falta un correo. RECABRA no pide datos de tarjeta en ningún momento.

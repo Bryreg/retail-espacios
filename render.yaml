@@ -78,10 +78,13 @@ services:
       #   ALTAS_POR_DIA (10) · ALTAS_POR_IP_DIA (3) · ALTAS_POR_USUARIO (2)
       #     los topes del alta; pasado uno de los dos primeros, el alta queda en
       #     lista de espera y la operadora recibe un correo.
-      #   ARCHIVAR_INACTIVAS (vacía = apagado) · INACTIVIDAD_DIAS (90) ·
-      #   INACTIVIDAD_AVISO_DIAS (30)
-      #     el archivado de cuentas gratis sin uso, con aviso previo. Apagado
-      #     sólo ensaya y lo deja dicho en el log. Prenderlo es decisión del dueño.
+      #   ELIMINAR_INACTIVAS (vacía = apagado) · INACTIVIDAD_DIAS (15) ·
+      #   INACTIVIDAD_AVISO_DIAS (15)
+      #     las cuentas del plan gratis sin uso se ELIMINAN a los 30 días, con
+      #     aviso por correo el día 15 (decisión del dueño, 2026-11-23). Apagado
+      #     sólo ensaya y lo deja dicho en el log. Se prende cuando los Términos
+      #     y la Política publicados ya lo digan. `ARCHIVAR_INACTIVAS`, la de
+      #     antes, ya no hace nada.
       # Identidad (Fase 1): login con Google/correo vía Firebase Auth.
       # Es la ÚNICA puerta: sin FIREBASE_PROJECT_ID el endpoint /api/auth/oauth
       # responde 503 y nadie entra (la clave compartida está apagada, ver

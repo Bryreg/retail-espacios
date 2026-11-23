@@ -779,102 +779,32 @@ def reactivar_cliente(slug: str, payload: MotivoIn, email: str = Depends(require
 
 @router.post("/clientes/{slug}/borrar")
 def borrar_cliente(slug: str, payload: BorrarIn, email: str = Depends(require_operador)):
-    """Borra el cliente para siempre: su base y sus filas del registro.
-
-    **Qué se va**: la base `recabra_<slug>`, la fila de `clientes`, las
-    membresías y las invitaciones de ese slug, su estado de cuenta, sus
-    fundaciones, sus fotos mensuales por cliente, su suscripción y su historial
-    de estados sin suscripción. Las cuatro primeras NO son limpieza: un cliente
-    nuevo que alguna vez tome el mismo slug heredaría miembros, invitaciones
-    pendientes y hasta una suspensión ajena.
-
-    **Qué queda**: las cuentas de las personas (pueden estar en otros
-    supermercados), sus consentimientos, las solicitudes de supresión (son
-    constancia legal), la bitácora de la plataforma, la fila CONSOLIDADA de
-    las fotos mensuales — la historia de la plataforma no se reescribe — y sus
-    cuentas de cobro y pagos (constancia contable), atados a una suscripción
-    que ya no existe: el que funde el mismo slug arranca sin deuda.
-
-    La base se borra ANTES que las filas: si el `DROP` falla no se tocó nada, y
-    si lo que falla es el registro, el cliente sigue archivado y el borrado se
-    puede repetir (`DROP DATABASE IF EXISTS`).
-    """
-    from app.auth import invalidar_cache_membresia
-    from app.clientes import ErrorDeBaja, borrar_base, es_el_de_siempre
-    from app.models.identidad import Invitacion, Membresia
-    from app.models.plataforma import EstadoCliente, Fundacion, SnapshotMetricas
-    from app.plataforma_estado import invalidar_cache_estado
+    """Borra el cliente para siempre: su base y sus filas del registro. Qué se
+    va y qué queda, en `services/baja.py` (el mismo camino que usan las cuentas
+    gratis sin uso). Acá, lo que es de la consola: sólo un cliente archivado, y
+    escribiendo su código exacto."""
+    from app.clientes import es_el_de_siempre
     from app.plataforma_metricas import periodo_actual
-    from app.services.cobranza import olvidar_cliente as olvidar_cliente_en_cobranza
+    from app.services.baja import NoSeBorra, borrar_archivado
 
     reg = sesion_registro()
     try:
         fila = _fila_cliente_o_404(reg, slug)
-        slug_real, db_name = fila.slug, fila.db_name
-        if es_el_de_siempre(fila):
-            raise HTTPException(
-                status_code=409,
-                detail=(
-                    "Este cliente vive en la base principal del sistema, la misma que guarda la lista "
-                    "de todos los clientes y sus usuarios: se puede archivar, pero no borrar."
-                ),
-            )
-        if fila.activo:
-            raise HTTPException(
-                status_code=409,
-                detail="Primero archívalo: un cliente activo no se borra. El archivo se puede deshacer; el borrado no.",
-            )
-        if (payload.confirmacion or "").strip().lower() != slug_real:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Para borrarlo, escribe su código exacto: {slug_real}",
-            )
+        slug_real, activo, principal = fila.slug, fila.activo, es_el_de_siempre(fila)
     finally:
         reg.close()
-
+    # El de la base principal y el que sigue activo los rechaza el servicio
+    # (409) antes de tocar nada; a los demás se les pide el código.
+    if not principal and not activo and (payload.confirmacion or "").strip().lower() != slug_real:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Para borrarlo, escribe su código exacto: {slug_real}",
+        )
     try:
-        borrar_base(slug_real, db_name)
-    except ErrorDeBaja as e:
-        raise HTTPException(status_code=409, detail=str(e))
+        borrar_archivado(slug_real)
+    except NoSeBorra as e:
+        raise HTTPException(status_code=404 if e.codigo == "no_existe" else 409, detail=str(e))
 
-    reg = sesion_registro()
-    try:
-        fila = _fila_cliente_o_404(reg, slug_real)
-        miembros = [
-            m.usuario_id
-            for m in reg.query(Membresia).filter(Membresia.cliente_slug == slug_real).all()
-        ]
-        for modelo, columna in (
-            (Membresia, Membresia.cliente_slug),
-            (Invitacion, Invitacion.cliente_slug),
-            (Fundacion, Fundacion.cliente_slug),
-            (SnapshotMetricas, SnapshotMetricas.cliente_slug),
-            (EstadoCliente, EstadoCliente.slug),
-        ):
-            reg.query(modelo).filter(columna == slug_real).delete(synchronize_session=False)
-        # El aviso de inactividad, si lo tenía: quien funde el mismo slug no
-        # hereda una fecha de archivado ajena.
-        from app.models.inactividad import AvisoDeInactividad
-
-        reg.query(AvisoDeInactividad).filter(
-            AvisoDeInactividad.cliente_slug == slug_real
-        ).delete(synchronize_session=False)
-        # Su suscripción y su historial de estados sin suscripción (C1). Las
-        # facturas y los pagos se quedan como constancia contable, colgados de
-        # una suscripción cuyo id no se vuelve a usar: nadie los hereda.
-        olvidar_cliente_en_cobranza(reg, slug_real)
-        # Su plan, su historial de planes y sus solicitudes de activación.
-        from app.services.plan import olvidar_cliente as olvidar_cliente_en_planes
-
-        olvidar_cliente_en_planes(reg, slug_real)
-        reg.delete(fila)
-        reg.commit()
-    finally:
-        reg.close()
-
-    for usuario_id in miembros:
-        invalidar_cache_membresia(usuario_id, slug_real)
-    invalidar_cache_estado(slug_real)
     _olvidar_caches_de_consola()
     _anotar_consulta(email, "borrado", f"{slug_real}:{periodo_actual()}")
     return {"ok": True, "slug": slug_real}
