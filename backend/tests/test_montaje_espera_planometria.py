@@ -74,7 +74,8 @@ def test_una_cara_entera_avisa_al_montaje_cuando_se_carga_la_planometria_y_una_v
 
     # Se carga la planometría: sale, con su enlace y sin plata.
     plano = _planometria(client, admin, lease_id)
-    assert plano["aviso_de_montaje"] == {"estado": "salio", "smtp_listo": True, "montaje": ["m@x.co"]}
+    assert plano["aviso_de_montaje"] == {"estado": "salio", "smtp_listo": True, "montaje": ["m@x.co"],
+                                         "sede_de_ejemplo": False}
     (montaje,) = _por_montar(enviados)
     assert montaje[0] == ["m@x.co"]
     assert "?montar=NAVE-GON-02" in montaje[1]
