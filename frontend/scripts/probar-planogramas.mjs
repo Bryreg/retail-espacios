@@ -319,4 +319,25 @@ await prueba("la ficha de un mueble que no se vende: el planograma de cada cara 
   assert.match(dv, /planograma=\{!isRentable\(selected\) \? \(/, "la ficha de un mueble que se vende no lleva el planograma de Caras");
 });
 
+await prueba("publicar el planograma y enviar la guía en un solo paso (2026-11-24)", () => {
+  const pv = sinComentarios(leer("src/components/Planograma/PublicarVersion.tsx"));
+  // Los mismos destinatarios y el mismo envío de «Mandarla a quien corresponde».
+  assert.match(pv, /import \{ ElegirDestinatarios, mandarLaGuia, useDestinatarios \} from "\.\.\/Guia\/EnviarGuia";/);
+  assert.match(pv, /const elegir = useDestinatarios\(puedeMandar \? versionParaContactos : null\);/);
+  // Marcado por defecto cuando hay a quién (quien monta en la sede, con el correo listo).
+  assert.match(pv, /const hayAQuien = conLista \? !!elegir\.d && elegir\.d\.correo_listo && elegir\.d\.montaje\.length > 0 : true;/);
+  assert.match(pv, /mandar \? "Publicar y enviar la guía" : `Publicar versión \$\{numero\}`/);
+  // Primero se publica; la guía sale después, a la versión recién publicada.
+  assert.ok(pv.indexOf("usePlanograma.getState().publicar(") < pv.indexOf("mandarLaGuia(id, elegir.todos)"));
+  const env = sinComentarios(leer("src/components/Guia/EnviarGuia.tsx"));
+  assert.match(env, /const e = useDestinatarios\(versionId\);/, "«Mandarla a quien corresponde» dejó de usar la misma elección");
+  const pc = sinComentarios(leer("src/components/Planograma/PlanificarCara.tsx"));
+  assert.match(pc, /versionParaContactos=\{vigente\?\.id \?\? datos\.planograma\.versiones\[0\]\?\.id \?\? null\}/);
+  assert.match(pc, /La guía salió a \$\{envio\.enviados\.join\(", "\)\}\./);
+  // Sin destinatarios (o si no sale): publica y lo dice; «Ver e imprimir la guía» se queda.
+  assert.match(pc, /La guía no salió: \$\{envio\.noSalio\}/);
+  assert.match(pc, /data-ver-la-guia>/);
+  assert.match(pc, /datos\?\.permisos\.planificar && !exito\.enviada && \(/);
+});
+
 console.log(`\n${hechas} pruebas pasaron${process.exitCode ? ", hay fallas" : ""}.`);

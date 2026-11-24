@@ -119,7 +119,8 @@ function Pantalla() {
   const [publicando, setPublicando] = useState(false);
   const [verVersiones, setVerVersiones] = useState(false);
   const [pregunta, setPregunta] = useState<Pregunta>(null);
-  const [exito, setExito] = useState<{ texto: string; versionId: number | null } | null>(null);
+  /** `enviada`: la guía ya salió al publicar (2026-11-24): no se ofrece otra vez. */
+  const [exito, setExito] = useState<{ texto: string; versionId: number | null; enviada?: boolean } | null>(null);
   /** La guía de montaje de una versión, abierta (fase 3). */
   const [guiaDe, setGuiaDe] = useState<{ id: number; mandar: boolean } | null>(null);
   /** La ficha del montaje de una versión (fase 4, desde «Versiones»). */
@@ -522,7 +523,7 @@ function Pantalla() {
                     <button type="button" className={BOTON} onClick={() => setGuiaDe({ id: exito.versionId!, mandar: false })} data-ver-la-guia>
                       <FileText {...ICONO} />Ver e imprimir la guía
                     </button>
-                    {datos?.permisos.planificar && (
+                    {datos?.permisos.planificar && !exito.enviada && (
                       <button type="button" className={BOTON} onClick={() => setGuiaDe({ id: exito.versionId!, mandar: true })} data-mandar-la-guia>
                         <Send {...ICONO} />Mandarla a quien corresponde
                       </button>
@@ -833,10 +834,15 @@ function Pantalla() {
         <PublicarVersion numero={proxima} vigente={vigente} antes={piezasDeLaVigente} despues={edicion} nombre={(id) => destinos.get(id)?.nombre ?? "Un destino"}
           hoy={datos.hoy} desdeSugerido={enteraHoy ? sumarDias(enteraHoy.hasta, 1) : datos.hoy} hastaSugerido={enteraDespues ? sumarDias(enteraDespues.desde, -1) : null}
           onCerrar={() => setPublicando(false)}
-          onPublicada={(n, desde) => {
+          versionParaContactos={vigente?.id ?? datos.planograma.versiones[0]?.id ?? null}
+          puedeMandar={datos.permisos.planificar}
+          onPublicada={(n, desde, envio) => {
             setPublicando(false);
             const v = usePlanograma.getState().datos?.planograma.versiones.find((x) => x.numero === n) ?? null;
-            setExito({ texto: `Listo: la versión ${n} quedó publicada. Rige desde el ${fechaLegible(desde, datos.hoy)}. Para que la monten:`, versionId: v?.id ?? null });
+            const base = `Listo: la versión ${n} quedó publicada. Rige desde el ${fechaLegible(desde, datos.hoy)}.`;
+            setExito(envio && "enviados" in envio
+              ? { texto: `${base} La guía salió a ${envio.enviados.join(", ")}.`, versionId: v?.id ?? null, enviada: true }
+              : { texto: `${base}${envio ? ` La guía no salió: ${envio.noSalio}` : ""} Para que la monten:`, versionId: v?.id ?? null });
           }} />
       )}
       {verVersiones && datos && (
