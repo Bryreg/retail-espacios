@@ -182,6 +182,8 @@ const ACCION_LABEL: Record<string, string> = {
   plan: "Cambió el plan de tu supermercado",
   plan_activado: "Activó el plan pago de tu supermercado",
   solicitud_descartada: "Cerró tu pedido de activación sin activar el plan",
+  pendientes: "Vio lo que estaba por atender de todos los supermercados (pedidos de activación y pagos)",
+  ficha: "Abrió la ficha de tu supermercado: estado, plan, pagos y uso",
 };
 const etiquetaAccion = (a: string): string => ACCION_LABEL[a] ?? a;
 

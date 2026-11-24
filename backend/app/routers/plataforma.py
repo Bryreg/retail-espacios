@@ -283,6 +283,39 @@ def planes_de_los_clientes(email: str = Depends(require_operador)):
     return cuerpo
 
 
+# ─── La consola por tareas (2026-11-24) ──────────────────────────────────────
+#
+# Rutas LITERALES, junto a las otras literales. Sólo lectura y sólo para
+# operadores; la lógica vive en `app/plataforma_consola.py`.
+
+@router.get("/pendientes")
+def pendientes_de_hoy(email: str = Depends(require_operador)):
+    """«Hoy»: lo que espera una acción de la operadora —solicitudes de
+    activación y cuentas de cobro vencidas o por vencer— en una sola lectura.
+
+    **Deja línea en la bitácora** (``accion="pendientes"``): trae el correo de
+    quien pidió cada activación y los cobros de quienes deben. Barre a todos,
+    como ``/planes`` y ``/cobros``, y reemplaza leer esos dos para saber qué
+    hay que hacer hoy."""
+    from app.plataforma_consola import pendientes
+    from app.plataforma_metricas import periodo_actual
+
+    cuerpo = pendientes()
+    _anotar_consulta(email, "pendientes", periodo_actual())
+    return cuerpo
+
+
+@router.get("/ajustes")
+def ajustes_vigentes(email: str = Depends(require_operador)):
+    """Los ajustes del sistema que se cambian en Render, con su valor vigente.
+    Sólo lectura: aquí no se cambia nada. De una clave secreta sólo se dice si
+    está puesta. No trae datos de ningún cliente: no deja línea (como
+    ``/salud``)."""
+    from app.plataforma_consola import ajustes
+
+    return ajustes()
+
+
 @router.post("/cobranza/correr")
 def correr_cobranza(
     ensayo: bool = True,
@@ -467,7 +500,20 @@ def salud_de_la_plataforma(email: str = Depends(require_operador)):
         # Las altas que quedaron en lista de espera por un tope: aunque el
         # correo a la operadora no haya salido, acá se ven.
         "altas_en_espera": _altas_en_espera(),
+        # Los clientes con correos que esperan reintento (2026-11-24): sólo el
+        # código, de la memoria de la cola; no abre ninguna base.
+        "clientes_con_correos_pendientes": _con_correos_pendientes(),
     }
+
+
+def _con_correos_pendientes() -> list[str]:
+    from app.plataforma_consola import con_correos_pendientes
+
+    try:
+        return con_correos_pendientes()
+    except Exception:  # noqa: BLE001
+        log.warning("No se pudo leer la cola de correos en memoria", exc_info=True)
+        return []
 
 
 def _capacidad() -> dict:
@@ -523,55 +569,66 @@ def listar_clientes_plataforma(email: str = Depends(require_operador)):
     allá: la línea va después de armar la respuesta, sin nada del contenido
     adentro, con el mes en curso como ``periodo``.
     """
-    from app.clientes import es_el_de_siempre, vive_en_la_base_principal
-    from app.models.inactividad import AvisoDeInactividad
-    from app.models.models import ClienteRow
-    from app.models.plataforma import EstadoCliente
     from app.plataforma_metricas import periodo_actual
-    from app.services.cuentas_inactivas import uso_por_cliente
 
     reg = sesion_registro()
     try:
-        filas = reg.query(ClienteRow).order_by(ClienteRow.slug).all()
-        estados = {e.slug: e for e in reg.query(EstadoCliente).all()}
-        # El uso de cada cuenta (2026-11-23), del registro y sin abrir la base
-        # de nadie: cuándo se dio de alta, el último día que entró alguien —sin
-        # decir quién— y si lleva `INACTIVIDAD_DIAS` sin ingresos. Y el aviso
-        # de archivado, si se le mandó. Tres consultas para todos, no una por
-        # cliente: con cientos de filas la lista tiene que seguir saliendo ya.
-        uso = uso_por_cliente(reg)
-        avisos = {a.cliente_slug: a for a in reg.query(AvisoDeInactividad).all()}
-        clientes = []
-        for f in filas:
-            e = estados.get(f.slug)
-            u = uso.get(f.slug) or {}
-            a = avisos.get(f.slug)
-            fila = {
-                "slug": f.slug, "nombre": f.nombre, "activo": f.activo,
-                # `base_principal`: el cliente vive en la base del registro, así
-                # que la consola le ofrece archivar pero nunca borrar (2026-09-23).
-                "base_principal": es_el_de_siempre(f),
-                # `en_base_principal`: sus datos viven en la base del registro
-                # (P2-4). Es lo que la consola ofrece mudar a una base propia;
-                # mudado, sigue siendo el de siempre (`base_principal`).
-                "en_base_principal": vive_en_la_base_principal(f),
-                "estado": "activo", "motivo": None, "cambiado_en": None, "cambiado_por": None,
-                "alta": u.get("alta"),
-                "ultimo_ingreso": u.get("ultimo_ingreso"),
-                "dias_sin_ingreso": u.get("dias_sin_ingreso"),
-                # Una archivada no está «sin uso»: está archivada.
-                "sin_uso": bool(u.get("sin_uso")) and f.activo and not es_el_de_siempre(f),
-                "archivar_desde": a.archivar_desde if a is not None and a.archivado_en is None else None,
-            }
-            if e is not None:
-                fila.update(estado=e.estado, motivo=e.motivo,
-                            cambiado_en=e.cambiado_en, cambiado_por=e.cambiado_por)
-            clientes.append(fila)
+        clientes = _filas_de_clientes(reg)
     finally:
         reg.close()
 
     _anotar_consulta(email, "clientes", periodo_actual())
     return {"clientes": clientes}
+
+
+def _filas_de_clientes(reg, solo: str | None = None) -> list[dict]:
+    """Las filas de ``GET /clientes`` (y de la ficha de un cliente, con
+    ``solo``): estado de cuenta, ciclo de vida y uso, del registro y sin abrir
+    la base de nadie. Tres consultas para todos, no una por cliente: con
+    cientos de filas la lista tiene que seguir saliendo ya."""
+    from app.clientes import es_el_de_siempre, vive_en_la_base_principal
+    from app.models.inactividad import AvisoDeInactividad
+    from app.models.models import ClienteRow
+    from app.models.plataforma import EstadoCliente
+    from app.services.cuentas_inactivas import uso_por_cliente
+
+    consulta = reg.query(ClienteRow)
+    if solo is not None:
+        consulta = consulta.filter(ClienteRow.slug == solo)
+    filas = consulta.order_by(ClienteRow.slug).all()
+    estados = {e.slug: e for e in reg.query(EstadoCliente).all()}
+    # El uso de cada cuenta (2026-11-23): cuándo se dio de alta, el último día
+    # que entró alguien —sin decir quién— y si lleva `INACTIVIDAD_DIAS` sin
+    # ingresos. Y el aviso de archivado, si se le mandó.
+    uso = uso_por_cliente(reg)
+    avisos = {a.cliente_slug: a for a in reg.query(AvisoDeInactividad).all()}
+    clientes = []
+    for f in filas:
+        e = estados.get(f.slug)
+        u = uso.get(f.slug) or {}
+        a = avisos.get(f.slug)
+        fila = {
+            "slug": f.slug, "nombre": f.nombre, "activo": f.activo,
+            # `base_principal`: el cliente vive en la base del registro, así
+            # que la consola le ofrece archivar pero nunca borrar (2026-09-23).
+            "base_principal": es_el_de_siempre(f),
+            # `en_base_principal`: sus datos viven en la base del registro
+            # (P2-4). Es lo que la consola ofrece mudar a una base propia;
+            # mudado, sigue siendo el de siempre (`base_principal`).
+            "en_base_principal": vive_en_la_base_principal(f),
+            "estado": "activo", "motivo": None, "cambiado_en": None, "cambiado_por": None,
+            "alta": u.get("alta"),
+            "ultimo_ingreso": u.get("ultimo_ingreso"),
+            "dias_sin_ingreso": u.get("dias_sin_ingreso"),
+            # Una archivada no está «sin uso»: está archivada.
+            "sin_uso": bool(u.get("sin_uso")) and f.activo and not es_el_de_siempre(f),
+            "archivar_desde": a.archivar_desde if a is not None and a.archivado_en is None else None,
+        }
+        if e is not None:
+            fila.update(estado=e.estado, motivo=e.motivo,
+                        cambiado_en=e.cambiado_en, cambiado_por=e.cambiado_por)
+        clientes.append(fila)
+    return clientes
 
 
 @router.patch("/clientes/{slug}")
@@ -1321,4 +1378,32 @@ def detalle_de_negocio_del_cliente(
         raise HTTPException(status_code=503, detail=ERROR_BASE_ILEGIBLE) from e
 
     _anotar_consulta(email, "detalle", f"{slug}:{anio_mes}")
+    return cuerpo
+
+
+# ─── La ficha de un cliente (2026-11-24) ────────────────────────────────────
+#
+# Al final del archivo, como `/detalle`: literal antes de paramétrica.
+
+@router.get("/clientes/{slug}/ficha")
+def ficha_del_cliente(slug: str, email: str = Depends(require_operador)):
+    """Un cliente con todo junto para atenderlo: estado de cuenta, plan e
+    historial, cobro, uso, cuántas personas tienen acceso, si su base responde,
+    si tiene correos sin salir, sus solicitudes de supresión y lo último que la
+    plataforma hizo o miró de él. Del registro: no abre su base de negocio.
+
+    **Deja línea en la bitácora** (``accion="ficha"``,
+    ``periodo="<slug>:<AAAA-MM>"``): alcanza sólo el reporte de ESTE cliente."""
+    from app.plataforma_consola import ficha
+    from app.plataforma_metricas import periodo_actual
+
+    limpio = (slug or "").strip().lower()
+    reg = sesion_registro()
+    try:
+        _fila_cliente_o_404(reg, limpio)
+        filas = _filas_de_clientes(reg, solo=limpio)
+    finally:
+        reg.close()
+    cuerpo = ficha(limpio, filas[0])
+    _anotar_consulta(email, "ficha", f"{limpio}:{periodo_actual()}")
     return cuerpo

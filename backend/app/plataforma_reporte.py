@@ -653,6 +653,9 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
       solicitudes de activación: alcanza siempre. ``plan``, ``plan_activado``,
       ``plan_visto`` y ``solicitud_descartada`` -- lo que la operadora hizo con
       el plan de ESTE cliente, sólo desde que se fundó.
+    * ``pendientes`` (2026-11-24) -- «Hoy» de la consola: activaciones y cobros
+      que piden atención, de todos: alcanza siempre. ``ficha`` -- la ficha de
+      ESTE cliente en la consola, sólo desde que se fundó.
 
     Cualquier acción que no esté en esa lista NO alcanza: una acción nueva sin
     su rama acá quedaría sin declarar en el reporte del titular, que es
@@ -685,6 +688,16 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
             # El plan de todos y las solicitudes de activación (2026-11-23):
             # barre a todos, como `cobros`.
             alcanza = True
+        elif f.accion == "pendientes":
+            # «Hoy» de la consola (2026-11-24): las solicitudes de activación y
+            # los cobros que piden atención, de todos. Barre a todos.
+            alcanza = True
+        elif f.accion == "ficha":
+            # La ficha de ESTE cliente (2026-11-24), `periodo="<slug>:<AAAA-MM>"`,
+            # y no la del que tuvo el mismo código antes de que éste se fundara.
+            alcanza = periodo.startswith(f"{slug}:") and not (
+                creado is not None and _como_utc(f.en) < creado
+            )
         elif f.accion in ("plan", "plan_activado", "plan_visto", "solicitud_descartada"):
             # Lo que la operadora hizo con el plan de ESTE cliente
             # (`periodo="<slug>:<YYYY-MM>"`), y no con el del que tuvo el mismo
