@@ -132,8 +132,12 @@ interface ModoVenderProps {
   semilla?: SemillaContrato | null;
   /** «Editar contrato» → «Salir sin cambios»: vuelve a Supervisar. */
   onSalirDeEdicion?: () => void;
-  /** «Editar contrato» guardado: «Volver a Supervisar». */
+  /** «Editar contrato» guardado (o una renovación abierta desde una ficha):
+   *  vuelve a la pantalla de donde se vino. */
   onVolverASupervisar?: () => void;
+  /** Lo que dice ese botón: «Volver al Inicio» o «Volver a Indicadores»
+   *  (2026-11-24). Sin él, «Volver a Indicadores», como antes. */
+  rotuloDeVolver?: string;
   /** Contrato guardado → «Ver la ficha» del primer espacio (etapa 4). */
   onVerFicha?: () => void;
   /** Contrato guardado → «Distribuir la cara» de un porcentaje recién
@@ -639,8 +643,8 @@ function QuePasaAhora({ datos, resultados }: { datos: ResumenContrato; resultado
   );
 }
 
-function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha, onDistribuir }: {
-  datos: ResumenContrato; onSeguir: () => void; onVolverASupervisar?: () => void; onVerFicha?: () => void;
+function Cerrado({ datos, onSeguir, onVolverASupervisar, rotuloDeVolver = "Volver a Indicadores", onVerFicha, onDistribuir }: {
+  datos: ResumenContrato; onSeguir: () => void; onVolverASupervisar?: () => void; rotuloDeVolver?: string; onVerFicha?: () => void;
   onDistribuir?: (fixtureId: string, cara: "A" | "B") => void;
 }) {
   const reserva = datos.tipo === "reserva";
@@ -747,11 +751,18 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha, onDistribui
         <div className="acciones">
           {editado && onVolverASupervisar ? (
             <button type="button" className="btn-tinta" onClick={onVolverASupervisar} data-volver-a-supervisar>
-              <ArrowLeft {...ICONO} /> Volver a Indicadores
+              <ArrowLeft {...ICONO} /> {rotuloDeVolver}
             </button>
           ) : (
             <>
-              <button type="button" className="btn-tinta" onClick={onSeguir}>
+              {/* Una renovación abierta desde una ficha vuelve a ella
+                  (2026-11-24); armar otro contrato queda al lado. */}
+              {onVolverASupervisar && (
+                <button type="button" className="btn-tinta" onClick={onVolverASupervisar} data-volver-a-supervisar>
+                  <ArrowLeft {...ICONO} /> {rotuloDeVolver}
+                </button>
+              )}
+              <button type="button" className={onVolverASupervisar ? "btn-texto" : "btn-tinta"} onClick={onSeguir}>
                 Armar otro contrato
               </button>
               {onVerFicha && (
@@ -1140,7 +1151,7 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
             Supervisar, que relee la base. */}
         {edita ? (c.cambioAjeno ? (
           <button className="btn-texto" type="button" onClick={onSalirDeEdicion ?? onCancelar} data-volver-tras-cambio>
-            <ArrowLeft {...ICONO} /> Volver a Indicadores
+            <ArrowLeft {...ICONO} /> {props.rotuloDeVolver ?? "Volver a Indicadores"}
           </button>
         ) : null) : c.reservando ? (
           <button className="btn-texto" type="button" onClick={() => c.setReservando(false)} disabled={guardando}>
@@ -1494,7 +1505,7 @@ export default function ModoVender(props: ModoVenderProps) {
   const { cerrado, onSeguir } = props;
   if (cerrado) {
     return (
-      <Cerrado datos={cerrado} onSeguir={onSeguir} onVolverASupervisar={props.onVolverASupervisar} onVerFicha={props.onVerFicha}
+      <Cerrado datos={cerrado} onSeguir={onSeguir} onVolverASupervisar={props.onVolverASupervisar} rotuloDeVolver={props.rotuloDeVolver} onVerFicha={props.onVerFicha}
         onDistribuir={props.onDistribuir} />
     );
   }

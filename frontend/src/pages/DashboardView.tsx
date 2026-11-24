@@ -5072,6 +5072,14 @@ function EmptyDashboard({
  *  de una edición…) navegan con `onModo`. */
 export type ModoComercial = "vender" | "supervisar";
 
+/** A qué pantalla vuelve «Editar contrato» o «Renovar» abiertos desde una
+ *  ficha (2026-11-24): la del Inicio o la de Indicadores. */
+type VueltaDeVender = "inicio" | "indicadores";
+const ROTULO_DE_VOLVER: Record<VueltaDeVender, string> = {
+  inicio: "Volver al Inicio",
+  indicadores: "Volver a Indicadores",
+};
+
 export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo, inicio = false, onIrAMontajes, onIrAlInicio, soloLaCuenta = false }: {
   onDisenarPlano: () => void;
   /** Sólo para la pastilla roja de «Pendientes» fuera de lo comercial (Plano,
@@ -5725,6 +5733,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     // partes (`partes.division`) entra con su lista de partes abierta y
     // ninguna marcada: entera chocaría con la parte que ya esté vendida. Una
     // renovación (`semilla`) trae lo que renueva y entra como estaba.
+    if (!semilla) setVueltaDeRenovar(null);
     const division = !parte && !semilla ? divisionDe(f) : null;
     setEnContrato([porParticipacion(f) ? { id: f.id, face, pc: true }
       : parte ? { id: f.id, face, parte }
@@ -5734,6 +5743,16 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
 
   /** Con qué abre el formulario cuando se llega por «Renovar». */
   const [semilla, setSemilla] = useState<SemillaContrato | null>(null);
+  /** Editar y renovar devuelven a donde se estaba (2026-11-24): la pantalla
+   *  comercial no se desmonta entre Inicio, Contratos e Indicadores, así que
+   *  basta con anotar, al abrir, desde cuál se vino. `null` en Contratos. */
+  const dondeEstoy = useRef<VueltaDeVender | null>(null);
+  dondeEstoy.current = inicio ? "inicio" : modoEfectivo === "supervisar" ? "indicadores" : null;
+  const [vueltaDeRenovar, setVueltaDeRenovar] = useState<{ a: VueltaDeVender; fixtureId: string; face: "A" | "B" } | null>(null);
+  const irA = (a: VueltaDeVender) => {
+    if (a === "inicio" && onIrAlInicio) onIrAlInicio();
+    else setModo("supervisar");
+  };
   useEffect(() => {
     editandoRef.current = !!semilla?.edita;
     if (!semilla?.edita) setFormaPendiente(null);
@@ -5921,6 +5940,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     setEnContrato([entry.parte
       ? { id: entry.fixture.id, face: entry.face, parte: sufijoDeParte(entry.parte) }
       : { id: entry.fixture.id, face: entry.face }]);
+    // Desde la ficha del Inicio o de Indicadores, «Contrato guardado» ofrece
+    // volver ahí (2026-11-24). Desde Contratos no hay a dónde volver.
+    const desde = dondeEstoy.current;
+    setVueltaDeRenovar(desde ? { a: desde, fixtureId: entry.fixture.id, face: entry.face } : null);
     setModo("vender");
   }, [sede, renovarParticipacion]);
   /** «Editar contrato» (2026-10-22): Vender con un contrato YA guardado,
@@ -5940,7 +5963,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  Supervisar, el foco vuelve a ESE botón «Editar contrato» (o, si ya no
    *  está —un contrato reemplazado—, al título de su sección). */
   const origenDeEdicion = useRef<{ leaseId: number; fixtureId: string; face: "A" | "B"; enFicha: boolean;
-    seccion: string | null } | null>(null);
+    seccion: string | null; vuelta: VueltaDeVender } | null>(null);
   const editarContrato = useCallback(async (
     f: UnifiedFixture, face: "A" | "B", leaseId: number,
     mostrado: Pick<EsperadoDelContrato, "valor" | "desde" | "hasta"> & Partial<Pick<EsperadoDelContrato, "proveedor" | "marca">> | null,
@@ -5977,7 +6000,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         cobro: d.cobro ? { modo: "ventas", porcentaje: d.cobro.porcentaje, corte: d.cobro.corte } : { modo: "fijo" },
         puntos_basicos: d.puntos_basicos,
       };
-      origenDeEdicion.current = { leaseId, fixtureId: f.id, face, enFicha: origen.enFicha, seccion: origen.seccion ?? null };
+      origenDeEdicion.current = { leaseId, fixtureId: f.id, face, enFicha: origen.enFicha, seccion: origen.seccion ?? null,
+        vuelta: dondeEstoy.current ?? "indicadores" };
       setSemilla({
         id: `editar|${leaseId}|${Date.now()}`,
         proveedor: d.proveedor,
@@ -6059,13 +6083,26 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const o = origenDeEdicion.current;
     setCerrado(null);
     closeDetail();
-    setModo("supervisar");
+    irA(o?.vuelta ?? "indicadores");
     void refrescarComercial();
     if (o?.enFicha) {
       const f = fixtures.find((x) => x.id === o.fixtureId);
       if (f) revisar(f, o.face);
     }
     if (o) setEnfocarAlVolver((n) => n + 1);
+  };
+  /** «Contrato guardado» de una renovación abierta desde una ficha: vuelve a
+   *  esa pantalla, con la base releída y la ficha del mueble abierta. */
+  const volverDeLaRenovacion = () => {
+    const v = vueltaDeRenovar;
+    setVueltaDeRenovar(null);
+    setCerrado(null);
+    closeDetail();
+    if (!v) return;
+    irA(v.a);
+    void refrescarComercial();
+    const f = fixtures.find((x) => x.id === v.fixtureId);
+    if (f) revisar(f, v.face);
   };
   useEffect(() => {
     const o = origenDeEdicion.current;
@@ -8971,12 +9008,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
               setCerrado(resumen);
             }}
             semilla={semilla}
-            onCancelar={closeDetail}
-            onSeguir={() => setCerrado(null)}
+            onCancelar={() => { setVueltaDeRenovar(null); closeDetail(); }}
+            onSeguir={() => { setVueltaDeRenovar(null); setCerrado(null); }}
             /* «Editar contrato»: salir sin cambios, o ya guardado, vuelve a
-               Supervisar (con la base ya releída al guardar). */
+               la pantalla desde la que se abrió (el Inicio o Indicadores), con
+               la base ya releída al guardar. «Renovar», igual, ya guardado. */
             onSalirDeEdicion={volverDeLaEdicion}
-            onVolverASupervisar={volverDeLaEdicion}
+            onVolverASupervisar={cerrado && !cerrado.editado ? (vueltaDeRenovar ? volverDeLaRenovacion : undefined) : volverDeLaEdicion}
+            rotuloDeVolver={ROTULO_DE_VOLVER[(cerrado && !cerrado.editado ? vueltaDeRenovar?.a : origenDeEdicion.current?.vuelta) ?? "indicadores"]}
             planoPendiente={planoPendiente}
           />
           </Suspense>

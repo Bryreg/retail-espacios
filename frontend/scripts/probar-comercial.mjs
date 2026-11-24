@@ -1952,7 +1952,7 @@ prueba("Vender en edición: manda `edita` con el leaseId y `esperado`, sin la no
   assert.match(m, /<b>Editando el contrato de <span className="cod">\{nombreDelContrato\(edita\.antes\)\}<\/span><\/b>/);
   assert.match(m, /<X \{\.\.\.ICONO\} \/> Salir sin cambios/);
   assert.match(m, /<b>Al guardar, se envía de nuevo a los correos:<\/b> comercial · el proveedor \(\{c\.correoDestino\}\) · montaje/);
-  assert.match(m, /\{edita \? \(c\.cambioAjeno \? \(\s*<button className="btn-texto" type="button" onClick=\{onSalirDeEdicion \?\? onCancelar\} data-volver-tras-cambio>\s*<ArrowLeft \{\.\.\.ICONO\} \/> Volver a Indicadores/,
+  assert.match(m, /\{edita \? \(c\.cambioAjeno \? \(\s*<button className="btn-texto" type="button" onClick=\{onSalirDeEdicion \?\? onCancelar\} data-volver-tras-cambio>\s*<ArrowLeft \{\.\.\.ICONO\} \/> \{props\.rotuloDeVolver \?\? "Volver a Indicadores"\}/,
     "tras un 409 `contrato_cambio` no se ofrece volver a Supervisar");
   assert.match(m, /<Send \{\.\.\.ICONO\} \/> Guardar cambios y reenviar/);
   // 2026-10-25: si lo ÚNICO que cambia es cómo se lee el precio (el mismo
@@ -2127,9 +2127,29 @@ prueba("un contrato con el siguiente firmado no está «Por vencer» ni se renue
   assert.ok(!("siguienteFirmado" in f), "la marca se pegó al mueble");
 });
 
+prueba("editar y renovar vuelven a la pantalla desde la que se abrió la ficha, con su rótulo (2026-11-24)", () => {
+  const t = t0();
+  assert.match(t, /const ROTULO_DE_VOLVER: Record<VueltaDeVender, string> = \{\s*inicio: "Volver al Inicio",\s*indicadores: "Volver a Indicadores",\s*\};/);
+  // Se anota al abrir: la pantalla comercial no se desmonta entre Inicio,
+  // Contratos e Indicadores (no depende de que se monte otra pantalla).
+  assert.match(t, /dondeEstoy\.current = inicio \? "inicio" : modoEfectivo === "supervisar" \? "indicadores" : null;/);
+  assert.match(t, /vuelta: dondeEstoy\.current \?\? "indicadores" \};/, "la edición no anota de dónde se vino");
+  assert.match(t, /const desde = dondeEstoy\.current;\s*setVueltaDeRenovar\(desde \? \{ a: desde, fixtureId: entry\.fixture\.id, face: entry\.face \} : null\);\s*setModo\("vender"\);/, "renovar no anota de dónde se vino");
+  assert.match(t, /const irA = \(a: VueltaDeVender\) => \{\s*if \(a === "inicio" && onIrAlInicio\) onIrAlInicio\(\);\s*else setModo\("supervisar"\);\s*\};/);
+  assert.match(t, /irA\(o\?\.vuelta \?\? "indicadores"\);/, "la edición vuelve siempre a Indicadores");
+  assert.match(t, /irA\(v\.a\);/);
+  assert.match(t, /rotuloDeVolver=\{ROTULO_DE_VOLVER\[\(cerrado && !cerrado\.editado \? vueltaDeRenovar\?\.a : origenDeEdicion\.current\?\.vuelta\) \?\? "indicadores"\]\}/);
+  // Un contrato nuevo (sin semilla) no vuelve a ningún lado.
+  assert.match(t, /if \(!semilla\) setVueltaDeRenovar\(null\);/);
+  const m = sinComent(fuenteDe("components/Contrato/ModoVender.tsx"));
+  assert.match(m, /<ArrowLeft \{\.\.\.ICONO\} \/> \{rotuloDeVolver\}/);
+  assert.doesNotMatch(m.slice(m.indexOf("function Cerrado("), m.indexOf("function Ficha(")), /> Volver a Indicadores\n/, "el botón de «Contrato guardado» dice siempre Indicadores");
+});
+
 prueba("el foco vuelve al «Editar contrato» que abrió la edición (o al título de su sección), y los textos del final", () => {
   const t = t0();
-  assert.match(t, /onSalirDeEdicion=\{volverDeLaEdicion\}\s*onVolverASupervisar=\{volverDeLaEdicion\}/);
+  // Una edición guardada vuelve con `volverDeLaEdicion`; una renovación, con la suya (2026-11-24).
+  assert.match(t, /onSalirDeEdicion=\{volverDeLaEdicion\}\s*onVolverASupervisar=\{cerrado && !cerrado\.editado \? \(vueltaDeRenovar \? volverDeLaRenovacion : undefined\) : volverDeLaEdicion\}/);
   assert.match(t, /const boton = document\.querySelector<HTMLElement>\(`\[data-editar-contrato="\$\{o\.leaseId\}"\]`\);\s*if \(boton\) \{ boton\.focus\(\);/);
   assert.match(t, /document\.querySelector<HTMLElement>\("\[data-ficha-titulo\]"\)/);
   assert.match(t, /data-editar-contrato=\{a\.leaseId\}/, "el botón de Corregir no se puede volver a encontrar");
