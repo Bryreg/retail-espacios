@@ -1049,6 +1049,11 @@ interface IsoMapProps {
    *  partes: una nevera con la puerta 2 vendida se pinta «parcial»: se puede
    *  vender otra puerta). Sin esto, la cara sola, como siempre. */
   dispo?: (f: UnifiedFixture, face: FaceEntry) => RangeAvailability;
+  /** Organización por rol (2026-11-24): la cara con una RESERVA viva (no un
+   *  contrato), aunque arranque después, se pinta con el color de «Reservado» de la clave de estados
+   *  (`colorEstado().reserved`), para que quien administra distinga a simple
+   *  vista lo negociado de lo vendido. Sólo el plano de Supervisar lo pasa. */
+  reservada?: (f: UnifiedFixture, face: FaceEntry) => boolean;
   /** Lo que dice el rótulo de una cara «parcial» POR SUS PARTES («1 de 3
    *  puertas vendida»), en vez del día en que se libera: con la puerta 2
    *  vendida, «libre 14 oct» leía como que la nevera entera se libera hoy.
@@ -1220,7 +1225,7 @@ type Gesto = "girar" | "mover" | "acercar" | "pellizco";
  *    tiembla y —peor— la medición del deschoque se hace contra la geometría
  *    del paso anterior.
  */
-function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, dispo, porPartes, cortoDe, libreDesde, chinchetas, onChincheta, senalar, irAlMueble }: IsoMapProps) {
+function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, dispo, reservada, porPartes, cortoDe, libreDesde, chinchetas, onChincheta, senalar, irAlMueble }: IsoMapProps) {
   /** La disponibilidad de una cara en el periodo: la combinada con sus
    *  partes si quien dibuja la sabe, y si no la de la cara sola. */
   const dispoDe = useCallback(
@@ -1306,7 +1311,12 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
       // commercial hue.
       const double = isDoubleGondola(f) && rentable;
       const faces = facesOf(f);
-      const paint = (face: FaceEntry) => rangeTop()[dispoDe(f, face)];
+      const paint = (face: FaceEntry) => {
+        const d = dispoDe(f, face);
+        // Una reserva viva se ve reservada aunque arranque después: es lo
+        // negociado. Lo vendido en parte sigue en su ámbar.
+        return d !== "parcial" && reservada?.(f, face) ? colorEstado().reserved : rangeTop()[d];
+      };
       const topA = rentable ? paint(faces[0]) : noRentableTop();
       const topB = rentable && faces[1] ? paint(faces[1]) : noRentableTop();
       // Cuando el mueble es más ancho que hondo el corte va por Z y la mitad
@@ -1446,7 +1456,7 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
 
     return { prisms, piso, anclas, e, unidad, base };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planta, range, tema, vista, dispoDe, porPartes, libreDesde]);
+  }, [planta, range, tema, vista, dispoDe, reservada, porPartes, libreDesde]);
   /** El lienzo existe: los oyentes que se cuelgan de él esperan a esto. Sin
    *  muebles el componente no dibuja nada, y un efecto que corrió en ese
    *  momento no vuelve a correr cuando los muebles llegan. */
@@ -2497,9 +2507,13 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
  *  sin nombres (`desgloseDelParcial`). Decía «Se libera en el periodo» /
  *  «Vence dentro» y contaba como días las doce caras por participación. */
 function MapLegend({
-  tally, modo, enContrato, chinchetas, pendientes, onPendientes,
+  tally, modo, enContrato, reservadas, chinchetas, pendientes, onPendientes,
 }: {
   tally: ConteoDelPeriodo;
+  /** Las caras con una RESERVA viva, libres o tomadas en el periodo
+   *  (Supervisar, organización por rol 2026-11-24): la clave dice libre,
+   *  reservado y vendido por separado, con los colores de la clave de estados. */
+  reservadas?: { deLasLibres: number; deLasTomadas: number };
   modo: "vender" | "supervisar";
   /** Cuántas caras hay en el contrato que se está armando. Sólo en Vender. */
   enContrato?: number;
@@ -2510,12 +2524,23 @@ function MapLegend({
   pendientes?: boolean;
   onPendientes?: () => void;
 }) {
-  const items: { c: string; b: string; l: string; n?: number; t?: string }[] = [
+  const parcial = { c: rangeTop().parcial, b: "var(--entra-borde)",
+    l: modo === "vender" ? RANGE_LABEL.parcial : RANGE_LABEL_PARCIAL_SUPERVISAR, n: enParte(tally),
+    t: desgloseDelParcial(tally) || undefined };
+  const items: { c: string; b: string; l: string; n?: number; t?: string }[] = reservadas !== undefined ? [
+    // Supervisar: libre, reservado y vendido, en ese orden (lo que pidió el
+    // dueño mirar), y después lo vendido en parte y lo que no se vende.
+    { c: rangeTop().libre, b: "var(--libre-borde)", l: "Libre", n: tally.libres - reservadas.deLasLibres },
+    { c: colorEstado().reserved, b: "var(--entra-borde)", l: "Reservado", n: reservadas.deLasLibres + reservadas.deLasTomadas,
+      t: "Lo toma una reserva: está negociado, todavía no es un contrato." },
+    { c: rangeTop().tomado, b: "var(--ocupado-borde)", l: "Vendido", n: tally.tomados - reservadas.deLasTomadas,
+      t: "Lo toma un contrato (o está fuera de venta por mantenimiento)." },
+    parcial,
+    { c: noRentableTop(), b: "var(--resto)", l: NON_RENTABLE_LABEL },
+  ] : [
     { c: rangeTop().libre, b: "var(--libre-borde)",
       l: modo === "vender" ? RANGE_LABEL.libre : "Libre", n: tally.libres },
-    { c: rangeTop().parcial, b: "var(--entra-borde)",
-      l: modo === "vender" ? RANGE_LABEL.parcial : RANGE_LABEL_PARCIAL_SUPERVISAR, n: enParte(tally),
-      t: desgloseDelParcial(tally) || undefined },
+    parcial,
     { c: rangeTop().tomado, b: "var(--ocupado-borde)", l: RANGE_LABEL.tomado, n: tally.tomados },
     { c: noRentableTop(), b: "var(--resto)", l: NON_RENTABLE_LABEL },
   ];
@@ -5282,7 +5307,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  de un espacio se abre AL LADO del plano, en el lugar de «Para revisar» y
    *  sin velo, y el plano va a ese mueble. En cualquier otro lado sigue en su
    *  cajón, con «Dónde está». */
-  const fichaEnPlano = enIndicadores && pestanaInd === "plano" && !bandejaAbierta;
+  /** Organización por rol (2026-11-24): el Inicio de quien administra es el
+   *  plano de su sede, y la ficha también se abre al lado. */
+  const inicioConPlano = inicio && isAdmin;
+  const fichaEnPlano = ((enIndicadores && pestanaInd === "plano") || inicioConPlano) && !bandejaAbierta;
   /** La fila de «Para revisar» desde la que se abrió la ficha (su aviso): da
    *  «← Por vencer · 1 de 4» y ‹ ›. Se anota al tocar la fila
    *  (`onClickCapture` de la lista) y la lee `revisar`. */
@@ -5312,9 +5340,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   const selectFixture = (f: UnifiedFixture | null, point?: MapAnchor, cara: "A" | "B" = "A") => {
     setSelected(f);
     // En Vender el popover sobra: la ficha de la derecha ya dice todo lo que
-    // ese globito decía, y encima tapa el mapa que se está mirando.
-    setAnchor(modoEfectivo === "vender" ? null : point ?? null);
-    setDetailFull(false);
+    // ese globito decía, y encima tapa el mapa que se está mirando. En el
+    // Inicio de quien administra (2026-11-24) tampoco va: tocar un mueble abre
+    // su ficha al lado del plano, en el lugar de «Pendientes de hoy».
+    setAnchor(modoEfectivo === "vender" || inicioConPlano ? null : point ?? null);
+    setDetailFull(inicioConPlano && !!f);
+    if (inicioConPlano) setAvisoAbierto(null);
     setDetailFace(cara);
     setCerrado(null);
 
@@ -6265,6 +6296,23 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       filasSupervisar.get(`${f.id}-${face.face}`)?.dispo ?? dispoDeCara(f, face),
     [filasSupervisar, dispoDeCara],
   );
+  /** ¿La toma una RESERVA y no un contrato? (`conLaReserva`, la misma lectura
+   *  de la ficha y de la tabla). Organización por rol (2026-11-24): el plano de
+   *  Supervisar —el del Inicio y el de Indicadores › Plano— pinta lo reservado
+   *  con su color y la clave lo cuenta aparte de lo vendido. */
+  const reservadaEnElPlano = useCallback(
+    (_f: UnifiedFixture, face: FaceEntry): boolean => conLaReserva(face, estadoComercial, sede).status === "reserved",
+    [estadoComercial, sede],
+  );
+  const reservadasEnElPlano = useMemo(() => {
+    const n = { deLasLibres: 0, deLasTomadas: 0 };
+    fixtures.forEach((f) => commercialFacesOf(f).forEach((face) => {
+      const d = filasSupervisar.get(`${f.id}-${face.face}`)?.dispo;
+      if (d === "parcial" || !d || !reservadaEnElPlano(f, face)) return;
+      if (d === "libre") n.deLasLibres++; else n.deLasTomadas++;
+    }));
+    return n;
+  }, [fixtures, filasSupervisar, reservadaEnElPlano]);
   const porCategoria = useMemo(() => {
     if (!mapRange) return [];
     const acum = new Map<string, {
@@ -7171,7 +7219,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
             <h2>Piso de {sede}</h2>
             <span className="sub">{fixtures.length} muebles</span>
             <div className="der">
-              <MapLegend tally={rangeTally} modo="supervisar"
+              <MapLegend tally={rangeTally} modo="supervisar" reservadas={reservadasEnElPlano}
                 chinchetas={chinchetasDeRevision.length}
                 pendientes={pendientesEnElPlano}
                 onPendientes={() => setPendientesEnElPlano(!pendientesEnElPlano)}
@@ -7202,6 +7250,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                 /* Como lo mira Supervisar: lo vendido entero parte del
                    periodo, tomado; el ámbar es lo vendido en parte. */
                 dispo={dispoSupervisar}
+                reservada={reservadaEnElPlano}
+                /* En el Inicio, «Cuándo se libera» enciende sus muebles acá. */
+                resaltar={inicio ? resaltarPlano : undefined}
                 porPartes={porPartesDeCara}
                 cortoDe={cortoDeCara}
                 libreDesde={libreDesdeDeCara}
@@ -7328,8 +7379,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  derecha del encabezado (pedido del dueño, 2026-09-07). La lectura la
    *  escribe `Lectura`, que es un componente propio con su estado: mover el
    *  cursor por la escalera no puede volver a pintar la pantalla. */
-  const panelEscalera = mapRange && (
-    <section className="vp vp-libera">
+  const escaleraDe = (rango: DateRange, temporadas: typeof temporadasDelPeriodo) => (
+    <section className="vp vp-libera" data-cuando-se-libera>
       <header>
         <Clock {...ICONO_TARJETA} className="ico-tarjeta" />
         <h2>Cuándo se libera cada espacio</h2>
@@ -7342,15 +7393,25 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           fixtures={fixtures}
           facesOf={carasConSusPartes}
           tipoDe={(f) => tipoDelMueble(f, nombresPropios)}
-          desde={mapRange.from}
-          hasta={mapRange.to}
-          temporadas={temporadasDelPeriodo}
+          desde={rango.from}
+          hasta={rango.to}
+          temporadas={temporadas}
           onLectura={escribirLectura}
           onResaltar={destacar}
         />
       </div>
     </section>
   );
+  const panelEscalera = mapRange && escaleraDe(mapRange, temporadasDelPeriodo);
+  /** «Cuándo se libera cada espacio» en el Inicio de quien administra
+   *  (2026-11-24): el MISMO panel de Contratos, con el periodo de Contratos
+   *  (desde hoy; el Inicio y los Indicadores hablan de un solo día, y la
+   *  escalera de un día no dice nada). */
+  const temporadasDeContratos = useMemo(
+    () => upcomingSeasons(new Date(), seasonWindows).filter((t) => t.from <= rangoVender.to && t.to >= rangoVender.from),
+    [rangoVender, seasonWindows],
+  );
+  const escaleraDelInicio = inicioConPlano ? escaleraDe(rangoVender, temporadasDeContratos) : null;
 
   /** TARIFA DE REFERENCIA (era el panel 04), con `Tag`: la misma etiqueta que
    *  el botón «Tarifas» de la barra, porque es la misma cosa.
@@ -7991,7 +8052,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     <div className="ficha-nav" data-ficha-nav>
       <button type="button" className="volver" onClick={closeDetail} data-volver-a-la-lista>
         <ArrowLeft {...ICONO_TARJETA} />
-        {avisoActual ? tituloDeSeccion(avisoActual.seccion, grupoDelAviso(avisoActual.seccion, avisoActual.dias), [avisoActual.dias]) : "Para revisar"}
+        {avisoActual ? tituloDeSeccion(avisoActual.seccion, grupoDelAviso(avisoActual.seccion, avisoActual.dias), [avisoActual.dias]) : inicio ? "Pendientes de hoy" : "Para revisar"}
       </button>
       {vecinos.lista.length > 1 && (
         <>
@@ -8749,6 +8810,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
             : abrirTablaDesde("free", "Inicio", "Disponibles hoy")}
           onVerPendientes={() => useArmazon.getState().abrirBandeja()}
           onTarifas={isAdmin ? () => setRatesOpen(true) : undefined}
+          /* Quien administra (2026-11-24): el plano de la sede con su ficha al
+             lado y «Cuándo se libera», las MISMAS piezas de Indicadores ›
+             Plano y de Contratos. */
+          plano={inicioConPlano ? {
+            mapa: tarjetaMapa,
+            ficha: fichaAlLado ? <div className="ficha-al-lado" data-ficha-al-lado>{fichaDelEspacio}</div> : null,
+          } : undefined}
+          libera={escaleraDelInicio}
         />
       ) : modoEfectivo === "vender" ? (
         /* Vender: la hoja de D. Cuatro paneles, el plano y la escalera a la

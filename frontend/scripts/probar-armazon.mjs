@@ -136,7 +136,13 @@ prueba("el Inicio no le muestra plata a quien no administra, ni la bitácora", (
   const efecto = ini.slice(ini.indexOf("useEffect(() => {"), ini.indexOf("}, [esAdmin]);"));
   assert.ok(efecto.indexOf("if (!esAdmin) return;") >= 0 && efecto.indexOf("if (!esAdmin) return;") < efecto.indexOf("getBitacora("),
     "la bitácora se pide sin ser administración");
-  assert.match(ini, /\{esAdmin && \(\s*<section className="ini-panel" data-actividad>/);
+  assert.match(ini, /const panelActividad = esAdmin \? \(\s*<section className="ini-panel" data-actividad>/);
+  // El plano de la sede (organización por rol, 2026-11-24) es de quien
+  // administra: el Inicio no lo dibuja sin el rol y la pantalla no se lo pasa.
+  assert.match(ini, /\{plano && esAdmin \? \(/, "el Inicio dibuja el plano sin mirar el rol");
+  assert.match(v, /const inicioConPlano = inicio && isAdmin;/);
+  assert.match(v, /plano=\{inicioConPlano \? \{/, "el plano llega al Inicio sin mirar el rol");
+  assert.match(v, /const escaleraDelInicio = inicioConPlano \? /);
   // Un solo botón principal en el Inicio.
   assert.equal((ini.match(/btn-principal/g) ?? []).length, 1);
 });

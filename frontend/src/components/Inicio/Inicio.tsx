@@ -27,6 +27,15 @@ import "./inicio.css";
  * corregir», «Ver la guía»—, que abre ahí mismo la ventana de Montajes. Antes
  * había que ir a Montajes, filtrar y abrir el formulario. Sin plata: ni la
  * fila ni lo que abre la llevan.
+ *
+ * Organización por rol (2026-11-24, pedido del dueño): el Inicio de quien
+ * administra ES el plano de su sede. De arriba abajo: las cifras del día; el
+ * plano con su clave (libre, reservado, vendido, vendido en parte y lo que no
+ * se vende) y, al tocar un mueble, su ficha al lado —sin nada elegido, ahí va
+ * «Pendientes de hoy»—; «Cuándo se libera cada espacio»; y «Actividad
+ * reciente». El plano, la ficha y la escalera los arma la pantalla comercial:
+ * son los mismos de Indicadores › Plano y de Contratos (`plano`, `libera`).
+ * Quien trabaja en la tienda sigue con su lista.
  */
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -97,7 +106,14 @@ function Tarjeta({ icono, rotulo, definicion, valor, nota, alarma = false, accio
 export default function Inicio({
   esAdmin, sede, nombre, cifras, filasDeHoy, montajes = [], aviso = null, cuentaHoy, totalPendientes,
   onNuevoContrato, onVerTabla, onVerPorVencer, onVerMontajes, onVerIndicadores, onVerPendientes, onTarifas,
+  plano, libera = null,
 }: {
+  /** El plano de la sede (la tarjeta de Indicadores › Plano) y la ficha del
+   *  mueble elegido, que va al lado en el lugar de «Pendientes de hoy». Sólo
+   *  quien administra. */
+  plano?: { mapa: React.ReactNode; ficha: React.ReactNode | null };
+  /** «Cuándo se libera cada espacio», el panel de Contratos. */
+  libera?: React.ReactNode;
   esAdmin: boolean;
   sede: string;
   nombre: string | null;
@@ -166,6 +182,59 @@ export default function Inicio({
       <button type="button" className="btn-s" onClick={f.accion.onClick}>{f.accion.texto}</button>
     </li>
   );
+  const panelPendientes = (
+    <section className="ini-panel" data-pendientes-de-hoy>
+      <header>
+        {/* Sin «· 0» al lado de «Ver los 2»: se contradecían (2026-11-22). */}
+        <h2>Pendientes de hoy{deHoy > 0 ? ` · ${deHoy}` : ""}</h2>
+        {totalPendientes > 0 && (
+          <button type="button" className="ini-link" onClick={onVerPendientes}>
+            {totalPendientes === 1 ? "Ver el pendiente" : `Ver los ${totalPendientes}`}
+          </button>
+        )}
+      </header>
+      {visibles.length === 0 && montajes.length === 0 ? (
+        <p className="vacio">
+          {totalPendientes > 0
+            ? `Nada con fecha límite hoy; en Pendientes ${totalPendientes === 1 ? "hay 1 para mirar" : `hay ${totalPendientes} para mirar`}.`
+            : "Nada con fecha límite hoy."}
+        </p>
+      ) : (
+        <ul className="ini-lista">
+          {visibles.map(fila)}
+          {montajes.map(fila)}
+        </ul>
+      )}
+      {filasDeHoy.length > visibles.length && (
+        <button type="button" className="ini-link mas" onClick={onVerPendientes}>
+          y {filasDeHoy.length - visibles.length} más de hoy
+        </button>
+      )}
+    </section>
+  );
+  // La bitácora es de administración: quien trabaja en la tienda no la ve.
+  const panelActividad = esAdmin ? (
+    <section className="ini-panel" data-actividad>
+      <header>
+        <h2><History {...ICONO} /> Actividad reciente</h2>
+      </header>
+      {actividad === null ? (
+        <p className="vacio">Cargando…</p>
+      ) : actividad.length === 0 ? (
+        <p className="vacio">Todavía no hay movimientos.</p>
+      ) : (
+        <ul className="ini-actividad">
+          {actividad.map((l) => (
+            <li key={l.id}>
+              <span className="tit">{l.titulo}</span>
+              {(l.texto ?? l.detalle) && <span className="det">{l.texto ?? l.detalle}</span>}
+              <time dateTime={l.at}>{horaDe(l.at)}</time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  ) : null;
   return (
     <div className="inicio" data-inicio>
       <header className="ini-cab">
@@ -256,59 +325,21 @@ export default function Inicio({
         )}
       </div>
 
-      <div className={"ini-dos" + (esAdmin ? "" : " solo")}>
-        <section className="ini-panel" data-pendientes-de-hoy>
-          <header>
-            {/* Sin «· 0» al lado de «Ver los 2»: se contradecían (2026-11-22). */}
-            <h2>Pendientes de hoy{deHoy > 0 ? ` · ${deHoy}` : ""}</h2>
-            {totalPendientes > 0 && (
-              <button type="button" className="ini-link" onClick={onVerPendientes}>
-                {totalPendientes === 1 ? "Ver el pendiente" : `Ver los ${totalPendientes}`}
-              </button>
-            )}
-          </header>
-          {visibles.length === 0 && montajes.length === 0 ? (
-            <p className="vacio">
-              {totalPendientes > 0
-                ? `Nada con fecha límite hoy; en Pendientes ${totalPendientes === 1 ? "hay 1 para mirar" : `hay ${totalPendientes} para mirar`}.`
-                : "Nada con fecha límite hoy."}
-            </p>
-          ) : (
-            <ul className="ini-lista">
-              {visibles.map(fila)}
-              {montajes.map(fila)}
-            </ul>
-          )}
-          {filasDeHoy.length > visibles.length && (
-            <button type="button" className="ini-link mas" onClick={onVerPendientes}>
-              y {filasDeHoy.length - visibles.length} más de hoy
-            </button>
-          )}
-        </section>
-
-        {esAdmin && (
-          <section className="ini-panel" data-actividad>
-            <header>
-              <h2><History {...ICONO} /> Actividad reciente</h2>
-            </header>
-            {actividad === null ? (
-              <p className="vacio">Cargando…</p>
-            ) : actividad.length === 0 ? (
-              <p className="vacio">Todavía no hay movimientos.</p>
-            ) : (
-              <ul className="ini-actividad">
-                {actividad.map((l) => (
-                  <li key={l.id}>
-                    <span className="tit">{l.titulo}</span>
-                    {(l.texto ?? l.detalle) && <span className="det">{l.texto ?? l.detalle}</span>}
-                    <time dateTime={l.at}>{horaDe(l.at)}</time>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-      </div>
+      {plano && esAdmin ? (
+        <>
+          <div className="supervisar-hoja ini-plano" data-plano-del-inicio data-ficha={plano.ficha ? true : undefined}>
+            {plano.mapa}
+            <div className="col-revisar">{plano.ficha ?? panelPendientes}</div>
+          </div>
+          {libera}
+          {panelActividad}
+        </>
+      ) : (
+        <div className={"ini-dos" + (esAdmin ? "" : " solo")}>
+          {panelPendientes}
+          {panelActividad}
+        </div>
+      )}
     </div>
   );
 }

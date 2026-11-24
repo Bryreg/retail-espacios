@@ -454,7 +454,7 @@ prueba("los puntos de «Para revisar» van sólo en el plano de Supervisar, sól
   const deVender = vista.slice(iv, vista.indexOf("const panelEscalera", iv));
   assert.ok(!/chinchetas|senalar|pendientesEnElPlano/.test(deVender), "el plano de Vender recibe puntos o el señalado: delante del proveedor no hay avisos");
   assert.match(vista, /const chinchetasDeRevision = useMemo\(\s*\(\) => puntosDelPlano\(avisos\)/, "los puntos no salen de los avisos de «Para revisar»");
-  assert.match(vista, /<MapLegend tally=\{rangeTally\} modo="supervisar"\s+chinchetas=\{chinchetasDeRevision\.length\}\s+pendientes=\{pendientesEnElPlano\}\s+onPendientes=\{\(\) => setPendientesEnElPlano\(!pendientesEnElPlano\)\}/,
+  assert.match(vista, /<MapLegend tally=\{rangeTally\} modo="supervisar" reservadas=\{reservadasEnElPlano\}\s+chinchetas=\{chinchetasDeRevision\.length\}\s+pendientes=\{pendientesEnElPlano\}\s+onPendientes=\{\(\) => setPendientesEnElPlano\(!pendientesEnElPlano\)\}/,
     "«Para revisar N» de la clave no prende y apaga los puntos");
   const leyenda = vista.slice(vista.indexOf("function MapLegend("), vista.indexOf("\n}\n", vista.indexOf("function MapLegend(")));
   assert.match(leyenda, /<button\s+type="button"\s+className="clave-pin"\s+aria-pressed=\{!!pendientes\}\s+onClick=\{onPendientes\}/, "«Para revisar N» no es un botón con `aria-pressed`");
