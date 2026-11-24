@@ -454,7 +454,7 @@ prueba("los puntos de «Para revisar» van sólo en el plano de Supervisar, sól
   const deVender = vista.slice(iv, vista.indexOf("const panelEscalera", iv));
   assert.ok(!/chinchetas|senalar|pendientesEnElPlano/.test(deVender), "el plano de Vender recibe puntos o el señalado: delante del proveedor no hay avisos");
   assert.match(vista, /const chinchetasDeRevision = useMemo\(\s*\(\) => puntosDelPlano\(avisos\)/, "los puntos no salen de los avisos de «Para revisar»");
-  assert.match(vista, /<MapLegend tally=\{rangeTally\} modo="supervisar"\s+chinchetas=\{chinchetasDeRevision\.length\}\s+pendientes=\{pendientesEnElPlano\}\s+onPendientes=\{\(\) => setPendientesEnElPlano\(!pendientesEnElPlano\)\}/,
+  assert.match(vista, /<MapLegend tally=\{rangeTally\} modo="supervisar" reservadas=\{reservadasEnElPlano\}\s+chinchetas=\{chinchetasDeRevision\.length\}\s+pendientes=\{pendientesEnElPlano\}\s+onPendientes=\{\(\) => setPendientesEnElPlano\(!pendientesEnElPlano\)\}/,
     "«Para revisar N» de la clave no prende y apaga los puntos");
   const leyenda = vista.slice(vista.indexOf("function MapLegend("), vista.indexOf("\n}\n", vista.indexOf("function MapLegend(")));
   assert.match(leyenda, /<button\s+type="button"\s+className="clave-pin"\s+aria-pressed=\{!!pendientes\}\s+onClick=\{onPendientes\}/, "«Para revisar N» no es un botón con `aria-pressed`");
@@ -464,6 +464,27 @@ prueba("los puntos de «Para revisar» van sólo en el plano de Supervisar, sól
   const persistido = store.slice(store.indexOf("partialize: (state) => ({"), store.indexOf("merge: (persisted, current) =>"));
   assert.match(persistido, /pendientesEnElPlano: state\.pendientesEnElPlano,/, "el botón no se recuerda");
   assert.match(store, /pendientesEnElPlano: p\.pendientesEnElPlano === true,/, "lo persistido que no es `true` prende los puntos");
+});
+
+prueba("«Reservado» tiene su azul y «Vendido en parte» sigue en ámbar: el plano, la clave, la tabla y la pastilla (2026-11-24)", () => {
+  const tema = readFileSync(join(raiz, "src", "tema.css"), "utf8");
+  const rgb = (bloque, n) => { const m = new RegExp(`--${n}-rgb:\\s*(\\d+) (\\d+) (\\d+)`).exec(bloque); return m && "#" + m.slice(1).map((x) => (+x).toString(16).padStart(2, "0")).join("").toUpperCase(); };
+  const iOsc = tema.indexOf('html[data-tema="oscuro"] {');
+  const claro = tema.slice(0, iOsc), oscuro = tema.slice(iOsc);
+  const hexDe = (nombre) => new RegExp(`const ${nombre}[\\s\\S]*?reserved:\\s*"(#[0-9A-F]{6})"`).exec(vista)?.[1];
+  assert.equal(hexDe("ESTADO_CLARO"), rgb(claro, "reservado"), "el «Reservado» del plano en claro no es el de --reservado");
+  assert.equal(hexDe("ESTADO_OSCURO"), rgb(oscuro, "reservado"), "el «Reservado» del plano en oscuro no es el de --reservado");
+  assert.notEqual(rgb(claro, "reservado"), rgb(claro, "entra"), "reservado y en parte comparten color");
+  const leyenda = vista.slice(vista.indexOf("function MapLegend("), vista.indexOf("\n}\n", vista.indexOf("function MapLegend(")));
+  assert.match(leyenda, /\{ c: colorEstado\(\)\.reserved, b: "var\(--reservado-borde\)", l: "Reservado"/, "la clave no pinta «Reservado» con su azul");
+  assert.match(leyenda, /const parcial = \{ c: rangeTop\(\)\.parcial, b: "var\(--entra-borde\)"/, "lo vendido en parte dejó el ámbar");
+  // Las palabras siguen: el color nunca va solo.
+  for (const l of ['l: "Libre"', 'l: "Reservado"', 'l: "Vendido"']) assert.ok(leyenda.includes(l), `la clave perdió ${l}`);
+  assert.match(vista, /reserved:\s+\{ ring: "var\(--reservado-txt\)", fill: "var\(--reservado-suave\)", edge: "var\(--reservado-borde\)", label: "Reservado" \}/);
+  assert.match(vista, /reserved: "reservado",\n\s+maintenance: "resto",/, "la pastilla de «Reservado» no es azul");
+  // «Por participación» (algo comprometido de una cara por participación) sigue ámbar.
+  assert.match(vista, /parcial: \{ meta: \{ \.\.\.STATUS_META\.expiring, label: palabraDeLaCara\("parcial"\) \}/);
+  assert.match(readFileSync(join(raiz, "src", "supervisar.css"), "utf8"), /\.sup \.pill\.reservado \{ background: var\(--reservado-suave\); border-color: var\(--reservado-borde\); color: var\(--reservado-txt\); \}/);
 });
 
 prueba("pasar por un renglón de «Para revisar» señala su mueble en el plano (el piso punteado y un punto con anillo), y al salir vuelve", () => {

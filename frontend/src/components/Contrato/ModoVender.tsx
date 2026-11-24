@@ -28,7 +28,12 @@ import { pbDeTexto, pct } from "../../utils/participaciones";
 import { diaConAnio, nombreDelContrato, notaDelReemplazo, pesosExactos, resumenDeCambios } from "../../utils/edicionDeContrato";
 import {
   AVISO_DE_MONTAJE_QUE_ESPERA, EN_TUS_SEDES_SI_AVISA, LA_SEDE_DE_EJEMPLO_NO_AVISA, montajeAlGuardar, NOTA_DE_LA_PLANOMETRIA,
+  pasoDelAvisoAlTerminar, type ResultadoDeTerminar,
 } from "../../utils/montajeDelContrato";
+// «Contrato guardado» termina la venta ahí mismo (2026-11-24): la planometría
+// de lo recién guardado y «Distribuir la cara». Es la única puerta de Vender a
+// las planometrías, y sólo se monta con el contrato ya hecho.
+import TerminarLaVenta from "./TerminarLaVenta";
 import { fullSpaceCode } from "../../types/espacio";
 import {
   claseDe, claveDeEspacio, codigoVisibleDe, concordancia, divisionDe, esPieza, interruptoresDeLaCara, marcasDelContrato,
@@ -65,8 +70,9 @@ const VisorDeVenta = lazy(() => import("./VisorDeVenta"));
  *   proveedor y las fechas antes de elegir el primer espacio, que es como de
  *   verdad empieza una llamada.
  * · **Correo y nota viven en un desplegable.** Son opcionales y ninguno se
- *   toca en la llamada típica. La planometría NO está en Vender: se carga en
- *   Supervisar, en la ficha del espacio, con el contrato ya hecho.
+ *   toca en la llamada típica. La planometría NO está en el formulario: se
+ *   carga con el contrato ya hecho —en «Contrato guardado» (2026-11-24,
+ *   `TerminarLaVenta`) o en la ficha del espacio—.
  * · **El pie, pegado abajo**: el contrato mide lo que mide y, si no entra,
  *   rueda la PANTALLA (no el cuerpo); el total y «Guardar» quedan pegados al
  *   borde de abajo de la ventana (`position: sticky`, «aire y pines»).
@@ -126,10 +132,17 @@ interface ModoVenderProps {
   semilla?: SemillaContrato | null;
   /** «Editar contrato» → «Salir sin cambios»: vuelve a Supervisar. */
   onSalirDeEdicion?: () => void;
-  /** «Editar contrato» guardado: «Volver a Supervisar». */
+  /** «Editar contrato» guardado (o una renovación abierta desde una ficha):
+   *  vuelve a la pantalla de donde se vino. */
   onVolverASupervisar?: () => void;
+  /** Lo que dice ese botón: «Volver al Inicio» o «Volver a Indicadores»
+   *  (2026-11-24). Sin él, «Volver a Indicadores», como antes. */
+  rotuloDeVolver?: string;
   /** Contrato guardado → «Ver la ficha» del primer espacio (etapa 4). */
   onVerFicha?: () => void;
+  /** Contrato guardado → «Distribuir la cara» de un porcentaje recién
+   *  guardado: abre la distribución de esa cara y vuelve a Contratos. */
+  onDistribuir?: (fixtureId: string, cara: "A" | "B") => void;
   /** «Editar contrato» con la forma de venderse cambiada: se escribe en el
    *  plano al guardar, y se deshace si el guardado falla (`useContrato`). */
   planoPendiente?: ArgsContrato["planoPendiente"];
@@ -592,11 +605,14 @@ function listaConY(xs: readonly string[]): string {
   return xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
 }
 
-function QuePasaAhora({ datos }: { datos: ResumenContrato }) {
+function QuePasaAhora({ datos, resultados }: { datos: ResumenContrato; resultados: Readonly<Record<string, ResultadoDeTerminar | undefined>> }) {
   const alProveedor = !!datos.avisos?.smtp_listo && datos.avisos.proveedor.length > 0;
   // Una renovación que heredó la planometría ya mandó el aviso de montaje al
-  // guardar (`montajeAlGuardar`): el paso lo dice, marcado.
-  const montaje = montajeAlGuardar(datos.avisos)?.aviso
+  // guardar (`montajeAlGuardar`): el paso lo dice, marcado. Lo que espera y se
+  // termina acá mismo dice qué falta o, ya hecho, qué pasó (`pasoDelAvisoAlTerminar`).
+  const montaje = datos.porTerminar?.length
+    ? pasoDelAvisoAlTerminar(datos.porTerminar, resultados)
+    : montajeAlGuardar(datos.avisos)?.aviso
     ?? { hecho: false, texto: AVISO_DE_MONTAJE_QUE_ESPERA };
   const pasos: { hecho: boolean; titulo: string; texto: string }[] = [
     {
@@ -627,8 +643,9 @@ function QuePasaAhora({ datos }: { datos: ResumenContrato }) {
   );
 }
 
-function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
-  datos: ResumenContrato; onSeguir: () => void; onVolverASupervisar?: () => void; onVerFicha?: () => void;
+function Cerrado({ datos, onSeguir, onVolverASupervisar, rotuloDeVolver = "Volver a Indicadores", onVerFicha, onDistribuir }: {
+  datos: ResumenContrato; onSeguir: () => void; onVolverASupervisar?: () => void; rotuloDeVolver?: string; onVerFicha?: () => void;
+  onDistribuir?: (fixtureId: string, cara: "A" | "B") => void;
 }) {
   const reserva = datos.tipo === "reserva";
   /** «Editar contrato»: se corrigió en su lugar o se reemplazó. */
@@ -636,7 +653,12 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
   /** Dónde se carga la planometría; `null` si lo guardado ya la tiene (una
    *  renovación que la heredó: `montajeAlGuardar`). */
   const alGuardar = editado ? null : montajeAlGuardar(datos.avisos);
-  const notaDeLaPlanometria = alGuardar ? alGuardar.nota : NOTA_DE_LA_PLANOMETRIA;
+  /** Lo recién guardado que espera su planometría o su lugar en la cara: se
+   *  termina ACÁ (2026-11-24), y la nota que mandaba a Indicadores no va. */
+  const porTerminar = !reserva && !editado ? datos.porTerminar ?? [] : [];
+  /** Qué pasó con cada planometría adjuntada acá (su aviso de montaje). */
+  const [resultados, setResultados] = useState<Record<string, ResultadoDeTerminar>>({});
+  const notaDeLaPlanometria = porTerminar.length > 0 ? null : alGuardar ? alGuardar.nota : NOTA_DE_LA_PLANOMETRIA;
   const porVentas = datos.cobro.modo === "ventas" ? `${pct(Math.round(datos.cobro.porcentaje * 100))} de las ventas` : null;
   // La plata COMPLETA, con sus centavos si los tiene («$ 0,5», no «$ 1»).
   const cobro = porVentas ?? (datos.total > 0 ? pesosExactos(datos.total) : null);
@@ -646,7 +668,8 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
         {/* Lo que quedó escrito, como el paso 5 del dibujo aprobado: las
             líneas en mono, el proveedor, las fechas y la plata. Sin
             Distribución: dónde va la marca en una cara por porcentaje se
-            define después, en Supervisar, sin el proveedor delante. */}
+            define después, sin el proveedor delante —desde el 2026-11-24 con
+            «Distribuir la cara» de acá abajo, que sale de Contratos y vuelve—. */}
         <div className="hecho" data-guardado={datos.tipo}>
           <Check {...ICONO} />
           <div>
@@ -687,8 +710,20 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
             ? <p className="nota-guardado" data-sin-reenvio>Sólo cambió cómo se lee el precio: no se envió de nuevo a los correos.</p>
             : <Avisos avisos={datos.avisos} />}
         </div>
-        {/* La planometría no se carga en Vender (decisión de la dueña,
-            2026-10-20): se dice dónde, una vez, sin alarma. */}
+        {/* Terminar la venta acá (2026-11-24): la planometría de cada espacio
+            recién guardado y «Distribuir la cara» de un porcentaje, sin pasar
+            por Indicadores ni por Pendientes. Nunca en una reserva ni en una
+            edición (`porTerminar` sale vacío). */}
+        {!reserva && !editado && porTerminar.length > 0 && (
+          <TerminarLaVenta
+            porTerminar={porTerminar}
+            onResuelto={(espacio, r) => setResultados((x) => ({ ...x, [espacio]: r }))}
+            onDistribuir={onDistribuir}
+          />
+        )}
+        {/* La planometría no se carga en el formulario (decisión de la dueña,
+            2026-10-20). Si no se sabe qué espera (o al editar), se dice dónde,
+            una vez, sin alarma. */}
         {/* Editando, sólo si hace falta: un reemplazo ya lo dijo arriba, y un
             contrato que ya tiene su planometría no tiene nada que cargar. Una
             reserva tampoco: la planometría se cuelga del contrato, al
@@ -707,7 +742,7 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
             )}
           </p>
         )}
-        {!reserva && !editado && <QuePasaAhora datos={datos} />}
+        {!reserva && !editado && <QuePasaAhora datos={datos} resultados={resultados} />}
         {/* En tinta y no en amarillo, y no es un descuido: el amarillo dice
             «acá está el trabajo», y con el contrato guardado el trabajo está
             hecho. Además dos usos de `.btn-principal` en el mismo archivo
@@ -716,11 +751,18 @@ function Cerrado({ datos, onSeguir, onVolverASupervisar, onVerFicha }: {
         <div className="acciones">
           {editado && onVolverASupervisar ? (
             <button type="button" className="btn-tinta" onClick={onVolverASupervisar} data-volver-a-supervisar>
-              <ArrowLeft {...ICONO} /> Volver a Indicadores
+              <ArrowLeft {...ICONO} /> {rotuloDeVolver}
             </button>
           ) : (
             <>
-              <button type="button" className="btn-tinta" onClick={onSeguir}>
+              {/* Una renovación abierta desde una ficha vuelve a ella
+                  (2026-11-24); armar otro contrato queda al lado. */}
+              {onVolverASupervisar && (
+                <button type="button" className="btn-tinta" onClick={onVolverASupervisar} data-volver-a-supervisar>
+                  <ArrowLeft {...ICONO} /> {rotuloDeVolver}
+                </button>
+              )}
+              <button type="button" className={onVolverASupervisar ? "btn-texto" : "btn-tinta"} onClick={onSeguir}>
                 Armar otro contrato
               </button>
               {onVerFicha && (
@@ -865,9 +907,10 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
   }, []);
   /** Correo y nota: opcionales, y ninguno se toca en la llamada típica.
    *  Cerrados, la ficha cierra con aire; abiertos, la pantalla rueda hasta
-   *  dejarlos a la vista. (La planometría se fue de Vender: se carga sólo en Supervisar, en
-   *  la ficha del espacio, con el contrato ya hecho — decisión de la dueña,
-   *  2026-10-20. Con ella se fue adjuntar la lámina del visor al contrato.) */
+   *  dejarlos a la vista. (La planometría se fue del formulario: se carga con
+   *  el contrato ya hecho — decisión de la dueña, 2026-10-20; desde el
+   *  2026-11-24, en «Contrato guardado» o en la ficha del espacio. Con ella se
+   *  fue adjuntar la lámina del visor al contrato.) */
   const [masDatos, setMasDatos] = useState(false);
   const idMasDatos = useId();
   /** Al abrir «Correo y nota», lo abierto queda A LA VISTA: la pantalla rueda
@@ -1108,7 +1151,7 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
             Supervisar, que relee la base. */}
         {edita ? (c.cambioAjeno ? (
           <button className="btn-texto" type="button" onClick={onSalirDeEdicion ?? onCancelar} data-volver-tras-cambio>
-            <ArrowLeft {...ICONO} /> Volver a Indicadores
+            <ArrowLeft {...ICONO} /> {props.rotuloDeVolver ?? "Volver a Indicadores"}
           </button>
         ) : null) : c.reservando ? (
           <button className="btn-texto" type="button" onClick={() => c.setReservando(false)} disabled={guardando}>
@@ -1460,7 +1503,12 @@ class LimiteDelVisor extends Component<{ onCerrar: () => void; children: React.R
 
 export default function ModoVender(props: ModoVenderProps) {
   const { cerrado, onSeguir } = props;
-  if (cerrado) return <Cerrado datos={cerrado} onSeguir={onSeguir} onVolverASupervisar={props.onVolverASupervisar} onVerFicha={props.onVerFicha} />;
+  if (cerrado) {
+    return (
+      <Cerrado datos={cerrado} onSeguir={onSeguir} onVolverASupervisar={props.onVolverASupervisar} rotuloDeVolver={props.rotuloDeVolver} onVerFicha={props.onVerFicha}
+        onDistribuir={props.onDistribuir} />
+    );
+  }
   // La clave remonta el formulario cuando cambia la sede, no cuando cambia la
   // lista: agregar un segundo espacio no puede borrar el proveedor que alguien
   // ya tecleó. Por eso NO entra la lista en la clave.

@@ -2696,7 +2696,8 @@ await prueba("desde Supervisar y de vuelta: «Distribuir» pide volver; «Listo�
   const cuerpo = panel.slice(i, panel.indexOf("\n  }\n", i));
   const orden = ["const conAviso = piezas.filter((p) => !p.esReserva && p.poligonos.length > 0 && (!habia || cambian.has(p.spaceId))).map((p) => p.corto);",
     "await st().confirmar();", 'if (g.estado !== "quieto" || g.mensaje)', "avisoDeMontaje(conAviso)",
-    'if (a.volverA === "supervisar") {', "if (await st().salir()) irseASupervisar(`${titulo} ${texto}`.trim());", "setExito({ titulo, texto });"];
+    // (2026-11-24: vuelve a DONDE se pidió —Supervisar o Contratos—, no sólo a Supervisar.)
+    "if (a.volverA) {", "if (await st().salir()) irseASupervisar(`${titulo} ${texto}`.trim());", "setExito({ titulo, texto });"];
   let desde = 0;
   for (const paso of orden) {
     const k = cuerpo.indexOf(paso, desde);
@@ -2715,12 +2716,24 @@ await prueba("desde Supervisar y de vuelta: «Distribuir» pide volver; «Listo�
   const st = S.useFixtureStore.getState();
   st.pedirSupervisar("Listo: GON-01 · cara A quedó distribuida.");
   const pedido = S.useFixtureStore.getState().pedidoSupervisar;
-  assert.deepEqual([pedido.aviso, typeof pedido.n], ["Listo: GON-01 · cara A quedó distribuida.", "number"]);
+  assert.deepEqual([pedido.aviso, typeof pedido.n, pedido.a], ["Listo: GON-01 · cara A quedó distribuida.", "number", "supervisar"]);
   S.useFixtureStore.getState().soltarPedidoSupervisar();
   assert.equal(S.useFixtureStore.getState().pedidoSupervisar, null);
   // Con el armazón de módulos (rediseño UX 2026-10) «cambiar de pestaña» es ir a Indicadores.
-  assert.match(sinComentTs2(fuente("pages/Dashboard.tsx")), /if \(pedidoSupervisar && isAdmin\) ir\("indicadores"\);/);
+  // Reorganización del flujo (2026-11-24): se vuelve a DONDE se pidió. «Distribuir la cara» de
+  // «Contrato guardado» vuelve a Contratos; «Distribuir» de una fila de la bandeja de Pendientes, a
+  // la pantalla donde estaba la bandeja (que se reabre en su grupo); lo demás, a Indicadores.
+  st.pedirSupervisar(null, "contratos");
+  assert.equal(S.useFixtureStore.getState().pedidoSupervisar.a, "contratos");
+  S.useFixtureStore.getState().soltarPedidoSupervisar();
+  assert.match(panel, /if \(activa\?\.volverA\) useFixtureStore\.getState\(\)\.pedirSupervisar\(aviso, activa\.volverA\);/, "Distribuir no dice a dónde vuelve");
+  assert.doesNotMatch(panel, /volverA === "supervisar"/, "Distribuir sólo sabe volver a Supervisar");
+  const armazon = sinComentTs2(fuente("pages/Dashboard.tsx"));
+  assert.match(armazon, /if \(pedidoSupervisar\.a === "contratos"\) ir\("contratos"\);\s*else ir\("indicadores"\);/);
   const dv = sinComentTs2(fuente("pages/DashboardView.tsx"));
+  assert.match(dv, /if \(pedidoSupervisar\.a === "contratos"\) \{[^]*?setCerrado\(conLaCaraDistribuida\(v\.resumen, v\.fixtureId, v\.cara, pedidoSupervisar\.aviso\)\);/,
+    "al volver de «Distribuir la cara» no se retoma «Contrato guardado»");
+  assert.match(dv, /const distribuirDesdeContratos = useAbrirEnDistribucion\("contratos"\);/);
   assert.match(dv, /useFixtureStore\.getState\(\)\.soltarPedidoSupervisar\(\);\s*setModo\("supervisar"\);\s*setAvisoDeDistribucion\(pedidoSupervisar\.aviso\);/);
   assert.match(dv, /\{isAdmin && avisoDeDistribucion && \(/, "el aviso de lo que dejó Distribuir no se muestra (o se le muestra a un trabajador)");
   // No se persiste (no es una preferencia ni un dato).

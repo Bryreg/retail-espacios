@@ -85,7 +85,9 @@ await prueba("tocar una fila de Pendientes (la bandeja) lleva al plano, no abre 
 });
 
 await prueba("en Indicadores › Plano la ficha va AL LADO del plano, sin cajón, y el plano va al mueble", () => {
-  assert.match(vista, /const fichaEnPlano = enIndicadores && pestanaInd === "plano" && !bandejaAbierta;/);
+  // También en el Inicio de quien administra, que es el plano de su sede
+  // (organización por rol, 2026-11-24).
+  assert.match(vista, /const fichaEnPlano = \(\(enIndicadores && pestanaInd === "plano"\) \|\| inicioConPlano\) && !bandejaAbierta;/);
   assert.match(vista, /\{fichaAlLado \? \(\s*<div className="ficha-al-lado" data-ficha-al-lado>\{fichaDelEspacio\}<\/div>/);
   assert.match(vista, /\{fichaDelEspacio && modoEfectivo !== "vender" && !fichaAlLado && \(/, "la ficha al lado se abre también en el cajón");
   assert.match(vista, /irAlMueble=\{irAlMuebleEnElPlano\}/, "el plano de Indicadores no recibe «irAlMueble»");

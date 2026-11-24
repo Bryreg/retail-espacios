@@ -408,6 +408,19 @@
   --ocupado-borde-rgb: 240 178 176;  /* #F0B2B0 */
   --ocupado-txt-rgb:   179 39 32;    /* #B32720 — 6,51:1 tarjeta · 5,72:1 papel */
 
+  /* «Reservado» (2026-11-24, decisión del dueño): una reserva viva —negociada,
+     todavía no contrato— va en AZUL, para que no se confunda con el ámbar de
+     «Vendido en parte». Es el azul de los botones y enlaces de la app
+     (`--signal` #1570EF relleno, `--signal-ink` #1366D6 escrito), con los
+     mismos valores y su propio nombre: `--signal` sólo pinta el botón
+     principal (`probar-tema`). Mismo patrón que las otras tres ternas.
+     #1366D6: 5,39:1 tarjeta · 4,90:1 papel · 4,59:1 sobre su `-suave`. Como
+     los demás, va siempre con su palabra al lado. */
+  --reservado-rgb:       21 112 239;   /* #1570EF */
+  --reservado-suave-rgb: 227 238 253;  /* #E3EEFD */
+  --reservado-borde-rgb: 166 201 249;  /* #A6C9F9 */
+  --reservado-txt-rgb:   19 102 214;   /* #1366D6 */
+
   --libre:        rgb(var(--libre-rgb));
   --libre-suave:  rgb(var(--libre-suave-rgb));
   --libre-borde:  rgb(var(--libre-borde-rgb));
@@ -422,6 +435,11 @@
   --ocupado-suave: rgb(var(--ocupado-suave-rgb));
   --ocupado-borde: rgb(var(--ocupado-borde-rgb));
   --ocupado-txt:   rgb(var(--ocupado-txt-rgb));
+
+  --reservado:       rgb(var(--reservado-rgb));
+  --reservado-suave: rgb(var(--reservado-suave-rgb));
+  --reservado-borde: rgb(var(--reservado-borde-rgb));
+  --reservado-txt:   rgb(var(--reservado-txt-rgb));
 
   /* Lo que no se alquila: presente en el plano, visiblemente fuera de venta.
      NO entra en la corrida categórica del validador y no debe entrar: se lee
@@ -617,6 +635,13 @@ html[data-tema="oscuro"] {
   --ocupado-suave-rgb: 48 28 31;    /* #301C1F */
   --ocupado-borde-rgb: 109 45 46;   /* #6D2D2E */
   --ocupado-txt-rgb:   var(--ocupado-rgb);
+
+  /* El azul escrito del modo oscuro (`--signal-ink` #7FAEFF), como relleno y
+     como texto: 8,50:1 sobre el panel. */
+  --reservado-rgb:       127 174 255; /* #7FAEFF */
+  --reservado-suave-rgb: 30 42 59;    /* #1E2A3B */
+  --reservado-borde-rgb: 60 83 120;   /* #3C5378 */
+  --reservado-txt-rgb:   var(--reservado-rgb);
 
   --resto-rgb:       51 65 79;    /* #33414F = --st-resto-d */
   --resto-suave-rgb: 27 36 45;    /* #1B242D */

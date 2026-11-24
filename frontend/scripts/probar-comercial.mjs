@@ -36,7 +36,7 @@ const { outputFiles } = await build({
   bundle: true, format: "esm", write: false, platform: "neutral",
 });
 writeFileSync(salida, outputFiles[0].text);
-const { fusionarEstadoComercial, LIBRE } = await import(pathToFileURL(salida).href);
+const { fusionarEstadoComercial, LIBRE, reservaViva, tomadaPorReserva, seVeReservada } = await import(pathToFileURL(salida).href);
 
 let hechas = 0;
 const prueba = (n, fn) => {
@@ -402,7 +402,96 @@ prueba("la palabra del trabajador para una cara por participación nunca lleva %
   // participación · Hoy: Por participación.», 2026-11-22).
   assert.match(ficha, /pc\.dispo === "tomado" \? "tomada, sin lugar para vender" : pc\.dispo === "parcial" \? "con contratos y con lugar para vender" : "libre, sin contratos"/);
   // La pastilla de estado también es la palabra (para los dos roles).
-  assert.match(t, /parcial: \{ meta: \{ \.\.\.STATUS_META\.reserved, label: palabraDeLaCara\("parcial"\) \}/);
+  assert.match(t, /parcial: \{ meta: \{ \.\.\.STATUS_META\.expiring, label: palabraDeLaCara\("parcial"\) \}/);
+});
+
+prueba("cuarta tanda · «Reservado» (azul) y «Vendido en parte» (ámbar) con UNA regla en el Inicio y en el Plano de la sede (estadoEnElPlano, ejecutado)", () => {
+  // La reserva viva, del mapa crudo: la cara, la B, el trabajador sin fecha, y un contrato no.
+  const mapa = { "CENTRO-PUN-06": { status: "occupied", reservaHasta: "2026-12-01" }, "CENTRO-GON-01-B": { status: "occupied", reservado: true },
+    "CENTRO-GON-02": { status: "occupied", reservaHasta: null } };
+  assert.deepEqual(reservaViva(mapa, "CENTRO", "PUN-06"), { reservaHasta: "2026-12-01" });
+  assert.deepEqual(reservaViva(mapa, "CENTRO", "CENTRO-PUN-06"), { reservaHasta: "2026-12-01" }, "con la sede adentro no encuentra la reserva");
+  assert.deepEqual(reservaViva(mapa, "CENTRO", "gon-01-b"), { reservaHasta: null }, "al trabajador la reserva se le pierde");
+  assert.equal(reservaViva(mapa, "CENTRO", "GON-02"), null, "un contrato se lee como reserva");
+  assert.equal(reservaViva(mapa, "CENTRO", "GON-09"), null);
+  assert.equal(tomadaPorReserva("occupied", { reservaHasta: null }), true);
+  assert.equal(tomadaPorReserva("reserved", null), true, "el «Reservado» a mano de antes dejó de leerse como reservado");
+  assert.equal(tomadaPorReserva("occupied", null), false);
+  assert.equal(seVeReservada(true, true), false, "lo vendido en parte dejó su ámbar por una reserva");
+  // La tabla: estado propio × ocupación × reserva.
+  const r = (propio, dispo, tomada) => PC.estadoEnElPlano(propio, dispo ? { dispo } : null, tomada);
+  assert.equal(r("occupied", null, true), "reserved", "una reserva viva (la fusión la ve ocupada) no se pinta «Reservado»");
+  assert.equal(r("reserved", null, true), "reserved");
+  assert.equal(r("free", "parcial", false), "partial", "lo vendido en parte no se separó de lo reservado");
+  assert.equal(r("free", "parcial", true), "partial", "una reserva tapa lo vendido en parte (el Inicio lo deja en ámbar)");
+  assert.equal(r("free", "tomado", false), "occupied");
+  assert.equal(r("free", "libre", false), "free");
+  assert.equal(r("free", null, false), "free");
+  assert.equal(r("occupied", null, false), "occupied");
+  assert.equal(r("maintenance", "parcial", false), "maintenance");
+  // Las pantallas la LLAMAN, no la copian.
+  const v = sinComent(fuenteDe("pages/DashboardView.tsx"));
+  assert.match(v, /return reservada && seVeReservada\(reservada\(f, face\), d === "parcial"\) \? colorEstado\(\)\.reserved : rangeTop\(\)\[d\];/, "el plano del Inicio tiene su propia regla");
+  assert.match(v, /tomadaPorReserva\(face\.status, reservaViva\(estadoComercial, f\.sede \|\| sede, face\.code\)\)/);
+  assert.match(v, /if \(!d \|\| !seVeReservada\(reservadaEnElPlano\(f, face\), d === "parcial"\)\) return;/, "la clave del Inicio cuenta con otra regla que el color");
+  const plano = sinComent(fuenteDe("components/FloorPlan2D/FloorPlan2D.tsx"));
+  assert.match(plano, /return tomadaPorReserva\(propio, reserva\);/);
+  assert.match(plano, /reservaViva\(estadoCrudo, f\.sede \|\| sede, codigoDeParte\(f\.code, cara, null\)\)/);
+  assert.match(plano, /reserved: {4}"var\(--reservado\)",/, "«Reservado» no va en el azul del tema en el plano 2D");
+  assert.match(plano, /partial: {5}"var\(--entra\)",/, "«Vendido en parte» dejó el ámbar en el plano 2D");
+  assert.match(plano, /reserved: {4}"rgb\(var\(--reservado-rgb\) \/ var\(--alfa-tinte, 0\.16\)\)",/);
+  assert.match(plano, /partial: {5}"rgb\(var\(--entra-rgb\) \/ var\(--alfa-tinte, 0\.16\)\)",/);
+  assert.doesNotMatch(plano, /estadoCrudo\[activeCode\]|crudoDeLaCara/, "la ficha del 2D volvió a leer la reserva por su cuenta");
+});
+
+prueba("quinta tanda · el Plano de la sede: una puerta vendida pinta la cara en ámbar, los filtros llevan su muestra de color y el panel del 3D dice «Reservado» en azul (ejecutado)", () => {
+  // ── Una PARTE vendida: la regla del Inicio (`disponibilidadDeCara`, de hoy) ──
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const iso = (dias) => { const d = new Date(hoy); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const vendida = { status: "occupied", startDate: iso(-5), endDate: iso(60) };
+  const nevera = { id: "n", code: "NEV-03", type: "nevera_puertas", sede: "NAVE", status: "free", startDate: "", endDate: "", partes: { puertas: 3, division: "puertas" } };
+  const enElPlano = (estado) => PC.estadoEnElPlano("free",
+    { dispo: PC.disponibilidadDeCara(nevera, "A", estado, PC.indiceDePartes(estado), "NAVE", hoy, hoy) }, false);
+  assert.equal(enElPlano({ "NAVE-NEV-03-PU2": vendida }), "partial", "una puerta vendida no pinta la cara «Vendido en parte»");
+  assert.equal(enElPlano({ "NAVE-NEV-03-PU1": vendida, "NAVE-NEV-03-PU2": vendida, "NAVE-NEV-03-PU3": vendida }), "occupied",
+    "todas las puertas vendidas no se ven tomadas, como en el Inicio");
+  assert.equal(enElPlano({}), "free");
+  assert.equal(enElPlano({ "NAVE-NEV-03-PU2": { ...vendida, startDate: iso(10) } }), "free", "una puerta vendida para más adelante pinta hoy");
+  const plano = sinComent(fuenteDe("components/FloorPlan2D/FloorPlan2D.tsx"));
+  // El 2D la LLAMA con el mapa crudo y el índice de partes, como el Inicio.
+  assert.match(plano, /const indicePartes = useMemo\(\(\) => indiceDePartes\(estadoCrudo\), \[estadoCrudo\]\);/);
+  assert.match(plano, /return \{ dispo: disponibilidadDeCara\(f, cara, estadoCrudo, indicePartes, sede, hoy, hoy\) \};/,
+    "el 2D cuenta las partes vendidas con otra regla que el Inicio");
+  // El punto rojo se queda: dice CUÁL parte está vendida.
+  assert.match(plano, /const vendidas = puntosDePartesVendidas\(f, estadoCrudo, sede\);/);
+  assert.match(plano, /fill=\{STATUS_COLORS\.occupied\} \{\.\.\.noPtr\}><title>\{sufijoDeParte\(parte\)\} vendid/, "se fue el punto de la parte vendida");
+
+  // ── Los filtros: la muestra de color de la clave del Inicio ────────────────
+  const chips = plano.slice(plano.indexOf("const STATUS_FILTER_CHIPS"), plano.indexOf("];", plano.indexOf("const STATUS_FILTER_CHIPS")));
+  for (const [valor, estado] of [["free", "free"], ["occupied", "occupied"], ["partial", "partial"], ["reserved", "reserved"]]) {
+    assert.match(chips, new RegExp(`value: "${valor}",\\s*label: "[^"]+",\\s*estado: "${estado}" \\}`), `el filtro «${valor}» no lleva la muestra de su estado`);
+  }
+  for (const valor of ["all", "expiring", "expired"]) {
+    assert.match(chips, new RegExp(`value: "${valor}",\\s*label: "[^"]+" \\}`), `el filtro «${valor}» lleva un color que el plano no pinta`);
+  }
+  assert.match(plano, /<i className="p2-muestra" aria-hidden data-muestra=\{chip\.estado\}\s*style=\{\{ background: STATUS_COLORS\[chip\.estado\], borderColor: BORDE_DE_LA_MUESTRA\[chip\.estado\] \}\} \/>/,
+    "la muestra no usa el color con que se pinta la cara");
+  assert.match(plano, /\{chip\.label\} <span className="mono">/, "el filtro perdió la palabra");
+  const css = readFileSync(join(raiz, "src", "plano.css"), "utf8");
+  assert.match(css, /\.plano2d \.p2-chip \.p2-muestra \{ width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; border: 1px solid; \}/,
+    "la muestra no tiene la forma de la de la clave del Inicio");
+  assert.match(readFileSync(join(raiz, "src", "vender.css"), "utf8"), /\.clave i \{\s*width: 10px;\s*height: 10px;\s*border-radius: 2px;\s*display: inline-block;\s*flex: none;\s*border: 1px solid;\s*\}/,
+    "la clave del Inicio cambió de forma: la muestra de los filtros ya no es la misma");
+
+  // ── El panel del 3D: «Reservado» en azul, «Parcial» en ámbar ──────────────
+  const tw = readFileSync(join(raiz, "tailwind.config.js"), "utf8");
+  assert.match(tw, /reservado: \{\s*DEFAULT: "rgb\(var\(--reservado-rgb\) \/ <alpha-value>\)",\s*txt: {5}"rgb\(var\(--reservado-txt-rgb\) \/ <alpha-value>\)",/,
+    "la clase azul no apunta a la terna `--reservado` del tema");
+  const editor = sinComent(fuenteDe("components/StoreEditor3D/StoreEditor3D.tsx"));
+  assert.match(editor, /reserved: {4}\{ bg:"bg-reservado\/20", text:"text-reservado", label:"Reservado", {3}borde: STATUS_COLORS\.reserved \},/,
+    "la pastilla de «Reservado» del 3D no va en el azul");
+  assert.match(editor, /borderLeftColor: rentable \? sm\.borde : NON_RENTABLE_COLOR/, "el borde del panel no sigue a la pastilla");
+  assert.match(editor, /\{sm === STATUS_META\.occupied && <span className="animate-pulse/, "el punto rojo de «Ocupado» sale sobre una reserva");
 });
 
 prueba("el plano 2D pinta la cara por participación con su ocupación del día (ejecutado)", () => {
@@ -502,16 +591,24 @@ prueba("la ficha del plano 2D: estado por ocupación y «Contratado» por partic
   assert.ok(plano.indexOf("function FilaDelPanel(") > plano.indexOf("function AssignmentPanel("), "el panel B no termina en `FilaDelPanel`");
   assert.ok(panel.length > 1000, "no está AssignmentPanel");
   // La ocupación de la cara que se mira, del mismo cálculo que su color.
-  assert.match(plano, /const pintadoDe = useCallback\(\(itemId: string, cara: "A" \| "B", propio: SpaceStatus\): SpaceStatus =>\s*estadoParaPintar\(propio, dispoDeLaCara\(itemId, cara\)\), \[dispoDeLaCara\]\);/,
+  // (Cuarta tanda, 2026-11-24: con la reserva viva, por la regla del plano
+  // del Inicio, `estadoEnElPlano`.)
+  // (Quinta tanda, 2026-11-24: el color pasa por `dispoDelPlano`, que suma
+  // las partes vendidas; para una cara por participación devuelve la MISMA
+  // `dispoDeLaCara` que lee la ficha, antes de mirar nada más.)
+  assert.match(plano, /const pintadoDe = useCallback\(\(itemId: string, cara: "A" \| "B", propio: SpaceStatus\): EstadoPintado =>\s*estadoEnElPlano\(propio, dispoDelPlano\(itemId, cara\), tomadaDe\(itemId, cara, propio\)\), \[dispoDelPlano, tomadaDe\]\);/,
     "el color y la ficha no salen de la misma ocupación");
+  assert.match(plano, /const dispoDelPlano = useCallback\(\(itemId: string, cara: "A" \| "B"\): Pick<DispoDeParticipacion, "dispo"> \| null => \{\s*const porPc = dispoDeLaCara\(itemId, cara\);\s*if \(porPc\) return porPc;/,
+    "el color de una cara por participación ya no sale de la ocupación que lee la ficha");
   assert.match(plano, /dispoDeCara=\{\(cara\) => dispoDeLaCara\(selectedItem\.id, cara\)\}/);
   assert.match(plano, /porParticipacion=\{esPorParticipacion\(selectedItem\.id\)\}/);
   assert.match(panel, /const dispoPc = esPc \? \(dispoDeCara\?\.\(activeFace\) \?\? null\) : null;/);
-  assert.match(panel, /const estadoVisto: SpaceStatus = estadoParaPintar\(face\.status, dispoPc\);/);
+  assert.match(panel, /const estadoVisto: EstadoPintado = estadoEnElPlano\(face\.status, dispoPc,\s*tomadaPorReserva\(face\.status, reservaViva\(estadoCrudo, sede, activeCode\)\)\);/);
+  assert.match(panel, /const esReserva = estadoVisto === "reserved";/, "la ficha dice «Reservado» con otra regla que el color");
   // «Parcial» se lee «Vendido en parte», como la pastilla (pulido 2026-11-22).
   assert.match(panel, /const porOcupacion = rotuloPorOcupacion\(face\.status, dispoPc\);\s*const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: \(porOcupacion === PALABRA_POR_OCUPACION\.parcial \? "Vendido en parte" : porOcupacion\) \?\? STATUS_LABELS\[face\.status\];/);
   // La pastilla: el color y la palabra por ocupación.
-  assert.match(panel, /\.\.\.\(rentable \? STATUS_BADGE_STYLE\[esReserva \? "reserved" : estadoVisto\] : NON_RENTABLE_BADGE_STYLE\)/, "la pastilla no usa el color por ocupación");
+  assert.match(panel, /\.\.\.\(rentable \? STATUS_BADGE_STYLE\[estadoVisto\] : NON_RENTABLE_BADGE_STYLE\), \.\.\.\(enParte \? STATUS_BADGE_STYLE\.partial : \{\}\)/, "la pastilla no usa el color por ocupación (o lo vendido en parte dejó el ámbar)");
   assert.match(panel, /\{rentable \? rotuloVisto : NON_RENTABLE_LABEL\}/, "la pastilla dice «Disponible» sobre una cara por participación");
   assert.doesNotMatch(panel, /STATUS_BADGE_STYLE\[face\.status\]|\{rentable \? STATUS_LABELS\[face\.status\]/, "queda una pastilla con el estado crudo");
   // «Contratado»: lo comprometido, y dónde se vende (no «Sede → Vender»).
@@ -863,7 +960,11 @@ prueba("una RESERVA viva de una cara o una parte no es un contrato en Supervisar
   const fuente = t.slice(i, t.indexOf("\n}\n", i) + 2);
   const js = esbuildMod.transformSync(fuente, { loader: "ts" }).code;
   const fullSpaceCode = (sede, c) => (c.startsWith(`${sede}-`) ? c : `${sede}-${c}`);
-  const conLaReserva = new Function("fullSpaceCode", `${js}\nreturn conLaReserva;`)(fullSpaceCode);
+  // La reserva se lee con la regla ÚNICA de los planos (`reservaViva`, la
+  // real, compilada): ni una copia de la búsqueda acá.
+  assert.match(fuente, /const reserva = reservaViva\(estado, e\.fixture\.sede \|\| sede, e\.code\);/, "conLaReserva lee la reserva por su cuenta");
+  assert.doesNotMatch(fuente, /suyo\??\.reserva(Hasta|do)\b/, "conLaReserva tiene su propia copia de la regla de la reserva");
+  const conLaReserva = new Function("fullSpaceCode", "reservaViva", `${js}\nreturn conLaReserva;`)(fullSpaceCode, reservaViva);
   const f = { sede: "CENTRO", code: "GON-02" };
   const cara = { fixture: f, face: "A", code: "GON-02", status: "occupied", supplierName: "X", endDate: "2026-11-30", negotiatedValue: 9 };
   const mapa = { "CENTRO-GON-02": { status: "occupied", reservaHasta: "2026-11-02" }, "CENTRO-GON-03": { status: "occupied", reservaHasta: null } };
@@ -1533,10 +1634,22 @@ prueba("«Cargar planometría» llega al contrato de la fila aunque todavía no 
   const api = sinComent(fuenteDe("api/planograms.ts"));
   assert.match(api, /export const planometriaDelContrato = \(leaseId: number\)[^=]*=>\s*client\s*\.get<Planometria \| null>\(`\/leases\/\$\{leaseId\}\/planometria`\)/);
   const fp = sinComent(fuenteDe("components/Supervisar/FaltaPlanometria.tsx"));
-  assert.match(fp, /onClick=\{\(\) => onCargar\(f, visible\(f\.espacio\)\)\}/, "«Cargar planometría» no manda la fila con su código visible");
+  // Reorganización del flujo (2026-11-24): «Cargar planometría» abre la carga
+  // EN la fila (antes, la ficha del espacio en Indicadores), con el campo de
+  // la ficha y el contrato de la fila; al cargarla avisa con su código como se
+  // lee y lo que pasó con el aviso de montaje.
+  assert.match(fp, /onClick=\{\(\) => onCargar\(f\)\} aria-expanded=\{abierta === f\.lease_id\}/, "«Cargar planometría» no abre la carga de su fila");
+  assert.match(fp, /\{abierta === f\.lease_id && \([^]*?<Planometria\s+spaceCode=\{f\.espacio\}\s+leaseId=\{f\.lease_id\}\s+isAdmin\s+onCargada=\{\(aviso\) => onCargada\(f, visible\(f\.espacio\), aviso\)\}/,
+    "la carga de la fila no va con el contrato de la fila, o no avisa con su código visible");
   const t = sinComent(fuenteDe("pages/DashboardView.tsx"));
-  assert.match(t, /setPlanometriaPedida\(\{ codigo: f\.espacio\.toUpperCase\(\), leaseId: f\.lease_id, rotulo \}\);/,
-    "«Cargar planometría» no le pasa a la ficha el contrato de la fila");
+  assert.match(t, /setPlanometriaAbierta\(\(x\) => \(x === f\.lease_id \? null : f\.lease_id\)\);/, "«Cargar planometría» no abre (ni cierra) la carga de la fila");
+  assert.match(t, /setAvisoDeSupervision\(`Listo: \$\{rotulo\} ya tiene su planometría\.\$\{aviso \? ` \$\{textoDelAvisoDeMontaje\(aviso\)\}` : ""\}`\);\s*faltaPlanometria\.recargar\(\);/,
+    "al cargarla, la fila no sale de la lista o no se dice qué pasó con el aviso de montaje");
+  assert.doesNotMatch(t.slice(t.indexOf("const cargarPlanometria ="), t.indexOf("const planometriaCargada =")), /revisar\(|setPlanometriaPedida|cerrarBandeja/,
+    "«Cargar planometría» de Pendientes vuelve a llevar a la ficha");
+  // «Adjuntar planometría» de Montajes sigue abriendo la ficha con ESE contrato.
+  assert.match(t, /setPlanometriaPedida\(\{ codigo: d\.codigo\.toUpperCase\(\), leaseId: d\.leaseId, rotulo: codigoDelEspacio\(d\.codigo\) \}\);/,
+    "«Adjuntar planometría» de Montajes no le pasa a la ficha el contrato de la fila");
   assert.match(t, /spaceCode=\{pedidaAparte\.codigo\}\s*leaseId=\{pedidaAparte\.leaseId\}/, "la planometría de una parte o participación no va con su contrato");
   assert.match(t, /leaseId=\{planometriaPedida && !pedidaAparte \? planometriaPedida\.leaseId : null\}/, "la planometría de la cara no va con el contrato de la fila");
   // El rótulo es el código como se lee, nunca el crudo («CENTRO-GON-01-PC1»).
@@ -1940,7 +2053,7 @@ prueba("Vender en edición: manda `edita` con el leaseId y `esperado`, sin la no
   assert.match(m, /<b>Editando el contrato de <span className="cod">\{nombreDelContrato\(edita\.antes\)\}<\/span><\/b>/);
   assert.match(m, /<X \{\.\.\.ICONO\} \/> Salir sin cambios/);
   assert.match(m, /<b>Al guardar, se envía de nuevo a los correos:<\/b> comercial · el proveedor \(\{c\.correoDestino\}\) · montaje/);
-  assert.match(m, /\{edita \? \(c\.cambioAjeno \? \(\s*<button className="btn-texto" type="button" onClick=\{onSalirDeEdicion \?\? onCancelar\} data-volver-tras-cambio>\s*<ArrowLeft \{\.\.\.ICONO\} \/> Volver a Indicadores/,
+  assert.match(m, /\{edita \? \(c\.cambioAjeno \? \(\s*<button className="btn-texto" type="button" onClick=\{onSalirDeEdicion \?\? onCancelar\} data-volver-tras-cambio>\s*<ArrowLeft \{\.\.\.ICONO\} \/> \{props\.rotuloDeVolver \?\? "Volver a Indicadores"\}/,
     "tras un 409 `contrato_cambio` no se ofrece volver a Supervisar");
   assert.match(m, /<Send \{\.\.\.ICONO\} \/> Guardar cambios y reenviar/);
   // 2026-10-25: si lo ÚNICO que cambia es cómo se lee el precio (el mismo
@@ -2115,9 +2228,29 @@ prueba("un contrato con el siguiente firmado no está «Por vencer» ni se renue
   assert.ok(!("siguienteFirmado" in f), "la marca se pegó al mueble");
 });
 
+prueba("editar y renovar vuelven a la pantalla desde la que se abrió la ficha, con su rótulo (2026-11-24)", () => {
+  const t = t0();
+  assert.match(t, /const ROTULO_DE_VOLVER: Record<VueltaDeVender, string> = \{\s*inicio: "Volver al Inicio",\s*indicadores: "Volver a Indicadores",\s*\};/);
+  // Se anota al abrir: la pantalla comercial no se desmonta entre Inicio,
+  // Contratos e Indicadores (no depende de que se monte otra pantalla).
+  assert.match(t, /dondeEstoy\.current = inicio \? "inicio" : modoEfectivo === "supervisar" \? "indicadores" : null;/);
+  assert.match(t, /vuelta: dondeEstoy\.current \?\? "indicadores" \};/, "la edición no anota de dónde se vino");
+  assert.match(t, /const desde = dondeEstoy\.current;\s*setVueltaDeRenovar\(desde \? \{ a: desde, fixtureId: entry\.fixture\.id, face: entry\.face \} : null\);\s*setModo\("vender"\);/, "renovar no anota de dónde se vino");
+  assert.match(t, /const irA = \(a: VueltaDeVender\) => \{\s*if \(a === "inicio" && onIrAlInicio\) onIrAlInicio\(\);\s*else setModo\("supervisar"\);\s*\};/);
+  assert.match(t, /irA\(o\?\.vuelta \?\? "indicadores"\);/, "la edición vuelve siempre a Indicadores");
+  assert.match(t, /irA\(v\.a\);/);
+  assert.match(t, /rotuloDeVolver=\{ROTULO_DE_VOLVER\[\(cerrado && !cerrado\.editado \? vueltaDeRenovar\?\.a : origenDeEdicion\.current\?\.vuelta\) \?\? "indicadores"\]\}/);
+  // Un contrato nuevo (sin semilla) no vuelve a ningún lado.
+  assert.match(t, /if \(!semilla\) setVueltaDeRenovar\(null\);/);
+  const m = sinComent(fuenteDe("components/Contrato/ModoVender.tsx"));
+  assert.match(m, /<ArrowLeft \{\.\.\.ICONO\} \/> \{rotuloDeVolver\}/);
+  assert.doesNotMatch(m.slice(m.indexOf("function Cerrado("), m.indexOf("function Ficha(")), /> Volver a Indicadores\n/, "el botón de «Contrato guardado» dice siempre Indicadores");
+});
+
 prueba("el foco vuelve al «Editar contrato» que abrió la edición (o al título de su sección), y los textos del final", () => {
   const t = t0();
-  assert.match(t, /onSalirDeEdicion=\{volverDeLaEdicion\}\s*onVolverASupervisar=\{volverDeLaEdicion\}/);
+  // Una edición guardada vuelve con `volverDeLaEdicion`; una renovación, con la suya (2026-11-24).
+  assert.match(t, /onSalirDeEdicion=\{volverDeLaEdicion\}\s*onVolverASupervisar=\{cerrado && !cerrado\.editado \? \(vueltaDeRenovar \? volverDeLaRenovacion : undefined\) : volverDeLaEdicion\}/);
   assert.match(t, /const boton = document\.querySelector<HTMLElement>\(`\[data-editar-contrato="\$\{o\.leaseId\}"\]`\);\s*if \(boton\) \{ boton\.focus\(\);/);
   assert.match(t, /document\.querySelector<HTMLElement>\("\[data-ficha-titulo\]"\)/);
   assert.match(t, /data-editar-contrato=\{a\.leaseId\}/, "el botón de Corregir no se puede volver a encontrar");

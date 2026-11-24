@@ -191,6 +191,7 @@ const VIEJOS = [
   "--libre", "--libre-suave", "--libre-borde",
   "--entra", "--entra-txt", "--entra-suave", "--entra-borde",
   "--ocupado", "--ocupado-suave", "--ocupado-borde",
+  "--reservado", "--reservado-suave", "--reservado-borde", "--reservado-txt",
   "--resto",
   "--success", "--success-50", "--success-100",
   "--warning", "--warning-50", "--warning-100",
@@ -607,6 +608,11 @@ const PARES = [
   ["objeto", "--ink-4", "--surface"], ["objeto", "--ink-4", "--bg"],
   ["objeto", "--libre", "--bg"], ["objeto", "--libre", "--surface"],
   ["objeto", "--ocupado", "--bg"], ["objeto", "--ocupado", "--surface"],
+  // «Reservado» en azul (2026-11-24): la cuarta terna de estado, con el mismo
+  // patrón que las otras (texto ≥ 4,5 sobre papel, tarjeta y su `-suave`).
+  ["texto", "--reservado-txt", "--surface"], ["texto", "--reservado-txt", "--bg"],
+  ["texto", "--reservado-txt", "--reservado-suave"],
+  ["objeto", "--reservado", "--bg"], ["objeto", "--reservado", "--surface"],
   ["objeto", "--ring", "--surface"], ["objeto", "--ring", "--bg"],
   // el relleno del botón principal no llega a 3:1 contra la tarjeta blanca
   // (1,87:1) y no tiene por qué: quien dibuja el contorno del control es

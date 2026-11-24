@@ -12,6 +12,7 @@ import {
 } from "../../api/vender";
 import { describeError } from "../../api/client";
 import type { AvisosContrato } from "../../types";
+import { porTerminarDeLaVenta, type PorTerminar } from "../../utils/montajeDelContrato";
 import {
   isDoubleGondola, type RangeAvailability, type UnifiedFixture,
 } from "../../types/fixtures";
@@ -74,6 +75,10 @@ export interface ResumenContrato {
   /** «Editar contrato»: se corrigió en su lugar o se reemplazó (y por
    *  cuántos contratos nuevos), y si el contrato ya tenía su planometría. */
   editado?: { reemplazo: boolean; nuevos: number; conPlanometria: boolean; sinReenvio?: boolean };
+  /** Lo recién guardado cuyo aviso de montaje espera algo (la planometría, o
+   *  ubicar el porcentaje en la cara): se termina en «Contrato guardado», sin
+   *  ir a otra pantalla (2026-11-24). Vacío o ausente: nada que terminar ahí. */
+  porTerminar?: PorTerminar[];
 }
 
 /** Un espacio adentro del contrato que se está armando: una cara entera, una
@@ -988,8 +993,15 @@ export function useContrato({
       }
       const resp = await guardarContrato(lo);
 
-      // La planometría no va acá: se carga en Supervisar, en la ficha del
-      // espacio, con el contrato ya hecho (decisión de la dueña, 2026-10-20).
+      // La planometría no va en el formulario: se carga con el contrato ya
+      // hecho (decisión de la dueña, 2026-10-20). Desde el 2026-11-24 se puede
+      // adjuntar en «Contrato guardado», que recibe acá lo que quedó esperando.
+      const porTerminar = edita || tipo === "reserva" ? [] : porTerminarDeLaVenta(resp, lineasReales.flatMap((l) => (l.tipo === "pc"
+        ? [{ codigo: l.codigoCara, visible: `${l.visible} · ${pct(l.pb)}`, fixtureId: l.fixture.id, cara: l.face, pc: true }]
+        : l.items.map((it) => ({
+          codigo: it.codigo, fixtureId: it.fixture.id, cara: it.face,
+          visible: l.items.length > 1 && it.parte ? codigoVisibleDe(it.fixture.code, it.face, l.doble, parteDeSufijo(it.parte)) : l.visible,
+        })))));
       onGuardado({
         espacios: lineasReales.map((l) => (l.tipo === "pc" ? `${l.visible} · ${pct(l.pb)}` : l.visible)),
         proveedor: proveedor.trim(),
@@ -1004,6 +1016,7 @@ export function useContrato({
         caduca: tipo === "reserva" ? caduca : null,
         cobro,
         avisos: resp.avisos ?? undefined,
+        ...(porTerminar.length > 0 ? { porTerminar } : {}),
         ...(edita ? { editado: {
           reemplazo: resp.edicion?.modo === "reemplazo",
           nuevos: Math.max(1, resp.edicion?.reemplazado_por?.length ?? 1),

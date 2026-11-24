@@ -301,9 +301,14 @@ const RECHAZOS_CONOCIDOS = new Set([
 export interface PedidoDeDistribucion {
   /** El id del término a renovar: abre su formulario al entrar. */
   renovar?: number;
-  /** Se pidió desde Supervisar: al guardar la cara (o al salir) se vuelve ahí. */
-  volver?: "supervisar";
+  /** Desde dónde se pidió: al guardar la cara (o al salir) se vuelve ahí. */
+  volver?: VueltaDeDistribuir;
 }
+
+/** A dónde vuelve «Distribuir» al terminar: a Supervisar (Indicadores, o la
+ *  bandeja de Pendientes si se abrió desde ella) o a Contratos, a «Contrato
+ *  guardado» (2026-11-24). */
+export type VueltaDeDistribuir = "supervisar" | "contratos";
 
 export interface RechazoDelServidor {
   /** El `detail.code` del 409, tal cual: `nombres_repetidos`, `contratos_vivos`,
@@ -369,7 +374,7 @@ interface FixtureStore {
    *  la que se entró desde «Falta distribuir»), con el aviso de lo que pasó.
    *  Como `pedidoVender`: viaja por acá, `Dashboard.tsx` cambia de pestaña y la
    *  pantalla de sede lo muestra y lo suelta. No se persiste. */
-  pedidoSupervisar: { aviso: string | null; n: number } | null;
+  pedidoSupervisar: { aviso: string | null; n: number; a: VueltaDeDistribuir } | null;
   /** Pedido de abrir la FICHA de un espacio (el buscador, para quien trabaja
    *  en la tienda: no vende ni renueva, pero sí lee la ficha). Como
    *  `pedidoVender`: viaja por acá, el buscador cambia a Indicadores y la
@@ -479,7 +484,7 @@ interface FixtureStore {
   pedirVender: (fixtureId: string, cara: "A" | "B") => void;
   soltarPedidoVender: () => void;
   /** Volver a Sede → Supervisar, con un aviso (o sin). Lo consume DashboardView. */
-  pedirSupervisar: (aviso: string | null) => void;
+  pedirSupervisar: (aviso: string | null, a?: VueltaDeDistribuir) => void;
   soltarPedidoSupervisar: () => void;
   /** Abrir la ficha de este espacio. Lo consume DashboardView. */
   pedirFicha: (fixtureId: string, cara: "A" | "B") => void;
@@ -1008,8 +1013,8 @@ export const useFixtureStore = create<FixtureStore>()(
       pedirVender: (fixtureId, cara) =>
         set((state) => ({ pedidoVender: { fixtureId, cara, n: (state.pedidoVender?.n ?? 0) + 1 } })),
       soltarPedidoVender: () => set({ pedidoVender: null }),
-      pedirSupervisar: (aviso) =>
-        set((state) => ({ pedidoSupervisar: { aviso, n: (state.pedidoSupervisar?.n ?? 0) + 1 } })),
+      pedirSupervisar: (aviso, a = "supervisar") =>
+        set((state) => ({ pedidoSupervisar: { aviso, n: (state.pedidoSupervisar?.n ?? 0) + 1, a } })),
       soltarPedidoSupervisar: () => set({ pedidoSupervisar: null }),
       pedirFicha: (fixtureId, cara) =>
         set((state) => ({ pedidoFicha: { fixtureId, cara, n: (state.pedidoFicha?.n ?? 0) + 1 } })),

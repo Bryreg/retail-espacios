@@ -1891,6 +1891,8 @@ export default function Dashboard() {
   /** Tarifas y Temporadas, abiertas desde Ajustes, Ctrl K o «Más». */
   const [modalDeAjuste, setModalDeAjuste] = useState<"tarifas" | "temporadas" | null>(null);
   const cliente = useAuthStore((s) => s.cliente);
+  /** El dueño ve en el menú, además, Equipo y Cuenta y suscripción. */
+  const rolDeLaCuenta = useAuthStore((s) => s.rolCliente);
   const quien = useAuthStore((s) => s.email) ?? useAuthStore.getState().role ?? "anonimo";
   const planificando = usePlanograma((s) => s.abierta !== null);
   /** El alto del área de las pantallas, medido: Vender y Supervisar cuentan
@@ -1940,11 +1942,14 @@ export default function Dashboard() {
     if (pedidoVender && isAdmin) ir("contratos");
   }, [pedidoVender, isAdmin, ir]);
 
-  // Distribuir, al guardar una cara a la que se entró desde Supervisar: vuelve
+  // Distribuir, al guardar una cara, vuelve a donde se pidió (2026-11-24): a
+  // Contratos («Distribuir la cara» de «Contrato guardado») o, como siempre,
   // a Indicadores, que abre Supervisar con el aviso.
   const pedidoSupervisar = useFixtureStore((s) => s.pedidoSupervisar);
   useEffect(() => {
-    if (pedidoSupervisar && isAdmin) ir("indicadores");
+    if (!pedidoSupervisar || !isAdmin) return;
+    if (pedidoSupervisar.a === "contratos") ir("contratos");
+    else ir("indicadores");
   }, [pedidoSupervisar, isAdmin, ir]);
 
   /** Contratos, Indicadores e Inicio son la misma pantalla comercial
@@ -2036,8 +2041,9 @@ export default function Dashboard() {
       <FranjaDeEjemplo esAdmin={isAdmin} />
 
       <div className="armazon" data-modulo={efectivo}>
-        <MenuLateral actual={efectivo} esAdmin={isAdmin} clienteNombre={clienteNombre}
-          sede={sede} onAjustes={abrirAjustes} />
+        <MenuLateral actual={efectivo} esAdmin={isAdmin} esDuenio={rolDeLaCuenta === "owner"} clienteNombre={clienteNombre}
+          sede={sede} onAjustes={abrirAjustes}
+          onAbrirAjustes={ctx.abrirAjustes} onTarifas={isAdmin ? ctx.abrirTarifas : undefined} />
 
         <div className="armazon-der">
           <Topbar

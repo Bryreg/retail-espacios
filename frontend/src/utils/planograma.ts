@@ -361,3 +361,31 @@ export function filtrarCaras<T extends { comercializable: boolean; estado?: Esta
 export function sinLugarHoy(c: { estado?: EstadoDeLaCara; vendida_hasta?: string | null }): boolean {
   return !!c.vendida_hasta && (c.estado === undefined || c.estado === "sin_repartir");
 }
+
+/** Cómo va el montaje de una cara, dicho como en Plano › Caras. Lo usan la
+ *  lista de Caras y la ficha de un mueble que no se vende (2026-11-24). */
+export const TEXTO_DEL_MONTAJE_DE_LA_CARA: Record<EstadoDeMontaje, string> = {
+  no_rige: "Todavía no rige",
+  sin_montar: "Sin montar",
+  por_revisar: "Montada · falta revisar",
+  no_se_pudo: "No se pudo montar",
+  coincide: "Montada · coincide",
+  no_coincide: "No coincide",
+  sin_registro: "—",
+};
+
+/** El botón de una cara en Plano › Caras (cuando no se vende por porcentaje):
+ *  `null` si no lleva —vendida entera, o sin repartir para quien no puede
+ *  planificar—; si no, «Distribuir la cara», «Seguir y publicar», «Ver o
+ *  cambiar el reparto», «Revisar el montaje»… o «Ver la cara» para quien no
+ *  publica. Abre la cara (`usePlanograma().abrir`). La misma regla en la
+ *  lista de Caras y en la ficha del mueble (2026-11-24). */
+export function botonDeLaCara(
+  c: { estado?: EstadoDeLaCara; vendida_hasta?: string | null },
+  como: Pick<ComoEstaLaCara, "estado" | "boton">,
+  puede: boolean,
+): string | null {
+  if (sinLugarHoy(c)) return null;
+  if (!puede && como.estado === "sin_repartir") return null;
+  return puede ? como.boton : "Ver la cara";
+}

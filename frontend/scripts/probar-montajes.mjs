@@ -376,6 +376,69 @@ prueba("«Contrato guardado»: una renovación que heredó la planometría dice 
   assert.match(mv, /data-cargar-planometria/, "la nota no lleva a la ficha");
 });
 
+prueba("«Contrato guardado» deja terminar la venta ahí: qué espera cada contrato recién guardado (`porTerminarDeLaVenta`, 2026-11-24)", () => {
+  const avisos = (pendiente) => ({ smtp_listo: true, comercial: ["c@x"], montaje: [], proveedor: ["p@x"], montaje_pendiente: pendiente });
+  const punta = { codigo: "NAVE-PUN-07", visible: "PUN-07", fixtureId: "f1", cara: "A" };
+  const gondola = { codigo: "nave-gon-01", visible: "GON-01·A · 10 %", fixtureId: "f2", cara: "A", pc: true };
+  const guardado = {
+    contratos: [{ espacio: "NAVE-PUN-07", lease_id: 41 }],
+    participaciones: [{ cara: "NAVE-GON-01", espacio: "NAVE-GON-01-PC4", termino_id: 9, tipo: "contrato", lease_id: 42 }],
+    avisos: avisos([41, 42]),
+  };
+  // Una cara entera espera su planometría; un porcentaje, su lugar en la cara. Cada uno con SU contrato.
+  assert.deepEqual(M.porTerminarDeLaVenta(guardado, [punta, gondola]), [
+    { espacio: "NAVE-PUN-07", visible: "PUN-07", contrato: 41, falta: "planometria", fixtureId: "f1", cara: "A" },
+    { espacio: "NAVE-GON-01-PC4", visible: "GON-01·A · 10 %", contrato: 42, falta: "distribucion", fixtureId: "f2", cara: "A" },
+  ]);
+  // Sólo lo que quedó esperando: una renovación que heredó la planometría (su aviso ya salió) no se ofrece.
+  assert.deepEqual(M.porTerminarDeLaVenta({ ...guardado, avisos: avisos([42]) }, [punta, gondola]).map((p) => p.contrato), [42]);
+  assert.deepEqual(M.porTerminarDeLaVenta({ ...guardado, avisos: avisos([]) }, [punta, gondola]), []);
+  // Sin saber qué espera (un servidor de antes, o sin `avisos`), no se afirma nada.
+  assert.deepEqual(M.porTerminarDeLaVenta({ ...guardado, avisos: { ...avisos([]), montaje_pendiente: undefined } }, [punta, gondola]), []);
+  assert.deepEqual(M.porTerminarDeLaVenta({ ...guardado, avisos: null }, [punta, gondola]), []);
+  // Una reserva de porcentaje no tiene contrato: no hay nada que terminar.
+  assert.deepEqual(M.porTerminarDeLaVenta({
+    contratos: [], participaciones: [{ cara: "NAVE-GON-01", espacio: "NAVE-GON-01-PC4", tipo: "reserva", lease_id: null }], avisos: avisos([42]),
+  }, [gondola]), []);
+  // Nunca un contrato que no sea de lo que se mandó a guardar.
+  assert.deepEqual(M.porTerminarDeLaVenta({ contratos: [{ espacio: "NAVE-PUN-99", lease_id: 77 }], avisos: avisos([77]) }, [punta]), []);
+});
+
+prueba("«Qué pasa ahora» sigue a lo que se termina ahí: qué falta o qué pasó con el aviso (`pasoDelAvisoAlTerminar`)", () => {
+  const planometria = { espacio: "NAVE-PUN-07", visible: "PUN-07", contrato: 41, falta: "planometria", fixtureId: "f1", cara: "A" };
+  const porcentaje = { espacio: "NAVE-GON-01-PC4", visible: "GON-01·A · 10 %", contrato: 42, falta: "distribucion", fixtureId: "f2", cara: "A" };
+  assert.deepEqual(M.pasoDelAvisoAlTerminar([planometria], {}), {
+    hecho: false, texto: "Sale a quien monta cuando el espacio tenga su planometría: se adjunta arriba." });
+  assert.deepEqual(M.pasoDelAvisoAlTerminar([porcentaje], {}), {
+    hecho: false, texto: "Sale a quien monta cuando el porcentaje esté ubicado en la cara: «Distribuir la cara», arriba." });
+  assert.match(M.pasoDelAvisoAlTerminar([planometria, porcentaje], {}).texto, /cada espacio tenga su planometría y cada porcentaje esté ubicado en su cara/);
+  // Adjuntada la planometría: lo que el servidor dijo del aviso, y marcado sólo si salió de verdad.
+  const salio = { texto: "Salió el aviso de montaje a monta@x.", salio: true };
+  assert.deepEqual(M.pasoDelAvisoAlTerminar([planometria], { "NAVE-PUN-07": salio }), { hecho: true, texto: salio.texto });
+  const ejemplo = { texto: "No se avisó a nadie: la sede de ejemplo no manda correos.", salio: false };
+  assert.deepEqual(M.pasoDelAvisoAlTerminar([planometria], { "NAVE-PUN-07": ejemplo }), { hecho: false, texto: ejemplo.texto });
+  // Con algo todavía esperando, el paso dice qué falta (no «enviado»).
+  assert.equal(M.pasoDelAvisoAlTerminar([planometria, porcentaje], { "NAVE-PUN-07": salio }).hecho, false);
+  assert.match(M.pasoDelAvisoAlTerminar([planometria, porcentaje], { "NAVE-PUN-07": salio }).texto, /«Distribuir la cara», arriba\.$/);
+  // Al volver de «Distribuir la cara», la cara lleva lo que pasó y deja de ofrecerse.
+  const resumen = { proveedor: "X", porTerminar: [planometria, porcentaje] };
+  const vuelta = M.conLaCaraDistribuida(resumen, "f2", "A", "Listo: GON-01 · cara A quedó distribuida.");
+  assert.equal(vuelta.porTerminar[1].hecho, "Listo: GON-01 · cara A quedó distribuida.");
+  assert.equal(vuelta.porTerminar[0].hecho, undefined, "se marcó la planometría de otro espacio");
+  assert.equal(vuelta.proveedor, "X");
+  // Salir de Distribuir sin confirmar (sin aviso) deja todo como estaba: el enlace sigue.
+  assert.equal(M.conLaCaraDistribuida(resumen, "f2", "A", null), resumen);
+  assert.equal(M.conLaCaraDistribuida(resumen, "f2", "B", "Listo").porTerminar[1].hecho, undefined, "otra cara del mismo mueble");
+  // La pantalla usa estas cuentas, no frases sueltas.
+  const mv = fuente("src", "components", "Contrato", "ModoVender.tsx");
+  assert.match(mv, /const montaje = datos\.porTerminar\?\.length\s*\? pasoDelAvisoAlTerminar\(datos\.porTerminar, resultados\)\s*: montajeAlGuardar\(datos\.avisos\)\?\.aviso/);
+  const puerta = fuente("src", "components", "Contrato", "TerminarLaVenta.tsx");
+  assert.match(puerta, /texto: textoDelAvisoDeMontaje\(aviso\), salio: aviso\.estado === "salio" && aviso\.smtp_listo && aviso\.montaje\.length > 0 && !aviso\.sede_de_ejemplo/,
+    "«Contrato guardado» no dice el mensaje del aviso de montaje de la ficha, o da por enviado lo que no salió");
+  // El campo de la ficha avisa a quien lo monta con lo que pasó.
+  assert.match(fuente("src", "components", "Contrato", "Planometria.tsx"), /await buscar\(\);\s*onCargada\?\.\(r\.aviso_de_montaje \?\? null\);/);
+});
+
 prueba("«A unos 2 m del mostrador de carnes», no «de el mostrador» (2026-11-24)", () => {
   assert.equal(U.conPreposicion("de", "el mostrador de carnes"), "del mostrador de carnes");
   assert.equal(U.conPreposicion("a", "el mural de frutas y verduras"), "al mural de frutas y verduras");

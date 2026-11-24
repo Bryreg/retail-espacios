@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { LayoutGrid, Percent, RotateCcw, Shapes } from "lucide-react";
 import { useAbrirEnDistribucion } from "../components/Distribucion/ParticipacionesDeLaCara";
 import { describeError } from "../api/client";
-import { leerCaras, type CaraDeLaSede, type EstadoDeMontaje } from "../api/planogramas";
+import { leerCaras, type CaraDeLaSede } from "../api/planogramas";
 import { useAuthStore, selectIsAdmin } from "../store/authStore";
 import { useFixtureStore } from "../store/fixtureStore";
 import { usePlanograma } from "../store/planogramaStore";
-import { comoEstaLaCara, contarCaras, filtrarCaras, sinLugarHoy, type FiltroDeCaras } from "../utils/planograma";
+import { botonDeLaCara, comoEstaLaCara, contarCaras, filtrarCaras, sinLugarHoy, TEXTO_DEL_MONTAJE_DE_LA_CARA as MONTAJE, type FiltroDeCaras } from "../utils/planograma";
 import { fechaCorta } from "../utils/propuesta";
 import { conNombrePropio, familiaDe, nombresDeAntesDe, rotuloDeRecabra } from "../catalogo/nombresPropios";
 import "../caras.css";
@@ -27,16 +27,6 @@ import "../caras.css";
  */
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
-
-const MONTAJE: Record<EstadoDeMontaje, string> = {
-  no_rige: "Todavía no rige",
-  sin_montar: "Sin montar",
-  por_revisar: "Montada · falta revisar",
-  no_se_pudo: "No se pudo montar",
-  coincide: "Montada · coincide",
-  no_coincide: "No coincide",
-  sin_registro: "—",
-};
 
 type Grupo = "falta" | "en_curso" | "para_revisar" | "lista" | null;
 
@@ -147,6 +137,7 @@ export default function CarasDeLaSede() {
               <ul className="cs-lista" aria-label="Caras">
                 {filas.map((c) => {
                   const como = comoEstaLaCara(c);
+                  const boton = botonDeLaCara(c, como, puede);
                   // Vendida entera: lo libre no existe hasta que termine. Ni
                   // «Sin repartir» ni «Distribuir la cara».
                   const vendida = sinLugarHoy(c) ? c.vendida_hasta! : null;
@@ -182,11 +173,11 @@ export default function CarasDeLaSede() {
                               <Shapes {...ICONO} />Lo libre
                             </button>
                           </>
-                        ) : !vendida && (puede || como.estado !== "sin_repartir") && (
+                        ) : boton && (
                           <button type="button" className={como.tono === "falta" ? "cs-bt fuerte" : "cs-bt"}
                             onClick={() => abrir(c)} data-abrir-cara={c.codigo}>
                             {como.tono === "falta" ? <Shapes {...ICONO} /> : <LayoutGrid {...ICONO} />}
-                            {puede ? como.boton : "Ver la cara"}
+                            {boton}
                           </button>
                         )}
                       </div>

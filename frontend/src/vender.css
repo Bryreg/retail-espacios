@@ -622,15 +622,15 @@ html[data-tema="oscuro"] .vender {
 .lectura .dig { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 .lectura b { font-weight: 700; }
 .lectura .n { color: var(--libre-txt); }
-.vender .graf {
+.vender .graf, .inicio .graf {
   flex: 1;
   min-height: 0;
   padding: 0 14px 8px;
   display: flex;
 }
-.vender .graf > .libera-caja { flex: 1; min-width: 0; min-height: 0; display: flex; }
-.vender .graf > .libera-caja > svg { width: 100%; height: 100%; display: block; }
-.vender .graf > .libera-caja > svg:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.vender .graf > .libera-caja, .inicio .graf > .libera-caja { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.vender .graf > .libera-caja > svg, .inicio .graf > .libera-caja > svg { width: 100%; height: 100%; display: block; }
+.vender .graf > .libera-caja > svg:focus-visible, .inicio .graf > .libera-caja > svg:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .gChip { cursor: default; }
 .gChip rect { fill: var(--entra-suave); stroke: var(--entra-borde); stroke-width: 1; }
 .gChip text { font-family: var(--f-mono); font-size: var(--t-2xs); font-weight: 700; fill: var(--entra-txt); text-anchor: middle; }
@@ -983,7 +983,7 @@ html[data-tema="oscuro"] .vender {
   .vender > .barra-pantalla .pieza { height: 36px; }
   .vp > header { padding: 8px 14px 5px; }
   .vender .lienzo, .sup .vp-plano > .lienzo { padding: 0 12px 8px; }
-  .vender .graf { padding: 0 12px 6px; }
+  .vender .graf, .inicio .graf { padding: 0 12px 6px; }
   .vender .cuerpo { padding: 0 14px 0; }
   .espacios { gap: 5px; }
   .eitem { padding: 5px 9px; }
@@ -1048,11 +1048,11 @@ html[data-tema="oscuro"] .vender {
      los gestos termina antes de ellas (tres botones de 32 px, dos huecos de
      5 px y su margen), y si no entra se parte en dos renglones. */
   .herr-ayuda { right: calc(12px + 3 * 32px + 2 * 5px + var(--s2)); }
-  .vender .graf { flex: none; height: auto; overflow-x: auto; overflow-y: hidden; }
+  .vender .graf, .inicio .graf { flex: none; height: auto; overflow-x: auto; overflow-y: hidden; }
   /* La escalera no se aplasta: a lo angosto mide 880 px (como D) y se desliza,
      con los rótulos a su cuerpo real; el verificador midió 10 choques de
      texto a 390 px cuando el viewBox seguía a la caja angosta. */
-  .vender .graf > .libera-caja { min-width: 880px; height: 220px; }
+  .vender .graf > .libera-caja, .inicio .graf > .libera-caja { min-width: 880px; height: 220px; }
   .vp > header { flex-wrap: wrap; }
   .lectura { white-space: normal; }
   .clave { flex-wrap: wrap; }

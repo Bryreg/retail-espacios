@@ -606,6 +606,11 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   el dueño: la frase «El proveedor recibe el correo» no se ve en pantalla, porque la sede de ejemplo
   no manda correos (o se graba esa escena en una sede propia, o se cambia la frase).
 
+- **Punto de recuperación (2026-11-24).** Antes de llevar a producción la reorganización por rol, el
+  sistema quedó guardado como estaba en la rama fija `punto-de-recuperacion-2026-11-24` (`main` en
+  `e6ea8ac`). Cómo se vuelve a él: `docs/operacion.md` §17. La reorganización no toca el servidor ni
+  la base, así que volver es sólo código.
+
 **Lo que falta para hacer publicidad, del lado del dueño** (ninguno es código):
 
 1. **Legal.** La política de datos y los términos siguen como borrador con `[COMPLETAR]`; la
@@ -1343,8 +1348,11 @@ es un contrato o una reserva (sí hasta cuándo: «tomado hasta el 31 mar»). Lo
 servidor le manda a Vender salen neutros (`frase_tomada`, `vender._fila_de_rechazo`: ««X» está
 tomado del 2 nov al 30 nov: ajustá las fechas.», «Con esas fechas no entra: revisá la
 distribución en Supervisar.»), y un rechazo del guardado del plano se dice con una frase
-genérica, nunca con su `message`. **La planometría se carga sólo en Supervisar** (la ficha del
-espacio, con el contrato ya hecho), nunca en Vender ni en una reserva. El modo Distribución depende de UNA condición, `distribucionALaVista`
+genérica, nunca con su `message`. **La planometría se carga con el contrato ya hecho** —en la ficha
+del espacio, en su fila de Pendientes o, desde el 2026-11-24, en «Contrato guardado»
+(`TerminarLaVenta.tsx`, la ÚNICA puerta de Vender a las planometrías, que sólo conoce los contratos
+recién guardados)—, nunca en el formulario de Vender ni en una reserva. Ver *Reorganización del
+flujo (2026-11-24)*. El modo Distribución depende de UNA condición, `distribucionALaVista`
 (`StoreEditor3D.tsx`): sin Presentar, sin `privadoPara`, fuera del visor de Vender, sin reunión
 y sin primera persona; adentro, Presentar y la lámina están deshabilitados, y el visor de Vender
 nunca le pasa la capa a la escena (`probar-vender`). Vender dice «Por participación · queda
@@ -1955,6 +1963,210 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Organización por rol (2026-11-24)
+
+Pedido del dueño: «que cada persona tenga a mano lo que necesita para su trabajo». Quien administra
+revisa qué está libre, reservado y vendido, está pendiente de cuándo se libera cada espacio, abre lo
+vendido para revisar el montaje y abre los muebles de la tienda para revisar su planograma. **Ninguna
+regla del servidor cambió**: todo es dónde se ve cada pieza que ya existía.
+
+- **El Inicio de quien administra es el plano de su sede** (`Inicio.tsx` recibe `plano` y `libera`
+  de `DashboardView`; sólo con `inicioConPlano = inicio && isAdmin`). De arriba abajo: las cifras del
+  día; la tarjeta del plano de Indicadores › Plano (`tarjetaMapa`) con la ficha al lado al tocar un
+  mueble (`fichaEnPlano` también vale en el Inicio; ahí no hay globito: el toque abre la ficha) y, sin
+  nada elegido, «Pendientes de hoy»; «Cuándo se libera cada espacio» (`escaleraDe`, el panel de
+  Contratos, con el periodo de Contratos: el Inicio habla de un día y la escalera de un día no dice
+  nada); y «Actividad reciente». El trabajador sigue con su lista.
+- **La clave del plano de Supervisar dice libre, reservado y vendido** (Inicio e Indicadores ›
+  Plano): una reserva viva (`conLaReserva`), aunque arranque después, se pinta con el color de
+  «Reservado» de la clave de estados (`colorEstado().reserved`; azul desde la tercera tanda, abajo:
+  cada estado va con su palabra) y se cuenta aparte; «Tomado» se llama «Vendido» en Supervisar.
+  Contratos no cambió.
+- **La ficha revisa el montaje ahí mismo** (`MontajeDeLaFicha`): el estado con las palabras de
+  Montajes (`estadoDelContrato`, `TEXTO_DEL_ESTADO`), la foto del reporte y el botón de su fila
+  (`accionDelContrato`), que abre `MontajeEnElSitio` en un cajón. Sólo con la ficha al lado del
+  plano: en un cajón (Pendientes) la ventana quedaría debajo de la ficha, y ahí sigue «Resolver en
+  Montajes».
+- **La ficha de un mueble que no se vende dice su planograma** (`components/Planograma/
+  PlanogramaDelMueble.tsx`): por cara, lo de su fila de Plano › Caras (`leerCaras`,
+  `comoEstaLaCara`, y ahora `botonDeLaCara` y `TEXTO_DEL_MONTAJE_DE_LA_CARA` en `utils/planograma.ts`,
+  que Caras también usa) y el mismo botón, que abre la cara (`usePlanograma().abrir`). «La guía
+  salió» se lee como en Pendientes: rige, sin montar y sin aviso de quien monta es «Sin enviar», con
+  «Enviar guía» (la ventana de Pendientes). El envío en sí sólo queda en la bitácora.
+- **El menú, por el trabajo** (`MenuDeModulos.tsx`): administración y dueño ven Inicio · Vender
+  (Contratos) · Montar (Montajes, Planogramas = `/plano/caras`) · Seguir (Indicadores) · Preparar
+  (Plano de la sede, Mis muebles, Tarifas = la ventana de siempre); al final Planes y precio y
+  Ajustes; el dueño (`rolCliente === "owner"`) suma Equipo y Cuenta y suscripción (Ajustes en esa
+  sección). En el riel (640–1023 px, y siempre en el Plano) y en la barra del teléfono no entran: ahí
+  quedan las entradas de antes (`.solo-ancho`, `.rotulo-grupo`). El trabajador, como antes.
+- El Inicio del trabajador ya listaba las guías de planograma que tiene por armar («Ver la guía»,
+  tanda anterior): no se tocó.
+
+Pruebas: `e2e/organizacion-por-rol.e2e.ts` (A–D), `probar-armazon` (el menú y el rol del plano),
+`probar-lista-montajes` (el montaje en la ficha), `probar-planogramas` (`botonDeLaCara`), y los
+ajustes de `probar-camara`, `probar-por-vencer`, `probar-comercial` y `probar-vender`.
+
+### Organización por rol, tercera tanda (2026-11-24)
+
+Lo que el dueño pidió después de ver las dos tandas anteriores. **Ninguna regla del servidor
+cambió y no hay rutas nuevas**: todo reutiliza ventanas, clases y llamadas que ya existían.
+
+- **«Reservado» va en azul.** Libre verde, reservado azul, vendido rojo, vendido en parte ámbar
+  (recomendación aceptada por el dueño). Terna nueva `--reservado` / `-suave` / `-borde` / `-txt` en
+  `tema.css`, claro y oscuro, con el patrón de las otras tres; es el azul de los botones y enlaces
+  (#1570EF relleno, #1366D6 escrito; en oscuro #7FAEFF), con su propio nombre porque `--signal`
+  sólo puede pintar el botón principal (`probar-tema`). La usan el plano isométrico de Supervisar
+  (`ESTADO_CLARO`/`ESTADO_OSCURO.reserved`, mismos hex que el tema: `probar-camara` los compara),
+  la clave, `STATUS_META.reserved`, la pastilla `.pill.reservado` (`supervisar.css`; antes gris) y la
+  pastilla de una reserva en la ficha del plano 2D (`BADGE_DE_RESERVA`). **Se quedan en ámbar, a
+  propósito**: «Disponible en parte» de Contratos, «Por vencer», «Por participación»
+  (`META_DE_PARTICIPACION`, ahora desde `STATUS_META.expiring`). El Plano de la sede (2D y 3D)
+  se separó después: ver «Reservado» en el Plano de la sede, abajo.
+- **Editar y renovar vuelven a donde se estaba.** `DashboardView` anota al abrir de qué pantalla se
+  vino (`dondeEstoy`: Inicio, Indicadores o, desde Contratos, nada) en `origenDeEdicion.vuelta` y en
+  `vueltaDeRenovar`; «Contrato guardado» dice «Volver al Inicio» o «Volver a Indicadores»
+  (`ROTULO_DE_VOLVER`, `rotuloDeVolver` de `ModoVender`) y vuelve con la ficha abierta (`irA`). Una
+  renovación guardada desde una ficha ahora también ofrece volver. No depende de pantallas
+  perezosas: la comercial no se desmonta entre Inicio, Contratos e Indicadores.
+- **Publicar el planograma y enviar la guía, en un paso.** `PublicarVersion` trae «Enviar la guía a
+  quien corresponde» con la elección de `EnviarGuia` (`useDestinatarios`, `ElegirDestinatarios`,
+  `mandarLaGuia`: los mismos destinatarios y el mismo `POST /planogramas/guia/enviar`), marcado
+  cuando hay quien monta en la sede y el correo está listo; el botón dice «Publicar y enviar la
+  guía». Primero publica, después manda a la versión nueva. Los destinatarios se leen con una
+  versión ya publicada de la cara (el servidor los pide por versión); **la primera versión no tiene
+  ninguna**: va marcado y, al publicar, se lee y se manda a quien monta. Si no hay a quién o no
+  sale, publica igual y el aviso lo dice, con «Mandarla a quien corresponde» como antes.
+- **La planometría en grande del enlace de montaje** ya se abría en la misma página
+  (`VisorDeImagen`, desde el 2026-11-22; el manual v1.2 que dice «cierra esa pestaña» está
+  desactualizado). Ahora además se cierra con un toque en lo oscuro, afuera de la imagen.
+- **«No coincide con la tienda» en la ficha** (al lado del plano, sólo quien administra). La ventana
+  (`components/Supervisar/NoCoincideConLaTienda.tsx`, con `Dialogo`) ofrece según el estado
+  (`opcionesNoCoincide`, `utils/noCoincide.ts`, pura): libre → «Registrar el contrato» (`negociar`)
+  o «Sacarlo de venta» (`PATCH /spaces/{id}/status` a `maintenance`, lo de Plano › Estado); vendido
+  y por montar → «Registrar que no se pudo» (el formulario de Montajes con «No pude» marcado,
+  `modoInicial`); ya reportado montado → además «Marcar que no coincide» (`VerificarMontaje` con
+  `resultadoInicial`). **«Ocupado» a mano no existe** —el plano no lo ofrece a propósito
+  (`FloorPlan2D.cambiarEstado`)— y no se inventó: «Ocupado sin contrato» en Pendientes sale de datos
+  viejos, no de un botón.
+
+- **«Reservado» en el Plano de la sede (2D y 3D), cuarta tanda.** Antes el plano tenía un solo
+  ámbar («Reservado o vendido en parte» en la clave del 3D) y las reservas hechas en Contratos se
+  pintaban rojas (la fusión las deja `occupied`). Ahora, con la MISMA regla que el plano del Inicio:
+  `reservaViva`, `tomadaPorReserva` y `seVeReservada` (`utils/estadoComercial.ts`) leen la reserva
+  viva del mapa crudo de la base, cuentan el viejo «Reservado» a mano (`status: "reserved"`) como
+  reservado y dejan que lo vendido en parte mande; `estadoEnElPlano` (`utils/partes.ts`) arma el
+  estado que se pinta (`reserved` azul, `partial` ámbar). Las llaman `conLaReserva` y el plano de
+  `DashboardView`, `pintadoDe` y la ficha del 2D (`EstadoPintado`, `--reservado`) y `carasReservadas`
+  del 3D (por cara; `STATUS_COLORS.reserved` = #7FAEFF, el ámbar queda en `COLOR_EN_PARTE`). La clave
+  del 3D dice «Reservado» y «Vendido en parte» por separado; la del 2D son los filtros, que ya decían
+  «Vendido en parte» y «Reservados». El «Reservado» a mano no tenía razón escrita para ir en ámbar
+  (era la clave compartida): va azul. **Sigue como estaba** (anotado, no tocado): el borde ámbar del
+  espacio interno «reservado» de una góndola (`slotStatusBorder`; su pastilla, que sale de
+  `STATUS_META.reserved`, ahora es azul). Recorrido: `e2e/plano-reservado.e2e.ts`; pruebas en
+  `probar-comercial`, `probar-muebles`, `probar-plano` y `probar-pulido-plano`.
+
+- **Lo que quedaba del Plano de la sede, quinta tanda (aprobado por el dueño).**
+  - *El panel del 3D ya no dice «Ocupado» de una reserva.* La pastilla y el borde del panel
+    comercial salen del mismo estado que se ve (`MetaDeEstado` con su `borde`): una reserva viva
+    de la cara A —leída con `carasReservadas`, la misma regla que pinta la escena— dice
+    «Reservado» en azul (`STATUS_META.reserved` = `bg-reservado/20 text-reservado`; la clase
+    `reservado` de `tailwind.config.js` apunta a la terna `--reservado` de `tema.css`); «Parcial»
+    tiene su propio `META_EN_PARTE`, en ámbar (antes se armaba con `STATUS_META.reserved`); lo
+    ocupado sigue rojo y sólo ahí late el punto rojo. El borde del panel sigue a la pastilla (antes
+    seguía a `fix.status`: una cara por participación «Tomada» tenía borde verde; ahora rojo).
+  - *Los filtros del 2D llevan su color.* «Libres», «Ocupados», «Vendido en parte» y «Reservados»
+    llevan la muestra de la clave del plano del Inicio (`.p2-muestra` en `plano.css`, la forma de
+    `.clave i`), con el color con que se pinta la cara (`STATUS_COLORS`) y su `-borde`
+    (`BORDE_DE_LA_MUESTRA`). «Todos», «Por vencer» y «Vencidos» no son un color del plano: sin
+    muestra. Las palabras se quedan. Antes la falta de color era una decisión escrita; el dueño la
+    cambió porque los filtros son la leyenda del 2D.
+  - *Una puerta, un tramo o un entrepaño vendido pinta la cara en ámbar en el 2D.* `pintadoDe`
+    pasa por `dispoDelPlano`: para una cara por participación, la misma `dispoDeLaCara` de antes
+    (la que lee la ficha); para una con partes, `disponibilidadDeCara` de HOY con el mapa crudo y
+    `indiceDePartes` —la cuenta del Inicio—: algo vendido es «Vendido en parte» (ámbar); todas las
+    partes vendidas, tomada (rojo, como en el Inicio). El punto rojo de cada parte vendida se queda:
+    dice CUÁL está vendida.
+  - Anotado, no tocado: el cartel del mouse del 3D (`estadoQueSeVe` sobre `fix.status`) sigue
+    diciendo «Ocupado» de una reserva hecha en Contratos; en el 2D, una cara con TODAS sus partes
+    vendidas se pinta roja pero el filtro «Ocupados» no la cuenta (mira `status` de la cara) y su
+    ficha no dice «Ocupado»; el borde ámbar del espacio interno reservado (arriba).
+  Recorrido: `e2e/plano-de-la-sede.e2e.ts`; pruebas en `probar-comercial` (la «quinta tanda»,
+  ejecutada) y `probar-muebles` (el panel y el cartel del 3D).
+
+Pruebas: `e2e/ficha-y-vueltas.e2e.ts` (A–D), `probar-tema` (la terna y su contraste),
+`probar-camara` (el azul del plano y la clave), `probar-comercial` (la vuelta y su rótulo),
+`probar-planogramas` (publicar y enviar), `probar-lista-montajes` (`opcionesNoCoincide` ejecutado,
+el «no» marcado, el toque afuera del visor), y los ajustes de `probar-plano`.
+
+### Reorganización del flujo (2026-11-24)
+
+Decisión del dueño, al leer los manuales: «una tarea empieza en una pantalla y el botón para
+terminarla está en otra». **No es un rediseño**: no cambió un color, un tamaño ni una tarjeta. Lo
+que cambió es DÓNDE se abre una ventana que ya existía y a dónde vuelve la persona al terminar.
+Regla de trabajo para lo que siga: reusar los componentes y las clases que hay; si algo pide diseñar
+algo nuevo, no se hace: se anota. **Ninguna regla del servidor cambió**: el aviso de montaje sigue
+esperando el plano de la cara (*El correo de montaje espera al plano de la cara*).
+
+**1. «Contrato guardado» deja terminar la venta ahí.** Antes: guardar → Indicadores → la ficha del
+espacio → adjuntar (tres pantallas); y un porcentaje, además, Pendientes o el plano para
+distribuirlo. Ahora, en la misma tarjeta:
+
+- por cada espacio recién guardado cuyo aviso espera la planometría, el campo de la ficha
+  (`Contrato/Planometria.tsx`, con ese contrato) y su mismo mensaje de qué pasó con el aviso; el
+  paso «Aviso de montaje» de «Qué pasa ahora» lo sigue (`pasoDelAvisoAlTerminar`);
+- por cada porcentaje de cara, el enlace «Distribuir la cara»: abre la distribución de siempre (el
+  3D) y **vuelve a Contratos**, con «Contrato guardado» como estaba y lo que pasó anotado.
+- «Ver la ficha» y «Armar otro contrato» siguen. Una reserva o una edición no ofrecen nada de esto.
+
+Cómo: el guardado ya contestaba qué contratos quedaban esperando (`avisos.montaje_pendiente`, con
+`contratos` y `participaciones`); `porTerminarDeLaVenta` (`utils/montajeDelContrato.ts`, pura) arma
+la lista y viaja en `ResumenContrato.porTerminar`. La pinta `Contrato/TerminarLaVenta.tsx`, que es
+**la única puerta de Vender a las planometrías**: el formulario sigue sin campo de archivo (decisión
+de la dueña, 2026-10-20: la planometría se carga con el contrato ya hecho) y `probar-vender` vigila
+que la puerta se monte sólo en «Contrato guardado», con los contratos recién guardados y sin plata.
+La vuelta de Distribuir: `PedidoDeDistribucion.volver` ahora es `"supervisar" | "contratos"`
+(`VueltaDeDistribuir`, `fixtureStore.ts`); la pantalla comercial se desmonta al ir al 3D, así que lo
+guardado espera en el armazón (`ventaPorRetomar`, `armazonStore.ts`) y se retoma al volver
+(`conLaCaraDistribuida`).
+
+**2. Pendientes resuelve en el sitio.** La fila abre la MISMA ventana que antes se abría en otro
+módulo, encima de la bandeja; al resolver, la fila sale de la lista y la bandeja sigue abierta.
+
+| Fila | Antes | Ahora |
+|---|---|---|
+| Falta planometría → «Cargar planometría» | cerraba la bandeja y abría la ficha en Indicadores | abre la carga EN la fila (`Planometria`); arriba queda «Listo: … ya tiene su planometría.» y lo del aviso |
+| Contratado sin montar / Montaje sin reporte | «Ir a Montajes» (otra pantalla, la fila marcada) | «Registrar montaje»: el formulario de Montajes en un cajón encima |
+| No se pudo montar | sólo abría la ficha | «Resolver»: el registro (`VerificarMontaje`) con «Registrar de nuevo» |
+| Falta distribuir → «Distribuir» | iba al 3D y volvía a Indicadores | **igual que antes**: va al 3D (necesita la pantalla completa) y vuelve a Indicadores. Volver a la bandeja se intentó y se retiró: la vuelta dependía del orden en que cargaba el 3D y no era confiable (2026-11-24) |
+
+Las reservas, «Renovar», las ventas por cargar y los planogramas ya se resolvían en el sitio y no se
+tocaron. Cómo: `components/Montaje/MontajeEnElSitio.tsx` importa de `pages/MountView.tsx` el
+formulario conectado (`FormularioDelTablero`) y el espacio armado desde el plano
+(`pendienteDelCodigo`): nada se copió. El verbo del botón es el de Montajes (`accionDelContrato`,
+`utils/montajes.ts`).
+
+**3. El Inicio de quien trabaja en la tienda le deja hacer su trabajo.** Antes: Inicio → Montajes →
+filtrar → abrir el formulario. Ahora «Pendientes de hoy» le lista cada montaje por resolver —los
+mismos que cuenta «Montajes por resolver»— con el botón de su fila de Montajes («Registrar
+montaje», «Ver registro», «Ver qué corregir», «Ver la guía»), que abre ahí esa ventana; al guardar
+se vuelve al Inicio con «Listo: … quedó reportado como montado.». Sin plata: ni la fila ni lo que
+abre la llevan (`probar-lista-montajes`). Montajes sigue igual.
+
+**Lo que NO se hizo, a propósito** (decisiones del dueño):
+
+- **«Montado, sin verificar» de un contrato no tiene fila en Pendientes** (sólo los planogramas
+  la tienen): sumarla cambia qué cuenta la pastilla roja. Si se quiere, la ventana ya está
+  (`VerificarMontaje` por `MontajeEnElSitio`).
+- En Montajes, «Adjuntar planometría» y «Ubicar la zona» siguen llevando a la ficha y al 3D con la
+  barra «Volver a Montajes» (2026-11-22): Montajes no se tocó.
+- En la fila «Montaje sin reporte» de un contrato al que además le falta la planometría, Pendientes
+  ofrece «Registrar montaje» (lo que resuelve ESA fila) y Montajes, «Adjuntar planometría» (su
+  primera fila pendiente): las dos cosas están en la bandeja, cada una en su sección.
+
+Pruebas: `e2e/reorganizacion.e2e.ts` (los tres cambios, de punta a punta), `probar-montajes`
+(`porTerminarDeLaVenta`, `pasoDelAvisoAlTerminar`), `probar-lista-montajes` (el verbo, las piezas
+reusadas, sin plata), `probar-vender` (la puerta), `probar-distribucion` (la vuelta).
 
 ### Un solo nombre por mueble (2026-11-24)
 

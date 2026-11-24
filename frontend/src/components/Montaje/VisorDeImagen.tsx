@@ -9,7 +9,8 @@ import { X, ZoomIn, ZoomOut } from "lucide-react";
  *
  * Acercar agranda la imagen dentro de un recuadro con su propio desplazamiento
  * (se arrastra con el dedo); tocar dos veces la imagen alterna entre entera y
- * acercada. Escape y «Cerrar» vuelven al formulario donde estaba.
+ * acercada. Escape, «Cerrar» o un toque afuera de la imagen vuelven al
+ * formulario donde estaba.
  */
 const PASOS = [1, 1.75, 2.5, 4] as const;
 
@@ -63,14 +64,18 @@ export default function VisorDeImagen({ url, titulo, onCerrar }: { url: string; 
         <button type="button" style={boton} onClick={() => ir(paso + 1)} disabled={paso === PASOS.length - 1} aria-label="Acercar"><ZoomIn size={18} aria-hidden /></button>
         <button ref={cerrar} type="button" style={boton} onClick={onCerrar}><X size={18} aria-hidden /> Cerrar</button>
       </div>
-      <div ref={marco} style={{ flex: 1, minHeight: 0, overflow: "auto", touchAction: "pan-x pan-y pinch-zoom", display: "grid", placeItems: zoom === 1 ? "center" : "start" }}>
+      {/* Un toque en lo oscuro, afuera de la imagen, la cierra (2026-11-24):
+          en el celular es lo primero que se intenta. Sobre la imagen no: ahí
+          se toca para acercar y se arrastra. */}
+      <div ref={marco} data-visor-fondo onClick={(e) => { if (e.target === e.currentTarget) onCerrar(); }}
+        style={{ flex: 1, minHeight: 0, overflow: "auto", touchAction: "pan-x pan-y pinch-zoom", display: "grid", placeItems: zoom === 1 ? "center" : "start" }}>
         <img src={url} alt={titulo} draggable={false} onDoubleClick={() => ir(paso === 0 ? 2 : 0)}
           style={zoom === 1
             ? { maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }
             : { width: `${zoom * 100}%`, maxWidth: "none", height: "auto", display: "block" }} />
       </div>
       <p style={{ margin: 0, padding: "8px 12px calc(10px + env(safe-area-inset-bottom))", color: "rgba(255,255,255,.75)", fontSize: 12.5, textAlign: "center" }}>
-        Toca dos veces para acercar · arrastra para moverte
+        Toca dos veces para acercar · arrastra para moverte · toca afuera o «Cerrar» para volver
       </p>
     </div>
   );

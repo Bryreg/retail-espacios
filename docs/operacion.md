@@ -730,3 +730,34 @@ Un reinicio o un despliegue no la devuelven a la base principal.
 **Volver atrás** no tiene botón, a propósito: apuntar otra vez a la base principal
 sería volver a los datos del día de la mudanza y perder lo trabajado después. Si
 hiciera falta, es una restauración (§4) y se decide con calma.
+
+## 17. Punto de recuperación antes de la reorganización por rol (2026-11-24)
+
+El dueño pidió poder volver atrás si la organización nueva (el plano como
+Inicio de quien administra, el menú por trabajo, la ficha con el montaje y el
+planograma) no convence.
+
+**Dónde está.** En GitHub, la rama fija `punto-de-recuperacion-2026-11-24`
+guarda el sistema tal como estaba en producción ese día: `main` en el commit
+`e6ea8ac`, después del PR 131 y antes de la rama `claude/reorganizacion-flujo`.
+Esa rama no se toca, no se borra y no se le sube nada.
+
+**Qué cubre.** El código completo: pantallas, servidor y documentación. La
+reorganización **no cambia el servidor ni la base de datos** (no trae
+migraciones ni rutas nuevas), así que volver atrás es sólo código: los
+contratos, los planos y las fotos siguen como estén.
+
+**Cómo se vuelve.**
+
+1. Si la reorganización todavía no se mergeó a `main`: no hay nada que deshacer.
+2. Si ya se mergeó: se abre un PR que revierte ese merge (deja `main` con el
+   contenido de `punto-de-recuperacion-2026-11-24`), se espera a que las
+   verificaciones queden en verde y se mergea. Render despliega solo. No se
+   reescribe la historia ni se fuerza ningún push.
+3. Lo que se haya mergeado DESPUÉS de la reorganización se revisa caso por caso
+   antes de revertir, para no llevarse por delante un arreglo que no tiene que
+   ver.
+
+**Los datos son otra copia.** Este punto no guarda contratos ni planos. La copia
+de los datos de cada supermercado se baja desde Ajustes › Cuenta › «Copia de
+seguridad», y la de toda la base se hace como dice la §4.

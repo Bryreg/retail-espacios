@@ -6734,7 +6734,8 @@ const compiladoReglas = await build({
   stdin: {
     contents: [
       'export { dispoPorParticipacion } from "./src/utils/participaciones.ts";',
-      'export { porParticipacion, rotuloPorOcupacion, PALABRA_POR_OCUPACION, notaDeEstadoPorOcupacion, POR_QUE_NO_SE_OFRECE } from "./src/utils/partes.ts";',
+      'export { porParticipacion, rotuloPorOcupacion, PALABRA_POR_OCUPACION, notaDeEstadoPorOcupacion, POR_QUE_NO_SE_OFRECE, estadoEnElPlano, codigoDeParte } from "./src/utils/partes.ts";',
+      'export { reservaViva, tomadaPorReserva } from "./src/utils/estadoComercial.ts";',
       'export { carasDe, fullSpaceCode } from "./src/types/espacio.ts";',
       'export { formasDeVenderDe, vendePorPartes, cambioParaDividir, revisarCambioDePartes, POR_PARTICIPACION } from "./src/utils/partesDelMueble.ts";',
     ].join("\n"),
@@ -6746,17 +6747,26 @@ const RG = await import("data:text/javascript;base64," + Buffer.from(compiladoRe
 
 prueba("el color de estado de una cara por participación sale de la ocupación: lo contratado no se ve libre (ejecutado)", () => {
   assert.match(editorCodigo, /const sc = neutro\s*\? COLOR_NEUTRO\s*: colorDeEstado \?\? \(isRentable\(fixture\)/, "`FixtureMesh` no pinta el color por ocupación (o Presentar lo pinta)");
-  assert.match(cuerpoEscena, /colorDeEstado=\{coloresDeEstado\?\.get\(fix\.id\)\}/);
+  // (Cuarta tanda: la reserva de la cara manda; si no, el de la ocupación.)
+  assert.match(cuerpoEscena, /colorDeEstado=\{colorDeLaCara\("A"\)\}/);
+  assert.match(cuerpoEscena, /reservadas\?\.get\(fix\.id\)\?\.has\(cara\) \? STATUS_COLORS\.reserved : coloresDeEstado\?\.get\(fix\.id\)/);
   const i = editorCodigo.indexOf("function ocupacionDelMueble(");
   const j = editorCodigo.indexOf("function textoDeOcupacion(", i);
   assert.ok(i > 0 && j > i, "no se encontró la cuenta del color por ocupación");
-  const STATUS_COLORS = { free: "verde", occupied: "rojo", reserved: "ambar" };
+  // Cuarta tanda (2026-11-24): «Reservado» es azul y lo vendido en parte se
+  // queda en ámbar (`COLOR_EN_PARTE`): ya no comparten color.
+  const STATUS_COLORS = { free: "verde", occupied: "rojo", reserved: "azul" };
   const STATUS_META = { free: { bg: "bg-v", text: "t-v", label: "Disponible" }, occupied: { bg: "bg-r", text: "t-r", label: "Ocupado" },
     reserved: { bg: "bg-a", text: "t-a", label: "Reservado" }, maintenance: { bg: "bg-m", text: "t-m", label: "Mantenimiento" } };
-  const { ocupacionDelMueble, coloresPorOcupacion, estadoQueSeVe } = new Function(
+  // «Parcial» en su ámbar (`META_EN_PARTE`, 2026-11-24): ya no se arma con el
+  // azul de «Reservado».
+  const META_EN_PARTE = { bg: "bg-am", text: "t-am", label: "Parcial" };
+  const { ocupacionDelMueble, coloresPorOcupacion, estadoQueSeVe, carasReservadas } = new Function(
     "porParticipacion", "fullSpaceCode", "carasDe", "dispoPorParticipacion", "STATUS_COLORS", "STATUS_META", "PALABRA_POR_OCUPACION",
-    `${esbuildTransform(editorCodigo.slice(i, j))}\nreturn { ocupacionDelMueble, coloresPorOcupacion, estadoQueSeVe };`,
-  )(RG.porParticipacion, RG.fullSpaceCode, RG.carasDe, RG.dispoPorParticipacion, STATUS_COLORS, STATUS_META, RG.PALABRA_POR_OCUPACION);
+    "COLOR_EN_PARTE", "reservaViva", "tomadaPorReserva", "estadoEnElPlano", "codigoDeParte", "META_EN_PARTE",
+    `${esbuildTransform(editorCodigo.slice(i, j))}\nreturn { ocupacionDelMueble, coloresPorOcupacion, estadoQueSeVe, carasReservadas };`,
+  )(RG.porParticipacion, RG.fullSpaceCode, RG.carasDe, RG.dispoPorParticipacion, STATUS_COLORS, STATUS_META, RG.PALABRA_POR_OCUPACION,
+    "ambar", RG.reservaViva, RG.tomadaPorReserva, RG.estadoEnElPlano, RG.codigoDeParte, META_EN_PARTE);
   const hoy = "2026-10-17";
   const rob = (id, code) => ({ id, code, type: "robatope", w: 0.3, d: 0.4, h: 1.6, partes: { division: "participacion" } });
   const muebles = [rob("r1", "ROB-01"), rob("r2", "ROB-02"), rob("r3", "ROB-03"),
@@ -6779,21 +6789,40 @@ prueba("el color de estado de una cara por participación sale de la ocupación:
   assert.equal(c.has("x"), false, "un mueble que no se vende por participación se pinta por la ocupación");
   assert.equal(coloresPorOcupacion(muebles, undefined, "NAVE").size, 0);
   assert.deepEqual(ocupacionDelMueble(muebles[1], o, "NAVE"), [{ cara: "A", dispo: "parcial", quedaPb: 7500 }]);
+  // «Reservado» por cara, con la regla del Inicio (`estadoEnElPlano`): la
+  // reserva viva del mapa crudo (la fusión la deja `occupied`), el «Reservado»
+  // a mano, y lo vendido en parte manda.
+  const pun = (id, code, status) => ({ id, code, type: "punta", w: 1, d: 0.6, h: 1.6, status });
+  const crudo = { "NAVE-PUN-06": { status: "occupied", reservaHasta: "2026-12-01" }, "NAVE-GON-02-B": { status: "occupied", reservado: true },
+    "NAVE-ROB-02": { status: "free", reservaHasta: "2026-12-01" }, "NAVE-PUN-01": { status: "occupied" } };
+  const gon2 = { id: "g2", code: "GON-02", type: "gondola", gondolaType: "double", w: 2.5, d: 0.9, h: 1.8, status: "occupied" };
+  const rs = carasReservadas([pun("p6", "PUN-06", "occupied"), pun("p1", "PUN-01", "occupied"), pun("p9", "PUN-09", "reserved"), gon2,
+    rob("r2", "ROB-02")], o, "NAVE", crudo, new Map([["g2", "occupied"]]));
+  assert.deepEqual([...(rs.get("p6") ?? [])], ["A"], "una reserva viva hecha en Contratos no se pinta «Reservado» en el 3D");
+  assert.equal(rs.has("p1"), false, "un contrato se pinta «Reservado»");
+  assert.deepEqual([...(rs.get("p9") ?? [])], ["A"], "el «Reservado» a mano de antes dejó de verse «Reservado»");
+  assert.deepEqual([...(rs.get("g2") ?? [])], ["B"], "la reserva de la cara B pinta la A (o no pinta la B)");
+  assert.equal(rs.has("r2"), false, "una cara vendida en parte con una reserva perdió su ámbar");
   // El cartel de estado (el del mouse y el del panel) dice lo mismo que la
   // banda: lo contratado no dice «Disponible» (pedido §6).
   const visto = (m) => estadoQueSeVe(STATUS_META.free, ocupacionDelMueble(m, o, "NAVE"));
   assert.equal(visto(muebles[0]).label, "Tomada", "un robatope con su cara repartida al 100 % dice «Disponible» (o «Ocupado», que el plano y Supervisar no dicen)");
   assert.equal(visto(muebles[0]).bg, STATUS_META.occupied.bg);
   assert.equal(visto(muebles[1]).label, "Parcial", "una cara con 25 % comprometido dice «Disponible»");
-  assert.equal(visto(muebles[1]).bg, STATUS_META.reserved.bg);
+  assert.equal(visto(muebles[1]).bg, META_EN_PARTE.bg, "«Parcial» dejó el ámbar (o tomó el azul de «Reservado»)");
+  assert.notEqual(visto(muebles[1]).bg, STATUS_META.reserved.bg);
   assert.equal(visto(muebles[3]).label, "Parcial", "una doble con una cara tomada y la otra libre dice «Disponible»");
   assert.equal(visto(muebles[2]), STATUS_META.free, "una cara sin nada comprometido cambia de cartel");
   assert.equal(visto(muebles[4]), STATUS_META.free, "un mueble que no se vende por participación cambia de cartel");
   assert.match(editorCodigo, /const ocupacionHover = ocupacionDelMueble\(fix, ocupacionDeLaSede, sede\);\s*const sm = estadoQueSeVe\(STATUS_META\[fix\.status\], carasQuePintan\(ocupacionHover, fix\.status, estadoDeB\.get\(fix\.id\)\)\);/,
     "el cartel del mouse dice «Disponible» sobre lo contratado");
   const panelCartel = cuerpoDe("function CommercialPanel(", "export class CanvasErrorBoundary");
-  assert.match(panelCartel, /const sm {2}= estadoQueSeVe\(STATUS_META\[fix\.status\],\s*carasQuePintan\(ocupacionDelMueble\(fix, ocupacionDelPanel, sedeDelPanel\), fix\.status, estadoDeLaB\)\);/,
+  // (Quinta tanda, 2026-11-24: antes, la reserva viva de la cara A con la
+  // regla de la escena, `carasReservadas`; si no, lo de siempre.)
+  assert.match(panelCartel, /const sm {2}= reservadaLaA \? STATUS_META\.reserved : estadoQueSeVe\(STATUS_META\[fix\.status\],\s*carasQuePintan\(ocupacionDelMueble\(fix, ocupacionDelPanel, sedeDelPanel\), fix\.status, estadoDeLaB\)\);/,
     "el cartel del panel dice «Disponible» sobre lo contratado");
+  assert.match(panelCartel, /carasReservadas\(\[fix\], ocupacionDelPanel, sedeDelPanel, estadoCrudo, new Map\(\[\[fix\.id, estadoDeLaB\]\]\)\)\.get\(fix\.id\)\?\.has\("A"\)/,
+    "el panel lee la reserva con otra regla que la escena");
   // El cartel del mouse: anónimo.
   assert.match(editorCodigo, /\{ocupacionHover && <p className="mt-0\.5 text-\[10px\] text-dark-ink-2" data-ocupacion-participacion>\{textoDeOcupacion\(ocupacionHover\)\}<\/p>\}/);
   assert.match(editorCodigo, /return `Por participación · queda \$\{/);
@@ -6808,10 +6837,11 @@ prueba("el Editor 3D dice de una cara por participación la MISMA palabra que el
   const j = editorCodigo.indexOf("function textoDeOcupacion(", i);
   const STATUS_META = { free: { bg: "bg-v", text: "t-v", label: "Disponible" }, occupied: { bg: "bg-r", text: "t-r", label: "Ocupado" },
     reserved: { bg: "bg-a", text: "t-a", label: "Reservado" }, maintenance: { bg: "bg-m", text: "t-m", label: "Mantenimiento" } };
+  const META_EN_PARTE = { bg: "bg-am", text: "t-am", label: RG.PALABRA_POR_OCUPACION.parcial };
   const { estadoQueSeVe } = new Function(
-    "porParticipacion", "fullSpaceCode", "carasDe", "dispoPorParticipacion", "STATUS_COLORS", "STATUS_META", "PALABRA_POR_OCUPACION",
+    "porParticipacion", "fullSpaceCode", "carasDe", "dispoPorParticipacion", "STATUS_COLORS", "STATUS_META", "PALABRA_POR_OCUPACION", "META_EN_PARTE",
     `${esbuildTransform(editorCodigo.slice(i, j))}\nreturn { estadoQueSeVe };`,
-  )(RG.porParticipacion, RG.fullSpaceCode, RG.carasDe, RG.dispoPorParticipacion, {}, STATUS_META, RG.PALABRA_POR_OCUPACION);
+  )(RG.porParticipacion, RG.fullSpaceCode, RG.carasDe, RG.dispoPorParticipacion, {}, STATUS_META, RG.PALABRA_POR_OCUPACION, META_EN_PARTE);
   // La palabra del 3D es la de la ficha del plano para la misma ocupación.
   const tomada = estadoQueSeVe(STATUS_META.free, [{ cara: "A", dispo: "tomado" }]);
   const parcial = estadoQueSeVe(STATUS_META.free, [{ cara: "A", dispo: "parcial" }]);
@@ -6819,7 +6849,9 @@ prueba("el Editor 3D dice de una cara por participación la MISMA palabra que el
   assert.equal(parcial.label, RG.rotuloPorOcupacion("free", { dispo: "parcial" }));
   assert.deepEqual([tomada.label, parcial.label], ["Tomada", "Parcial"]);
   // El color sigue siendo el de la banda (rojo / ámbar), y la palabra de la base no cambia.
-  assert.deepEqual([tomada.bg, tomada.text, parcial.bg, parcial.text], ["bg-r", "t-r", "bg-a", "t-a"]);
+  // (2026-11-24: «Parcial» en su ámbar propio, `META_EN_PARTE`; antes salía
+  // de `STATUS_META.reserved`, que ahora es el azul de «Reservado».)
+  assert.deepEqual([tomada.bg, tomada.text, parcial.bg, parcial.text], ["bg-r", "t-r", "bg-am", "t-am"]);
   assert.equal(STATUS_META.occupied.label, "Ocupado", "la prueba cambió la tabla de estados");
   // Una doble con las dos caras tomadas: «Tomada»; con una sola, «Parcial».
   assert.equal(estadoQueSeVe(STATUS_META.free, [{ cara: "A", dispo: "tomado" }, { cara: "B", dispo: "tomado" }]).label, "Tomada");
@@ -6827,7 +6859,10 @@ prueba("el Editor 3D dice de una cara por participación la MISMA palabra que el
   // Nada escrito a mano en el 3D: la palabra es la de `utils/partes.ts`.
   const fn = editorCodigo.slice(editorCodigo.indexOf("function estadoQueSeVe("), editorCodigo.indexOf("function textoDeOcupacion("));
   assert.match(fn, /return \{ \.\.\.STATUS_META\.occupied, label: PALABRA_POR_OCUPACION\.tomado \};/);
-  assert.match(fn, /return \{ \.\.\.STATUS_META\.reserved, label: PALABRA_POR_OCUPACION\.parcial \};/);
+  assert.match(fn, /return META_EN_PARTE;/);
+  assert.match(editorCodigo, /const META_EN_PARTE: MetaDeEstado = \{ bg:"bg-warning\/20", text:"text-warning", label: PALABRA_POR_OCUPACION\.parcial, borde: COLOR_EN_PARTE \};/,
+    "«Parcial» dejó el ámbar o escribe la palabra a mano");
+  assert.ok(!/STATUS_META\.reserved/.test(fn), "«Parcial» se arma otra vez con el color de «Reservado»");
   assert.ok(!/return STATUS_META\.occupied;|"Tomada"|"Parcial"/.test(fn), "el 3D escribe la palabra a mano (o vuelve a «Ocupado»)");
 
   // La nota de «Estado fixture»: la misma frase que el selector del plano.
@@ -6835,7 +6870,7 @@ prueba("el Editor 3D dice de una cara por participación la MISMA palabra que el
   assert.equal(nota, "Se ve «Tomada»: lo dice la ocupación de hoy de sus participaciones.");
   assert.match(nota, /lo dice la ocupación de hoy de sus participaciones/i);
   const panel = cuerpoDe("function CommercialPanel(", "export class CanvasErrorBoundary");
-  assert.match(panel, /const estadoPorOcupacion = sm !== STATUS_META\[fix\.status\];/, "la nota no mira si lo que se ve lo puso la ocupación");
+  assert.match(panel, /const estadoPorOcupacion = !reservadaLaA && sm !== STATUS_META\[fix\.status\];/, "la nota no mira si lo que se ve lo puso la ocupación");
   // Desde 2026-10-28 el estado se cambia sólo en el plano 2D: el 3D lo dice
   // (el cartel del panel) con la misma nota de la ocupación, sin selector.
   const k = panel.indexOf("data-destino-3d");
@@ -7282,16 +7317,18 @@ prueba("el trazo en curso se dibuja en el 3D: una cinta discontinua en el tono d
   const P4 = await import("data:text/javascript;base64," + Buffer.from(r4.outputFiles[0].text).toString("base64"));
   const STATUS_META = { free: { bg: "bg-v", text: "t-v", label: "Disponible" }, occupied: { bg: "bg-r", text: "t-r", label: "Ocupado" },
     reserved: { bg: "bg-a", text: "t-a", label: "Reservado" }, maintenance: { bg: "bg-m", text: "t-m", label: "Mantenimiento" } };
-  const STATUS_COLORS = { free: "verde", occupied: "rojo", reserved: "ambar", maintenance: "gris" };
+  const STATUS_COLORS = { free: "verde", occupied: "rojo", reserved: "azul", maintenance: "gris" };
+  // «Parcial» va en su ámbar (`META_EN_PARTE`, 2026-11-24), no en el de «Reservado».
+  const META_EN_PARTE = { bg: "bg-am", text: "t-am", label: "Parcial" };
 
   prueba("fase 2 · lo puesto a mano (Mantenimiento, Reservado) o la venta entera mandan en el 3D: ni el color ni el cartel salen de la ocupación, como en el plano 2D (ejecutado)", () => {
     const i = editorCodigo.indexOf("function ocupacionDelMueble(");
     const j = editorCodigo.indexOf("function textoDeOcupacion(", i);
     assert.ok(i > 0 && j > i, "no se encontró la cuenta del color por ocupación");
     const { coloresPorOcupacion, estadoQueSeVe } = new Function(
-      "porParticipacion", "fullSpaceCode", "carasDe", "dispoPorParticipacion", "STATUS_COLORS", "STATUS_META", "PALABRA_POR_OCUPACION",
+      "porParticipacion", "fullSpaceCode", "carasDe", "dispoPorParticipacion", "STATUS_COLORS", "STATUS_META", "PALABRA_POR_OCUPACION", "COLOR_EN_PARTE", "META_EN_PARTE",
       `${esbuildTransform(editorCodigo.slice(i, j))}\nreturn { coloresPorOcupacion, estadoQueSeVe };`,
-    )(RG.porParticipacion, RG.fullSpaceCode, RG.carasDe, RG.dispoPorParticipacion, STATUS_COLORS, STATUS_META, RG.PALABRA_POR_OCUPACION);
+    )(RG.porParticipacion, RG.fullSpaceCode, RG.carasDe, RG.dispoPorParticipacion, STATUS_COLORS, STATUS_META, RG.PALABRA_POR_OCUPACION, "ambar", META_EN_PARTE);
     const iv = (pb) => ({ desde: "2026-10-01", hasta: "2026-12-31", pb });
     const o = { sede: "NAVE", hoy: "2026-10-17", caras: {
       "NAVE-ROB-01": { intervalos: [iv(6000), iv(4000)], fisicos: [] },
@@ -7315,7 +7352,8 @@ prueba("el trazo en curso se dibuja en el 3D: una cinta discontinua en el tono d
           assert.equal(visto, STATUS_META[propio], `${quien}: el 3D cambia el cartel y el plano no`);
         } else {
           assert.equal(propio, "free", `${quien}: la ocupación cambió un estado que no es Disponible`);
-          assert.equal(visto.bg, STATUS_META[pintado].bg, `${quien}: el 3D pinta otro color que el plano`);
+          // `estadoParaPintar` llama `reserved` a lo vendido en parte: en el 3D es el ámbar de `META_EN_PARTE`.
+          assert.equal(visto.bg, pintado === "occupied" ? STATUS_META.occupied.bg : META_EN_PARTE.bg, `${quien}: el 3D pinta otro color que el plano`);
           assert.equal(visto.label, pintado === "occupied" ? P4.PALABRA_POR_OCUPACION.tomado : P4.PALABRA_POR_OCUPACION.parcial, quien);
         }
       }

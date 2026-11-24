@@ -10,7 +10,7 @@ import {
 } from "../utils/edicionDeZonas";
 import { firmaDeCara, type MuebleParaSuperficie } from "../utils/superficie";
 import { useAuthStore } from "./authStore";
-import { useFixtureStore } from "./fixtureStore";
+import { useFixtureStore, type VueltaDeDistribuir } from "./fixtureStore";
 import { useOcupacionStore } from "./ocupacionStore";
 
 /**
@@ -57,9 +57,10 @@ export interface DistribucionActiva {
   /** El código del mueble en el plano (`GON-01`). */
   codigo: string;
   cara: "A" | "B";
-  /** Se entró desde Supervisar («Falta distribuir» → «Distribuir»): al guardar
-   *  la cara, se vuelve ahí con el aviso de lo que pasó. */
-  volverA?: "supervisar";
+  /** Se entró desde Supervisar («Falta distribuir» → «Distribuir») o desde
+   *  «Contrato guardado» («Distribuir la cara»): al guardar la cara, se vuelve
+   *  ahí con el aviso de lo que pasó. */
+  volverA?: VueltaDeDistribuir;
 }
 
 /** Lo que se abre sobre una marca que ya está en la cara. Desde el rediseño de
@@ -121,7 +122,7 @@ interface DistribucionStore {
   /** fase 2 · I1: la última copia pegada en la cara activa (declarada o no). */
   copia: CopiaDeZonas | null;
 
-  entrar: (a: { sede: string; fixtureId: string; codigo: string; cara: "A" | "B"; volverA?: "supervisar" }) => Promise<void>;
+  entrar: (a: { sede: string; fixtureId: string; codigo: string; cara: "A" | "B"; volverA?: VueltaDeDistribuir }) => Promise<void>;
   /** `true` si salió. Sin forzar, con cambios que no se pudieron guardar, se
    *  queda; forzado (Presentar, reunión, desmontar), sale y los deja en
    *  memoria. Con `descartar` («Descartarlos»), los cambios de la pantalla se

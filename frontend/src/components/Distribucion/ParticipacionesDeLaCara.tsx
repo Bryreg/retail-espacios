@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FilePenLine, PenTool, Repeat } from "lucide-react";
 import { describeError } from "../../api/client";
 import { espacioDeLaCara, leerCara, type CaraOut, type TerminoOut } from "../../api/participaciones";
-import { useFixtureStore } from "../../store/fixtureStore";
+import { useFixtureStore, type VueltaDeDistribuir } from "../../store/fixtureStore";
 import { claveDeSede, useOcupacionStore } from "../../store/ocupacionStore";
 import { useAuthStore } from "../../store/authStore";
 import { pct } from "../../utils/participaciones";
@@ -40,13 +40,15 @@ import {
  *  renovar ese término. Es la firma de `pedirEnfoque3D` en `fixtureStore.ts`
  *  (el pedido lo atiende un efecto de `StoreEditor3D`). */
 export type PedirEnfoqueConDistribucion = (
-  fixtureId: string, cara: "A" | "B", opciones?: { distribucion?: { renovar?: number; volver?: "supervisar" } },
+  fixtureId: string, cara: "A" | "B", opciones?: { distribucion?: { renovar?: number; volver?: VueltaDeDistribuir } },
 ) => void;
 
 /** Abrir una cara en Distribuir (y, con `renovar`, el formulario de renovar
  *  ese término). Con `volver = "supervisar"` (lo que se abre desde Supervisar),
- *  al guardar la cara se vuelve ahí. */
-export function useAbrirEnDistribucion(volver?: "supervisar"): (fixtureId: string, cara: "A" | "B", renovar?: number) => void {
+ *  al guardar la cara se vuelve ahí —a Indicadores o, si se abrió desde la
+ *  bandeja de Pendientes, a ella (lo anota el armazón al salir)—; con
+ *  `"contratos"` («Distribuir la cara» de «Contrato guardado»), a Contratos. */
+export function useAbrirEnDistribucion(volver?: VueltaDeDistribuir): (fixtureId: string, cara: "A" | "B", renovar?: number) => void {
   const pedir: PedirEnfoqueConDistribucion = useFixtureStore((s) => s.pedirEnfoque3D);
   return useCallback(
     (fixtureId: string, cara: "A" | "B", renovar?: number) =>

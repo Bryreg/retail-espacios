@@ -156,3 +156,115 @@ export function montajeAlGuardar(avisos: AvisosContrato | null | undefined): Mon
   }
   return { planometria: "ninguno", nota: NOTA_DE_LA_PLANOMETRIA, aviso: { hecho: false, texto: AVISO_DE_MONTAJE_QUE_ESPERA } };
 }
+
+// ─── Terminar la venta en «Contrato guardado» (2026-11-24) ───────────────────
+//
+// Reorganización del flujo: lo que le falta a un contrato recién guardado para
+// que salga su aviso de montaje —la planometría de cada espacio o, en un
+// porcentaje de cara, ubicarlo en la cara— se hace ahí mismo, sin ir a
+// Indicadores ni a Pendientes. La regla del servidor no cambia: acá sólo se
+// arma la lista de lo que espera, con lo que el guardado contestó.
+
+/** Algo de lo recién guardado cuyo aviso de montaje todavía espera. */
+export interface PorTerminar {
+  /** El código completo del contrato (`SEDE-PUN-07`, `SEDE-GON-01-PC4`). */
+  espacio: string;
+  /** Como se lee: `PUN-07`, `GON-01·A · 10 %`. */
+  visible: string;
+  /** El contrato que se acaba de guardar (nunca otro). */
+  contrato: number;
+  /** Qué espera: su planometría o, en un porcentaje, su lugar en la cara. */
+  falta: "planometria" | "distribucion";
+  /** El mueble y la cara: «Distribuir la cara» abre ésa. */
+  fixtureId: string;
+  cara: "A" | "B";
+  /** Lo que pasó al volver de «Distribuir la cara». */
+  hecho?: string;
+}
+
+/** Un espacio de lo que se mandó a guardar, para cruzarlo con la respuesta. */
+export interface EspacioGuardado {
+  /** El código completo de la línea: el del espacio o, en un porcentaje, el de su cara. */
+  codigo: string;
+  visible: string;
+  fixtureId: string;
+  cara: "A" | "B";
+  /** Un porcentaje de la cara. */
+  pc?: boolean;
+}
+
+/** Lo que el guardado contestó, en lo que importa acá. */
+export interface GuardadoParaTerminar {
+  contratos?: readonly { espacio: string; lease_id: number }[];
+  participaciones?: readonly { cara: string; espacio: string; tipo: string; lease_id?: number | null }[];
+  avisos?: AvisosContrato | null;
+}
+
+/** Lo que falta terminar de una venta recién guardada: SÓLO los contratos
+ *  cuyo aviso de montaje quedó esperando (`avisos.montaje_pendiente`). Sin ese
+ *  dato (un servidor de antes) no se afirma nada: la lista sale vacía y la
+ *  pantalla dice lo de siempre. Una reserva no tiene contrato y no sale. */
+export function porTerminarDeLaVenta(guardado: GuardadoParaTerminar, espacios: readonly EspacioGuardado[]): PorTerminar[] {
+  const esperan = guardado.avisos?.montaje_pendiente;
+  if (!Array.isArray(esperan) || esperan.length === 0) return [];
+  const pendiente = new Set(esperan);
+  const igual = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
+  const out: PorTerminar[] = [];
+  for (const e of espacios) {
+    if (e.pc) {
+      const p = (guardado.participaciones ?? []).find((x) => igual(x.cara, e.codigo) && x.tipo === "contrato");
+      if (!p || typeof p.lease_id !== "number" || !pendiente.has(p.lease_id)) continue;
+      out.push({ espacio: p.espacio, visible: e.visible, contrato: p.lease_id, falta: "distribucion", fixtureId: e.fixtureId, cara: e.cara });
+      continue;
+    }
+    const c = (guardado.contratos ?? []).find((x) => igual(x.espacio, e.codigo));
+    if (!c || !pendiente.has(c.lease_id)) continue;
+    out.push({ espacio: c.espacio, visible: e.visible, contrato: c.lease_id, falta: "planometria", fixtureId: e.fixtureId, cara: e.cara });
+  }
+  return out;
+}
+
+/** Lo que pasó con uno de esos pendientes al resolverlo en «Contrato
+ *  guardado»: la frase que se le dijo a la persona y si el aviso de montaje
+ *  salió de verdad (hay correo, hay a quién, y no es la sede de ejemplo). */
+export interface ResultadoDeTerminar { texto: string; salio: boolean }
+
+/** El paso «Aviso de montaje» de «Qué pasa ahora» cuando lo que falta se
+ *  termina ahí mismo: qué espera todavía o, con todo hecho, qué pasó. Sólo se
+ *  marca si el aviso salió de verdad por todo lo que esperaba. */
+export function pasoDelAvisoAlTerminar(
+  porTerminar: readonly PorTerminar[],
+  resultados: Readonly<Record<string, ResultadoDeTerminar | undefined>>,
+): { hecho: boolean; texto: string } {
+  const falta = porTerminar.filter((p) => !resultados[p.espacio] && !p.hecho);
+  if (falta.length > 0) {
+    const planometria = falta.some((p) => p.falta === "planometria");
+    const distribucion = falta.some((p) => p.falta === "distribucion");
+    return {
+      hecho: false,
+      texto: planometria && distribucion
+        ? "Sale a quien monta cuando cada espacio tenga su planometría y cada porcentaje esté ubicado en su cara: las dos cosas se hacen arriba."
+        : distribucion
+        ? "Sale a quien monta cuando el porcentaje esté ubicado en la cara: «Distribuir la cara», arriba."
+        : "Sale a quien monta cuando el espacio tenga su planometría: se adjunta arriba.",
+    };
+  }
+  const frases = [...new Set(porTerminar.map((p) => resultados[p.espacio]?.texto ?? p.hecho ?? "").filter(Boolean))];
+  return {
+    hecho: porTerminar.length > 0 && porTerminar.every((p) => resultados[p.espacio]?.salio === true),
+    texto: frases.join(" ") || AVISO_DE_MONTAJE_QUE_ESPERA,
+  };
+}
+
+/** La venta guardada, con lo que dejó «Distribuir la cara» anotado en la cara
+ *  que se distribuyó (todos sus porcentajes de este contrato). Sin aviso —se
+ *  salió sin confirmar—, igual que estaba. */
+export function conLaCaraDistribuida<T extends { porTerminar?: PorTerminar[] }>(
+  resumen: T, fixtureId: string, cara: "A" | "B", aviso: string | null,
+): T {
+  if (!aviso || !resumen.porTerminar) return resumen;
+  return {
+    ...resumen,
+    porTerminar: resumen.porTerminar.map((p) => (p.falta === "distribucion" && p.fixtureId === fixtureId && p.cara === cara ? { ...p, hecho: aviso } : p)),
+  };
+}

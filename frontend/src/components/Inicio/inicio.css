@@ -153,6 +153,19 @@
 .ini-actividad .det { grid-column: 1; font-size: var(--t-xs); color: var(--ink-3); overflow-wrap: anywhere; }
 .ini-actividad time { grid-column: 2; grid-row: 1; font-size: var(--t-xs); color: var(--ink-3); white-space: nowrap; }
 
+/* El Inicio de quien administra (organización por rol, 2026-11-24): el plano
+   de la sede con la ficha (o «Pendientes de hoy») al lado, en la MISMA hoja de
+   Indicadores › Plano (`.supervisar-hoja`), del alto del plano de Contratos
+   (`--alto-plano`); debajo, «Cuándo se libera» del alto de su fila en
+   Contratos (`--fila2`). Nada de esto rueda la pantalla por dentro: el Inicio
+   rueda entero. */
+.inicio .ini-plano { flex: none; grid-auto-rows: var(--alto-plano); }
+.inicio .ini-plano > .col-revisar > .ini-panel { flex: 1; min-height: 0; overflow-y: auto; }
+.inicio > .vp-libera { flex: none; height: var(--fila2); }
+.inicio > .ini-panel { flex: none; }
+/* Donde Contratos apila sus paneles, la escalera mide 220 px y se desliza. */
+@media (max-width: 1100px) { .inicio > .vp-libera { height: auto; } }
+
 @media (max-width: 1023px) {
   .ini-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ini-dos { grid-template-columns: minmax(0, 1fr); }

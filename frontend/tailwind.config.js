@@ -112,6 +112,16 @@ export default {
           50:      "rgb(var(--ocupado-suave-rgb) / <alpha-value>)",
           100:     "rgb(var(--ocupado-borde-rgb) / <alpha-value>)",
         },
+        // «Reservado» (2026-11-24): la terna `--reservado` de `tema.css`, el
+        // azul del Inicio y de Indicadores. La pide la pastilla del panel del
+        // Editor 3D (`STATUS_META.reserved`), que antes decía «Reservado» en
+        // el ámbar de lo vendido en parte.
+        reservado: {
+          DEFAULT: "rgb(var(--reservado-rgb) / <alpha-value>)",
+          txt:     "rgb(var(--reservado-txt-rgb) / <alpha-value>)",
+          50:      "rgb(var(--reservado-suave-rgb) / <alpha-value>)",
+          100:     "rgb(var(--reservado-borde-rgb) / <alpha-value>)",
+        },
         resto: {
           DEFAULT: "rgb(var(--resto-rgb) / <alpha-value>)",
           50:      "rgb(var(--resto-suave-rgb) / <alpha-value>)",
