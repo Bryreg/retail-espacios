@@ -291,4 +291,32 @@ await prueba("Plano › Caras: la pastilla del estado se parte dentro de su colu
   assert.match(css, /\.cs-estado \{[^}]*min-width:\s*0/, "la columna del estado no deja achicar lo que tiene adentro");
 });
 
+// Organización por rol (2026-11-24): la ficha de un mueble que no se vende
+// dice lo mismo que su fila de Plano › Caras, con el mismo botón.
+await prueba("la ficha de un mueble que no se vende: el planograma de cada cara y el botón de Caras (ejecutado)", () => {
+  const hoy = new Date(2026, 9, 29);
+  const v = { id: 7, numero: 2, rige_desde: "2026-10-12", hasta: null, estado: "vigente", publicada_en: null, publicada_por: null, vencida_hace_dias: null, para_revisar: false };
+  const como = (c) => PL.comoEstaLaCara({ borrador: false, vigente: null, programada: null, ...c }, hoy);
+  assert.equal(PL.botonDeLaCara({ estado: "sin_repartir" }, como({}), true), "Distribuir la cara");
+  assert.equal(PL.botonDeLaCara({ estado: "sin_repartir" }, como({}), false), null, "quien no planifica no reparte");
+  assert.equal(PL.botonDeLaCara({ estado: "lista" }, como({ vigente: v }), true), "Ver o cambiar el reparto");
+  assert.equal(PL.botonDeLaCara({ estado: "lista" }, como({ vigente: v }), false), "Ver la cara");
+  assert.equal(PL.botonDeLaCara({ estado: "borrador" }, como({ borrador: true }), true), "Seguir y publicar");
+  assert.equal(PL.botonDeLaCara({ estado: "para_revisar" }, como({ vigente: v, montaje: "no_coincide" }), true), "Revisar el montaje");
+  assert.equal(PL.botonDeLaCara({ estado: "sin_repartir", vendida_hasta: "2027-01-01" }, como({}), true), null, "vendida entera no se reparte");
+  assert.equal(PL.TEXTO_DEL_MONTAJE_DE_LA_CARA.por_revisar, "Montada · falta revisar");
+  // Las dos pantallas usan las mismas funciones; ninguna tiene su copia.
+  const caras = sinComentarios(leer("src/pages/CarasDeLaSede.tsx"));
+  const ficha = sinComentarios(leer("src/components/Planograma/PlanogramaDelMueble.tsx"));
+  for (const t of [caras, ficha]) {
+    assert.match(t, /botonDeLaCara\(c, como, puede\)/);
+    assert.match(t, /TEXTO_DEL_MONTAJE_DE_LA_CARA/);
+    assert.doesNotMatch(t, /no_rige: "Todavía no rige"/, "una copia propia de los textos del montaje");
+  }
+  assert.match(ficha, /usePlanograma\.getState\(\)\.abrir\(\{ sede, fixtureId: c\.fixture_id, cara: c\.cara \}\)/, "el botón no abre la cara como en Caras");
+  assert.match(ficha, /leerCaras\(sede\)/);
+  const dv = sinComentarios(leer("src/pages/DashboardView.tsx"));
+  assert.match(dv, /planograma=\{!isRentable\(selected\) \? \(/, "la ficha de un mueble que se vende no lleva el planograma de Caras");
+});
+
 console.log(`\n${hechas} pruebas pasaron${process.exitCode ? ", hay fallas" : ""}.`);

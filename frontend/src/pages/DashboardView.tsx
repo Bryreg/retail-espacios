@@ -36,7 +36,7 @@ import { tieneSuperficie } from "../utils/superficie";
 import { temaActual, useTema } from "../tema";
 import { useAuthStore, selectIsAdmin } from "../store/authStore";
 import client, { describeError } from "../api/client";
-import { listSpaceFiles, type SpaceFileMeta } from "../api/files";
+import { fileUrl, listSpaceFiles, type SpaceFileMeta } from "../api/files";
 import { findOrCreateSpace, updateSpaceStatus } from "../api/spaces";
 import {
   fetchMounts, estadoMontaje, MOTIVO_LABEL,
@@ -107,6 +107,7 @@ import { claveDeSede, useOcupacionStore } from "../store/ocupacionStore";
 import { useArmazon } from "../store/armazonStore";
 import Cajon from "../components/Armazon/Cajon";
 import Inicio, { type FilaDeHoy } from "../components/Inicio/Inicio";
+import PlanogramaDelMueble from "../components/Planograma/PlanogramaDelMueble";
 import LineaDeTiempo from "../components/Ficha/LineaDeTiempo";
 import ParaQueFechas from "../components/Contrato/ParaQueFechas";
 import LineaDeLaSede from "../components/Contrato/LineaDeLaSede";
@@ -122,7 +123,7 @@ import {
   type EstadoDeMontaje,
 } from "../utils/indicadores";
 import {
-  accionDelContrato, chipDelMontaje, estadoDelPlanograma, leTocaMontar, montajeAResolver, queHacerSegunElMotivo, TEXTO_DEL_ESTADO,
+  accionDelContrato, chipDelMontaje, estadoDelContrato, estadoDelPlanograma, leTocaMontar, montajeAResolver, queHacerSegunElMotivo, TEXTO_DEL_ESTADO,
   type EstadoDeMontaje as EstadoDelMontaje,
 } from "../utils/montajes";
 import { getMetas, getSerieDeCanon, metaDeLaSede, type Metas, type SerieDeCanon } from "../api/indicadores";
@@ -3318,8 +3319,13 @@ function FixtureDetailCard({
   fixture, isAdmin, face, onFace, onBack, onNegociar, onRenovar, onCancelado, onOpenFile, onVerHistorial,
   onNegociarParte, onRenovarParte, onEditar, onEditarParticipacion, onEditarProximo, avisoDeEdicion,
   unidad = "mes", montajeDe, montajeDelCodigo, cobroDe, reservaDe, onReservaCambio, onIrAMontajes,
-  planometriaPedida, onPlanometriaCargada, onVenderLoQueQueda, dondeEsta, navegacion,
+  planometriaPedida, onPlanometriaCargada, onVenderLoQueQueda, dondeEsta, navegacion, onAbrirMontaje, planograma,
 }: {
+  /** Abrir el montaje del contrato de la cara AHÍ MISMO (2026-11-24): el
+   *  formulario o el registro de Montajes, por su código completo. */
+  onAbrirMontaje?: (codigo: string, registrar: boolean) => void;
+  /** Un mueble que no se vende: su planograma por cara (2026-11-24). */
+  planograma?: React.ReactNode;
   /** «Dónde está» (2026-10-28): el plano chiquito con el mueble marcado,
    *  cuando la ficha se abre donde no hay plano. Lo arma quien la abre. */
   dondeEsta?: React.ReactNode;
@@ -3602,6 +3608,9 @@ function FixtureDetailCard({
             {avisoDeEdicion}
           </p>
         )}
+        {/* Un mueble que no se vende (2026-11-24): su planograma por cara, con
+            el botón de Plano › Caras, arriba de «Parte del local». */}
+        {!rentable && planograma}
         {!hasContract && pc ? (
           !isAdmin && <CaraPorParticipacion fixture={fixture} face={entry.face} />
         ) : !hasContract && entry.reservado ? (
@@ -3652,10 +3661,8 @@ function FixtureDetailCard({
               </div>
             )}
             {!entry.reservaHasta && (
-              <div className="fila-dist">
-                <span className="rotulo">Montaje</span>
-                <MontajeChip entry={entry} reporte={montajeDe?.(entry)} />
-              </div>
+              <MontajeDeLaFicha entry={entry} reporte={montajeDe?.(entry)} isAdmin={isAdmin}
+                onAbrir={onAbrirMontaje ? (registrar) => onAbrirMontaje(fullSpaceCode(fixture.sede || sedeDelMapa, entry.code), registrar) : undefined} />
             )}
             {/* No se pudo montar: el motivo y qué hacer, a la vista (estaba
                 sólo en el `title` de la pastilla). */}
@@ -3666,7 +3673,7 @@ function FixtureDetailCard({
                 <p data-no-se-pudo-montar={codigoVisible(entry)} style={{ margin: 0, fontSize: "var(--t-xs)", lineHeight: 1.45, color: "var(--ink-2)" }}>
                   <b style={{ color: "var(--ocupado-txt)" }}>No se pudo montar</b>
                   {r.motivo ? `: ${MOTIVO_LABEL[r.motivo as MountMotivo]}` : ""}{r.nota ? ` · ${r.nota}` : ""}. {queHacerSegunElMotivo(r.motivo, isAdmin)}
-                  {onIrAMontajes && (
+                  {onIrAMontajes && !onAbrirMontaje && (
                     <>{" "}<button type="button" onClick={() => onIrAMontajes(fullSpaceCode(fixture.sede, entry.code))} data-resolver-en-montajes
                       style={{ border: 0, background: "none", padding: 0, font: "inherit", fontWeight: 600, color: "var(--ink-1)", textDecoration: "underline", textUnderlineOffset: 2, cursor: "pointer" }}>Resolver en Montajes</button></>
                   )}
@@ -4276,10 +4283,12 @@ function arrancoHace(dias: number): string {
  *  uno cuyo contrato todavía no arrancó no están "sin montar" — no les toca
  *  todavía, y marcarlos llenaría la columna de ruido. */
 function MontajeChip({
-  entry, reporte,
+  entry, reporte, texto: textoPedido,
 }: {
   entry: FaceEntry;
   reporte: MountConfirmation | undefined;
+  /** La palabra precisa de Montajes («Montado, sin verificar»…), en la ficha. */
+  texto?: string;
 }) {
   const fase = contractPhase(entry);
   const aplica = fase === "vigente" || fase === "pendiente";
@@ -4292,7 +4301,7 @@ function MontajeChip({
   // Punto y palabra (hoja de piezas): verde montado, ámbar no coincide, rojo
   // no se pudo, gris lo que todavía nadie reportó (`chipDelMontaje`).
   const { color, texto } = chipDelMontaje(reporte);
-  const pinta = { c: color, t: texto };
+  const pinta = { c: color, t: textoPedido ?? texto };
   return (
     <span
       className="punto"
@@ -4306,6 +4315,58 @@ function MontajeChip({
     >
       {pinta.t}
     </span>
+  );
+}
+
+/** El montaje del contrato de la cara, en la ficha (organización por rol,
+ *  2026-11-24): su estado con las palabras de Montajes —sin montar, montado
+ *  sin verificar, verificado, no se pudo—, la foto si la hay y el botón que
+ *  esa fila tiene en Montajes (`accionDelContrato`), que abre ahí mismo la
+ *  misma ventana (`MontajeEnElSitio`, lo pide quien arma la ficha). Sin plata. */
+function MontajeDeLaFicha({ entry, reporte, isAdmin, onAbrir }: {
+  entry: FaceEntry;
+  reporte: MountConfirmation | undefined;
+  isAdmin: boolean;
+  /** Abre la ventana de Montajes: el formulario si no hay reporte. */
+  onAbrir?: (registrar: boolean) => void;
+}) {
+  const fase = contractPhase(entry);
+  // Le toca montarlo: ya corre, o empieza en 7 días o menos (la regla de
+  // Montajes); o ya alguien lo reportó.
+  const toca = !!reporte || fase === "vigente" || (fase === "pendiente" && leTocaMontar(entry.startDate, hoyEnColombia()));
+  const estado = estadoDelContrato(reporte, undefined);
+  const conFoto = reporte?.file_id && (reporte.foto_tipo ?? "image/").startsWith("image/") ? reporte.file_id : null;
+  return (
+    <div data-montaje-de-la-ficha={toca ? estado : "todavia_no"} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="fila-dist">
+        <span className="rotulo">Montaje</span>
+        <MontajeChip entry={entry} reporte={reporte} texto={toca ? TEXTO_DEL_ESTADO[estado] : undefined} />
+        {toca && onAbrir && (
+          <button type="button" className="btn-s" style={{ marginLeft: "auto" }} onClick={() => onAbrir(!reporte)}>
+            <ClipboardCheck {...ICONO_TARJETA} />
+            {accionDelContrato(estado, isAdmin)}
+          </button>
+        )}
+      </div>
+      {conFoto && (
+        <div>
+          <a href={fileUrl(conFoto)} target="_blank" rel="noreferrer" style={{ display: "block", textDecoration: "none" }}>
+            <img
+              src={fileUrl(conFoto)}
+              alt="Foto del montaje"
+              style={{
+                display: "block", width: "100%", maxHeight: 190, objectFit: "contain",
+                borderRadius: "var(--r-lg)", border: "1px solid var(--line)",
+                background: "var(--surface-2)",
+              }}
+            />
+          </a>
+          <div style={{ marginTop: 6, fontSize: "var(--t-2xs)", color: "var(--ink-3)" }}>
+            Así quedó, según la foto del montaje{reporte?.reportado_por ? ` · la subió ${reporte.reportado_por}` : ""}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -5232,7 +5293,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  no, el registro); `enCajon`: se abrió desde la bandeja de Pendientes y el
    *  formulario va en un cajón encima de ella (si no, ocupa la pantalla, como
    *  en Montajes). */
-  const [montajeAbierto, setMontajeAbierto] = useState<{ codigo: string; registrar: boolean; enCajon: boolean } | null>(null);
+  const [montajeAbierto, setMontajeAbierto] = useState<{ codigo: string; registrar: boolean; enCajon: boolean; desdeLaFicha?: boolean } | null>(null);
   /** «Listo: PUN-02 quedó reportado como montado.», en el Inicio. */
   const [avisoDelInicio, setAvisoDelInicio] = useState<string | null>(null);
   /** «Cargar planometría» de una fila de Pendientes: el contrato cuya carga
@@ -5971,10 +6032,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  Desde la bandeja de Pendientes (o desde «Para revisar» de Indicadores),
    *  el formulario va en un cajón encima; desde una fila del Inicio ocupa la
    *  pantalla, como en Montajes. */
-  const abrirMontaje = useCallback((codigo: string, registrar: boolean) => {
+  const abrirMontaje = useCallback((codigo: string, registrar: boolean, desdeLaFicha = false) => {
     setAvisoDeSupervision(null);
     setAvisoDelInicio(null);
-    setMontajeAbierto({ codigo, registrar, enCajon: useArmazon.getState().bandejaAbierta || !inicio });
+    // Desde la ficha al lado del plano (2026-11-24) el formulario va en un
+    // cajón: el plano y la ficha siguen detrás, como estaban.
+    setMontajeAbierto({ codigo, registrar, enCajon: desdeLaFicha || useArmazon.getState().bandejaAbierta || !inicio, desdeLaFicha });
   }, [inicio]);
   /** El botón de una fila de Pendientes que espera algo de su montaje, con el
    *  verbo de Montajes (`accionDelContrato`): «Registrar montaje» de lo que no
@@ -6085,7 +6148,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     setMontajes((prev) => [m, ...prev]);
     // Dónde se lee el «Listo»: arriba de la lista (la bandeja o «Para
     // revisar») si se abrió desde ahí; si no, arriba del Inicio.
-    if (montajeAbierto?.enCajon) setAvisoDeSupervision(texto); else setAvisoDelInicio(texto);
+    // Desde la ficha del Inicio, arriba del Inicio; desde la de Indicadores,
+    // en la lista de al lado.
+    const enElInicio = montajeAbierto?.desdeLaFicha ? inicio : !montajeAbierto?.enCajon;
+    if (enElInicio) setAvisoDelInicio(texto); else setAvisoDeSupervision(texto);
     setMontajeAbierto(null);
   };
   const montajeVerificado = useCallback((m: MountConfirmation) => {
@@ -8136,6 +8202,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       montajeDe={montajeDe}
       montajeDelCodigo={montajeDelCodigo}
       onIrAMontajes={onIrAMontajes ? (codigo) => onIrAMontajes(codigo) : undefined}
+      /* Al lado del plano (el Inicio, Indicadores › Plano), el montaje se
+         revisa ahí mismo: la ventana de Montajes en un cajón encima. En un
+         cajón, la ficha sigue llevando a Montajes. */
+      onAbrirMontaje={fichaAlLado ? (codigo, registrar) => abrirMontaje(codigo, registrar, true) : undefined}
+      planograma={!isRentable(selected) ? (
+        <PlanogramaDelMueble fixtureId={selected.id} sede={selected.sede || sede}
+          montajes={planogramasPorRevisar.deMontajes} onMandarGuia={isAdmin ? setGuiaParaMandar : undefined} />
+      ) : undefined}
       cobroDe={isAdmin ? cobroDeCodigo : undefined}
       reservaDe={isAdmin ? reservaDeCodigo : undefined}
       onReservaCambio={(aviso) => {

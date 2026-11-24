@@ -291,12 +291,12 @@ await prueba("Pendientes resuelve los montajes en el sitio: la fila abre la vent
   assert.equal((dv.match(/accion=\{accionMontajes\(entry\)\}/g) || []).length, 2, "«Contratado sin montar» o «Montaje sin reporte» no tienen «Registrar montaje»");
   // Desde la bandeja, el formulario va en un cajón encima; el registro la esconde y al cerrarlo vuelve.
   // (Sólo una fila del Inicio, sin la bandeja, abre el formulario a pantalla entera, como Montajes.)
-  assert.match(dv, /setMontajeAbierto\(\{ codigo, registrar, enCajon: useArmazon\.getState\(\)\.bandejaAbierta \|\| !inicio \}\);/);
+  assert.match(dv, /setMontajeAbierto\(\{ codigo, registrar, enCajon: desdeLaFicha \|\| useArmazon\.getState\(\)\.bandejaAbierta \|\| !inicio, desdeLaFicha \}\);/);
   assert.match(dv, /oculto=\{guiaParaMandar !== null \|\| revisarMontajeDe !== null \|\| \(montajeAbierto !== null && !montajeAbierto\.registrar\)\}/);
   // Al registrar: el reporte entra a la lista (la fila sale) y la bandeja NO se cierra.
   const hecho = dv.slice(dv.indexOf("const montajeRegistrado ="), dv.indexOf("const cerrarMontaje ="));
   assert.match(hecho, /setMontajes\(\(prev\) => \[m, \.\.\.prev\]\);/);
-  assert.match(hecho, /if \(montajeAbierto\?\.enCajon\) setAvisoDeSupervision\(texto\); else setAvisoDelInicio\(texto\);\s*setMontajeAbierto\(null\);/);
+  assert.match(hecho, /const enElInicio = montajeAbierto\?\.desdeLaFicha \? inicio : !montajeAbierto\?\.enCajon;\s*if \(enElInicio\) setAvisoDelInicio\(texto\); else setAvisoDeSupervision\(texto\);\s*setMontajeAbierto\(null\);/);
   assert.doesNotMatch(hecho, /cerrarBandeja|cerrarPendientes|onIrAMontajes/, "registrar un montaje cierra la bandeja o lleva a otra pantalla");
 });
 
@@ -327,6 +327,33 @@ await prueba("el Inicio de quien trabaja en la tienda lista sus montajes con el 
   assert.match(inicio, /const deHoy = cuentaHoy \+ montajes\.length;/);
   assert.match(inicio, /<div role="status" className="ind-aviso" data-aviso-del-inicio>/);
   assert.doesNotMatch(inicio, /mj-|fm-|style=\{\{/, "el Inicio trae estilos de otra pantalla o estilos sueltos nuevos");
+});
+
+// Organización por rol (2026-11-24): la ficha del espacio deja revisar el
+// montaje ahí mismo, con las piezas de Montajes y sin plata.
+await prueba("la ficha del espacio: el estado del montaje con las palabras de Montajes, la foto y el botón de su fila, en el sitio", () => {
+  const dv = sinComentarios(leer("pages/DashboardView.tsx"));
+  const i = dv.indexOf("function MontajeDeLaFicha(");
+  assert.ok(i >= 0, "no está MontajeDeLaFicha");
+  const pieza = dv.slice(i, dv.indexOf("\n}\n", i));
+  // El estado y el verbo, los de Montajes.
+  assert.match(pieza, /const estado = estadoDelContrato\(reporte, undefined\);/);
+  assert.match(pieza, /texto=\{toca \? TEXTO_DEL_ESTADO\[estado\] : undefined\}/);
+  assert.match(pieza, /\{accionDelContrato\(estado, isAdmin\)\}/);
+  assert.match(pieza, /onClick=\{\(\) => onAbrir\(!reporte\)\}/, "sin reporte no abre el formulario");
+  // La regla de cuándo le toca montarlo, la de Montajes.
+  assert.match(pieza, /leTocaMontar\(entry\.startDate, hoyEnColombia\(\)\)/);
+  // La foto del reporte, de su archivo.
+  assert.match(pieza, /src=\{fileUrl\(conFoto\)\}/);
+  for (const p of ["negotiatedValue", "formatCOP", "alMes", "canon", "enLaUnidad"]) {
+    assert.ok(!pieza.includes(p), `el montaje de la ficha menciona «${p}»`);
+  }
+  // Abre la MISMA ventana (`MontajeEnElSitio`, por `abrirMontaje`) en un
+  // cajón, sólo cuando la ficha está al lado del plano.
+  assert.match(dv, /onAbrirMontaje=\{fichaAlLado \? \(codigo, registrar\) => abrirMontaje\(codigo, registrar, true\) : undefined\}/);
+  assert.match(dv, /enCajon: desdeLaFicha \|\| useArmazon\.getState\(\)\.bandejaAbierta \|\| !inicio/);
+  // Con el botón en la fila, «Resolver en Montajes» no se repite.
+  assert.match(dv, /\{onIrAMontajes && !onAbrirMontaje && \(/);
 });
 
 console.log(`\n${n} pruebas · ${fallas ? `${fallas} FALLA(N)` : "montajes en una sola lista"}`);
