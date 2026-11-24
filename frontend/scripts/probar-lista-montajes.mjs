@@ -291,7 +291,7 @@ await prueba("Pendientes resuelve los montajes en el sitio: la fila abre la vent
   assert.equal((dv.match(/accion=\{accionMontajes\(entry\)\}/g) || []).length, 2, "«Contratado sin montar» o «Montaje sin reporte» no tienen «Registrar montaje»");
   // Desde la bandeja, el formulario va en un cajón encima; el registro la esconde y al cerrarlo vuelve.
   // (Sólo una fila del Inicio, sin la bandeja, abre el formulario a pantalla entera, como Montajes.)
-  assert.match(dv, /setMontajeAbierto\(\{ codigo, registrar, enCajon: desdeLaFicha \|\| useArmazon\.getState\(\)\.bandejaAbierta \|\| !inicio, desdeLaFicha \}\);/);
+  assert.match(dv, /setMontajeAbierto\(\{ codigo, registrar, enCajon: desdeLaFicha \|\| useArmazon\.getState\(\)\.bandejaAbierta \|\| !inicio, desdeLaFicha, respuesta \}\);/);
   assert.match(dv, /oculto=\{guiaParaMandar !== null \|\| revisarMontajeDe !== null \|\| \(montajeAbierto !== null && !montajeAbierto\.registrar\)\}/);
   // Al registrar: el reporte entra a la lista (la fila sale) y la bandeja NO se cierra.
   const hecho = dv.slice(dv.indexOf("const montajeRegistrado ="), dv.indexOf("const cerrarMontaje ="));
@@ -354,6 +354,46 @@ await prueba("la ficha del espacio: el estado del montaje con las palabras de Mo
   assert.match(dv, /enCajon: desdeLaFicha \|\| useArmazon\.getState\(\)\.bandejaAbierta \|\| !inicio/);
   // Con el botón en la fila, «Resolver en Montajes» no se repite.
   assert.match(dv, /\{onIrAMontajes && !onAbrirMontaje && \(/);
+});
+
+const NC = await cargar("utils/noCoincide.ts");
+
+await prueba("«No coincide con la tienda»: las opciones según el estado del espacio (ejecutado, 2026-11-24)", () => {
+  const o = (x) => NC.opcionesNoCoincide({ rentable: true, libre: false, conContrato: false, tocaMontar: false, reporte: null, ...x });
+  // Libre en el sistema: venderlo o sacarlo de venta. «Ocupado» a mano no existe.
+  assert.deepEqual(o({ libre: true }), ["registrar_contrato", "sacar_de_venta"]);
+  // Vendido y ya reportado montado: no coincide, o no se pudo.
+  assert.deepEqual(o({ conContrato: true, tocaMontar: true, reporte: "montado" }), ["montaje_no_coincide", "no_pude_montar"]);
+  // Vendido sin reporte (o con un «no se pudo»): sólo «no se pudo».
+  assert.deepEqual(o({ conContrato: true, tocaMontar: true }), ["no_pude_montar"]);
+  assert.deepEqual(o({ conContrato: true, tocaMontar: true, reporte: "no_montado" }), ["no_pude_montar"]);
+  // Un contrato que todavía no toca montar, una reserva o lo que no se vende: sin botón.
+  assert.deepEqual(o({ conContrato: true }), []);
+  assert.deepEqual(o({}), []);
+  assert.deepEqual(o({ rentable: false, libre: true }), []);
+  for (const k of ["registrar_contrato", "sacar_de_venta", "montaje_no_coincide", "no_pude_montar"]) {
+    assert.ok(NC.TEXTO_NO_COINCIDE[k].boton && NC.TEXTO_NO_COINCIDE[k].pregunta, k);
+  }
+});
+
+await prueba("«No coincide con la tienda» usa los caminos que ya existían: sin ruta nueva, y la ventana abre con el «no» marcado", () => {
+  const dv = sinComentarios(leer("pages", "DashboardView.tsx"));
+  assert.match(dv, /if \(o === "registrar_contrato"\) \{ setNoCoincideDe\(null\); negociar\(e\.fixture, e\.face\); return; \}/);
+  assert.match(dv, /if \(o === "no_pude_montar"\) \{ setNoCoincideDe\(null\); abrirMontaje\(codigo, true, true, "no"\); return; \}/);
+  assert.match(dv, /if \(o === "montaje_no_coincide"\) \{ setNoCoincideDe\(null\); abrirMontaje\(codigo, false, true, "no"\); return; \}/);
+  assert.match(dv, /await updateSpaceStatus\(espacio\.id, "maintenance"\);/, "sacar de venta no es el «Mantenimiento» del plano");
+  assert.doesNotMatch(dv, /updateSpaceStatus\([^)]*"occupied"/, "se marca «Ocupado» a mano");
+  assert.match(dv, /onNoCoincide=\{fichaAlLado && isAdmin \? \(entry, opciones\) => setNoCoincideDe\(\{ entry, opciones \}\) : undefined\}/, "el botón sale fuera de la ficha al lado o para el trabajador");
+  assert.match(dv, /respuesta=\{montajeAbierto\.respuesta \?\? null\}/);
+  const sitio = sinComentarios(leer("components", "Montaje", "MontajeEnElSitio.tsx"));
+  assert.match(sitio, /modoInicial=\{respuesta === "no" \? "no_montado" : null\}/);
+  assert.match(sitio, /resultadoInicial=\{respuesta === "no" && isAdmin && reporte\.estado === "montado" \? "no_coincide" : null\}/);
+  assert.match(sinComentarios(leer("components", "Montaje", "FormularioMontaje.tsx")), /useState<"montado" \| "no_montado" \| null>\(modoInicial\)/);
+  assert.match(sinComentarios(leer("components", "Montaje", "VerificarMontaje.tsx")), /useState<"coincide" \| "no_coincide" \| null>\(resultadoInicial\)/);
+  // La ventana: la de los diálogos de siempre, sin plata.
+  const v = sinComentarios(leer("components", "Supervisar", "NoCoincideConLaTienda.tsx"));
+  assert.match(v, /import \{ BOTON, Dialogo \} from "\.\.\/Distribucion\/LeyendaDeParticipaciones";/);
+  assert.doesNotMatch(v, /formatCOP|negotiatedValue|\$ /);
 });
 
 console.log(`\n${n} pruebas · ${fallas ? `${fallas} FALLA(N)` : "montajes en una sola lista"}`);

@@ -40,7 +40,10 @@ function Lamina({ titulo, url, tipo, vacio }: { titulo: string; url: string | nu
  * quiere, el aviso de montaje otra vez—; queda quién y cuándo. Un «no se
  * pudo» no se verifica: se lee el motivo y qué hacer.
  */
-export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCerrar, onVerificado, onRegistrarDeNuevo, siguiente }: {
+export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCerrar, onVerificado, onRegistrarDeNuevo, siguiente, resultadoInicial = null }: {
+  /** «No coincide» ya marcado al abrir (desde «No coincide con la tienda» de
+   *  la ficha, 2026-11-24). Sólo vale si se puede verificar. */
+  resultadoInicial?: "coincide" | "no_coincide" | null;
   reporte: MountConfirmation;
   titulo: string;
   puedeVerificar: boolean;
@@ -55,7 +58,7 @@ export default function VerificarMontaje({ reporte, titulo, puedeVerificar, onCe
   /** Reclamarle al proveedor es de administración; el trabajador avisa. */
   const esAdmin = useAuthStore(selectIsAdmin);
   const [plano, setPlano] = useState<{ url: string; tipo: string } | null | undefined>(undefined);
-  const [resultado, setResultado] = useState<"coincide" | "no_coincide" | null>(null);
+  const [resultado, setResultado] = useState<"coincide" | "no_coincide" | null>(resultadoInicial);
   const [nota, setNota] = useState("");
   const [reenviar, setReenviar] = useState(true);
   const [guardando, setGuardando] = useState(false);

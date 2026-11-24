@@ -713,8 +713,10 @@ export function fixturesDeSede(
  * las dos cosas salen del propio token.
  */
 export function FormularioDelTablero({
-  item, vecinos, onCancel, onSaved,
+  item, vecinos, onCancel, onSaved, modoInicial = null,
 }: {
+  /** «No pude» ya marcado (desde «No coincide con la tienda» de la ficha). */
+  modoInicial?: "montado" | "no_montado" | null;
   item: Pendiente;
   vecinos: UnifiedFixture[];
   onCancel: () => void;
@@ -744,6 +746,7 @@ export function FormularioDelTablero({
       vecinos={vecinos}
       plano={plano}
       quienReporta={quienReporta}
+      modoInicial={modoInicial}
       onEnviar={(datos) => confirmMount({ ...datos, spaceCode: item.code, sede: item.sede })}
       onCancel={onCancel}
       onSaved={onSaved}

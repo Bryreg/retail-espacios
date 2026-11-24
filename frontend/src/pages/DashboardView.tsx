@@ -38,6 +38,7 @@ import { useAuthStore, selectIsAdmin } from "../store/authStore";
 import client, { describeError } from "../api/client";
 import { fileUrl, listSpaceFiles, type SpaceFileMeta } from "../api/files";
 import { findOrCreateSpace, updateSpaceStatus } from "../api/spaces";
+import { opcionesNoCoincide, type OpcionNoCoincide } from "../utils/noCoincide";
 import {
   fetchMounts, estadoMontaje, MOTIVO_LABEL,
   type MountConfirmation, type MountMotivo,
@@ -167,6 +168,7 @@ const RevisarMontaje = lazy(() => import("../components/Supervision/RevisarMonta
 // P2-20): el Inicio no trae Vender, ni las pestañas de Indicadores, ni la
 // planilla. Antes todo venía en el mismo pedazo, `xlsx` incluido.
 const ModoVender = lazy(() => import("../components/Contrato/ModoVender"));
+const NoCoincideConLaTienda = lazy(() => import("../components/Supervisar/NoCoincideConLaTienda"));
 const RatesModal = lazy(() => import("../components/RatesModal/RatesModal"));
 const CargaMasiva = lazy(() => import("../components/CargaMasiva/CargaMasiva"));
 const FileViewerModal = lazy(() => import("../components/FileViewerModal"));
@@ -3322,8 +3324,12 @@ function FixtureDetailCard({
   fixture, isAdmin, face, onFace, onBack, onNegociar, onRenovar, onCancelado, onOpenFile, onVerHistorial,
   onNegociarParte, onRenovarParte, onEditar, onEditarParticipacion, onEditarProximo, avisoDeEdicion,
   unidad = "mes", montajeDe, montajeDelCodigo, cobroDe, reservaDe, onReservaCambio, onIrAMontajes,
-  planometriaPedida, onPlanometriaCargada, onVenderLoQueQueda, dondeEsta, navegacion, onAbrirMontaje, planograma,
+  planometriaPedida, onPlanometriaCargada, onVenderLoQueQueda, dondeEsta, navegacion, onAbrirMontaje, planograma, onNoCoincide,
 }: {
+  /** «No coincide con la tienda» (2026-11-24): abre la ventana con lo que se
+   *  puede hacer según el estado del espacio (`opcionesNoCoincide`). Sólo con
+   *  la ficha al lado del plano y para quien administra. */
+  onNoCoincide?: (entry: FaceEntry, opciones: OpcionNoCoincide[]) => void;
   /** Abrir el montaje del contrato de la cara AHÍ MISMO (2026-11-24): el
    *  formulario o el registro de Montajes, por su código completo. */
   onAbrirMontaje?: (codigo: string, registrar: boolean) => void;
@@ -3605,6 +3611,26 @@ function FixtureDetailCard({
           </button>
         )}
         </div>
+        {/* «No coincide con la tienda» (2026-11-24): discreto, debajo de las
+            acciones; abre los caminos que ya existen para ese estado. */}
+        {isAdmin && rentable && onNoCoincide && (() => {
+          const reporte = montajeDe?.(entry);
+          const fase = contractPhase(entry);
+          const opciones = opcionesNoCoincide({
+            rentable,
+            libre: !hasContract && !pc && !entry.reservado && !enPartes && !partesQueCorren && displayStatus(entry) === "free",
+            conContrato: hasContract && !entry.reservaHasta,
+            tocaMontar: !!reporte || fase === "vigente" || (fase === "pendiente" && leTocaMontar(entry.startDate, hoyEnColombia())),
+            reporte: reporte ? (reporte.estado === "montado" ? "montado" : "no_montado") : null,
+          });
+          return opciones.length > 0 && (
+            <button type="button" className="btn-texto" style={{ alignSelf: "flex-start" }} data-no-coincide-con-la-tienda
+              onClick={() => onNoCoincide(entry, opciones)}>
+              <AlertTriangle {...ICONO_TARJETA} />
+              No coincide con la tienda
+            </button>
+          );
+        })()}
         {dondeEsta}
         {isAdmin && avisoDeEdicion && (
           <p role="alert" className="aviso-edicion" style={{ margin: 0, fontSize: "var(--t-xs)", color: "var(--ocupado-txt)", lineHeight: 1.45 }}>
@@ -5304,7 +5330,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  no, el registro); `enCajon`: se abrió desde la bandeja de Pendientes y el
    *  formulario va en un cajón encima de ella (si no, ocupa la pantalla, como
    *  en Montajes). */
-  const [montajeAbierto, setMontajeAbierto] = useState<{ codigo: string; registrar: boolean; enCajon: boolean; desdeLaFicha?: boolean } | null>(null);
+  const [montajeAbierto, setMontajeAbierto] = useState<{ codigo: string; registrar: boolean; enCajon: boolean; desdeLaFicha?: boolean; respuesta?: "no" } | null>(null);
   /** «Listo: PUN-02 quedó reportado como montado.», en el Inicio. */
   const [avisoDelInicio, setAvisoDelInicio] = useState<string | null>(null);
   /** «Cargar planometría» de una fila de Pendientes: el contrato cuya carga
@@ -6059,13 +6085,34 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  Desde la bandeja de Pendientes (o desde «Para revisar» de Indicadores),
    *  el formulario va en un cajón encima; desde una fila del Inicio ocupa la
    *  pantalla, como en Montajes. */
-  const abrirMontaje = useCallback((codigo: string, registrar: boolean, desdeLaFicha = false) => {
+  const abrirMontaje = useCallback((codigo: string, registrar: boolean, desdeLaFicha = false, respuesta?: "no") => {
     setAvisoDeSupervision(null);
     setAvisoDelInicio(null);
     // Desde la ficha al lado del plano (2026-11-24) el formulario va en un
     // cajón: el plano y la ficha siguen detrás, como estaban.
-    setMontajeAbierto({ codigo, registrar, enCajon: desdeLaFicha || useArmazon.getState().bandejaAbierta || !inicio, desdeLaFicha });
+    setMontajeAbierto({ codigo, registrar, enCajon: desdeLaFicha || useArmazon.getState().bandejaAbierta || !inicio, desdeLaFicha, respuesta });
   }, [inicio]);
+  /** «No coincide con la tienda» de la ficha (2026-11-24): la ventana y lo
+   *  que hace cada opción, con los caminos que ya existían. */
+  const [noCoincideDe, setNoCoincideDe] = useState<{ entry: FaceEntry; opciones: OpcionNoCoincide[] } | null>(null);
+  const elegirNoCoincide = async (o: OpcionNoCoincide): Promise<string | void> => {
+    const v = noCoincideDe;
+    if (!v) return;
+    const e = v.entry;
+    const codigo = fullSpaceCode(e.fixture.sede || sede, e.code);
+    if (o === "registrar_contrato") { setNoCoincideDe(null); negociar(e.fixture, e.face); return; }
+    if (o === "no_pude_montar") { setNoCoincideDe(null); abrirMontaje(codigo, true, true, "no"); return; }
+    if (o === "montaje_no_coincide") { setNoCoincideDe(null); abrirMontaje(codigo, false, true, "no"); return; }
+    // «Sacarlo de venta»: Mantenimiento en la base, como Plano de la sede › Estado.
+    try {
+      const espacio = await findOrCreateSpace({ code: codigo, name: e.fixture.code, sede: e.fixture.sede || sede });
+      await updateSpaceStatus(espacio.id, "maintenance");
+      await refrescarComercial();
+    } catch {
+      throw new Error("No se pudo sacar de venta. Prueba de nuevo.");
+    }
+    return `Listo: ${codigoVisible(e)} quedó fuera de venta («Mantenimiento»). Se devuelve a «Disponible» en Plano de la sede › Estado.`;
+  };
   /** El botón de una fila de Pendientes que espera algo de su montaje, con el
    *  verbo de Montajes (`accionDelContrato`): «Registrar montaje» de lo que no
    *  tiene reporte («Contratado sin montar», «Montaje sin reporte») y
@@ -8246,6 +8293,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
          revisa ahí mismo: la ventana de Montajes en un cajón encima. En un
          cajón, la ficha sigue llevando a Montajes. */
       onAbrirMontaje={fichaAlLado ? (codigo, registrar) => abrirMontaje(codigo, registrar, true) : undefined}
+      onNoCoincide={fichaAlLado && isAdmin ? (entry, opciones) => setNoCoincideDe({ entry, opciones }) : undefined}
       planograma={!isRentable(selected) ? (
         <PlanogramaDelMueble fixtureId={selected.id} sede={selected.sede || sede}
           montajes={planogramasPorRevisar.deMontajes} onMandarGuia={isAdmin ? setGuiaParaMandar : undefined} />
@@ -9437,6 +9485,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
             reportes={montajes}
             registrando={montajeAbierto.registrar}
             enCajon={montajeAbierto.enCajon}
+            respuesta={montajeAbierto.respuesta ?? null}
             onRegistrarDeNuevo={() => setMontajeAbierto((m) => (m ? { ...m, registrar: true } : m))}
             onRegistrado={montajeRegistrado}
             onVerificado={montajeVerificado}
@@ -9447,6 +9496,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       {guiaParaVer !== null && (
         <Suspense fallback={null}>
           <VerGuia versionId={guiaParaVer} puedeCompartir={false} onCerrar={() => setGuiaParaVer(null)} />
+        </Suspense>
+      )}
+      {noCoincideDe && isAdmin && (
+        <Suspense fallback={null}>
+          <NoCoincideConLaTienda codigo={codigoVisible(noCoincideDe.entry)} opciones={noCoincideDe.opciones}
+            onElegir={elegirNoCoincide} onCerrar={() => setNoCoincideDe(null)} />
         </Suspense>
       )}
       {/* «Preparar propuesta» (Mapa de oportunidades y Análisis): la ficha de

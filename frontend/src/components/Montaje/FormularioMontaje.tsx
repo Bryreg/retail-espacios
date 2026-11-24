@@ -107,8 +107,11 @@ function rangoDeFechas(desde: string, hasta: string): string {
 
 export default function FormularioMontaje({
   item, vecinos, plano, dibujo, donde: dondeDelServidor, quienReporta, onEnviar, onCancel, onSaved, onDescartado,
-  scrollPropio = true,
+  scrollPropio = true, modoInicial = null,
 }: {
+  /** La respuesta ya elegida al abrir: «No pude» desde «No coincide con la
+   *  tienda» de la ficha (2026-11-24). Se puede cambiar como siempre. */
+  modoInicial?: "montado" | "no_montado" | null;
   item: EspacioAMontar;
   /** Todos los muebles de la sede: el plano necesita el contexto, no solo el destino. */
   vecinos: UnifiedFixture[];
@@ -151,7 +154,7 @@ export default function FormularioMontaje({
   const [quien, setQuien] = useState("");
   const [motivo, setMotivo] = useState<MountMotivo | null>(null);
   const [nota, setNota] = useState("");
-  const [modo, setModo] = useState<"montado" | "no_montado" | null>(null);
+  const [modo, setModo] = useState<"montado" | "no_montado" | null>(modoInicial);
   /** La foto se está achicando. Dura menos de un segundo, pero enviar en ese
    *  hueco subiría el archivo sin reducir. */
   const [preparando, setPreparando] = useState(false);

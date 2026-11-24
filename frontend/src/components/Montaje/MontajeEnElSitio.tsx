@@ -27,7 +27,11 @@ import { codigoParaLeer } from "../../utils/codigoParaLeer";
  * No trae plata —el formulario y el registro no la tienen— ni estilos propios.
  * Baja a pedido, con el pedazo de Montajes.
  */
-export default function MontajeEnElSitio({ codigo, reportes, registrando, enCajon = false, onRegistrarDeNuevo, onRegistrado, onVerificado, onCerrar }: {
+export default function MontajeEnElSitio({ codigo, reportes, registrando, enCajon = false, respuesta = null, onRegistrarDeNuevo, onRegistrado, onVerificado, onCerrar }: {
+  /** «No coincide con la tienda» (2026-11-24): la ventana abre con la
+   *  respuesta negativa ya marcada —«No pude» en el formulario, «No
+   *  coincide» en el registro—. Se puede cambiar como siempre. */
+  respuesta?: "no" | null;
   /** El código completo del contrato (`SEDE-PUN-02`, `SEDE-GON-01-PC1`). */
   codigo: string;
   /** Los reportes de montaje que la pantalla ya bajó. */
@@ -68,6 +72,7 @@ export default function MontajeEnElSitio({ codigo, reportes, registrando, enCajo
         item={item}
         vecinos={fixturesDeSede(fixturesBySede, item.sede)}
         onCancel={onCerrar}
+        modoInicial={respuesta === "no" ? "no_montado" : null}
         onSaved={(m) => onRegistrado(m, textoDelMontajeRegistrado(titulo, m.estado === "montado" ? "montado" : "no_montado"))}
       />
     );
@@ -87,6 +92,7 @@ export default function MontajeEnElSitio({ codigo, reportes, registrando, enCajo
       reporte={reporte}
       titulo={titulo}
       puedeVerificar={isAdmin}
+      resultadoInicial={respuesta === "no" && isAdmin && reporte.estado === "montado" ? "no_coincide" : null}
       onCerrar={onCerrar}
       onVerificado={onVerificado}
       onRegistrarDeNuevo={onRegistrarDeNuevo}
