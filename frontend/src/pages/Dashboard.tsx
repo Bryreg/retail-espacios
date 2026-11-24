@@ -1800,6 +1800,13 @@ function AbriendoModulo({ nombre }: { nombre: string }) {
   );
 }
 
+/** El último pedido de 3D que ya cambió de pantalla. Vive afuera del
+ *  componente, como `ultimaDistribucionPedida` en el editor: el pedido queda en
+ *  el store y no debe atenderse dos veces. Se compara el OBJETO y no su
+ *  contador: cada pedido es un objeto nuevo, y el contador vuelve a 1 si el
+ *  store se vacía. */
+let ultimoEnfoqueQueLlevoAl3D: object | null = null;
+
 export default function Dashboard() {
   // Arriving from the mount email opens that screen straight away, on the
   // space the email was about.
@@ -1930,9 +1937,18 @@ export default function Dashboard() {
   // «Ver la exhibición en 3D» se pide desde la pantalla comercial: el pedido
   // viaja por el store y acá se cambia de módulo. El encuadre lo resuelve el
   // propio editor.
+  //
+  // Cada pedido lleva al 3D UNA sola vez (2026-11-24). El pedido se queda en el
+  // store —el editor lo lee para encuadrar— y `ir` cambia de identidad con cada
+  // cambio de dirección, así que este efecto volvía a correr al navegar: con un
+  // pedido ya atendido, tocar «Inicio» devolvía al 3D y no había cómo salir sin
+  // recargar. Lo reportó el dueño en producción.
   const enfoque3D = useFixtureStore((s) => s.enfoque3D);
   useEffect(() => {
-    if (enfoque3D && isAdmin) ir("plano3d");
+    if (!enfoque3D || !isAdmin) return;
+    if (enfoque3D === ultimoEnfoqueQueLlevoAl3D) return;
+    ultimoEnfoqueQueLlevoAl3D = enfoque3D;
+    ir("plano3d");
   }, [enfoque3D, isAdmin, ir]);
 
   // «Vender» del panel del Plano (rediseño, PR 3): el pedido viaja por el

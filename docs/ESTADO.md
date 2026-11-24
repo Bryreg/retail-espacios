@@ -606,6 +606,14 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   el dueño: la frase «El proveedor recibe el correo» no se ve en pantalla, porque la sede de ejemplo
   no manda correos (o se graba esa escena en una sede propia, o se cambia la frase).
 
+- **Atasco en el 3D, corregido (2026-11-24).** Después de pedir el 3D desde otra pantalla
+  («Distribuir la cara», «Ver la exhibición en 3D»), tocar «Inicio» devolvía al 3D y no se podía
+  salir sin recargar. El pedido (`enfoque3D`) queda en el store para que el editor encuadre, y el
+  armazón (`Dashboard.tsx`) lo atendía otra vez con cada cambio de dirección, porque `ir` cambia de
+  identidad al navegar. Ahora cada pedido cambia de pantalla una sola vez
+  (`ultimoEnfoqueQueLlevoAl3D`). Lo vigila `e2e/salir-del-3d.e2e.ts`. Lo reportó el dueño en
+  producción; era anterior a la reorganización, pero con el plano como Inicio se nota más.
+
 - **Punto de recuperación (2026-11-24).** Antes de llevar a producción la reorganización por rol, el
   sistema quedó guardado como estaba en la rama fija `punto-de-recuperacion-2026-11-24` (`main` en
   `e6ea8ac`). Cómo se vuelve a él: `docs/operacion.md` §17. La reorganización no toca el servidor ni
