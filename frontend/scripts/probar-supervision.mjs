@@ -188,6 +188,9 @@ await prueba("confirmar una reserva dice a quiénes salió el aviso (2026-11-20)
     "PUN-09 pasó a contrato. Salió el aviso al área comercial. El proveedor no tiene correo: avísale tú.");
   assert.match(SU.textoDeLaConfirmacion("PUN-09", av({ smtp_listo: false })), /No salió ningún correo: el correo no está configurado/);
   assert.equal(SU.textoDeLaConfirmacion("PUN-09", null), "PUN-09 pasó a contrato.");
+  // En la sede de ejemplo, la causa de verdad (2026-11-24).
+  assert.equal(SU.textoDeLaConfirmacion("PUN-09", av({ comercial: [], proveedor: [], sede_de_ejemplo: true })),
+    "PUN-09 pasó a contrato. No salió ningún correo: la sede de ejemplo no manda correos.");
   // Ni direcciones ni plata en el texto.
   assert.doesNotMatch(SU.textoDeLaConfirmacion("PUN-09", av()), /@|\$/);
   const fila = sinComentarios(leer("src/components/Supervisar/CobrosYReservas.tsx"));

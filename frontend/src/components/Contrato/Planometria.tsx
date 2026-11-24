@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LA_SEDE_DE_EJEMPLO_NO_AVISA } from "../../utils/montajeDelContrato";
 import { FileText, Image as ImageIcon, ImageUp, Trash2 } from "lucide-react";
 import {
   borrarPlanometria, planometriaDelContrato, planometriaDelEspacio, planometriaUrl, subirPlanometria,
@@ -245,6 +246,7 @@ export default function Planometria({
  *  planometría. Sin correo configurado, la frase de siempre de la app. */
 export function textoDelAvisoDeMontaje(a: AvisoDeMontaje): string {
   if (a.estado === "espera_distribucion") return "El aviso de montaje sale cuando confirmes la distribución.";
+  if (a.sede_de_ejemplo) return `No se avisó a nadie: ${LA_SEDE_DE_EJEMPLO_NO_AVISA}.`;
   if (!a.smtp_listo) return "No se avisó a nadie: el correo no está configurado en el servidor.";
   if (a.montaje.length === 0) return "No se avisó a nadie: no hay mercaderista cargado para esta sede.";
   return `Salió el aviso de montaje a ${a.montaje.join(", ")}.`;

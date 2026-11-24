@@ -70,9 +70,11 @@ const armar = async (contents) => {
 };
 
 const J = await armar(
-  'export * as N from "./src/catalogo/nombresPropios.ts"; export * as F from "./src/types/fixtures.ts"; export * as P from "./src/catalogo/propias.ts";',
+  'export * as N from "./src/catalogo/nombresPropios.ts"; export * as F from "./src/types/fixtures.ts"; export * as P from "./src/catalogo/propias.ts";'
+  + ' export * as C from "./src/catalogo/catalogo.ts"; export * as CP from "./src/utils/convertirPlano.ts";'
+  + ' export * as C2 from "./src/catalogo/plano2D.ts"; export * as C3 from "./src/catalogo/editor3D.ts";',
 );
-const { N, F, P } = J;
+const { N, F, P, C, CP, C2, C3 } = J;
 
 /** Las fichas propias de los casos compartidos de tarifa, como las manda la API. */
 const PROPIAS = CASOS_TARIFA.propias.map((p) => ({
@@ -147,7 +149,7 @@ await prueba("con nombre propio, lo dice (y la ficha con tarifa propia sigue con
     assert.equal(N.tipoDelMueble({ type: "checkout" }, {}), "Checkout / Caja");
     assert.equal(N.tipoDelMueble({ type: "columna" }, n), "Pilar");
     assert.equal(N.tipoDelMueble({ type: "servicio_cliente" }, {}), "servicio_cliente", "cambió lo que no vende nada");
-    assert.equal(N.conNombrePropio({ type: "punta" }, n, "Punta Góndola"), "Tope de góndola");
+    assert.equal(N.conNombrePropio({ type: "punta" }, n, "Punta de góndola"), "Tope de góndola");
     // La góndola: la central (con su variante, sin ella y como la llama el 2D)
     // y la de pared, que no tiene nombre propio, se quedan cada una con lo suyo.
     for (const f of [{ type: "gondola", gondolaType: "double" }, { type: "gondola" }, { type: "gondola_doble" }]) {
@@ -156,7 +158,7 @@ await prueba("con nombre propio, lo dice (y la ficha con tarifa propia sigue con
     }
     for (const f of [{ type: "gondola", gondolaType: "wall" }, { type: "gondola_mural" }]) {
       assert.equal(N.tipoDelMueble(f, n), F.rateTypeLabel("gondola"), JSON.stringify(f));
-      assert.equal(N.conNombrePropio(f, n, "Góndola Mural"), "Góndola Mural", JSON.stringify(f));
+      assert.equal(N.conNombrePropio(f, n, "Góndola mural"), "Góndola mural", JSON.stringify(f));
     }
     // La estiba entera es «Mamut»; la media y el cuarto, del catálogo o
     // propios, siguen diciendo su tarifa: es la fila de Tarifas que les pone precio.
@@ -175,7 +177,7 @@ await prueba("con nombre propio, lo dice (y la ficha con tarifa propia sigue con
     // Las filas de tarifa: una familia por fila, o las dos de la góndola.
     assert.equal(N.nombreDeTarifa("punta", n), "Tope de góndola");
     assert.equal(N.nombreDeTarifa("isla", n), "Mamut");
-    assert.equal(N.nombreDeTarifa("gondola", n), "Góndola de centro · Góndola Mural");
+    assert.equal(N.nombreDeTarifa("gondola", n), "Góndola de centro · Góndola mural");
     assert.equal(N.nombreDeTarifa("gondola", { gondola_doble: "Góndola", gondola_mural: "Góndola" }), "Góndola");
     assert.equal(N.nombreDeTarifa("estiba_media", n), F.rateTypeLabel("estiba_media"));
   } finally {
@@ -212,8 +214,11 @@ await prueba("las claves raras no son nombres, y lo que se guarda se limpia y se
   assert.equal(N.nombrePropio("punta", { punta: 7 }), undefined, "un número no es un nombre");
   assert.equal(N.LARGO_DEL_NOMBRE_PROPIO, CATALOGO.fichas.largoMaximo.nombre);
   assert.equal(N.nombreParaGuardar("punta", "  Tope de góndola  "), "Tope de góndola");
-  assert.equal(N.nombreParaGuardar("punta", "Punta Góndola"), "", "el de RECABRA no es un nombre propio");
-  assert.equal(N.nombreParaGuardar("gondola_mural", "Góndola Mural"), "");
+  assert.equal(N.nombreParaGuardar("punta", "Punta de góndola"), "", "el de RECABRA no es un nombre propio");
+  assert.equal(N.nombreParaGuardar("gondola_mural", "Góndola mural"), "");
+  // El de RECABRA de ANTES sí puede ser un nombre propio: la tienda que le
+  // quiere seguir diciendo «Punta Góndola» lo escribe y manda el suyo.
+  assert.equal(N.nombreParaGuardar("punta", "Punta Góndola"), "Punta Góndola");
   assert.equal(N.nombreParaGuardar("punta", "   "), "");
   // Contado en letras de verdad, como el servidor: 🛒 son dos unidades UTF-16.
   const largo = N.nombreParaGuardar("punta", "🛒".repeat(N.LARGO_DEL_NOMBRE_PROPIO + 5));
@@ -272,11 +277,11 @@ const SITIOS = [
 
 await prueba("«ese nombre ya lo tiene otro mueble» nombra al otro como le dicen aquí", async () => {
   const { T } = await armar('export * as T from "./src/utils/nomenclatura.ts";');
-  const rechazo = { razon: "ocupado", ocupa: { id: "x", code: "PUN-01", label: "Punta Góndola", type: "punta" } };
+  const rechazo = { razon: "ocupado", ocupa: { id: "x", code: "PUN-01", label: "Punta de góndola", type: "punta" } };
   assert.match(T.textoDelChoque("pun-01", rechazo, (m) => N.conNombrePropio(m, { punta: "Tope de góndola" }, "")), /\(Tope de góndola\)/);
   // Sin nombre propio, el de siempre.
-  assert.match(T.textoDelChoque("pun-01", rechazo, (m) => N.conNombrePropio(m, {}, "")), /\(Punta Góndola\)/);
-  assert.match(T.textoDelChoque("pun-01", rechazo), /\(Punta Góndola\)/);
+  assert.match(T.textoDelChoque("pun-01", rechazo, (m) => N.conNombrePropio(m, {}, "")), /\(Punta de góndola\)/);
+  assert.match(T.textoDelChoque("pun-01", rechazo), /\(Punta de góndola\)/);
 });
 
 await prueba("cada pantalla del supermercado dice el nombre propio de la familia", () => {
@@ -549,6 +554,198 @@ await prueba("sólo administración los cambia, y un nombre borrado no vuelve al
     S.useFixtureStore.getState().stopAutoSync?.();
     if (!habiaWindow) delete globalThis.window;
   }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 5 · LOS NOMBRES DE ANTES (2026-11-24)
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// Los nombres de los editores pasaron a ser los de Tarifas y Contratos. El
+// nombre del catálogo queda guardado en cada mueble (`label`), así que lo ya
+// dibujado —en todos los supermercados— trae el de antes. No se reescribe
+// nada: se lee con el de hoy (`nombreVigente`), y sólo si lo guardado es
+// EXACTAMENTE un nombre de antes. Del lado del servidor, con los mismos casos,
+// `backend/tests/test_nombres_vigentes.py`.
+
+const CASOS_VIGENTES = JSON.parse(leer(join(aqui, "casos", "nombres-vigentes.json")));
+/** El plano de ANTES de unificar los nombres: un mueble de cada tipo, cada uno
+ *  con el `label` que le estampó el catálogo de entonces. */
+const PLANO_VIEJO = JSON.parse(leer(join(aqui, "casos", "catalogo-antes.json"))).plano.muebles;
+const formaDelCatalogo = (tipo, variante) => (variante ? CATALOGO.tipos[tipo].variantes[variante] : CATALOGO.tipos[tipo]);
+/** Un mueble con un nombre que alguien escribió a mano (la sede de ejemplo
+ *  trae uno así). */
+const A_MANO = { id: "a-mano", code: "GON-90", type: "gondola", gondolaType: "double", label: "Góndola de la casa",
+  cx: 30, cz: 30, rotY: 0, w: 0.9, d: 0.9, h: 1.8, color: "#6366f1", sede: "NAVE" };
+
+await prueba("el catálogo nombra cada mueble como Tarifas, y anota cómo se llamaba antes", () => {
+  const rotuloDeTarifa = new Map(CATALOGO.tarifas.map((x) => [x.clave, x.rotulo]));
+  for (const r of CASOS_VIGENTES.renombres) {
+    const donde = r.variante ? `${r.tipo}:${r.variante}` : r.tipo;
+    const f = formaDelCatalogo(r.tipo, r.variante);
+    assert.equal(f.rotuloEditor, r.ahora, donde);
+    assert.deepEqual(f.rotulosDeAntes, [r.antes], donde);
+    // El mismo texto que su fila de Tarifas. Dos no la tienen: «Góndola, por
+    // cara» nombra lo que se vende y no el mueble, y el servicio al cliente
+    // no se vende.
+    const tarifa = CATALOGO.tipos[r.tipo].tarifa;
+    if (r.tipo === "gondola" || !tarifa) continue;
+    assert.equal(r.ahora, rotuloDeTarifa.get(tarifa), `${donde}: el plano y Tarifas no lo llaman igual`);
+  }
+  for (const s of CASOS_VIGENTES.sin_cambio) {
+    assert.equal(CATALOGO.tipos[s.tipo].rotuloEditor, s.nombre, s.tipo);
+    assert.equal(CATALOGO.tipos[s.tipo].rotulosDeAntes, undefined, `${s.tipo}: no cambió y tiene nombres de antes`);
+  }
+  // Y los casos están completos: todo lo que el catálogo dice que cambió.
+  const delCatalogo = Object.entries(CATALOGO.tipos).flatMap(([t, d]) => (d.variantes
+    ? Object.entries(d.variantes).map(([v, f]) => [`${t}:${v}`, f]) : [[t, d]]))
+    .filter(([, f]) => f.rotulosDeAntes).map(([donde]) => donde).sort();
+  assert.deepEqual(delCatalogo, CASOS_VIGENTES.renombres.map((r) => (r.variante ? `${r.tipo}:${r.variante}` : r.tipo)).sort());
+  // Ninguna clave se movió: ni los tipos, ni los prefijos, ni las tarifas.
+  assert.deepEqual([CATALOGO.tipos.punta.prefijo, CATALOGO.tipos.punta.tarifa, CATALOGO.tipos.nevera_refrescos.prefijo,
+    CATALOGO.tipos.nevera_refrescos.tarifa], ["PUN", "punta", "BEB", "nevera_refrescos"]);
+  assert.equal(rotuloDeTarifa.get("gondola"), "Góndola, por cara");
+});
+
+await prueba("un nombre guardado se lee con el de hoy sólo si es exactamente uno de antes (los casos compartidos)", () => {
+  const mal = [];
+  for (const c of CASOS_VIGENTES.casos) {
+    const sale = C.nombreVigente(c.entra);
+    if (sale !== c.sale) mal.push(`${c.por}: «${c.entra}» dio «${sale}», se esperaba «${c.sale}»`);
+    // La segunda pasada no cambia nada.
+    if (C.nombreVigente(sale) !== sale) mal.push(`${c.por}: la segunda pasada cambió «${sale}»`);
+  }
+  for (const r of CASOS_VIGENTES.renombres) {
+    if (C.nombreVigente(r.antes) !== r.ahora) mal.push(`${r.antes} no dio ${r.ahora}`);
+    if (C.nombreVigente(r.ahora) !== r.ahora) mal.push(`${r.ahora} cambió`);
+  }
+  for (const s of CASOS_VIGENTES.sin_cambio) if (C.nombreVigente(s.nombre) !== s.nombre) mal.push(`${s.nombre} cambió`);
+  assert.deepEqual(mal, [], "\n" + mal.join("\n"));
+  assert.ok(CASOS_VIGENTES.casos.length >= 20, "la prueba no está corriendo los casos");
+});
+
+await prueba("un plano ya dibujado se ve con los nombres de hoy, el nombre propio sigue mandando y lo escrito a mano no se toca", () => {
+  let renombrados = 0;
+  for (const f of PLANO_VIEJO) {
+    if (CATALOGO.tipos[f.type]?.legado) continue;
+    const familia = N.familiaDe(f);
+    const deHoy = N.rotuloDeRecabra(familia);
+    // Como lo muestran Montajes, Indicadores, Contratos y el 3D.
+    const visto = N.conNombrePropio(f, {}, f.label || f.code);
+    assert.equal(visto, deHoy, `${f.id}: se ve «${visto}»`);
+    if (visto !== f.label) renombrados++;
+    // La segunda pasada no cambia nada.
+    assert.equal(N.conNombrePropio(f, {}, visto), visto, f.id);
+    // El nombre propio de la familia manda, antes y después.
+    assert.equal(N.conNombrePropio(f, { [familia]: "Como le dicen aquí" }, f.label || f.code), "Como le dicen aquí", f.id);
+    // Y el de OTRA familia no se cuela.
+    assert.equal(N.conNombrePropio(f, { [familia === "batea" ? "ristra" : "batea"]: "Canasta" }, f.label || f.code), deHoy, f.id);
+  }
+  assert.ok(renombrados >= 14, `se esperaban los muebles del plano viejo con nombre de antes; cambiaron ${renombrados}`);
+  // Lo que alguien escribió a mano sale tal cual, aunque se parezca.
+  for (const label of ["Góndola de la casa", "Punta Góndola del fondo", "punta góndola", "PUNTA GÓNDOLA", "Nevera"]) {
+    assert.equal(N.conNombrePropio({ type: "punta" }, {}, label), label);
+  }
+  // Sin `label`, el código, como siempre.
+  assert.equal(N.conNombrePropio({ type: "punta" }, {}, "" || "PUN-07"), "PUN-07");
+});
+
+await prueba("el 3D abre un plano viejo con los nombres de hoy y así lo guarda; la segunda pasada no cambia nada", () => {
+  const CAT3D = { defs: C3.FIXTURE_DEFS, slotsPorDefecto: () => [], nombreVigente: C.nombreVigente };
+  const guardados = [...PLANO_VIEJO, A_MANO].map((f) => ({ status: "free", supplierName: "", brandCategory: "",
+    negotiatedValue: 0, startDate: "", endDate: "", observation: "", ...f }));
+  const porId = (lista) => Object.fromEntries(lista.map((f) => [f.id, f.label]));
+  const esperado = Object.fromEntries(guardados.map((f) => [f.id, C.nombreVigente(f.label)]));
+  const en3D = CP.storeToFixtures(guardados, CAT3D);
+  // El 3D no dibuja la exhibición (legado): vuelve del store tal cual.
+  const sinExhibicion = Object.fromEntries(Object.entries(esperado).filter(([id]) => en3D.some((f) => f.id === id)));
+  assert.deepEqual(porId(en3D), sinExhibicion);
+  assert.equal(porId(en3D)["a-mano"], "Góndola de la casa", "el 3D le cambió el nombre a un mueble nombrado a mano");
+  assert.ok(Object.entries(sinExhibicion).filter(([id, label]) => label !== guardados.find((f) => f.id === id).label).length >= 14,
+    "el plano viejo no trae nombres de antes: la prueba no mira nada");
+  // De vuelta al store (lo que se guarda en el próximo guardado).
+  const vuelta = CP.fixturesToStore(en3D, "NAVE", guardados);
+  assert.deepEqual(porId(vuelta), esperado);
+  // Segunda pasada: nada cambia.
+  const otraVez = CP.fixturesToStore(CP.storeToFixtures(vuelta, CAT3D), "NAVE", vuelta);
+  assert.deepEqual(otraVez, vuelta, "abrir y guardar de nuevo cambió algo");
+  // Sólo el nombre: ni el código, ni el tipo, ni las medidas.
+  for (const f of vuelta) {
+    const g = guardados.find((x) => x.id === f.id);
+    // (Sin los `slots`, que el 3D pone por defecto, ni las claves sin valor.)
+    const sinVacios = (x) => JSON.parse(JSON.stringify({ ...x, slots: undefined }));
+    assert.deepEqual(sinVacios({ ...f, label: g.label }), sinVacios(g), `${f.id}: cambió algo más que el nombre`);
+  }
+  // Sin la traducción, el guardado no se toca (lo que hacía antes).
+  const sinTraducir = CP.storeToFixtures(guardados, { defs: C3.FIXTURE_DEFS, slotsPorDefecto: () => [] });
+  assert.equal(sinTraducir.find((f) => f.type === "punta").label, "Punta Góndola");
+  // Y el editor la usa.
+  assert.match(src("components/StoreEditor3D/StoreEditor3D.tsx"),
+    /const CATALOGO_3D: Catalogo3D = \{ defs: FIXTURE_DEFS, slotsPorDefecto: defaultSlots, nombreVigente \};/,
+    "el Editor 3D no lee los nombres guardados con `nombreVigente`");
+});
+
+await prueba("el 2D abre un plano viejo con los nombres de hoy de su biblioteca", () => {
+  const guardados = PLANO_VIEJO.map((f) => ({ status: "free", supplierName: "", brandCategory: "", negotiatedValue: 0,
+    startDate: "", endDate: "", observation: "", ...f }));
+  const items = CP.storeToItems(guardados, C2.CATALOGO_2D);
+  for (const it of items) {
+    const g = guardados.find((f) => f.id === it.id);
+    if (CATALOGO.tipos[g.type]?.legado) { assert.equal(it.label, g.label); continue; }
+    assert.equal(it.label, C.nombreVigente(g.label), it.id);
+    assert.equal(it.label, N.rotuloDeRecabra(it.type), it.id);
+  }
+  const vuelta = CP.itemsToStore(items, guardados, C2.CATALOGO_2D);
+  assert.deepEqual(vuelta.map((f) => f.label), guardados.map((f) => C.nombreVigente(f.label)));
+  // La biblioteca dice el nombre nuevo, y el nombre propio sigue ganando.
+  assert.equal(C2.CATALOG.find((c) => c.type === "nevera_refrescos").label, "Nevera de bebidas");
+  assert.equal(N.nombrePropio("nevera_refrescos", { nevera_refrescos: "Multideck" }) ?? "x", "Multideck");
+});
+
+await prueba("quien busca por el nombre de antes sigue encontrando el mueble", () => {
+  assert.deepEqual(N.nombresDeAntesDe({ type: "punta" }), ["Punta Góndola"]);
+  assert.deepEqual(N.nombresDeAntesDe({ type: "nevera_refrescos" }), ["Nevera Refrescos"]);
+  // La góndola: la central (con su variante, sin ella y como la llama el 2D) y la de pared.
+  for (const f of [{ type: "gondola", gondolaType: "double" }, { type: "gondola" }, { type: "gondola", gondolaType: null }, { type: "gondola_doble" }]) {
+    assert.deepEqual(N.nombresDeAntesDe(f), ["Góndola Doble"], JSON.stringify(f));
+  }
+  for (const f of [{ type: "gondola", gondolaType: "wall" }, { type: "gondola_mural" }]) {
+    assert.deepEqual(N.nombresDeAntesDe(f), ["Góndola Mural"], JSON.stringify(f));
+  }
+  // Lo que no cambió, lo legado y lo desconocido no suman nada.
+  for (const t of ["isla", "batea", "exhibicion", "no_existe", "constructor", "toString"]) {
+    assert.deepEqual([...N.nombresDeAntesDe({ type: t })], [], t);
+  }
+  // Lo que hoy se encuentra por el `label` guardado se sigue encontrando:
+  // cada buscador que lo mira suma los nombres de antes de la familia.
+  assert.match(src("components/FloorPlan2D/FloorPlan2D.tsx"),
+    /function matchesQuery\([\s\S]*?item\.label,[\s\S]*?\.\.\.nombresDeAntesDe\(item\),[\s\S]*?return fields\.some/,
+    "el buscador del plano 2D no busca por el nombre de antes");
+  assert.match(src("pages/DashboardView.tsx"),
+    /function faceMatchesQuery\([\s\S]*?entry\.fixture\.label,[\s\S]*?\.\.\.nombresDeAntesDe\(entry\.fixture\),[\s\S]*?\]\.some/,
+    "el buscador de Indicadores y Contratos no busca por el nombre de antes");
+  assert.match(src("pages/CarasDeLaSede.tsx"),
+    /const deAntes = c\.tipo \? nombresDeAntesDe\([\s\S]*?\[c\.codigo, c\.nombre \?\? "", \.\.\.deAntes, \.\.\.c\.destinos\]/,
+    "el buscador de Caras no busca por el nombre de antes");
+  // Con la comparación que usan los dos buscadores del plano: sin tildes ni
+  // mayúsculas, y que lo buscado esté adentro de algún campo.
+  const sinTildes = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const campos = ["PUN-07", "Punta de góndola", ...N.nombresDeAntesDe({ type: "punta" })];
+  for (const q of ["punta gondola", "punta góndola", "Punta Góndola", "punta de góndola", "pun-07"]) {
+    assert.ok(campos.some((c) => sinTildes(c).includes(sinTildes(q))), q);
+  }
+  // Sin los nombres de antes, «punta góndola» ya no estaría adentro de «Punta de góndola».
+  assert.ok(!sinTildes("Punta de góndola").includes(sinTildes("punta góndola")));
+});
+
+await prueba("ningún otro lugar dibuja el nombre guardado sin pasar por el de hoy", () => {
+  // El cartel del minimapa del Editor 3D lee el `label` del store.
+  assert.match(src("components/MiniMapa/MiniMapa.tsx"), /\$\{nombreVigente\(c\.f\.label \?\? ""\)\}/);
+  // `conNombrePropio` es por donde pasan Montajes, Indicadores, Contratos y
+  // el 3D (los `SITIOS` de arriba): sin nombre propio, el de hoy.
+  assert.match(src("catalogo/nombresPropios.ts"), /return nombrePropio\(familiaDe\(f\), nombres\) \?\? nombreVigente\(deSiempre\);/);
+  // El store no traduce: va de entrada y no puede traer el catálogo.
+  assert.ok(!/nombreVigente|catalogo\/catalogo/.test(src("store/fixtureStore.ts")),
+    "el store importa el catálogo: entraría en lo que baja la landing");
 });
 
 console.log(`\n${hechas} pruebas de los nombres propios${process.exitCode ? " — HAY FALLAS" : ""}`);

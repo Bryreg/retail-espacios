@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Dibujos de ejemplo para el video (planometría y foto del montaje)</title>
+<!--
+  Los dos dibujos que la grabación sube a la app:
+    ?modo=planometria  → lo que carga quien administra («Así debe quedar»)
+    ?modo=foto         → lo que «toma» quien monta al confirmar
+  Son DIBUJOS a propósito, como la imagen de la sede de ejemplo: nada que parezca
+  la foto de una tienda o de un producto de verdad. `grabar.cjs` los captura a JPG.
+  Parámetros: modo, codigo (PUN-07), marca (Jugos (ejemplo)).
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; }
+  body.planometria { background: #F2F4F7; }
+  body.foto { background: linear-gradient(#D9DDE2 0 62%, #B9BEC6 62% 100%); }
+  svg { display: block; width: 1280px; height: 720px; }
+  text { font-weight: 700; }
+</style>
+<body>
+<svg id="dibujo" viewBox="0 0 1280 720"></svg>
+<script>
+const q = new URLSearchParams(location.search);
+const modo = q.get("modo") || "planometria", codigo = q.get("codigo") || "PUN-07", marca = q.get("marca") || "Jugos (ejemplo)";
+document.body.className = modo;
+const foto = modo === "foto";
+const svg = document.getElementById("dibujo");
+const ns = "http://www.w3.org/2000/svg";
+const el = (n, a, t) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; svg.appendChild(e); return e; };
+let s = 7; const azar = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+
+// El mueble: una punta de góndola de frente, con cabezal y cinco entrepaños.
+const X = foto ? 330 : 300, W = foto ? 620 : 680, Y = foto ? 48 : 96, H = foto ? 600 : 560;
+if (foto) {
+  el("rect", { x: 0, y: 610, width: 1280, height: 110, fill: "#A9AFB8" });
+  el("ellipse", { cx: X + W / 2, cy: Y + H + 14, rx: W * .62, ry: 26, fill: "rgba(15,23,42,.22)" });
+  el("rect", { x: 40, y: 120, width: 210, height: 500, fill: "#C5CAD1" }); el("rect", { x: 1030, y: 120, width: 210, height: 500, fill: "#C5CAD1" });
+} else {
+  el("text", { x: 64, y: 62, "font-size": 30, fill: "#0F172A" }, `Planometría · ${codigo}`);
+  el("text", { x: 1216, y: 62, "font-size": 26, fill: "#546072", "text-anchor": "end", "font-weight": 500 }, "Dibujo de ejemplo");
+}
+el("rect", { x: X - 14, y: Y - 14, width: W + 28, height: H + 28, rx: 10, fill: "#374151" });
+el("rect", { x: X, y: Y, width: W, height: H, fill: "#F9FAFB" });
+// El cabezal con la marca (de ejemplo).
+el("rect", { x: X, y: Y, width: W, height: 78, fill: "#F59E0B" });
+el("text", { x: X + W / 2, y: Y + 52, "font-size": 40, fill: "#0F172A", "text-anchor": "middle" }, marca);
+const colores = [["#F59E0B", "#FCD34D"], ["#EA580C", "#FDBA74"], ["#16A34A", "#86EFAC"], ["#DC2626", "#FCA5A5"], ["#7C3AED", "#C4B5FD"]];
+const filas = 5, alto = (H - 78) / filas;
+for (let f = 0; f < filas; f++) {
+  const y0 = Y + 78 + f * alto, base = y0 + alto - 12;
+  el("rect", { x: X, y: base, width: W, height: 12, fill: "#9CA3AF" });
+  const [c1, c2] = colores[f], n = 13, paso = (W - 24) / n;
+  for (let i = 0; i < n; i++) {
+    const h = alto - 34 - (foto ? azar() * 10 : 0), x = X + 12 + i * paso + (foto ? (azar() - .5) * 4 : 0);
+    // Una botella: cuerpo, cuello y tapa.
+    el("rect", { x: x + 4, y: base - h, width: paso - 10, height: h, rx: 8, fill: i % 2 ? c2 : c1 });
+    el("rect", { x: x + paso / 2 - 8, y: base - h - 12, width: 14, height: 14, rx: 3, fill: "#374151" });
+    el("rect", { x: x + 8, y: base - h * .62, width: paso - 18, height: h * .3, rx: 3, fill: "rgba(255,255,255,.72)" });
+  }
+}
+if (!foto) {
+  // Las cotas del dibujo: qué va en cada entrepaño.
+  const nombres = ["Naranja", "Mandarina", "Manzana", "Frutos rojos", "Uva"];
+  for (let f = 0; f < filas; f++) {
+    const y = Y + 78 + f * alto + alto / 2;
+    el("line", { x1: X + W + 22, y1: y, x2: X + W + 70, y2: y, stroke: "#546072", "stroke-width": 3 });
+    el("text", { x: X + W + 82, y: y + 9, "font-size": 26, fill: "#344054", "font-weight": 600 }, `${f + 1} · ${nombres[f]}`);
+  }
+  el("text", { x: X - 34, y: Y + H / 2, "font-size": 24, fill: "#546072", "text-anchor": "middle", transform: `rotate(-90 ${X - 34} ${Y + H / 2})`, "font-weight": 600 }, "5 entrepaños");
+} else {
+  // El rótulo del espacio en el zócalo, y un brillo de «foto».
+  el("rect", { x: X + W / 2 - 80, y: Y + H - 2, width: 160, height: 34, rx: 6, fill: "#0F172A" });
+  el("text", { x: X + W / 2, y: Y + H + 23, "font-size": 22, fill: "#fff", "text-anchor": "middle" }, codigo);
+  const g = el("linearGradient", { id: "brillo", x1: 0, y1: 0, x2: 1, y2: 1 });
+  svg.insertBefore(g, svg.firstChild);
+  for (const [o, c] of [[0, "rgba(255,255,255,.20)"], [.5, "rgba(255,255,255,0)"], [1, "rgba(15,23,42,.14)"]]) { const st = document.createElementNS(ns, "stop"); st.setAttribute("offset", o); st.setAttribute("stop-color", c); g.appendChild(st); }
+  el("rect", { x: 0, y: 0, width: 1280, height: 720, fill: "url(#brillo)" });
+}
+</script>
+</html>

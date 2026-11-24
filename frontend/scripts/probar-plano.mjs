@@ -47,11 +47,11 @@ const prueba = (n, fn) => {
 
 const CAT2D = {
   tipos: [
-    { type: "gondola_doble", label: "Góndola Doble" },
-    { type: "gondola_mural", label: "Góndola Mural" },
-    { type: "punta", label: "Punta Góndola" },
+    { type: "gondola_doble", label: "Góndola doble" },
+    { type: "gondola_mural", label: "Góndola mural" },
+    { type: "punta", label: "Punta de góndola" },
     { type: "checkout", label: "Checkout / Caja" },
-    { type: "nevera_refrescos", label: "Nevera Refrescos" },
+    { type: "nevera_refrescos", label: "Nevera de bebidas" },
   ],
   altos: { gondola_doble: 1.8, gondola_mural: 1.9, punta: 1.8, checkout: 0.9, exhibicion: 1.5 },
   colores: { gondola_doble: "#6366f1", gondola_mural: "#818cf8", punta: "#7c3aed" },
@@ -59,10 +59,10 @@ const CAT2D = {
 
 const CAT3D = {
   defs: [
-    { type: "gondola", gondolaType: "double", label: "Góndola Doble", color: "#6366f1" },
-    { type: "gondola", gondolaType: "wall", label: "Góndola Mural", color: "#818cf8" },
-    { type: "punta", label: "Punta Góndola", color: "#7c3aed" },
-    { type: "nevera_refrescos", label: "Nevera Refrescos", color: "#1e293b" },
+    { type: "gondola", gondolaType: "double", label: "Góndola doble", color: "#6366f1" },
+    { type: "gondola", gondolaType: "wall", label: "Góndola mural", color: "#818cf8" },
+    { type: "punta", label: "Punta de góndola", color: "#7c3aed" },
+    { type: "nevera_refrescos", label: "Nevera de bebidas", color: "#1e293b" },
   ],
   slotsPorDefecto: ({ type, code }) =>
     type === "gondola" || type === "punta" ? [{ id: `${code}-S01`, x: 0, y: 0, w: 1, h: 1, status: "free" }] : [],
@@ -173,7 +173,7 @@ const AJENO = {
 const AJENAS = Object.keys(AJENO);
 
 const plano = () => [
-  { id: "g1", code: "GON-01", type: "gondola", gondolaType: "double", label: "Góndola Doble",
+  { id: "g1", code: "GON-01", type: "gondola", gondolaType: "double", label: "Góndola doble",
     cx: 4, cz: 2, rotY: Math.PI / 2, w: 3.6, d: 0.9, h: 1.8, color: "#6366f1", sede: "NAVE",
     ...libre, status: "occupied", supplierName: "Alpina", negotiatedValue: 900_000,
     slots: [{ id: "GON-01-S01", x: 0, y: 0, w: 0.5, h: 0.25, status: "free" }],
@@ -182,12 +182,12 @@ const plano = () => [
   // Una góndola vieja: sin `gondolaType`, con rótulo propio.
   { id: "g2", code: "GON-02", type: "gondola", label: "Mi góndola", cx: 8, cz: 2, rotY: 0,
     w: 2.4, d: 0.9, h: 2.0, color: "#123456", sede: "NAVE", ...libre, ...AJENO },
-  { id: "g3", code: "GON-03", type: "gondola", gondolaType: "wall", label: "Góndola Mural",
+  { id: "g3", code: "GON-03", type: "gondola", gondolaType: "wall", label: "Góndola mural",
     cx: 1, cz: 9, rotY: Math.PI, w: 2, d: 0.4, h: 1.9, color: "#818cf8", sede: "NAVE", ...libre },
   { id: "p1", code: "PUN-01", type: "punta", label: "", cx: 6, cz: 5, rotY: 3 * Math.PI / 2,
     w: 0.9, d: 0.4, h: 1.8, color: "", sede: "NAVE", ...libre, rentable: false, mountedAt: "2026-09-04T00:00:00Z" },
   // El mercaderista: el servidor no le manda la plata.
-  { id: "n1", code: "BEB-01", type: "nevera_refrescos", label: "Nevera Refrescos", cx: 12, cz: 1,
+  { id: "n1", code: "BEB-01", type: "nevera_refrescos", label: "Nevera de bebidas", cx: 12, cz: 1,
     rotY: 0, w: 1.2, d: 0.75, h: 1.8, color: "#1e293b", sede: "NAVE",
     status: "free", supplierName: "", brandCategory: "", startDate: "", endDate: "", observation: "",
     ...AJENO },
@@ -232,7 +232,7 @@ const editar2D = (items) => {
   // Deshabilitar y volver a habilitar, como el panel del 2D: `rentable ? undefined : false`.
   n1.rentable = false;
   out.find((i) => i.id === "p1").rentable = undefined;
-  out.push({ id: "punta-nueva", type: "punta", code: "PUN-02", label: "Punta Góndola", x: 3, y: 3,
+  out.push({ id: "punta-nueva", type: "punta", code: "PUN-02", label: "Punta de góndola", x: 3, y: 3,
     w: 0.9, h: 0.4, rotY: 0, ...libre, sede: "NAVE" });
   return out;
 };
@@ -253,7 +253,7 @@ const editar3D = (fixtures) => {
   });
   out.find((f) => f.id === "c1").rentable = undefined;
   out.push({ id: "gondola-nueva", code: "GON-04", type: "gondola", gondolaType: "double",
-    slots: [], x: 10, z: 10, rotY: 0, w: 0.9, d: 0.9, h: 1.8, label: "Góndola Doble",
+    slots: [], x: 10, z: 10, rotY: 0, w: 0.9, d: 0.9, h: 1.8, label: "Góndola doble",
     color: "#6366f1", ...libre });
   return out;
 };
@@ -264,7 +264,7 @@ prueba("del store al 2D sale IGUAL que antes (incluido el rótulo del catálogo)
   const g = plano();
   assert.deepEqual(P.storeToItems(g, CAT2D), ANTES.storeToItems(copia(g), CAT2D));
   // El 2D reescribe el rótulo con el de su catálogo: así era y así sigue.
-  assert.equal(P.storeToItems(g, CAT2D).find((i) => i.id === "g2").label, "Góndola Doble");
+  assert.equal(P.storeToItems(g, CAT2D).find((i) => i.id === "g2").label, "Góndola doble");
 });
 
 prueba("MOVER UNA GÓNDOLA EN EL 2D NO BORRA LA VISTA 3D, el montaje ni lo desconocido", () => {

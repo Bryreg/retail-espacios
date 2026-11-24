@@ -114,6 +114,12 @@ export interface MontajeAlGuardar {
   nota: string | null;
 }
 
+/** Por qué no salió ningún correo desde la sede de ejemplo, dicho igual en
+ *  todas las pantallas (Vender, la planilla, las reservas, la planometría). */
+export const LA_SEDE_DE_EJEMPLO_NO_AVISA = "la sede de ejemplo no manda correos";
+/** Y lo que pasa en las sedes de verdad, para quien está probando. */
+export const EN_TUS_SEDES_SI_AVISA = "En tus sedes, los avisos salen a los contactos que tengas cargados.";
+
 export const NOTA_DE_LA_PLANOMETRIA = "La planometría se carga en Indicadores, en la ficha del espacio.";
 export const AVISO_DE_MONTAJE_QUE_ESPERA =
   "Sale a quien monta cuando el espacio tenga su planometría (se carga en la ficha del espacio).";
@@ -130,7 +136,9 @@ export function montajeAlGuardar(avisos: AvisosContrato | null | undefined): Mon
         ? { hecho: true, texto: "Enviado a quien monta: la planometría vino del contrato anterior." }
         : {
           hecho: false,
-          texto: !avisos.smtp_listo
+          texto: avisos.sede_de_ejemplo
+            ? `No sale: ${LA_SEDE_DE_EJEMPLO_NO_AVISA}. La planometría ya está: vino del contrato anterior.`
+            : !avisos.smtp_listo
             ? "No salió: el correo no está configurado. La planometría ya está: vino del contrato anterior."
             : "No salió: no hay mercaderista cargado para esta sede. La planometría ya está: vino del contrato anterior.",
         },

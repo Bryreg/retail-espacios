@@ -102,7 +102,7 @@ const BANDERAS = ["producto", "prueba3D", "surtido", "frio", "formaCorrida"];
 const CLAVES_DE_TIPO = new Set([
   "prefijo", "alquilable", "tarifa", "informe", "informePlural", "categoria", "grupo2D",
   "referencia", "banderas", "legado", "variantes",
-  "rotuloEditor", "medidas", "color", "color2D", "emoji", "descripcion",
+  "rotuloEditor", "rotulosDeAntes", "medidas", "color", "color2D", "emoji", "descripcion",
   "rango", "geometria", "partes", "superficie",
 ]);
 const CLAVES_DE_MODELO = new Set([
@@ -126,7 +126,7 @@ const reglasDeFicha = (cat) => {
   return { confiabilidad: Array.isArray(r.confiabilidad) ? r.confiabilidad : [], geometria, esImagen, largo: r.largoMaximo ?? {} };
 };
 const expresionValida = (x) => { try { new RegExp(x); return typeof x === "string" && x.length > 0; } catch { return false; } };
-const CLAVES_DE_FORMA = new Set(["caras", "rotuloEditor", "medidas", "color", "color2D", "emoji", "descripcion"]);
+const CLAVES_DE_FORMA = new Set(["caras", "rotuloEditor", "rotulosDeAntes", "medidas", "color", "color2D", "emoji", "descripcion"]);
 const COLOR = /^#[0-9a-f]{6}$/;
 const texto = (x) => typeof x === "string" && x.trim().length > 0;
 const positivo = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
@@ -231,6 +231,11 @@ function validar(cat) {
   const forma = (f, donde, { conCaras }) => {
     for (const k of Object.keys(f)) if (conCaras) si(CLAVES_DE_FORMA.has(k), `${donde}: clave desconocida \`${k}\``);
     si(texto(f.rotuloEditor), `${donde}: sin rótulo de editor`);
+    // Los nombres de antes: textos exactos, sin espacios a los costados y sin
+    // « · », que es con lo que la aplicación le pegaba la parte al nombre.
+    si(f.rotulosDeAntes === undefined || (Array.isArray(f.rotulosDeAntes) && f.rotulosDeAntes.length > 0
+      && f.rotulosDeAntes.every((n) => texto(n) && n === n.trim() && !n.includes(" · "))),
+      `${donde}: \`rotulosDeAntes\` es una lista de nombres, sin espacios a los costados ni « · »`);
     si(f.medidas && ["w", "d", "h"].every((m) => positivo(f.medidas[m])), `${donde}: las medidas tienen que ser w, d y h positivas`);
     si(COLOR.test(f.color ?? ""), `${donde}: color inválido`);
     si(f.color2D === undefined || COLOR.test(f.color2D), `${donde}: color2D inválido`);
@@ -319,6 +324,20 @@ function validar(cat) {
       for (const [v, f] of Object.entries(d.variantes)) forma(f, `${t}:${v}`, { conCaras: true });
     } else {
       forma(d, t, { conCaras: false });
+    }
+  }
+  // Un nombre de antes se lee con el de hoy de SU mueble: no puede ser el de
+  // antes de dos muebles, ni el de hoy de ninguno (el suyo incluido). Así la
+  // traducción es una sola y pasarla dos veces da lo mismo que una.
+  const formas = Object.entries(tipos).flatMap(([t, d]) => (d.variantes
+    ? Object.entries(d.variantes).map(([v, f]) => [`${t}:${v}`, f]) : [[t, d]]));
+  const deHoy = new Map(formas.filter(([, f]) => texto(f?.rotuloEditor)).map(([donde, f]) => [f.rotuloEditor, donde]));
+  const deAntes = new Map();
+  for (const [donde, f] of formas) {
+    for (const n of Array.isArray(f?.rotulosDeAntes) ? f.rotulosDeAntes : []) {
+      si(!deHoy.has(n), `${donde}: «${n}» está en \`rotulosDeAntes\` y es el nombre de hoy de ${deHoy.get(n)}`);
+      si(!deAntes.has(n), `${donde}: «${n}» ya es un nombre de antes de ${deAntes.get(n)}`);
+      deAntes.set(n, donde);
     }
   }
   const modelos = Array.isArray(cat.modelos) ? cat.modelos : [];
@@ -501,6 +520,17 @@ await prueba("la validación rechaza lo que tiene que rechazar", () => {
       /orden\.editor3D`: faltan robatope/],
     ["un alias a una variante que no existe", (c) => { c.alias.gondola_mural.variante = "isla"; }, /gondola_mural`: no es una variante/],
     ["una clave mal escrita", (c) => { c.tipos.punta.prefjio = "PUN"; }, /clave desconocida `prefjio`/],
+    // Los nombres de antes.
+    ["un nombre de antes que es el de hoy de su mueble", (c) => { c.tipos.punta.rotulosDeAntes.push(c.tipos.punta.rotuloEditor); },
+      /punta: «Punta de góndola» está en `rotulosDeAntes` y es el nombre de hoy de punta/],
+    ["un nombre de antes que es el de hoy de otro mueble", (c) => { c.tipos.punta.rotulosDeAntes.push("Vitrina"); },
+      /punta: «Vitrina» está en `rotulosDeAntes` y es el nombre de hoy de mueble/],
+    ["un nombre de antes de dos muebles", (c) => { c.tipos.cross.rotulosDeAntes.push("Punta Góndola"); },
+      /«Punta Góndola» ya es un nombre de antes de (punta|cross)/],
+    ["un nombre de antes con lo que agrega la aplicación", (c) => { c.tipos.punta.rotulosDeAntes = ["Punta · Entrepaño 1"]; },
+      /punta: `rotulosDeAntes` es una lista de nombres/],
+    ["los nombres de antes como un texto suelto", (c) => { c.tipos.gondola.variantes.wall.rotulosDeAntes = "Góndola Mural"; },
+      /gondola:wall: `rotulosDeAntes` es una lista de nombres/],
     ["un nombre de informe que en Tarifas es otro mueble", (c) => { c.tipos.cross.informe = "exhibición de piso"; },
       /cross: los informes lo llaman «exhibición de piso» y en Tarifas eso es `isla`/],
     ["un nombre de informe que lleva a otra fila de Tarifas", (c) => { c.tipos.isla.informe = "isla"; },
@@ -911,11 +941,11 @@ await prueba("colocar un modelo estampa su ficha, y cambiar la ficha no mueve lo
   const [f] = CP.fixturesToStore([colocado], "NAVE", []);
   assert.deepEqual({ modelo: f.modelo, w: f.w, d: f.d, h: f.h, partes: f.partes },
     { modelo: ID, w: 2.07, d: 0.7, h: 2.1, partes: { puertas: 3, division: "puertas" } }, "el 3D no estampó la ficha");
-  assert.equal(f.label, "Nevera de Puertas", "el 3D no estampó el rótulo de su tipo");
+  assert.equal(f.label, "Nevera de puertas", "el 3D no estampó el rótulo de su tipo");
 
   // El 2D: lo que arma `placeItem` con el modelo de la biblioteca.
   const m2 = C2.MODELOS_2D.gondola_doble.find((m) => m.id === "base:gondola-central-200-m100");
-  const item = { id: "g-1", type: "gondola_doble", code: "GON-01", label: "Góndola Doble", x: 0, y: 0,
+  const item = { id: "g-1", type: "gondola_doble", code: "GON-01", label: "Góndola doble", x: 0, y: 0,
     w: m2.w, h: m2.h, rotY: 0, ...libre, sede: "NAVE", nace: m2.nace };
   const [g] = CP.itemsToStore([item], [], C2.CATALOGO_2D);
   assert.deepEqual(
@@ -1178,7 +1208,7 @@ await prueba("colocar una ficha propia estampa su ficha con modelo «cli:<clave>
     { modelo: "cli:nevera-inducol-2p", w: 1.445, d: 0.74, h: 2.1, partes: { puertas: 2 } }, "el 3D no estampó la ficha propia");
   // El 2D: lo que arma `placeItem` con el modelo de la biblioteca.
   const m2 = J.C2.modelosDelPlanoConPropias(PROPIAS).gondola_mural.at(-1);
-  const item = { id: "g-9", type: "gondola_mural", code: "GON-09", label: "Góndola Mural", x: 0, y: 0, w: m2.w, h: m2.h, rotY: 0,
+  const item = { id: "g-9", type: "gondola_mural", code: "GON-09", label: "Góndola mural", x: 0, y: 0, w: m2.w, h: m2.h, rotY: 0,
     ...libre, sede: "NAVE", nace: m2.nace };
   const [g] = J.CP.itemsToStore([item], [], J.C2.CATALOGO_2D);
   assert.deepEqual({ modelo: g.modelo, type: g.type, gondolaType: g.gondolaType, w: g.w, d: g.d, h: g.h, entrepanos: g.entrepanos, modulo: g.modulo },
@@ -1765,10 +1795,41 @@ const AUSENTE = Symbol("ausente");
  * una lista. El primer valor es el de antes —tiene que ser el que dice la
  * referencia—, el segundo el de ahora. Todo lo demás tiene que dar igual.
  *
- * Ninguno toca lo guardado: las medidas, el alto y el color con que nace un
- * mueble se usan al crearlo, y los rótulos de tarifa y de informe no se
- * guardan. Los rótulos que el 2D estampa en `label` no cambian.
+ * Ninguno reescribe lo guardado: las medidas, el alto y el color con que nace
+ * un mueble se usan al crearlo, y los rótulos de tarifa y de informe no se
+ * guardan. Los rótulos que el 2D estampa en `label` cambiaron UNA vez, el
+ * 2026-11-24 (`NOMBRES_UNIFICADOS`, abajo): lo ya dibujado se lee con el nombre
+ * de hoy (`nombreVigente`), sin tocar el plano guardado.
  */
+
+/**
+ * Los nombres de los editores, unificados con los de Tarifas y Contratos
+ * (decisión del dueño, 2026-11-24): el mismo mueble se llamaba «Nevera
+ * Refrescos» en el plano y «Nevera de bebidas» en Tarifas. Por tipo de la
+ * referencia: su fila en `FIXTURE_DEFS` (la góndola, por `gondolaType`), su
+ * clave en el 2D, el nombre de antes —el que dice la referencia— y el de hoy.
+ * La estiba (`isla`) no está: «Estiba (exhibición de piso)» no cabe en la tira
+ * del plano 2D y se quedó en «Exhib. de Piso». La nevera de puertas y el puesto
+ * de impulso también cambiaron, pero la referencia no los conoce: los cubren
+ * `casos/nombres-vigentes.json` y `probar-nombres.mjs`.
+ */
+const NOMBRES_UNIFICADOS = [
+  { en3D: "[gondolaType=double]", en2D: "gondola_doble", antes: "Góndola Doble", ahora: "Góndola doble" },
+  { en3D: "[gondolaType=wall]", en2D: "gondola_mural", antes: "Góndola Mural", ahora: "Góndola mural" },
+  { en3D: "[type=punta]", en2D: "punta", antes: "Punta Góndola", ahora: "Punta de góndola" },
+  { en3D: "[type=cross]", en2D: "cross", antes: "Exhibidor Cruz", ahora: "Exhibidor cruz" },
+  { en3D: "[type=metro]", en2D: "metro", antes: "Zona Libre", ahora: "Zona libre" },
+  { en3D: "[type=impulsador]", en2D: "impulsador", antes: "Impulsador Marca", ahora: "Impulsador de marca" },
+  { en3D: "[type=isla_fria]", en2D: "isla_fria", antes: "Isla Helados/Cong.", ahora: "Isla de congelados" },
+  { en3D: "[type=nevera_carnes]", en2D: "nevera_carnes", antes: "Nevera Carnes", ahora: "Nevera de carnes" },
+  { en3D: "[type=nevera_vegetales]", en2D: "nevera_vegetales", antes: "Nevera Vegetales", ahora: "Nevera de vegetales" },
+  { en3D: "[type=nevera_refrescos]", en2D: "nevera_refrescos", antes: "Nevera Refrescos", ahora: "Nevera de bebidas" },
+  { en3D: "[type=stand_frutas]", en2D: "stand_frutas", antes: "Stand Frutas/Verd", ahora: "Frutas y verduras" },
+  { en3D: "[type=servicio_cliente]", en2D: "servicio_cliente", antes: "Servicio al Cliente", ahora: "Servicio al cliente" },
+];
+/** El nombre de hoy de cada nombre de antes de la referencia. */
+const NOMBRE_DE_HOY = new Map(NOMBRES_UNIFICADOS.map((n) => [n.antes, n.ahora]));
+
 const CAMBIOS_INTENCIONALES = [
   {
     porque: "El mostrador de carnes que se dibuja en el 2D nace con el fondo del 3D: 0,90 (era 0,85).",
@@ -1820,6 +1881,23 @@ const CAMBIOS_INTENCIONALES = [
       ["por_tipo.cross.informe", { singular: "exhibición de piso", plural: "exhibiciones de piso" }, { singular: "exhibidor cruz", plural: "exhibidores cruz" }],
       ["por_tipo.isla.informe", { singular: "isla", plural: "islas" }, { singular: "estiba", plural: "estibas" }],
     ],
+  },
+  {
+    porque: "Los nombres de los editores son los de Tarifas y Contratos (2026-11-24, `NOMBRES_UNIFICADOS`): la paleta del 3D, la biblioteca del 2D y el `label` con que nace un mueble dibujado en el 2D.",
+    cambios: NOMBRES_UNIFICADOS.flatMap((n) => [
+      [`tablas.FIXTURE_DEFS.valor${n.en3D}.label`, n.antes, n.ahora],
+      [`tablas.CATALOG_2D.valor[type=${n.en2D}].label`, n.antes, n.ahora],
+      [`nace_en_2D.valor.${n.en2D}.label`, n.antes, n.ahora],
+    ]),
+  },
+  {
+    // Las rutas salen de la referencia —un mueble por línea serían noventa—,
+    // pero el nombre de antes y el de hoy son los escritos arriba: sólo cambia
+    // un rótulo que la referencia dice EXACTAMENTE con un nombre de antes.
+    porque: "Cada mueble del plano viejo se abre en los dos editores con el nombre de hoy de su tipo: el 2D estampa el de su biblioteca y el 3D, sin rótulo guardado, el de su paleta.",
+    cambios: Object.entries(ANTES.ts.por_mueble).flatMap(([id, m]) => ["editor2D", "editor3D"]
+      .filter((editor) => NOMBRE_DE_HOY.has(m[editor]?.label))
+      .map((editor) => [`por_mueble.${id}.${editor}.label`, m[editor].label, NOMBRE_DE_HOY.get(m[editor].label)])),
   },
 ];
 
@@ -1994,7 +2072,11 @@ await prueba("el plano sintético se arma igual que cuando se capturó (con los 
   const nuevo = loNuevoDe(CATALOGO);
   assert.deepEqual(TIPOS.filter((t) => !nuevo.tipos.has(t)), ANTES.tipos,
     "los tipos de antes que se consultan no son los de la referencia: se perdió o se renombró uno");
-  assert.deepEqual(JSON.parse(JSON.stringify(armarPlano({ soloTipos: ANTES.tipos }))), ANTES.plano.muebles,
+  // Con el nombre de hoy en cada mueble que nació con uno de antes
+  // (`NOMBRES_UNIFICADOS`): es lo único que cambió de cómo nace un mueble.
+  const deAntes = ANTES.plano.muebles.map((m) => ({ ...m, label: NOMBRE_DE_HOY.get(m.label) ?? m.label }));
+  assert.ok(ANTES.plano.muebles.some((m) => NOMBRE_DE_HOY.has(m.label)), "el plano de la referencia ya no trae nombres de antes: la recapturaron");
+  assert.deepEqual(JSON.parse(JSON.stringify(armarPlano({ soloTipos: ANTES.tipos }))), deAntes,
     "el plano sintético cambió: las medidas, colores o rótulos con que nace un mueble del 3D no son los de antes");
 });
 

@@ -43,7 +43,7 @@ def _impulsador(n: int) -> dict:
     code = f"IMP-{n:02d}"
     f = {
         "id": f"imp{n}", "code": code, "sede": CJ, "type": "impulsador",
-        "label": "Impulsador Marca", "cx": 1.2 + n * 1.5, "cz": 8.2, "rotY": 0,
+        "label": "Impulsador de marca", "cx": 1.2 + n * 1.5, "cz": 8.2, "rotY": 0,
         "w": 0.6, "d": 0.5, "h": 1.5, "color": "#f59e0b", "status": "free",
         "supplierName": "", "brandCategory": "", "negotiatedValue": 0,
         "startDate": "", "endDate": "", "observation": "",
@@ -331,7 +331,7 @@ def test_la_cara_b_de_la_gondola_doble_conserva_su_sufijo(client, admin):
     espacio y una taparía el contrato de la otra."""
     gondola = {
         "id": "gon1", "code": "GON-01", "sede": CJ, "type": "gondola_doble",
-        "label": "Góndola Doble", "cx": 9.0, "cz": 3.0, "rotY": 0,
+        "label": "Góndola doble", "cx": 9.0, "cz": 3.0, "rotY": 0,
         "w": 3.6, "d": 0.9, "h": 1.8, "color": "#64748b", "status": "free",
         "supplierName": "", "brandCategory": "", "negotiatedValue": 0,
         "startDate": "", "endDate": "", "observation": "",
@@ -354,12 +354,12 @@ def test_la_cara_b_de_la_gondola_doble_conserva_su_sufijo(client, admin):
 def test_nombre_dibujado_viaja_con_la_nomenclatura_puesta_a_mano(client, admin):
     """Sin este campo la revisión no puede mostrar el desvío: `codigo` repite lo
     que la persona tecleó con la sede antepuesta y `nombre` es el label del tipo
-    —«Impulsador Marca» para los once impulsadores—, así que los dos campos son
+    —«Impulsador de marca» para los once impulsadores—, así que los dos campos son
     idénticos para el mueble correcto y para el equivocado."""
     _planos(client, admin)
     fila = _validar(client, admin, [_fila(espacio=f"{CJ}-IMP-12")])["filas"][0]
     assert fila["codigo"] == f"{CJ}-IMP-12"
-    assert fila["nombre"] == "Impulsador Marca"      # el label, como antes
+    assert fila["nombre"] == "Impulsador de marca"      # el label, como antes
     assert fila["nombre_dibujado"] == "IMP-08"       # lo que se lee en el plano
 
 

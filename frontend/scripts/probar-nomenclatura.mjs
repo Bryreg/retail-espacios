@@ -183,12 +183,12 @@ console.log("\nnomenclatura · LA REGLA: un nombre, un mueble");
  *  impulsadores, cada uno llamado por su código. Es contra este plano que se
  *  prueba la regla, porque es el que la rompió. */
 const CIUDAD_JARDIN = [
-  { id: "i07", code: "IMP-07", label: "Impulsador Marca" },
-  { id: "i08", code: "IMP-08", label: "Impulsador Marca" },
-  { id: "i09", code: "IMP-09", label: "Impulsador Marca" },
-  { id: "i10", code: "IMP-10", label: "Impulsador Marca" },
-  { id: "i11", code: "IMP-11", label: "Impulsador Marca" },
-  { id: "i12", code: "IMP-12", label: "Impulsador Marca" },
+  { id: "i07", code: "IMP-07", label: "Impulsador de marca" },
+  { id: "i08", code: "IMP-08", label: "Impulsador de marca" },
+  { id: "i09", code: "IMP-09", label: "Impulsador de marca" },
+  { id: "i10", code: "IMP-10", label: "Impulsador de marca" },
+  { id: "i11", code: "IMP-11", label: "Impulsador de marca" },
+  { id: "i12", code: "IMP-12", label: "Impulsador de marca" },
 ];
 
 prueba("NO PUEDE HABER DOS MUEBLES CON EL MISMO NOMBRE", () => {
@@ -262,7 +262,7 @@ prueba("EL AVISO DICE QUIÉN TIENE EL NOMBRE", () => {
   const r = N.choqueDeNombre("IMP-08", CIUDAD_JARDIN, "i12");
   const t = N.textoDelChoque("imp-08", r);
   assert.ok(t.includes("IMP-08"), t);
-  assert.ok(t.includes("Impulsador Marca"), t);
+  assert.ok(t.includes("Impulsador de marca"), t);
   assert.ok(t.includes("ya lo tiene otro mueble"), t);
   // Sin `label` el aviso sigue siendo cierto, sólo menos preciso.
   const sinLabel = N.choqueDeNombre("PUN-01", [{ id: "a", code: "PUN-01" }], "b");
@@ -303,11 +303,11 @@ prueba("se entiende qué va a pasar ANTES de apretar", () => {
   // El intercambio toca DOS muebles y uno de los dos no está seleccionado.
   const t = N.textoDelIntercambio(
     { code: "IMP-12" },
-    { code: "IMP-08", label: "Impulsador Marca" },
+    { code: "IMP-08", label: "Impulsador de marca" },
   );
   assert.ok(t.includes("IMP-08"), t);
   assert.ok(t.includes("IMP-12"), t);
-  assert.ok(t.includes("Impulsador Marca"), t);
+  assert.ok(t.includes("Impulsador de marca"), t);
 });
 
 prueba("renumerar una corrida entera a mano, paso a paso", () => {

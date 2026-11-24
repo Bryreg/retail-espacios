@@ -26,7 +26,7 @@ export interface FilaRevisada {
    *
    *  Es el dato que faltaba para que la revisión sirva: `codigo` le devuelve a
    *  la persona lo que ella tecleó con la sede antepuesta, y `nombre` es el
-   *  nombre del TIPO («Impulsador Marca»), idéntico en los cuarenta
+   *  nombre del TIPO («Impulsador de marca»), idéntico en los cuarenta
    *  impulsadores de la sede. Ninguno de los dos distingue un mueble de otro.
    *  Éste sí: es lo que la persona leyó en el plano. */
   nombre_dibujado?: string | null;

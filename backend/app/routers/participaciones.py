@@ -41,6 +41,7 @@ from app.plan import exige_plan_pago, exige_plan_para_dar_de_baja
 from app.services import montajes_pendientes
 from app.services import participaciones as servicio
 from app.services.bitacora import anotar
+from app.services.catalogo_muebles import nombre_vigente
 from app.services.ciclo_participaciones import actor_de
 from app.services.reglas_participacion import pct
 from app.schemas.pesos import PesosOpcional
@@ -202,7 +203,7 @@ def fila_de_participacion(lease, t, letra: str, supplier=None) -> FilaOut:
     pc = lease.space
     supplier = supplier or lease.supplier
     return FilaOut(
-        fila=0, estado="ok", codigo=pc.code, nombre=pc.name, sede=pc.sede,
+        fila=0, estado="ok", codigo=pc.code, nombre=nombre_vigente(pc.name), sede=pc.sede,
         proveedor=supplier.name if supplier else None, marca=lease.marca,
         correo=supplier.email if supplier else None, valor=lease.monthly_rent,
         desde=lease.start_date.isoformat(), hasta=lease.end_date.isoformat(), lease_id=lease.id,

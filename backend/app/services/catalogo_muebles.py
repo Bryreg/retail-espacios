@@ -19,10 +19,14 @@ contra ``frontend/scripts/casos/catalogo-antes.json``, lo que daban antes.
 Sólo se lee lo que el servidor necesita: prefijo, si se alquila, tarifa y
 referencia, y de los MODELOS (las fichas de muebles de verdad) sólo su tipo y
 su tarifa propia: la media estiba, el cuarto de estiba y el exhibidor de cartón
-se cobran aparte de su tipo (``tarifa_del_mueble``). Las medidas, los colores y los rótulos de los editores son del
+se cobran aparte de su tipo (``tarifa_del_mueble``). Las medidas y los colores son del
 navegador. Las claves de los tipos, los prefijos y las claves de tarifa no
 cambian nunca: están en los planos guardados, en ``spaces.code`` y en las
 tarifas de cada cliente.
+
+De los rótulos de los editores se lee una sola cosa: los nombres que cada
+mueble tuvo ANTES (``rotulosDeAntes``), para decir con el nombre de hoy lo que
+quedó guardado con el viejo (``nombre_vigente``, más abajo).
 
 Y las REGLAS DE UNA FICHA (``fichas`` en el archivo): la clave, la
 confiabilidad, la geometría que admite cada familia y los largos de los textos.
@@ -162,6 +166,71 @@ def tarifa_del_mueble(fixture: dict, propios: dict[str, tuple[str, str]] | None 
         if ficha and ficha[0] == tipo_base(tipo):
             return ficha[1]
     return tipo_de_tarifa(tipo)
+
+
+# ─── Los nombres de antes ─────────────────────────────────────────────────────
+#
+# El nombre del catálogo queda GUARDADO en cada mueble que se dibuja (``label``
+# en el JSON del plano) y en la fila de ``spaces`` que nace con su primer
+# contrato (``name``). El 2026-11-24 el dueño unificó los nombres de los
+# editores con los de Tarifas y Contratos («Punta Góndola» → «Punta de
+# góndola»), y lo ya dibujado —en todos los supermercados— tiene que verse con
+# el nombre nuevo. No se reescribe ninguna base: se traduce AL LEER, y
+# todo lo que muestra un ``label`` o un ``spaces.name`` pasa por
+# ``nombre_vigente`` (``tests/test_nombres_vigentes.py`` falla si aparece una
+# lectura que no). ``frontend/src/catalogo/catalogo.ts`` es su espejo, y los
+# dos corren ``frontend/scripts/casos/nombres-vigentes.json``.
+
+def _formas():
+    """Cada tipo y cada variante (la góndola doble y la mural)."""
+    for d in TIPOS.values():
+        yield d
+        yield from (d.get("variantes") or {}).values()
+
+
+#: Cada nombre de antes (``rotulosDeAntes``) con el de hoy de su mueble.
+NOMBRE_DE_HOY: dict[str, str] = {
+    antes: forma["rotuloEditor"]
+    for forma in _formas() if forma.get("rotuloEditor")
+    for antes in forma.get("rotulosDeAntes") or ()
+}
+
+
+def _con_mayuscula(texto: str) -> str:
+    return texto[:1].upper() + texto[1:]
+
+
+#: Lo ÚNICO que la aplicación le agregaba al nombre del mueble al guardarlo en
+#: ``spaces.name``: la parte (``partes.texto_de_parte``: «Nevera de Puertas ·
+#: Puerta 2», «… · Forro») o la participación (``participaciones._crear_espacio_pc``:
+#: «Góndola Doble · Participación 3 · cara B»).
+_AGREGADO_POR_LA_APP = re.compile(
+    "(?:(?:{partes})(?: \\d+)?|(?:{participaciones}) \\d+ · cara [AB])".format(
+        partes="|".join(re.escape(_con_mayuscula(c["singular"]))
+                        for c in CLASES_DE_PARTE.values() if c.get("es") != "participacion"),
+        participaciones="|".join(re.escape(_con_mayuscula(c["singular"]))
+                                 for c in CLASES_DE_PARTE.values() if c.get("es") == "participacion"),
+    )
+)
+
+
+def nombre_vigente(texto):
+    """El nombre de hoy de un nombre GUARDADO de mueble (``label`` del plano,
+    ``spaces.name``): si es exactamente un nombre de antes del catálogo —o uno
+    de ellos con lo que la aplicación le agregaba—, el de hoy; si no, lo mismo
+    que entró (también ``None``). Un nombre escrito a mano, uno con otras
+    mayúsculas o con algo más no se toca, y pasarlo dos veces da lo mismo que
+    una."""
+    if not isinstance(texto, str):
+        return texto
+    directo = NOMBRE_DE_HOY.get(texto)
+    if directo is not None:
+        return directo
+    antes, separador, resto = texto.partition(" · ")
+    de_hoy = NOMBRE_DE_HOY.get(antes) if separador else None
+    if de_hoy is not None and _AGREGADO_POR_LA_APP.fullmatch(resto):
+        return de_hoy + separador + resto
+    return texto
 
 
 # ─── Las reglas de una ficha ──────────────────────────────────────────────────

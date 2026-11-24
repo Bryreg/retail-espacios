@@ -40,7 +40,9 @@ import { CLAVES_DE_FICHA } from "./guardadoDelPlano";
  *
  * Fuera de eso cada conversión hace exactamente lo que hacía cuando vivía
  * adentro de su editor, incluido que el 2D reescribe el `label` con el rótulo
- * de su catálogo al abrir el plano.
+ * de su catálogo al abrir el plano. El 3D conserva el `label` guardado, salvo
+ * que sea exactamente un nombre de antes del catálogo: ese entra con el de hoy
+ * (`Catalogo3D.nombreVigente`, 2026-11-24).
  *
  * ── La ficha del modelo ──────────────────────────────────────────────────────
  *
@@ -330,6 +332,11 @@ export interface PlacedFixture {
 export interface Catalogo3D {
   defs: readonly { type: FixType; gondolaType?: GondolaType; label: string; color: string }[];
   slotsPorDefecto: (fix: { type: FixType; w: number; h: number; code: string }) => ShelfSlot[];
+  /** El nombre de hoy de un `label` guardado (`nombreVigente` del catálogo):
+   *  un mueble dibujado con un nombre de antes («Punta Góndola») entra al 3D
+   *  con el de hoy, y así vuelve al store la próxima vez que se guarde. Un
+   *  `label` escrito a mano pasa tal cual. Sin esto, el guardado no se toca. */
+  nombreVigente?: (label: string) => string;
 }
 
 /**
@@ -359,7 +366,7 @@ export function storeToFixtures(unifiedList: UnifiedFixture[], catalogo: Catalog
         w:               f.w,
         d:               f.d,
         h:               f.h,
-        label:           f.label || def?.label || type,
+        label:           (f.label && catalogo.nombreVigente ? catalogo.nombreVigente(f.label) : f.label) || def?.label || type,
         color:           f.color || def?.color || "#6366f1",
         supplierName:    f.supplierName,
         brandCategory:   f.brandCategory,

@@ -66,6 +66,7 @@ from app.services import reglas_participacion as reglas
 from app.services import zonas_geometria as geo
 from app.services.alta_de_contrato import escribir_contrato, espacio_para, proveedor_por_nombre
 from app.services.candado import tomar_candados
+from app.services.catalogo_muebles import nombre_vigente
 from app.services.ciclo_participaciones import anotar_historial
 from app.services.layout_lookup import (
     SIN_CARA_B, PlanoIndexado, caras_de, contratos_que_chocan, es_comercializable, motivo_para_no_vender_parte,
@@ -173,7 +174,7 @@ class Cara:
     @property
     def rotulo(self) -> str:
         f = self.fixture or {}
-        return str(f.get("label") or f.get("code") or partir_codigo(self.corto).base)
+        return str(nombre_vigente(f.get("label")) or f.get("code") or partir_codigo(self.corto).base)
 
     @property
     def distribuible(self) -> bool:
@@ -1638,8 +1639,8 @@ def bloque_de_cara(db: Session, cara: Cara, desde: Optional[date] = None, hasta:
     f = cara.fixture or {}
     return {
         "sede": cara.sede, "hoy": dia, "codigo_cara": cara.codigo, "cara": cara.letra,
-        "fixture": ({"id": cara.fixture_id, "code": f.get("code"), "label": f.get("label"), "type": f.get("type"),
-                     "caras": caras_de(f)} if cara.fixture is not None else None),
+        "fixture": ({"id": cara.fixture_id, "code": f.get("code"), "label": nombre_vigente(f.get("label")),
+                     "type": f.get("type"), "caras": caras_de(f)} if cara.fixture is not None else None),
         "por_participacion": cara.por_participacion, "comercializable": cara.comercializable,
         "superficie": cara.superficie, "firma": cara.firma,
         "distribucion": distribucion,

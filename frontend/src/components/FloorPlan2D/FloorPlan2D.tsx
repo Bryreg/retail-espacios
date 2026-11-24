@@ -33,7 +33,7 @@ import { useFichasPropias } from "../../store/fichasPropias";
 // Cómo le dice este supermercado a cada familia: la biblioteca, el panel y la
 // búsqueda (`catalogo/nombresPropios.ts`).
 import {
-  LARGO_DEL_NOMBRE_PROPIO, conNombrePropio, nombrePropio, nombreParaGuardar, type NombresPropios,
+  LARGO_DEL_NOMBRE_PROPIO, conNombrePropio, nombrePropio, nombreParaGuardar, nombresDeAntesDe, type NombresPropios,
 } from "../../catalogo/nombresPropios";
 import { GeometriaDelMueble } from "../GeometriaDelMueble";
 import { PartesDelMueble } from "../PartesDelMueble";
@@ -201,6 +201,10 @@ function matchesQuery(item: PlacedItem2D, normalizedQuery: string, nombres: Nomb
   const fields = [
     item.code,
     item.label,
+    // Cómo se llamaba la familia antes de unificar los nombres con Tarifas
+    // («Punta Góndola», «Nevera Refrescos»): quien lo busca así lo sigue
+    // encontrando.
+    ...nombresDeAntesDe(item),
     conNombrePropio(item, nombres, ""),
     // El nombre de su ficha («Punta corta de pasillo»): es el que se le puso
     // en Mis muebles, y el asistente promete que el buscador lo encuentra.

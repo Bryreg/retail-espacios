@@ -9,6 +9,7 @@ import { useFichasPropias } from "../../store/fichasPropias";
 import { useDistribucionStore, type DistribucionActiva } from "../../store/distribucionStore";
 import { selectFixtures, useFixtureStore } from "../../store/fixtureStore";
 import type { AvisosContrato, Supplier } from "../../types";
+import { EN_TUS_SEDES_SI_AVISA, LA_SEDE_DE_EJEMPLO_NO_AVISA } from "../../utils/montajeDelContrato";
 import { tarifaDeEspacio } from "../../utils/partes";
 import { alMesDe, mismoPlazoDesde } from "../../utils/meses";
 import {
@@ -537,6 +538,9 @@ function Formulario({ modo, terminoId, datos, activa }: { modo: Modo; terminoId:
 
 /** A quién se avisó del contrato (el servidor dice lo ENCOLADO). */
 function AvisosDeCorreo({ avisos }: { avisos: AvisosContrato }) {
+  if (avisos.sede_de_ejemplo) {
+    return <p className="mt-2 text-[11px] text-ink-2" data-aviso-de-ejemplo>No se avisó a nadie: {LA_SEDE_DE_EJEMPLO_NO_AVISA}. {EN_TUS_SEDES_SI_AVISA}</p>;
+  }
   if (!avisos.smtp_listo) {
     return <p className="mt-2 text-[11px]" style={{ color: "rgb(var(--entra-txt-rgb))" }}>No se avisó a nadie: el correo no está configurado en el servidor.</p>;
   }

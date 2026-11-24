@@ -8,7 +8,7 @@ import { useFixtureStore } from "../store/fixtureStore";
 import { usePlanograma } from "../store/planogramaStore";
 import { comoEstaLaCara, contarCaras, filtrarCaras, sinLugarHoy, type FiltroDeCaras } from "../utils/planograma";
 import { fechaCorta } from "../utils/propuesta";
-import { conNombrePropio, familiaDe, rotuloDeRecabra } from "../catalogo/nombresPropios";
+import { conNombrePropio, familiaDe, nombresDeAntesDe, rotuloDeRecabra } from "../catalogo/nombresPropios";
 import "../caras.css";
 
 /**
@@ -81,7 +81,10 @@ export default function CarasDeLaSede() {
       if (grupo === "para_revisar" && como.estado !== "para_revisar") return false;
       if (grupo === "lista" && como.estado !== "lista") return false;
       if (!q) return true;
-      return [c.codigo, c.nombre ?? "", ...c.destinos].some((t) => t.toLocaleLowerCase("es").includes(q));
+      // También por el nombre que tenía la familia antes de unificarlos con
+      // Tarifas («Punta Góndola»): quien lo busca así lo sigue encontrando.
+      const deAntes = c.tipo ? nombresDeAntesDe({ type: c.tipo, gondolaType: c.tipo === "gondola" ? (c.caras === 2 ? "double" : "wall") : null }) : [];
+      return [c.codigo, c.nombre ?? "", ...deAntes, ...c.destinos].some((t) => t.toLocaleLowerCase("es").includes(q));
     });
   }, [delFiltro, grupo, busqueda]);
 

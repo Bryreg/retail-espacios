@@ -4,6 +4,7 @@
     "El catálogo de los tipos de mueble: lo que es cada tipo para el editor 3D, el plano 2D, los informes, las tarifas y el servidor.",
     "Hay dos copias idénticas byte a byte: frontend/src/catalogo/muebles.json y backend/app/catalogo/muebles.json (la imagen de Docker no lleva una carpeta compartida). Se edita una y se copia a la otra; tests/test_catalogo_muebles.py lo vigila.",
     "Lo leen frontend/src/catalogo/catalogo.ts y backend/app/services/catalogo_muebles.py. Las medidas, el color y el rótulo sólo se usan al CREAR un mueble: un plano guardado no cambia si esto cambia.",
+    "`rotuloEditor` es el nombre del mueble en los editores, y desde el 2026-11-24 es el mismo texto que su fila de `tarifas` donde la tiene (decisión del dueño: un mueble se llama igual en el plano, en Tarifas y en Contratos). `rotulosDeAntes` son los nombres que tuvo: un mueble ya dibujado (`label` en el plano) o una fila de `spaces` (`name`) que diga EXACTAMENTE uno de ellos se lee con el de hoy (`nombreVigente` en catalogo.ts, `nombre_vigente` en catalogo_muebles.py, con los casos de frontend/scripts/casos/nombres-vigentes.json); lo guardado no se reescribe, y un nombre que alguien escribió a mano no se toca. Al cambiar un `rotuloEditor`, el de antes se suma a esta lista: ninguno puede repetirse ni ser el nombre de hoy de otro mueble.",
     "Las claves de los tipos, los prefijos y las claves de tarifa no se cambian nunca: están guardados en los planos, en los códigos de espacio y en las tarifas de cada cliente.",
     "probar-catalogo.mjs y test_catalogo_muebles.py comparan lo que sale de acá contra frontend/scripts/casos/catalogo-antes.json (lo que hacía el código antes del catálogo). Comparan sólo los tipos que la referencia conoce: un tipo nuevo se valida contra el esquema.",
     "`modelos` son las fichas de muebles de verdad (medidas de fabricantes, con la URL de la fuente y su confiabilidad: ficha, catalogo o estimado). Al colocar uno se ESTAMPAN en el mueble del plano sus medidas, su color, su `modelo` y su geometría (entrepanos, modulo, partes): lo guardado no se vuelve a leer de acá, así que cambiar una ficha no mueve lo ya colocado. Cada tipo tiene además su modelo base implícito, `base:<tipo>` (o `base:<alias>` en la góndola), que es colocarlo como siempre, sin `modelo`.",
@@ -23,12 +24,12 @@
       "superficie": { "orientacion": "frente", "receta": "gondola" },
       "variantes": {
         "double": {
-          "caras": 2, "rotuloEditor": "Góndola Doble",
+          "caras": 2, "rotuloEditor": "Góndola doble", "rotulosDeAntes": ["Góndola Doble"],
           "medidas": { "w": 0.90, "d": 0.90, "h": 1.80 }, "color": "#6366f1", "emoji": "📚",
           "descripcion": "Módulo de estante central, doble cara"
         },
         "wall": {
-          "caras": 1, "rotuloEditor": "Góndola Mural",
+          "caras": 1, "rotuloEditor": "Góndola mural", "rotulosDeAntes": ["Góndola Mural"],
           "medidas": { "w": 1.00, "d": 0.40, "h": 1.90 }, "color": "#818cf8", "emoji": "🧱",
           "descripcion": "Módulo de estante contra pared"
         }
@@ -39,7 +40,7 @@
       "informe": "punta", "informePlural": "puntas de góndola",
       "categoria": "Góndolas", "grupo2D": "Góndolas",
       "banderas": ["producto", "prueba3D", "surtido"],
-      "rotuloEditor": "Punta Góndola",
+      "rotuloEditor": "Punta de góndola", "rotulosDeAntes": ["Punta Góndola"],
       "medidas": { "w": 0.90, "d": 0.40, "h": 1.80 }, "color": "#7c3aed", "emoji": "🏷️",
       "descripcion": "Cabecera de góndola con topper promocional",
       "rango": { "w": [0.5, 1.4], "d": [0.3, 0.7], "h": [1.2, 2.4] },
@@ -72,7 +73,7 @@
       "informe": "exhibidor cruz", "informePlural": "exhibidores cruz",
       "categoria": "Displays", "grupo2D": "Displays",
       "banderas": ["producto"],
-      "rotuloEditor": "Exhibidor Cruz",
+      "rotuloEditor": "Exhibidor cruz", "rotulosDeAntes": ["Exhibidor Cruz"],
       "medidas": { "w": 0.80, "d": 0.80, "h": 1.80 }, "color": "#0891b2", "emoji": "➕",
       "descripcion": "Display lateral cross-selling",
       "superficie": { "orientacion": "frente", "receta": "cross" }
@@ -82,7 +83,7 @@
       "informe": "zona libre", "informePlural": "zonas libres",
       "categoria": "Zona libre", "grupo2D": "Infraestructura",
       "banderas": [],
-      "rotuloEditor": "Zona Libre",
+      "rotuloEditor": "Zona libre", "rotulosDeAntes": ["Zona Libre"],
       "medidas": { "w": 1.00, "d": 1.00, "h": 0.05 }, "color": "#64748b", "emoji": "⬜",
       "descripcion": "Área de suelo demarcada",
       "superficie": { "orientacion": "arriba", "receta": "zona_libre" }
@@ -112,7 +113,7 @@
       "informe": "impulsador", "informePlural": "impulsadores",
       "categoria": "Displays", "grupo2D": "Displays",
       "banderas": ["producto"],
-      "rotuloEditor": "Impulsador Marca",
+      "rotuloEditor": "Impulsador de marca", "rotulosDeAntes": ["Impulsador Marca"],
       "medidas": { "w": 0.60, "d": 0.40, "h": 1.50 }, "color": "#e11d48", "emoji": "🏷️",
       "descripcion": "Display compacto de impulso de marca",
       "rango": { "w": [0.3, 1.2], "d": [0.25, 0.8], "h": [0.8, 2.2] }
@@ -122,7 +123,7 @@
       "informe": "puesto de impulso", "informePlural": "puestos de impulso",
       "categoria": "Displays", "grupo2D": "Displays",
       "banderas": ["producto"],
-      "rotuloEditor": "Puesto de Impulso",
+      "rotuloEditor": "Puesto de impulso", "rotulosDeAntes": ["Puesto de Impulso"],
       "medidas": { "w": 0.80, "d": 0.40, "h": 2.00 }, "color": "#c026d3", "emoji": "🙋",
       "descripcion": "Mostrador chico de promotora con cenefa alta: degustación e impulso de una marca",
       "rango": { "w": [0.5, 1.6], "d": [0.3, 0.8], "h": [1.4, 2.4] }
@@ -141,7 +142,7 @@
       "informe": "isla fría", "informePlural": "islas frías",
       "categoria": "Refrigeración", "grupo2D": "Refrigeración",
       "banderas": ["producto", "frio"],
-      "rotuloEditor": "Isla Helados/Cong.",
+      "rotuloEditor": "Isla de congelados", "rotulosDeAntes": ["Isla Helados/Cong."],
       "medidas": { "w": 1.80, "d": 1.00, "h": 0.90 }, "color": "#e5e7eb", "emoji": "🍦",
       "descripcion": "Isla abierta refrigerada con guarda de acrílico"
     },
@@ -150,7 +151,7 @@
       "informe": "nevera de carnes", "informePlural": "neveras de carnes",
       "categoria": "Refrigeración", "grupo2D": "Refrigeración",
       "banderas": ["producto", "frio"],
-      "rotuloEditor": "Nevera Carnes",
+      "rotuloEditor": "Nevera de carnes", "rotulosDeAntes": ["Nevera Carnes"],
       "medidas": { "w": 2.00, "d": 0.90, "h": 1.05 }, "color": "#111827", "color2D": "#1e293b", "emoji": "🥩",
       "descripcion": "Mostrador con vidrio curvo para carnes y deli",
       "referencia": { "corto": "Carnes", "frase": "el mostrador de carnes" }
@@ -160,7 +161,7 @@
       "informe": "nevera de vegetales", "informePlural": "neveras de vegetales",
       "categoria": "Refrigeración", "grupo2D": "Refrigeración",
       "banderas": ["producto", "frio"],
-      "rotuloEditor": "Nevera Vegetales",
+      "rotuloEditor": "Nevera de vegetales", "rotulosDeAntes": ["Nevera Vegetales"],
       "medidas": { "w": 1.80, "d": 0.90, "h": 1.60 }, "color": "#1e293b", "emoji": "🥬",
       "descripcion": "Mural refrigerado de frutas y verduras, con bandejas inclinadas",
       "referencia": { "corto": "Vegetales", "frase": "el mural de frutas y verduras" },
@@ -173,7 +174,7 @@
       "informe": "nevera de bebidas", "informePlural": "neveras de bebidas",
       "categoria": "Refrigeración", "grupo2D": "Refrigeración",
       "banderas": ["producto", "prueba3D", "frio"],
-      "rotuloEditor": "Nevera Refrescos",
+      "rotuloEditor": "Nevera de bebidas", "rotulosDeAntes": ["Nevera Refrescos"],
       "medidas": { "w": 1.20, "d": 0.75, "h": 1.80 }, "color": "#1e293b", "emoji": "🥤",
       "descripcion": "Vitrina multideck abierta para bebidas",
       "referencia": { "corto": "Neveras", "frase": "las neveras" },
@@ -187,7 +188,7 @@
       "informe": "nevera de puertas", "informePlural": "neveras de puertas",
       "categoria": "Refrigeración", "grupo2D": "Refrigeración",
       "banderas": ["producto", "prueba3D", "frio"],
-      "rotuloEditor": "Nevera de Puertas",
+      "rotuloEditor": "Nevera de puertas", "rotulosDeAntes": ["Nevera de Puertas"],
       "medidas": { "w": 1.40, "d": 0.74, "h": 2.10 }, "color": "#1e293b", "emoji": "🧊",
       "descripcion": "Nevera vertical cerrada, con puertas de vidrio: se vende entera, por puertas o por participación",
       "rango": { "w": [0.6, 3.2], "d": [0.55, 0.9], "h": [1.7, 2.3] },
@@ -200,7 +201,7 @@
       "informe": "stand de frutas", "informePlural": "stands de frutas",
       "categoria": "Frescos", "grupo2D": "Frescos",
       "banderas": ["producto"],
-      "rotuloEditor": "Stand Frutas/Verd",
+      "rotuloEditor": "Frutas y verduras", "rotulosDeAntes": ["Stand Frutas/Verd"],
       "medidas": { "w": 1.50, "d": 1.20, "h": 0.95 }, "color": "#84cc16", "emoji": "🍎",
       "descripcion": "Cajón expositor de frutas y verduras",
       "referencia": { "corto": "Frutas", "frase": "las frutas" }
@@ -221,7 +222,7 @@
       "prefijo": "SAC", "alquilable": "nunca",
       "grupo2D": "Servicio",
       "banderas": [],
-      "rotuloEditor": "Servicio al Cliente",
+      "rotuloEditor": "Servicio al cliente", "rotulosDeAntes": ["Servicio al Cliente"],
       "medidas": { "w": 1.60, "d": 0.70, "h": 1.10 }, "color": "#0ea5e9", "emoji": "💁",
       "descripcion": "Mostrador de atención: devoluciones, reclamos e información"
     },

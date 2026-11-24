@@ -95,7 +95,7 @@ import {
 } from "../../utils/convertirPlano";
 import { useModalAbierto } from "../../tema";
 import { FIXTURE_DEFS, TIPOS_CON_PRODUCTO, TIPOS_CON_PRUEBA_3D, TIPOS_CON_SURTIDO } from "../../catalogo/editor3D";
-import { modeloPorId, nombreDeModelo, textoDeFuente } from "../../catalogo/catalogo";
+import { modeloPorId, nombreDeModelo, nombreVigente, textoDeFuente } from "../../catalogo/catalogo";
 // Cómo le dice este supermercado a cada familia: la paleta, el panel, el cartel
 // del mouse y la lámina del proveedor (`catalogo/nombresPropios.ts`).
 import { conNombrePropio } from "../../catalogo/nombresPropios";
@@ -6188,7 +6188,7 @@ export function Scene({
 
 /** Lo que las conversiones de `utils/convertirPlano.ts` necesitan del catálogo
  *  de este editor. */
-const CATALOGO_3D: Catalogo3D = { defs: FIXTURE_DEFS, slotsPorDefecto: defaultSlots };
+const CATALOGO_3D: Catalogo3D = { defs: FIXTURE_DEFS, slotsPorDefecto: defaultSlots, nombreVigente };
 
 /**
  * Convert the unified store into the 3D internal array.

@@ -4,7 +4,13 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-23: **varios supermercados** — las conexiones a las bases de los
+Última actualización: 2026-11-24: **un solo nombre por mueble** — el catálogo del plano dice lo
+mismo que Tarifas y Contratos («Punta de góndola», «Nevera de bebidas», «Nevera de carnes»…), y los
+muebles ya dibujados se ven con el nombre nuevo en todas las pantallas y correos de todos los
+supermercados, sin reescribir ninguna base: el nombre guardado se traduce al leer. La estiba sigue
+«Exhib. de Piso» en el editor (el de Tarifas no cabe). Ver *Un solo nombre por mueble (2026-11-24)*.
+
+Antes, el 2026-11-23: **varios supermercados** — las conexiones a las bases de los
 clientes tienen tope y se sueltan solas, el arranque ya no prepara la base de cada cliente, y la
 consola aguanta cientos de cuentas. Medido con 200 supermercados: 37 conexiones de pico y arranque en
 1,4 s (antes el cliente 51 ya no se podía fundar). Ver *Varios supermercados (2026-11-23)*.
@@ -588,10 +594,17 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   desde el 2026-11-23: `COMO-SE-HACE.md` todavía dice «voseo, como la app» y los textos de la 1.1
   citan botones y mensajes que ya no dicen eso («Tocá» es «Toca», «Probá de nuevo» es «Prueba de
   nuevo»). Al retomarlos hay que corregir esa regla y recapturar todo.
-- **Video explicativo de la portada.** Guion aprobado; el video no está hecho. Sin voz: la locución
-  la pone el dueño con ElevenLabs. Todo lo necesario está en `docs/manuales/video/README.md` (guion
-  literal, encargo, grabador a medio hacer, y los nombres de archivo que espera la portada). Se graba
-  sobre la sede de ejemplo de un supermercado recién fundado.
+- **Video explicativo de la portada.** **Primer corte hecho (2026-11-24), todavía sin publicar.**
+  Dura 1:37, 1920×1080, sin voz: la locución la pone el dueño con ElevenLabs. Son ocho escenas; la 6
+  es nueva —los planogramas de las góndolas que no se alquilan («5 · Planifica tus góndolas»)—. Está
+  grabado sobre la sede de ejemplo de un supermercado recién fundado («Supermercado Ejemplo»), sin
+  ningún nombre real y sin nada generado por IA. En `docs/manuales/video/` (en la rama de trabajo,
+  no en la de los manuales): `grabador/` (se regraba con `sh todo.sh`; lo único que se toca es
+  `escenas.json`) y `entrega/` (guion con tiempos, subtítulos `.es.vtt`, póster y
+  `COMO-REGRABAR.md`). El `.mp4` y el `.webm` **no** están en el repositorio hasta que tengan voz:
+  ahí van a `frontend/public/video/` con sus datos en `Landing/video.ts`. Pendiente de decidir por
+  el dueño: la frase «El proveedor recibe el correo» no se ve en pantalla, porque la sede de ejemplo
+  no manda correos (o se graba esa escena en una sede propia, o se cambia la frase).
 
 **Lo que falta para hacer publicidad, del lado del dueño** (ninguno es código):
 
@@ -1079,6 +1092,18 @@ cada tabla tiene que cambiar con él. **Las claves de tipo, los prefijos y las c
 tarifa no se cambian nunca** (están en los planos, en los códigos de espacio y en las
 tarifas de cada cliente); las medidas, el color y el rótulo sólo se usan al CREAR un
 mueble, salvo `rotuloEditor`, que el 2D estampa en `label` cada vez que abre el plano.
+**El nombre de un mueble es UNO, y lo guardado con el de antes se traduce al leer** (desde
+el 2026-11-24, decisión del dueño): `rotuloEditor` es el mismo texto que su fila de
+`tarifas` donde la tiene, y cada nombre que tuvo antes va en `rotulosDeAntes`. El nombre
+queda guardado en el mueble (`label`) y en la fila de `spaces` (`name`); **ninguna base se
+reescribe**: todo lo que MUESTRA un `label` o un `spaces.name` pasa por `nombre_vigente`
+(`services/catalogo_muebles.py`) o `nombreVigente` (`catalogo/catalogo.ts`; en las
+pantallas, por `conNombrePropio`), que sólo cambian un texto que es EXACTAMENTE un nombre
+de antes (o uno con la parte o la participación que la aplicación le agregaba). Un nombre
+escrito a mano no se toca, y el nombre propio del supermercado sigue mandando. Al cambiar
+un `rotuloEditor`, el de antes se suma a `rotulosDeAntes`. `tests/test_nombres_vigentes.py`
+falla si aparece en `app/` una lectura que no traduce; los dos lados corren
+`frontend/scripts/casos/nombres-vigentes.json`. Ver *Un solo nombre por mueble (2026-11-24)*.
 **Un plano viejo da lo mismo que antes:** `frontend/scripts/casos/catalogo-antes.json` es
 una referencia FIJA y todo lo que cambie respecto de ella va escrito, con su porqué, en
 `CAMBIOS_INTENCIONALES`. Compara SÓLO los tipos y las tarifas que conoce: un tipo nuevo
@@ -1931,6 +1956,97 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### Un solo nombre por mueble (2026-11-24)
+
+Decisión del dueño: el mismo mueble se llamaba distinto según la pantalla —el catálogo del plano
+decía «Nevera Refrescos», «Punta Góndola», «Nevera Carnes»; Tarifas y Contratos, «Nevera de
+bebidas», «Punta de góndola», «Nevera de carnes»; Montajes y la guía mostraban el nombre guardado
+en el mueble, que salió del catálogo—. Ahora el catálogo dice lo que dicen Tarifas y Contratos, y
+lo ya dibujado se ve con el nombre nuevo.
+
+**Los nombres** (`rotuloEditor` en `muebles.json`; el mismo texto que su fila de `tarifas`):
+
+| Tipo | Antes | Ahora |
+|---|---|---|
+| `punta` | Punta Góndola | Punta de góndola |
+| `cross` | Exhibidor Cruz | Exhibidor cruz |
+| `metro` | Zona Libre | Zona libre |
+| `impulsador` | Impulsador Marca | Impulsador de marca |
+| `puesto_impulso` | Puesto de Impulso | Puesto de impulso |
+| `isla_fria` | Isla Helados/Cong. | Isla de congelados |
+| `nevera_carnes` | Nevera Carnes | Nevera de carnes |
+| `nevera_vegetales` | Nevera Vegetales | Nevera de vegetales |
+| `nevera_refrescos` | Nevera Refrescos | Nevera de bebidas |
+| `nevera_puertas` | Nevera de Puertas | Nevera de puertas |
+| `stand_frutas` | Stand Frutas/Verd | Frutas y verduras |
+| `gondola` (doble, mural) | Góndola Doble, Góndola Mural | Góndola doble, Góndola mural |
+| `servicio_cliente` | Servicio al Cliente | Servicio al cliente |
+
+No cambiaron `checkout`, `columna`, `robatope`, `ristra`, `mueble` (Vitrina) ni `batea`. La góndola
+sólo pasó a mayúsculas de oración: «Góndola, por cara» nombra lo que se vende, no el mueble.
+**La estiba (`isla`) quedó en «Exhib. de Piso»**: el de Tarifas, «Estiba (exhibición de piso)», no
+cabe en la tira del plano 2D (76 px de ancho y dos renglones: necesita tres y se corta), y la regla
+del dueño fue no inventar otro. Queda para decidir (abajo). No se movió ninguna clave: ni los tipos,
+ni los prefijos, ni las claves ni los rótulos de `tarifas`, ni un código.
+
+**Lo ya dibujado: se traduce al leer, no se reescribe.** El nombre del catálogo queda guardado en el
+mueble (`label`, en el JSON de `layout_snapshots`) y en la fila de `spaces` que nace con su primer
+contrato (`name`: el del mueble, o «… · Puerta 2», o «… · Participación 3 · cara B»). Se eligió no
+tocar ninguna base:
+
+- Cada forma del catálogo anota cómo se llamaba (`rotulosDeAntes`), y una función pura por lado
+  —`nombre_vigente` (`services/catalogo_muebles.py`) y `nombreVigente` (`catalogo/catalogo.ts`)—
+  devuelve el nombre de hoy si el texto es EXACTAMENTE uno de antes, o uno de antes con lo único
+  que la aplicación le agregaba (la parte o la participación, armado con las clases de `partes`);
+  cualquier otro texto sale igual. Es idempotente, vale para todos los supermercados sin abrir
+  ninguna base, y se deshace quitando la llamada.
+- **Servidor**: la planilla y Contratos (`bulk_leases.py`; es también el nombre con que nace la fila
+  de `spaces`, `alta_de_contrato.espacio_para` y `find-or-create`), Caras y la ficha del planograma
+  (`planogramas.py`), la distribución (`participaciones.py`, y el nombre de la fila de cada
+  participación), la guía de montaje (`guia.py`), el enlace de quien monta y sus vecinos
+  (`montaje.py`, `_solo_geometria`), los correos de montaje (`montajes.py`, `participaciones.py`),
+  de contrato nuevo (`spaces.py`) y de vencimiento (`reminders.py`), `GET /spaces`, y los mensajes
+  de la renumeración y del 409 del plano.
+- **Navegador**: `conNombrePropio` (por donde pasan Montajes, Indicadores, Contratos, el panel del
+  3D y la lámina) traduce el texto de siempre cuando no hay nombre propio; el 3D lee el `label`
+  guardado con `nombreVigente` (`Catalogo3D.nombreVigente`) y el 2D estampa el de su biblioteca,
+  como siempre, así que el plano queda con el nombre nuevo la próxima vez que se guarde. El store
+  NO traduce: va en lo que baja la landing y no puede traer el catálogo.
+- **Por qué no una pasada que reescriba**: habría que reescribir el JSON del plano y `spaces.name`
+  de cada supermercado al arrancar, cuidando el guardado optimista del plano (durante un despliegue
+  la versión anterior sigue atendiendo) y cambiando la revisión para que cada navegador suelte su
+  copia local, con el 409 que eso le da a quien tenga algo sin guardar. Traducir al leer no tiene
+  ninguno de esos riesgos; a cambio, quien muestre un nombre guardado tiene que traducirlo, y eso
+  lo vigila una prueba.
+- **Lo que queda con el texto guardado, a propósito**: `GET /layout` (el plano tal cual está
+  escrito; lo traduce quien lo muestra), la descarga de datos del supermercado (`derechos.py`) y la
+  copia de respaldo: son los datos, no una pantalla.
+
+**Buscar por el nombre de antes sigue encontrando.** Los tres buscadores que miraban el `label`
+(el del plano 2D, el de Indicadores y Contratos, el de Caras) suman los nombres de antes de la
+familia (`nombresDeAntesDe`): «punta góndola» ya no está adentro de «Punta de góndola».
+
+**El nombre propio del supermercado sigue mandando** (`catalogLabels`), igual que antes. Y la tienda
+que quiera seguir diciendo «Punta Góndola» lo escribe ahí: el nombre de antes ya no es el de RECABRA,
+así que se guarda como propio.
+
+**Pruebas.** `frontend/scripts/casos/nombres-vigentes.json` (los dos lados),
+`backend/tests/test_nombres_vigentes.py` (un plano y unas filas de `spaces` de antes del cambio: la
+planilla, Caras, la distribución, el enlace de montaje, la renumeración y los correos; la guarda de
+que nadie lea un nombre guardado sin traducir) y la sección 5 de `probar-nombres.mjs` (el plano de
+`catalogo-antes.json`, que trae todos los nombres de antes, por las pantallas y los dos editores).
+El cambio de rótulos está escrito en `CAMBIOS_INTENCIONALES` de `probar-catalogo.mjs`
+(`NOMBRES_UNIFICADOS`); la referencia no se recapturó.
+
+**Para decidir el dueño.** (1) El nombre de la estiba en el editor: o un texto corto que quepa en la
+tira («Estiba»), o ensanchar la tira para el de Tarifas. (2) «Isla de congelados» queda al límite
+en esa misma tira: medido con Chromium y una fuente del ancho de Arial, «congelados» mide 66 px y
+el renglón 64, así que se corta con puntos suspensivos (el nombre entero sale al pasar el mouse y
+en «Más»); con Roboto o Noto Sans entra. No es nuevo: «Isla Helados/Cong.» y «Stand Frutas/Verd»
+ya se cortaban ahí, y «Frutas y verduras» ahora entra. Cuatro píxeles más de tira lo resuelven.
+(3) Las secciones de más abajo de este documento citan los nombres de su fecha; los manuales
+(`docs/manuales/`, en su rama) y los textos legales no se tocaron y pueden decir los de antes.
+
 ### El módulo «Planes y precio» (2026-11-23)
 
 Pedido del dueño: que los precios tengan su módulo propio y que aparezcan otra vez cuando alguien
@@ -2198,7 +2314,10 @@ que activa y el punto de enganche de una pasarela (no conectada; cómo se conect
 **Sede de ejemplo** (`services/sede_de_ejemplo.py`). `EJEMPLO`, sembrada en el alta por
 `vender.guardar`, con proveedores y marcas «(ejemplo)», contratos en todos los estados, reservas y
 montajes; fechas relativas al día del alta; marca en `app_config` (`sede_de_ejemplo`). No manda
-correos (`recipients_for`), no cuenta en las métricas de plataforma, no se renombra y se borra DE
+correos (`recipients_for`) **y la pantalla lo dice así** (2026-11-24): la respuesta de avisos lleva
+`sede_de_ejemplo` y «Contrato guardado», la planilla, las reservas, las participaciones y la
+planometría dicen «la sede de ejemplo no manda correos» en vez de «no hay contactos cargados» o «el
+proveedor no tiene correo», que mandaban a arreglar algo que no estaba roto. No cuenta en las métricas de plataforma, no se renombra y se borra DE
 VERDAD (no va a la papelera): franja «Ejemplo» con «Borrar la sede de ejemplo», y se ofrece al
 activar el plan. `test_sede_de_ejemplo.py` falla si aparece una tabla con `sede` sin decidir qué
 hace al borrarla.
@@ -7170,7 +7289,11 @@ embebido, un PNG obligaría a rasterizar en el servidor y una imagen servida por
 pediría token. El texto llega intacto a cualquier cliente, y el plano vive del otro lado
 del enlace. La frase la calcula `describe_location` en `services/layout_lookup.py`, que
 espeja `describirUbicacion` del cliente — si las dos se separan, el mercaderista lee una
-cosa en el correo y otra en la pantalla.
+cosa en el correo y otra en la pantalla. Las dos contraen el artículo de la referencia («del
+mostrador de carnes», «al mural»; antes «de el mostrador»): `_con` en el servidor y
+`conPreposicion` en `utils/ubicacionEnPalabras.ts`, donde también está `centroQueEntra`, que corre
+hacia adentro el rótulo de una referencia que asoma por el borde del mini-mapa «Cerca» («NEVERAS»
+salía cortado en el celular).
 
 **La foto es obligatoria** cuando se reporta "montado", en el servidor y en la pantalla:
 "montado" sin foto es una afirmación sin respaldo, y es exactamente lo que el proveedor
@@ -12465,7 +12588,7 @@ administración, como el taller). A la izquierda el formulario y la lista; a la 
 mueble con ESA ficha, girando:
 
 - **Familia**: las que admiten fichas (las que tienen `rango`), con la góndola dos veces
-  —«Góndola Doble (central, dos caras)» y «Góndola Mural (de pared, una cara)»—, porque de la
+  —«Góndola doble (central, dos caras)» y «Góndola mural (de pared, una cara)»—, porque de la
   variante dependen las caras. **Nombre** y **clave** (sale del nombre sin tildes mientras no
   se la toque: «Góndola de pared 1,70» → `gondola-de-pared-1-70`; «es lo que guarda el plano:
   no cambia nunca»).
@@ -12589,7 +12712,7 @@ supermercado).
   `rateTypeOf`) y de los nombres.
 - `nombreDeTarifa(clave, nombres)`: las filas por tarifa —«Tarifa de referencia» de Vender y
   Tarifas—. Junta las familias de esa tarifa: la góndola son dos, y con sólo la central
-  nombrada dice «góndola de centro · Góndola Mural», sin ponerle a la de pared un nombre que no
+  nombrada dice «góndola de centro · Góndola mural», sin ponerle a la de pared un nombre que no
   es el suyo. Tarifas dice debajo «… en RECABRA», porque ése es el nombre por el que pregunta
   quien la ayuda desde la consola.
 - La búsqueda del plano de Sede, de Estado por espacio y del 2D encuentra también por el

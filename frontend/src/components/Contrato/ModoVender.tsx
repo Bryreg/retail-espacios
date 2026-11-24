@@ -26,7 +26,9 @@ import { selectFixtures, useFixtureStore } from "../../store/fixtureStore";
 import { conNombrePropio, tipoDelMueble } from "../../catalogo/nombresPropios";
 import { pbDeTexto, pct } from "../../utils/participaciones";
 import { diaConAnio, nombreDelContrato, notaDelReemplazo, pesosExactos, resumenDeCambios } from "../../utils/edicionDeContrato";
-import { AVISO_DE_MONTAJE_QUE_ESPERA, montajeAlGuardar, NOTA_DE_LA_PLANOMETRIA } from "../../utils/montajeDelContrato";
+import {
+  AVISO_DE_MONTAJE_QUE_ESPERA, EN_TUS_SEDES_SI_AVISA, LA_SEDE_DE_EJEMPLO_NO_AVISA, montajeAlGuardar, NOTA_DE_LA_PLANOMETRIA,
+} from "../../utils/montajeDelContrato";
 import { fullSpaceCode } from "../../types/espacio";
 import {
   claseDe, claveDeEspacio, codigoVisibleDe, concordancia, divisionDe, esPieza, interruptoresDeLaCara, marcasDelContrato,
@@ -517,6 +519,17 @@ function Avisos({ avisos }: { avisos?: ResumenContrato["avisos"] }) {
   // Un servidor viejo no manda el campo: no se afirma nada.
   if (!avisos) return <>El contrato quedó guardado.</>;
 
+  // La sede de ejemplo no manda correos: decir «no hay contactos cargados» o
+  // «el correo no está configurado» manda a quien prueba a arreglar algo que
+  // no está roto.
+  if (avisos.sede_de_ejemplo) {
+    return (
+      <div style={{ ...alerta, background: "var(--surface-2)", color: "var(--ink-2)" }} data-aviso-de-ejemplo>
+        <b>No se avisó a nadie:</b> {LA_SEDE_DE_EJEMPLO_NO_AVISA}. {EN_TUS_SEDES_SI_AVISA}
+      </div>
+    );
+  }
+
   if (!avisos.smtp_listo) {
     return (
       <div style={alerta}>
@@ -589,7 +602,11 @@ function QuePasaAhora({ datos }: { datos: ResumenContrato }) {
     {
       hecho: alProveedor,
       titulo: "Confirmación al proveedor",
-      texto: alProveedor ? "Enviada, sin tarifas." : "No salió: el proveedor no tiene correo o el correo no está configurado.",
+      texto: alProveedor
+        ? "Enviada, sin tarifas."
+        : datos.avisos?.sede_de_ejemplo
+          ? `No sale: ${LA_SEDE_DE_EJEMPLO_NO_AVISA}.`
+          : "No salió: el proveedor no tiene correo o el correo no está configurado.",
     },
     { hecho: montaje.hecho, titulo: "Aviso de montaje", texto: montaje.texto },
     { hecho: false, titulo: "Registro del montaje", texto: "Quien monta lo registra con una foto, desde el enlace del correo." },

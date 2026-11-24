@@ -122,6 +122,7 @@ def avisar_edicion(db: Session, background_tasks: BackgroundTasks, cliente: Clie
     from app.services import sede_de_ejemplo
 
     if sede_de_ejemplo.es_de_ejemplo(db, sede):
+        encolados.sede_de_ejemplo = True
         return encolados
 
     # ── Comercial ───────────────────────────────────────────────────────────

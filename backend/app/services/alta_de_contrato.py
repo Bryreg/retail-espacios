@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.fechas import hoy
 from app.models.models import Space, SpaceLease, SpaceStatus, Supplier
-from app.services.catalogo_muebles import CLASES_DE_PARTE
+from app.services.catalogo_muebles import CLASES_DE_PARTE, nombre_vigente
 from app.services.montajes_pendientes import dejar_pendiente, heredar_planometria
 from app.services.partes import Parte, cantidad_de, es_division
 
@@ -108,7 +108,8 @@ def espacio_para(
     space = Space(
         code=codigo,
         svg_id=codigo,
-        name=nombre or codigo,
+        # Ninguna fila nace con un nombre de antes del catálogo.
+        name=nombre_vigente(nombre) or codigo,
         zone=str((fixture or {}).get("type") or "espacio"),
         sede=sede,
         area_m2=area_de_espacio(fixture, parte),

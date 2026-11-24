@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { footprint2D, isRentable, type UnifiedFixture } from "../../types/fixtures";
 import { nombreDeMueble } from "../../utils/nomenclatura";
 import { REFERENCIAS } from "../../catalogo/minimapa";
+import { nombreVigente } from "../../catalogo/catalogo";
+import { centroQueEntra, conPreposicion } from "../../utils/ubicacionEnPalabras";
 
 /**
  * El plano de la tienda visto desde arriba, con UN mueble señalado.
@@ -129,9 +131,9 @@ export function describirUbicacion(
   if (!mejor) return null;
   // Ahora la distancia es el hueco real entre los dos muebles, así que
   // "pegado" quiere decir pegado.
-  if (mejor.dist < 0.6) return `Pegado a ${mejor.frase}`;
+  if (mejor.dist < 0.6) return `Pegado ${conPreposicion("a", mejor.frase)}`;
   const metros = Math.max(1, Math.round(mejor.dist));
-  return `A unos ${metros} m de ${mejor.frase}`;
+  return `A unos ${metros} m ${conPreposicion("de", mejor.frase)}`;
 }
 
 export default function MiniMapa({
@@ -239,12 +241,16 @@ export default function MiniMapa({
         if (c.destino) continue;
         const ref = REFERENCIAS[c.f.type];
         // El centro de lo que se ve de la caja (una pared de 26 m entra a medias).
-        const x = (Math.max(c.x, 0) + Math.min(c.x + c.w, ancho)) / 2;
+        let x = (Math.max(c.x, 0) + Math.min(c.x + c.w, ancho)) / 2;
         const y = (Math.max(c.y, 0) + Math.min(c.y + c.h, height)) / 2;
         if (!dentro(x, y)) continue;
         const texto = ref ? ref.corto : isRentable(c.f) ? nombreDeMueble(c.f) : null;
         if (!texto) continue;
         const anchoT = texto.length * (ref ? 8.6 : 7.4) + 10;
+        // El rótulo va centrado en `x`: de un mueble que asoma apenas por un
+        // costado, la mitad quedaba fuera del dibujo («NEVERAS» cortado contra
+        // el borde, en el celular). Se corre hacia adentro lo que haga falta.
+        x = centroQueEntra(x, anchoT, ancho);
         if (etiquetas.some((e) => Math.abs(e.x - x) < (anchoT + e.ancho) / 2 && Math.abs(e.y - y) < 17)) continue;
         etiquetas.push({ x, y, texto, ancho: anchoT, codigo: !ref });
       }
@@ -333,7 +339,7 @@ export default function MiniMapa({
             onClick={onElegir && colorDe?.(c.f) ? () => onElegir(c.f.code) : undefined}
           >
             {onElegir && colorDe?.(c.f) && (
-              <title>{`${nombreDeMueble(c.f)} · ${c.f.label ?? ""}`}</title>
+              <title>{`${nombreDeMueble(c.f)} · ${nombreVigente(c.f.label ?? "")}`}</title>
             )}
           </rect>
         ))}

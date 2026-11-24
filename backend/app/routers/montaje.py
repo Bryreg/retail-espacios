@@ -43,6 +43,7 @@ from app.models.models import (
 from app.models.participaciones import Participacion
 from app.routers.mounts import MountOut, registrar_montaje
 from app.services.limites_del_gratis import cupo_de_archivos
+from app.services.catalogo_muebles import nombre_vigente
 from app.services.contratos import contrato_para_montar
 from app.services.layout_lookup import describe_location
 from app.services.participaciones import cara_del_termino, estado_de_distribucion, leer
@@ -201,6 +202,9 @@ def _fixtures(db: Session, sede: str) -> list[dict]:
 
 def _solo_geometria(fixture: dict) -> dict:
     fuera = {k: v for k, v in fixture.items() if k in _GEOMETRIA}
+    # El nombre guardado en el mueble, dicho con el de hoy (2026-11-24).
+    if "label" in fuera:
+        fuera["label"] = nombre_vigente(fuera["label"])
     # La ficha, con su tipo: el mismo criterio que `sinDatosComerciales` en
     # el navegador. Un `modelo` que no es texto o unos entrepaños que no son
     # un número no son una ficha, y no salen.
@@ -477,7 +481,7 @@ def mi_espacio(
         corto=corto,
         sede=sede or (space.sede if space else "") or "",
         fixture_code=str(mueble.get("code") or ""),
-        label=str(mueble.get("label") or "") or (space.name if space else ""),
+        label=nombre_vigente(str(mueble.get("label") or "") or (space.name if space else "")),
         nomenclatura=mueble.get("nomenclatura"),
         proveedor=(lease.supplier.name if lease and lease.supplier else ""),
         marca=(lease.marca if lease else "") or "",

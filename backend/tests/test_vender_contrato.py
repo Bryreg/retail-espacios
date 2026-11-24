@@ -334,7 +334,7 @@ def test_el_montaje_de_un_porcentaje_sale_al_confirmar_la_distribucion(client, a
     a = tp._alta(client, admin, pb=2500, correo="trade@postobon.co")["termino"]
     # Con la planometría cargada, el porcentaje todavía espera su zona.
     assert _planometria(client, admin, a["lease_id"])["aviso_de_montaje"] == {
-        "estado": "espera_distribucion", "smtp_listo": False, "montaje": []}
+        "estado": "espera_distribucion", "smtp_listo": False, "montaje": [], "sede_de_ejemplo": False}
     assert not [1 for _to, asunto, _h in enviados if "por montar" in asunto], "salió el montaje sin zona"
     assert [1 for _to, asunto, _h in enviados if "Confirmación" in asunto], "el proveedor sí recibe su constancia"
     assert _cuantos(MontajePendiente) == 1

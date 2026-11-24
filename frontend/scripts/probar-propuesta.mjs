@@ -28,7 +28,7 @@ const prueba = (n, fn) => {
 };
 
 const base = {
-  sede: "NAVE", espacio: "NAVE-PUN-04", mueble: "Punta Góndola",
+  sede: "NAVE", espacio: "NAVE-PUN-04", mueble: "Punta de góndola",
   proveedor: "Alpina", categoria: "Lácteos",
   desde: "2026-09-13", hasta: "2026-10-12", valorMensual: 1800000,
 };

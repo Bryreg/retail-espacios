@@ -1,4 +1,4 @@
-import { CATALOGO_DE_MUEBLES, formaDe, resolverTipo, tarifaPorTipo } from "./catalogo";
+import { CATALOGO_DE_MUEBLES, formaDe, nombreVigente, nombresDeAntes, resolverTipo, tarifaPorTipo } from "./catalogo";
 import { rateTypeLabel, rateTypeOf } from "../types/fixtures";
 
 /**
@@ -38,6 +38,15 @@ import { rateTypeLabel, rateTypeOf } from "../types/fixtures";
  * devuelve EXACTAMENTE lo que esa pantalla mostraba antes: el que llama le pasa
  * su texto de siempre (`conNombrePropio`) o la cuenta de siempre es la de acá
  * (`tipoDelMueble` es `rateTypeLabel(rateTypeOf(f))`).
+ *
+ * ── Los nombres de antes (2026-11-24) ────────────────────────────────────────
+ *
+ * Los nombres de RECABRA en los editores pasaron a ser los de Tarifas y
+ * Contratos («Punta Góndola» → «Punta de góndola»). Un mueble ya dibujado
+ * guarda en `label` el de antes hasta que su plano se vuelva a guardar, y lo
+ * guardado no se reescribe: `conNombrePropio` lo traduce al mostrarlo
+ * (`nombreVigente`, del catálogo). El nombre propio del supermercado sigue
+ * mandando, y un `label` que alguien escribió a mano sale tal cual.
  */
 
 /** `catalogLabels`: el nombre propio de cada familia, por su clave del 2D. */
@@ -64,13 +73,22 @@ export function nombrePropio(familia: string, nombres: NombresPropios | null | u
 
 /** El nombre de la familia del mueble como lo dicen acá: el propio o, sin él,
  *  `deSiempre` —el texto que esa pantalla mostraba antes (`f.label`,
- *  `f.label || f.code`, el rótulo del catálogo del 2D)—, tal cual. */
+ *  `f.label || f.code`, el rótulo del catálogo del 2D)—. Si `deSiempre` es
+ *  exactamente un nombre de antes del catálogo, sale el de hoy
+ *  (`nombreVigente`); cualquier otro texto, tal cual. */
 export function conNombrePropio(
   f: { type: string; gondolaType?: string | null },
   nombres: NombresPropios | null | undefined,
   deSiempre: string,
 ): string {
-  return nombrePropio(familiaDe(f), nombres) ?? deSiempre;
+  return nombrePropio(familiaDe(f), nombres) ?? nombreVigente(deSiempre);
+}
+
+/** Los nombres que RECABRA le dio antes a la familia del mueble («Punta
+ *  Góndola», «Nevera Refrescos»): los buscadores los suman a sus campos, para
+ *  que quien busca por el nombre de antes siga encontrando el mueble. */
+export function nombresDeAntesDe(f: { type: string; gondolaType?: string | null }): readonly string[] {
+  return nombresDeAntes(familiaDe(f));
 }
 
 /** El TIPO de espacio de un mueble, como lo leen las columnas «Tipo» (Estado
@@ -123,7 +141,7 @@ function familiasDeLaTarifa(clave: string): string[] {
  *  propio entre ellas, el rótulo de siempre. Con alguno, el de cada familia
  *  —el propio o, si esa no tiene, su rótulo de RECABRA—, sin repetir y unidos
  *  por « · »: con la central llamada «góndola de centro» y la de pared sin
- *  nombre, la fila de la góndola dice «góndola de centro · Góndola Mural», y no
+ *  nombre, la fila de la góndola dice «góndola de centro · Góndola mural», y no
  *  le pone a la de pared un nombre que no es el suyo. */
 export function nombreDeTarifa(clave: string, nombres: NombresPropios | null | undefined): string {
   const deParte = nombreDeTarifaDeParte(clave, nombres);

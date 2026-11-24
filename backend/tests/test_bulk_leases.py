@@ -15,14 +15,14 @@ HOY = hoy_en_colombia()
 FIXTURES = [
     {
         "id": "f1", "code": "PUN-04", "sede": "NAVE", "type": "punta",
-        "label": "Punta Góndola", "cx": 3, "cz": 8, "rotY": 0,
+        "label": "Punta de góndola", "cx": 3, "cz": 8, "rotY": 0,
         "w": 0.9, "d": 0.4, "h": 1.8, "color": "#6366f1", "status": "free",
         "supplierName": "", "brandCategory": "", "negotiatedValue": 0,
         "startDate": "", "endDate": "", "observation": "",
     },
     {
         "id": "f2", "code": "PUN-05", "sede": "NAVE", "type": "punta",
-        "label": "Punta Góndola", "cx": 6, "cz": 8, "rotY": 0,
+        "label": "Punta de góndola", "cx": 6, "cz": 8, "rotY": 0,
         "w": 0.9, "d": 0.4, "h": 1.8, "color": "#6366f1", "status": "free",
         "supplierName": "", "brandCategory": "", "negotiatedValue": 0,
         "startDate": "", "endDate": "", "observation": "",
@@ -90,7 +90,7 @@ def test_una_fila_limpia_pasa_y_se_resuelve_el_codigo(client, admin):
     assert "Proveedor nuevo" in fila["mensajes"][0]
     # La planilla trae el código corto; la base guarda el completo.
     assert fila["codigo"] == "NAVE-PUN-04"
-    assert fila["nombre"] == "Punta Góndola"
+    assert fila["nombre"] == "Punta de góndola"
     assert fila["dias"] == 11  # los dos extremos cuentan
 
 

@@ -202,9 +202,13 @@ export interface ModeloDeMueble {
 
 /** Cómo nace un mueble del tipo (o de una variante): sólo se usa al crearlo. */
 export interface FormaDeMueble {
-  /** El rótulo de los dos editores. El 2D lo estampa en `label` cada vez que
-   *  abre el plano: cambiarlo cambia lo guardado. */
+  /** El rótulo de los dos editores: el nombre del mueble. Desde el 2026-11-24
+   *  es el mismo texto que su fila de Tarifas donde la tiene. El 2D lo estampa
+   *  en `label` cada vez que abre el plano: cambiarlo cambia lo guardado. */
   rotuloEditor?: string;
+  /** Los nombres que tuvo antes. Un `label` guardado que sea EXACTAMENTE uno
+   *  de ellos se lee con el de hoy (`nombreVigente`). */
+  rotulosDeAntes?: string[];
   /** Metros: ancho, fondo y alto. */
   medidas?: Partial<Medidas>;
   color?: string;
@@ -321,6 +325,71 @@ export function resolverTipo(nombre: string): { clave: string; tipo: TipoDeMuebl
 export function formaDe(tipo: TipoDeMueble, variante?: string): FormaDeMueble & { caras?: 1 | 2 } {
   const v = variante !== undefined ? tipo.variantes?.[variante] : undefined;
   return v ? { ...tipo, ...v } : tipo;
+}
+
+// ─── Los nombres de antes ─────────────────────────────────────────────────────
+//
+// El nombre del catálogo queda GUARDADO en cada mueble que se dibuja (`label`
+// en el plano) y en la fila de `spaces` que nace con su primer contrato
+// (`name`). El 2026-11-24 los nombres de los editores pasaron a ser los de
+// Tarifas y Contratos («Punta Góndola» → «Punta de góndola»), y lo ya dibujado
+// tiene que verse con el nombre nuevo sin reescribir la base: se traduce AL
+// LEER. `app/services/catalogo_muebles.py` hace lo mismo del lado del servidor,
+// y los dos corren `scripts/casos/nombres-vigentes.json`.
+
+// Las dos tablas se arman la primera vez que alguien pregunta, y no al cargar
+// el módulo: una cuenta suelta en el módulo no se puede dejar afuera, y el
+// catálogo entero viajaría en el worker del recorte (`probar-catalogo.mjs`).
+
+/** Cada nombre de antes (`rotulosDeAntes`) con el de hoy de su mueble. */
+let nombreDeHoy: ReadonlyMap<string, string> | null = null;
+function nombresDeHoy(): ReadonlyMap<string, string> {
+  nombreDeHoy ??= new Map(
+    Object.values(C.tipos)
+      .flatMap((t): FormaDeMueble[] => [t, ...Object.values(t.variantes ?? {})])
+      .flatMap((f) => (f.rotuloEditor ? (f.rotulosDeAntes ?? []).map((antes) => [antes, f.rotuloEditor as string] as const) : [])),
+  );
+  return nombreDeHoy;
+}
+
+/** Lo ÚNICO que la aplicación le agregaba al nombre del mueble al guardarlo en
+ *  `spaces.name`: la parte («Nevera de Puertas · Puerta 2», «… · Forro») o la
+ *  participación («Góndola Doble · Participación 3 · cara B»). Sale de las
+ *  clases de parte del catálogo, como lo escribe el servidor. */
+let agregadoPorLaApp: RegExp | null = null;
+function loAgregadoPorLaApp(): RegExp {
+  if (agregadoPorLaApp) return agregadoPorLaApp;
+  const conMayuscula = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
+  const paraExpresion = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const clases = Object.values(C.partes.clases);
+  const partes = clases.filter((c) => c.es !== "participacion").map((c) => paraExpresion(conMayuscula(c.singular)));
+  const participaciones = clases.filter((c) => c.es === "participacion").map((c) => paraExpresion(conMayuscula(c.singular)));
+  agregadoPorLaApp = new RegExp(`^(?:(?:${partes.join("|")})(?: \\d+)?|(?:${participaciones.join("|")}) \\d+ · cara [AB])$`);
+  return agregadoPorLaApp;
+}
+
+/**
+ * El nombre de hoy de un nombre GUARDADO de mueble: si es exactamente un
+ * nombre de antes del catálogo —o uno de ellos con lo que la aplicación le
+ * agregaba—, el de hoy; si no, el mismo texto. Un nombre escrito a mano, uno
+ * con otras mayúsculas o con algo más no se toca, y pasarlo dos veces da lo
+ * mismo que una.
+ */
+export function nombreVigente(texto: string): string {
+  if (typeof texto !== "string") return texto;
+  const directo = nombresDeHoy().get(texto);
+  if (directo !== undefined) return directo;
+  const corte = texto.indexOf(" · ");
+  if (corte < 0) return texto;
+  const deHoy = nombresDeHoy().get(texto.slice(0, corte));
+  return deHoy !== undefined && loAgregadoPorLaApp().test(texto.slice(corte + 3)) ? deHoy + texto.slice(corte) : texto;
+}
+
+/** Los nombres que tuvo antes un tipo (o un alias, o `tipo:variante`): para
+ *  que quien busca «punta góndola» siga encontrando las puntas. */
+export function nombresDeAntes(nombre: string): readonly string[] {
+  const r = resolverTipo(nombre);
+  return (r && formaDe(r.tipo, r.variante).rotulosDeAntes) || [];
 }
 
 /** El prefijo de cada tipo y de cada alias, en el orden del archivo. */

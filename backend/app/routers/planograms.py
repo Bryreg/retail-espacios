@@ -68,6 +68,8 @@ class AvisoDeMontajeOut(BaseModel):
     estado: Literal["salio", "espera_distribucion"]
     smtp_listo: bool = False
     montaje: list[str] = []
+    #: El contrato es de la sede de ejemplo, que no manda correos.
+    sede_de_ejemplo: bool = False
 
 
 class PlanometriaOut(BaseModel):
@@ -191,7 +193,8 @@ def _avisar_montaje(db: Session, background_tasks: BackgroundTasks, lease_id: in
     avisos = avisar_los_listos(db, background_tasks, montajes_pendientes.listos(db, lease_id=lease_id), cliente)
     if avisos is None:
         return None
-    return AvisoDeMontajeOut(estado="salio", smtp_listo=avisos.smtp_listo, montaje=avisos.montaje)
+    return AvisoDeMontajeOut(estado="salio", smtp_listo=avisos.smtp_listo, montaje=avisos.montaje,
+                             sede_de_ejemplo=avisos.sede_de_ejemplo)
 
 
 # ─── Leer ─────────────────────────────────────────────────────────────────────

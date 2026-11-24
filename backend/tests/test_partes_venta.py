@@ -33,7 +33,7 @@ def _nevera(code="NEV-03", division="puertas", puertas=3, **extra):
         partes["division"] = division
     return {
         "id": f"f-{code}", "code": code, "sede": "NAVE", "type": "nevera_puertas",
-        "label": "Nevera de Puertas", "cx": 4, "cz": 2, "rotY": 0,
+        "label": "Nevera de puertas", "cx": 4, "cz": 2, "rotY": 0,
         "w": 2.07, "d": 0.7, "h": 2.1, "color": "#1e293b",
         "modelo": "base:nevera-3p-frigomaster", "partes": partes, **extra,
     }
@@ -42,7 +42,7 @@ def _nevera(code="NEV-03", division="puertas", puertas=3, **extra):
 def _mural(code="GON-07"):
     return {
         "id": f"f-{code}", "code": code, "sede": "NAVE", "type": "gondola", "gondolaType": "wall",
-        "label": "Góndola Mural", "cx": 9, "cz": 2, "rotY": 0, "w": 3, "d": 0.5, "h": 1.8, "color": "#818cf8",
+        "label": "Góndola mural", "cx": 9, "cz": 2, "rotY": 0, "w": 3, "d": 0.5, "h": 1.8, "color": "#818cf8",
     }
 
 
@@ -177,14 +177,14 @@ def test_el_espacio_de_la_puerta_nace_con_su_nombre_y_su_parte_del_frente(client
     _plano(client, admin, [_nevera()])
     f = _vendido(client, admin, "NEV-03-PU2")
     assert f["codigo"] == "NAVE-NEV-03-PU2"
-    assert f["nombre"] == "Nevera de Puertas · Puerta 2"
+    assert f["nombre"] == "Nevera de puertas · Puerta 2"
     assert f["parte"] == "Puerta 2 de 3, contando de izquierda a derecha mirando el frente"
     from app.database import SessionLocal
     from app.models.models import Space
     db = SessionLocal()
     try:
         s = db.query(Space).filter(Space.code == "NAVE-NEV-03-PU2").one()
-        assert (s.name, s.zone, s.sede) == ("Nevera de Puertas · Puerta 2", "nevera_puertas", "NAVE")
+        assert (s.name, s.zone, s.sede) == ("Nevera de puertas · Puerta 2", "nevera_puertas", "NAVE")
         assert s.area_m2 == pytest.approx(round(2.07 * 0.7 / 3, 2))
     finally:
         db.close()

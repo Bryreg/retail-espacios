@@ -60,6 +60,9 @@ export interface AvisosContrato {
   montaje_pendiente?: number[];
   /** Los proveedores de lo guardado sin correo: no les llega la constancia. */
   proveedor_sin_correo?: string[];
+  /** Lo guardado es de la sede de ejemplo, que no manda un solo correo: ésa es
+   *  la causa, y no que falten contactos o que el proveedor no tenga correo. */
+  sede_de_ejemplo?: boolean;
 }
 
 export interface Space {
