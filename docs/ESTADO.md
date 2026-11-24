@@ -588,10 +588,17 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   desde el 2026-11-23: `COMO-SE-HACE.md` todavía dice «voseo, como la app» y los textos de la 1.1
   citan botones y mensajes que ya no dicen eso («Tocá» es «Toca», «Probá de nuevo» es «Prueba de
   nuevo»). Al retomarlos hay que corregir esa regla y recapturar todo.
-- **Video explicativo de la portada.** Guion aprobado; el video no está hecho. Sin voz: la locución
-  la pone el dueño con ElevenLabs. Todo lo necesario está en `docs/manuales/video/README.md` (guion
-  literal, encargo, grabador a medio hacer, y los nombres de archivo que espera la portada). Se graba
-  sobre la sede de ejemplo de un supermercado recién fundado.
+- **Video explicativo de la portada.** **Primer corte hecho (2026-11-24), todavía sin publicar.**
+  Dura 1:37, 1920×1080, sin voz: la locución la pone el dueño con ElevenLabs. Son ocho escenas; la 6
+  es nueva —los planogramas de las góndolas que no se alquilan («5 · Planifica tus góndolas»)—. Está
+  grabado sobre la sede de ejemplo de un supermercado recién fundado («Supermercado Ejemplo»), sin
+  ningún nombre real y sin nada generado por IA. En `docs/manuales/video/` (en la rama de trabajo,
+  no en la de los manuales): `grabador/` (se regraba con `sh todo.sh`; lo único que se toca es
+  `escenas.json`) y `entrega/` (guion con tiempos, subtítulos `.es.vtt`, póster y
+  `COMO-REGRABAR.md`). El `.mp4` y el `.webm` **no** están en el repositorio hasta que tengan voz:
+  ahí van a `frontend/public/video/` con sus datos en `Landing/video.ts`. Pendiente de decidir por
+  el dueño: la frase «El proveedor recibe el correo» no se ve en pantalla, porque la sede de ejemplo
+  no manda correos (o se graba esa escena en una sede propia, o se cambia la frase).
 
 **Lo que falta para hacer publicidad, del lado del dueño** (ninguno es código):
 
