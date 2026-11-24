@@ -1975,7 +1975,7 @@ regla del servidor cambió**: todo es dónde se ve cada pieza que ya existía.
   nada); y «Actividad reciente». El trabajador sigue con su lista.
 - **La clave del plano de Supervisar dice libre, reservado y vendido** (Inicio e Indicadores ›
   Plano): una reserva viva (`conLaReserva`), aunque arranque después, se pinta con el color de
-  «Reservado» de la clave de estados (`colorEstado().reserved`, el mismo ámbar de «Vendido en parte»:
+  «Reservado» de la clave de estados (`colorEstado().reserved`; azul desde la tercera tanda, abajo:
   cada estado va con su palabra) y se cuenta aparte; «Tomado» se llama «Vendido» en Supervisar.
   Contratos no cambió.
 - **La ficha revisa el montaje ahí mismo** (`MontajeDeLaFicha`): el estado con las palabras de
@@ -2001,6 +2001,56 @@ regla del servidor cambió**: todo es dónde se ve cada pieza que ya existía.
 Pruebas: `e2e/organizacion-por-rol.e2e.ts` (A–D), `probar-armazon` (el menú y el rol del plano),
 `probar-lista-montajes` (el montaje en la ficha), `probar-planogramas` (`botonDeLaCara`), y los
 ajustes de `probar-camara`, `probar-por-vencer`, `probar-comercial` y `probar-vender`.
+
+### Organización por rol, tercera tanda (2026-11-24)
+
+Lo que el dueño pidió después de ver las dos tandas anteriores. **Ninguna regla del servidor
+cambió y no hay rutas nuevas**: todo reutiliza ventanas, clases y llamadas que ya existían.
+
+- **«Reservado» va en azul.** Libre verde, reservado azul, vendido rojo, vendido en parte ámbar
+  (recomendación aceptada por el dueño). Terna nueva `--reservado` / `-suave` / `-borde` / `-txt` en
+  `tema.css`, claro y oscuro, con el patrón de las otras tres; es el azul de los botones y enlaces
+  (#1570EF relleno, #1366D6 escrito; en oscuro #7FAEFF), con su propio nombre porque `--signal`
+  sólo puede pintar el botón principal (`probar-tema`). La usan el plano isométrico de Supervisar
+  (`ESTADO_CLARO`/`ESTADO_OSCURO.reserved`, mismos hex que el tema: `probar-camara` los compara),
+  la clave, `STATUS_META.reserved`, la pastilla `.pill.reservado` (`supervisar.css`; antes gris) y la
+  pastilla de una reserva en la ficha del plano 2D (`BADGE_DE_RESERVA`). **Se quedan en ámbar, a
+  propósito**: «Disponible en parte» de Contratos, «Por vencer», «Por participación»
+  (`META_DE_PARTICIPACION`, ahora desde `STATUS_META.expiring`), y en el Plano de la sede (2D y 3D)
+  el estado `reserved` del layout, que ahí significa «vendido en parte» o el viejo «Reservado» a
+  mano (`estadoParaPintar`); la clave del 3D sigue diciendo «Reservado o vendido en parte». Las
+  reservas de Vender no se pintan en el Plano de la sede (pinta lo que el mueble ES).
+- **Editar y renovar vuelven a donde se estaba.** `DashboardView` anota al abrir de qué pantalla se
+  vino (`dondeEstoy`: Inicio, Indicadores o, desde Contratos, nada) en `origenDeEdicion.vuelta` y en
+  `vueltaDeRenovar`; «Contrato guardado» dice «Volver al Inicio» o «Volver a Indicadores»
+  (`ROTULO_DE_VOLVER`, `rotuloDeVolver` de `ModoVender`) y vuelve con la ficha abierta (`irA`). Una
+  renovación guardada desde una ficha ahora también ofrece volver. No depende de pantallas
+  perezosas: la comercial no se desmonta entre Inicio, Contratos e Indicadores.
+- **Publicar el planograma y enviar la guía, en un paso.** `PublicarVersion` trae «Enviar la guía a
+  quien corresponde» con la elección de `EnviarGuia` (`useDestinatarios`, `ElegirDestinatarios`,
+  `mandarLaGuia`: los mismos destinatarios y el mismo `POST /planogramas/guia/enviar`), marcado
+  cuando hay quien monta en la sede y el correo está listo; el botón dice «Publicar y enviar la
+  guía». Primero publica, después manda a la versión nueva. Los destinatarios se leen con una
+  versión ya publicada de la cara (el servidor los pide por versión); **la primera versión no tiene
+  ninguna**: va marcado y, al publicar, se lee y se manda a quien monta. Si no hay a quién o no
+  sale, publica igual y el aviso lo dice, con «Mandarla a quien corresponde» como antes.
+- **La planometría en grande del enlace de montaje** ya se abría en la misma página
+  (`VisorDeImagen`, desde el 2026-11-22; el manual v1.2 que dice «cierra esa pestaña» está
+  desactualizado). Ahora además se cierra con un toque en lo oscuro, afuera de la imagen.
+- **«No coincide con la tienda» en la ficha** (al lado del plano, sólo quien administra). La ventana
+  (`components/Supervisar/NoCoincideConLaTienda.tsx`, con `Dialogo`) ofrece según el estado
+  (`opcionesNoCoincide`, `utils/noCoincide.ts`, pura): libre → «Registrar el contrato» (`negociar`)
+  o «Sacarlo de venta» (`PATCH /spaces/{id}/status` a `maintenance`, lo de Plano › Estado); vendido
+  y por montar → «Registrar que no se pudo» (el formulario de Montajes con «No pude» marcado,
+  `modoInicial`); ya reportado montado → además «Marcar que no coincide» (`VerificarMontaje` con
+  `resultadoInicial`). **«Ocupado» a mano no existe** —el plano no lo ofrece a propósito
+  (`FloorPlan2D.cambiarEstado`)— y no se inventó: «Ocupado sin contrato» en Pendientes sale de datos
+  viejos, no de un botón.
+
+Pruebas: `e2e/ficha-y-vueltas.e2e.ts` (A–D), `probar-tema` (la terna y su contraste),
+`probar-camara` (el azul del plano y la clave), `probar-comercial` (la vuelta y su rótulo),
+`probar-planogramas` (publicar y enviar), `probar-lista-montajes` (`opcionesNoCoincide` ejecutado,
+el «no» marcado, el toque afuera del visor), y los ajustes de `probar-plano`.
 
 ### Reorganización del flujo (2026-11-24)
 
