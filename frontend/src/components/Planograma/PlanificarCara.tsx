@@ -65,7 +65,7 @@ function Bloque({ tono, pb, chico = false, bloqueada = false }: { tono: string; 
   );
 }
 
-/** «GON-12 · cara A · Góndola Doble»: el nombre de la familia como lo dicen
+/** «GON-12 · cara A · Góndola doble»: el nombre de la familia como lo dicen
  *  acá (o el de RECABRA), como Plano › Caras. El `label` guardado lo reescribe
  *  el 2D al guardar, y el título cambiaba («Góndola de la casa» → «Góndola
  *  Doble»). Sin tipo, el rótulo (sólo si dice otra cosa que el código). */

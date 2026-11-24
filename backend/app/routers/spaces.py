@@ -13,6 +13,7 @@ from app.models.models import Space, SpaceFace, SpaceLease, Supplier, SpaceStatu
 from app.models.vender import CondicionesDeContrato, ReservaDeEspacio
 from app.plan import exige_plan_pago, exige_plan_para_dar_de_baja, exigir_plan_pago
 from app.services.bitacora import anotar
+from app.services.catalogo_muebles import nombre_vigente
 from app.services.condiciones import ETIQUETA_DEL_VALOR, valor_de_lease
 from app.schemas.spaces import (
     SpaceOut, SpaceStatusUpdate, LeaseCreate, LeaseOut,
@@ -44,6 +45,9 @@ def _space_out_for_role(space: Space, role: str) -> SpaceOut:
     the session) are never mutated.
     """
     out = SpaceOut.model_validate(space, from_attributes=True)
+    # El nombre guardado, dicho con el de hoy (2026-11-24): la fila no se
+    # reescribe, se traduce al leer.
+    out.name = nombre_vigente(out.name)
     if role != "admin":
         # Las DOS: el contrato próximo lleva el mismo valor negociado, y
         # agregarlo al esquema sin tacharlo acá habría abierto por la ventana
@@ -311,7 +315,9 @@ def find_or_create_space(payload: SpaceFindOrCreate, db: Session = Depends(get_d
     space = Space(
         code=codigo,
         svg_id=f"fix-{codigo}",
-        name=payload.name or payload.code,
+        # Con el nombre de hoy: una pestaña con la aplicación de antes de
+        # cambiar los nombres manda todavía el viejo.
+        name=nombre_vigente(payload.name) or payload.code,
         zone=payload.zone or "Sin zona",
         sede=payload.sede,
         area_m2=payload.area_m2 or 4.0,
@@ -870,7 +876,7 @@ def create_lease(
         subject = f"Nuevo contrato — {space.code}"
         rows = [
             ("Sede", space.sede or "—"),
-            ("Espacio", f"{space.code} — {space.name}"),
+            ("Espacio", f"{space.code} — {nombre_vigente(space.name)}"),
             ("Proveedor", supplier.name),
             ("Marca", lease.marca or "—"),
             ("Periodo", periodo),
@@ -893,7 +899,7 @@ def create_lease(
     if supplier.email and not del_ejemplo:
         subject = f"Confirmación de espacio — {space.sede or ''} {space.code}".strip()
         rows = [
-            ("Espacio", f"{space.code} — {space.name}"),
+            ("Espacio", f"{space.code} — {nombre_vigente(space.name)}"),
             ("Sede", space.sede or "—"),
             ("Marca", lease.marca or "—"),
             ("Periodo", periodo),

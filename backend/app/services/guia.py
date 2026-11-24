@@ -26,6 +26,7 @@ from app.fechas import hoy
 from app.models.planogramas import FotoDeGuia, Planograma, VersionDePlanograma
 from app.routers.montaje import _solo_geometria
 from app.services import planogramas as pg
+from app.services.catalogo_muebles import nombre_vigente
 from app.services.participaciones import _error, _iso
 from app.services.layout_lookup import sin_prefijo_de_sede
 
@@ -98,7 +99,8 @@ def guia(db: Session, version_id: int) -> dict:
     return {
         "sede": cara.sede, "hoy": dia, "cara": cara.letra,
         "codigo": codigo_del_mueble(cara),
-        "fixture": {**_solo_geometria(f), "id": cara.fixture_id, "code": f.get("code"), "label": f.get("label")},
+        "fixture": {**_solo_geometria(f), "id": cara.fixture_id, "code": f.get("code"),
+                    "label": nombre_vigente(f.get("label"))},
         "superficie": {k: cara.superficie[k] for k in ("orientacion", "ancho", "alto", "exclusiones")},
         "version": {"id": v.id, "numero": v.numero, "rige_desde": v.rige_desde, "hasta": v.hasta,
                     "estado": estados[v.id],

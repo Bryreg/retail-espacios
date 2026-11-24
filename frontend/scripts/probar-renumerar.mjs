@@ -37,7 +37,7 @@ const prueba = (n, fn) => {
 // fallar cualquier escritura ingenua y el que de verdad pasa cuando alguien
 // renumeró a mano una corrida cerrada.
 const fila = (id, banda, antes, ahora, extra = {}) => ({
-  id, tipo: "gondola", etiqueta: "Góndola Doble", banda,
+  id, tipo: "gondola", etiqueta: "Góndola doble", banda,
   antes, se_leia: extra.se_leia ?? antes, ahora,
   codigo_antes: `NAVE-${antes}`, codigo_ahora: `NAVE-${ahora}`,
   cambia: antes !== ahora, cx: extra.cx ?? 4, cz: extra.cz ?? 3,

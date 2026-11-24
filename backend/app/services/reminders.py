@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.auth import get_config
 from app.fechas import hoy
 from app.models.models import NotificationLog, SpaceLease
+from app.services.catalogo_muebles import nombre_vigente
 from app.services.contacts import recipients_for
 from app.services.condiciones import ETIQUETA_DEL_VALOR, valor_de_lease
 from app.services.mailer import fecha_de_correo, html_shell, send_mail_to
@@ -122,7 +123,7 @@ def check_expiring_leases(db: Session) -> int:
         subject = f"Contrato {cuando} — {space.code}"
         rows = [
             ("Sede", space.sede or "—"),
-            ("Espacio", f"{space.code} — {space.name}"),
+            ("Espacio", f"{space.code} — {nombre_vigente(space.name)}"),
             ("Proveedor", lease.supplier.name if lease.supplier else "—"),
             ("Marca", lease.marca or "—"),
             # dd/mm/aaaa, como la app (2026-11-20): antes, la fecha de la base.

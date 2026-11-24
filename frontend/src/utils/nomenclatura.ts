@@ -326,7 +326,7 @@ export function intercambiarNombres<T extends MuebleNombrable>(
  *
  * No lo nombra por su código —con un solo nombre, el código del otro es el
  * texto que la persona acaba de teclear, y repetírselo no le dice nada nuevo—
- * sino por lo que es: «otro Impulsador Marca de la sede».
+ * sino por lo que es: «otro Impulsador de marca de la sede».
  *
  * `rotuloDe` dice cómo se llama ese otro mueble en ESTA tienda (el nombre
  * propio de su familia, `catalogo/nombresPropios.ts`); sin él, o si devuelve

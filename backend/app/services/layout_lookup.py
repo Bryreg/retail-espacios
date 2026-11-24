@@ -1105,7 +1105,7 @@ def _como_se_ven(previas: list[dict], nuevas: list[dict]) -> dict[str, str]:
             if not ident:
                 continue
             nombre = normalizar(str(f.get("code") or ""))
-            rotulo = str(f.get("label") or f.get("type") or "").strip()
+            rotulo = str(catalogo_muebles.nombre_vigente(f.get("label")) or f.get("type") or "").strip()
             texto = f"«{nombre}»" if nombre else "un mueble sin nombre"
             if rotulo:
                 texto += f" ({rotulo})"

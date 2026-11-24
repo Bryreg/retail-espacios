@@ -527,7 +527,7 @@ def planificar_sede(db: Session, sede: str) -> PlanSede:
             MuebleRenumerado(
                 id=str(f.get("id") or ""),
                 tipo=str(f.get("type") or ""),
-                etiqueta=str(f.get("label") or ""),
+                etiqueta=catalogo_muebles.nombre_vigente(str(f.get("label") or "")),
                 banda=banda,
                 antes=viejo_corto,
                 se_leia=nombre_de_mueble(f),

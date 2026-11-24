@@ -79,7 +79,7 @@ import { inclusiveDays, parseISODate, toISODate, upcomingSeasons } from "../type
    Quedan en la historia de `claude/retail-espacios-continue-jdn085`, que es
    donde hay que ir a buscarlas si el parte vuelve. */
 import { nombreDeMueble, nombreAnterior, nombresChocados, choqueDeRotulo } from "../utils/nomenclatura";
-import { conNombrePropio, nombreDeTarifa, tipoDelMueble, type NombresPropios } from "../catalogo/nombresPropios";
+import { conNombrePropio, nombreDeTarifa, nombresDeAntesDe, tipoDelMueble, type NombresPropios } from "../catalogo/nombresPropios";
 import type { CaraElegida, SemillaContrato } from "../components/Contrato/Contrato";
 import { fechaEnCurso } from "../utils/propuesta";
 import { espaciosSinMueble } from "../utils/espaciosSinMueble";
@@ -679,6 +679,10 @@ function faceMatchesQuery(entry: FaceEntry, q: string, nombres: NombresPropios):
     entry.brandCategory,
     entry.supplierName,
     entry.fixture.label,
+    // Cómo se llamaba la familia antes de unificar los nombres con Tarifas
+    // («Punta Góndola», «Nevera Refrescos»): quien lo busca así lo sigue
+    // encontrando, diga lo que diga el `label` guardado.
+    ...nombresDeAntesDe(entry.fixture),
     conNombrePropio(entry.fixture, nombres, ""),
     // El nombre VIEJO del mueble. Ya no se dibuja en ningún lado, pero la
     // cartelería de la góndola y el papel del proveedor pueden seguir

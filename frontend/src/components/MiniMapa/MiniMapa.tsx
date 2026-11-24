@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { footprint2D, isRentable, type UnifiedFixture } from "../../types/fixtures";
 import { nombreDeMueble } from "../../utils/nomenclatura";
 import { REFERENCIAS } from "../../catalogo/minimapa";
+import { nombreVigente } from "../../catalogo/catalogo";
 import { centroQueEntra, conPreposicion } from "../../utils/ubicacionEnPalabras";
 
 /**
@@ -338,7 +339,7 @@ export default function MiniMapa({
             onClick={onElegir && colorDe?.(c.f) ? () => onElegir(c.f.code) : undefined}
           >
             {onElegir && colorDe?.(c.f) && (
-              <title>{`${nombreDeMueble(c.f)} · ${c.f.label ?? ""}`}</title>
+              <title>{`${nombreDeMueble(c.f)} · ${nombreVigente(c.f.label ?? "")}`}</title>
             )}
           </rect>
         ))}

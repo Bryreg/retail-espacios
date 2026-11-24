@@ -1026,15 +1026,15 @@ prueba("StoreView y Legend están borrados, o al menos nadie los importa", () =>
     startDate: "2026-10-01", endDate: "2026-12-31", observation: "pago por adelantado",
   };
   const unificados = [
-    { id: "g", code: "GON-02", sede: "NAVE", type: "gondola", gondolaType: "double", label: "Góndola Doble",
+    { id: "g", code: "GON-02", sede: "NAVE", type: "gondola", gondolaType: "double", label: "Góndola doble",
       cx: 4, cz: 6, rotY: 0, w: 3.0, d: 0.9, h: 2.0, color: "#6366f1", ...CONTRATO,
       modelo: "base:gondola-central-200-m100", entrepanos: 4, modulo: 1.0,
       faceB: { ...CONTRATO, supplierName: "NUTRESA" },
       slots: [{ id: "s1", x: 0, y: 0, w: 1, h: 1, status: "occupied", supplierName: "NUTRESA",
         brandCategory: "Café", negotiatedValue: 900_000, startDate: "2026-10-01", endDate: "2026-12-31" }] },
-    { id: "p", code: "PUN-03", sede: "NAVE", type: "punta", label: "Punta Góndola",
+    { id: "p", code: "PUN-03", sede: "NAVE", type: "punta", label: "Punta de góndola",
       cx: 6, cz: 6, rotY: 0, w: 0.9, d: 0.4, h: 1.8, color: "#7c3aed", ...CONTRATO, entrepanos: 3, modulo: 0.45 },
-    { id: "n", code: "NEV-01", sede: "NAVE", type: "nevera_puertas", label: "Nevera de Puertas",
+    { id: "n", code: "NEV-01", sede: "NAVE", type: "nevera_puertas", label: "Nevera de puertas",
       // 2,30 de frente con 3 puertas: la cuenta de siempre (`puertasDeNevera`)
       // le daría 4, así que sin su ficha el visor la dibujaría distinta.
       cx: 9, cz: 2, rotY: 0, w: 2.3, d: 0.7, h: 2.1, color: "#1e293b", ...CONTRATO,

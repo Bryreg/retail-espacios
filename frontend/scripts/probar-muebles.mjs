@@ -1587,7 +1587,9 @@ prueba("cada editor crea muebles con las tablas de `src/catalogo/`, sin copias p
   const propias3D = [...editorCodigo.matchAll(/\b(?:const|let|var|function)\s+(FIXTURE_DEFS|TIPOS_CON_[A-Z0-9_]+)\b/g)];
   assert.deepEqual(propias3D.map((m) => m[1]), [], "el editor 3D declara sus propias tablas de muebles");
   assert.match(editorCodigo,
-    /const CATALOGO_3D: Catalogo3D = \{ defs: FIXTURE_DEFS, slotsPorDefecto: defaultSlots \};/,
+    // Y con `nombreVigente`: un mueble dibujado con un nombre de antes entra
+    // al 3D con el de hoy (2026-11-24; lo prueba `probar-nombres.mjs`).
+    /const CATALOGO_3D: Catalogo3D = \{ defs: FIXTURE_DEFS, slotsPorDefecto: defaultSlots, nombreVigente \};/,
     "el 3D convierte con otro catálogo que `FIXTURE_DEFS` y `defaultSlots`: las góndolas sin repisas guardadas se quedan sin repisas");
   const conversiones3D = editorCodigo.match(/\bdelStoreAl3D\(/g) ?? [];
   assert.ok(conversiones3D.length >= 1, "no se encontró la conversión del 3D");
@@ -6061,7 +6063,7 @@ prueba("el visor de Vender: los muebles le llegan sin un solo dato comercial (ej
   const entrada = [
     {
       id: "m-nutresa", code: "PUN-02", type: "punta", x: 8, z: 6.9, rotY: -1.57, w: 0.9, d: 0.4, h: 1.8,
-      label: "Punta Góndola", color: "#7c3aed", status: "occupied", rentable: true,
+      label: "Punta de góndola", color: "#7c3aed", status: "occupied", rentable: true,
       supplierName: "NUTRESA", brandCategory: "Galletas", negotiatedValue: 4500000,
       startDate: "2026-09-15", endDate: "2026-10-20", observation: "pago atrasado",
       slots: [slot("s1", 0, "occupied"), slot("s2", 0.5, "free", { supplierName: "NUTRESA S.A." })],
@@ -6070,7 +6072,7 @@ prueba("el visor de Vender: los muebles le llegan sin un solo dato comercial (ej
     },
     {
       id: "m-libre", code: "GON-01", type: "gondola", gondolaType: "double", x: 6, z: 4, rotY: 0, w: 3.6, d: 0.9, h: 1.8,
-      label: "Góndola Doble", color: "#6366f1", status: "free",
+      label: "Góndola doble", color: "#6366f1", status: "free",
       supplierName: "", brandCategory: "", negotiatedValue: 0, startDate: "", endDate: "", observation: "",
     },
   ];
@@ -6102,7 +6104,7 @@ prueba("el visor de Vender: la ficha del modelo pasa (es geometría), y sólo co
   // puertas o una góndola con otros entrepaños que las que se le venden.
   const base = {
     id: "nev", code: "NEV-01", type: "nevera_puertas", x: 1, z: 1, rotY: 0, w: 2.07, d: 0.7, h: 2.1,
-    label: "Nevera de Puertas", color: "#1e293b", status: "occupied",
+    label: "Nevera de puertas", color: "#1e293b", status: "occupied",
     supplierName: "POSTOBÓN", brandCategory: "Gaseosas", negotiatedValue: 2500000,
     startDate: "2026-10-01", endDate: "2026-12-31", observation: "",
   };

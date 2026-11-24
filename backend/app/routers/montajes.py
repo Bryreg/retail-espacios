@@ -23,6 +23,7 @@ from app.models.models import SpaceLease
 from app.routers.bulk_leases import FilaOut, _avisar
 from app.schemas.spaces import AvisosContrato
 from app.services import montajes_pendientes as servicio
+from app.services.catalogo_muebles import nombre_vigente
 from app.services.layout_lookup import find_fixture_by_space_code
 from app.services.partes import cantidad_de, es_participacion, partir_codigo, texto_para_montar
 from app.services.reglas_participacion import pct
@@ -67,7 +68,7 @@ def fila_para_montar(db: Session, lease: SpaceLease) -> FilaOut:
         parte = texto_para_montar(partido.parte, cantidad_de(mueble, partido.parte.clase))
     supplier = lease.supplier
     return FilaOut(
-        fila=0, estado="ok", codigo=codigo, nombre=space.name, sede=space.sede,
+        fila=0, estado="ok", codigo=codigo, nombre=nombre_vigente(space.name), sede=space.sede,
         proveedor=supplier.name if supplier else None, marca=lease.marca,
         desde=lease.start_date.isoformat(), hasta=lease.end_date.isoformat(), lease_id=lease.id, parte=parte,
     )

@@ -50,6 +50,7 @@ from app.models.planogramas import (
 )
 from app.services import reglas_participacion as reglas
 from app.services import zonas_geometria as geo
+from app.services.catalogo_muebles import nombre_vigente
 from app.services.layout_lookup import PlanoIndexado, caras_de, normalizar, sin_prefijo_de_sede
 from app.services.participaciones import Cara, _armar_cara, _error, _iso, fisicos_de, leer
 
@@ -637,8 +638,8 @@ def bloque(db: Session, cara: Cara, rol: str) -> dict:
     admin = rol == "admin"
     return {
         "sede": cara.sede, "hoy": dia, "cara": cara.letra, "codigo_cara": cara.codigo,
-        "fixture": {"id": cara.fixture_id, "code": f.get("code"), "label": f.get("label"), "type": f.get("type"),
-                    "caras": caras_de(f)},
+        "fixture": {"id": cara.fixture_id, "code": f.get("code"), "label": nombre_vigente(f.get("label")),
+                    "type": f.get("type"), "caras": caras_de(f)},
         "comercializable": cara.comercializable, "por_participacion": cara.por_participacion,
         "superficie": cara.superficie, "firma": cara.firma,
         "permisos": {"planificar": puede_planificar(db, rol, cara), "quien_publica": quien_publica(db)},
@@ -811,7 +812,7 @@ def caras_de_la_sede(db: Session, sede: str, rol: str) -> list[dict]:
             piezas = _piezas_de(db, pl, programada.id if programada is not None else None) if pl is not None else []
         fuera.append({
             "fixture_id": str(f.get("id")), "cara": cara.letra, "caras": caras_de(f),
-            "codigo": cara.corto, "nombre": f.get("label") or None, "tipo": f.get("type"),
+            "codigo": cara.corto, "nombre": nombre_vigente(f.get("label")) or None, "tipo": f.get("type"),
             "comercializable": cara.comercializable, "por_participacion": cara.por_participacion,
             "estado": estado, "motivo": motivo, "borrador": borrador,
             "destinos": _nombres_de_destinos(db, piezas),

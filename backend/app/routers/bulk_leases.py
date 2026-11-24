@@ -50,7 +50,7 @@ from app.services.layout_lookup import (
 from app.services.alta_de_contrato import (
     cache_de_proveedores, escribir_contrato, espacio_para, proveedor_por_nombre,
 )
-from app.services.catalogo_muebles import tipo_de_tarifa
+from app.services.catalogo_muebles import nombre_vigente, tipo_de_tarifa
 from app.services.bitacora import anotar
 from app.services.candado import tomar_candados
 from app.services.fichas_propias import tarifas_propias
@@ -125,7 +125,7 @@ class FilaOut(BaseModel):
     #:
     #: Sin esto la revisión no puede mostrar el desvío: ``codigo`` repite lo que
     #: la persona tecleó con la sede antepuesta y ``nombre`` es el label del tipo
-    #: —«Impulsador Marca» para los once impulsadores—, así que los dos campos
+    #: —«Impulsador de marca» para los once impulsadores—, así que los dos campos
     #: son idénticos para el mueble correcto y para el equivocado.
     nombre_dibujado: Optional[str] = None
     sede: Optional[str] = None
@@ -501,7 +501,10 @@ def _revisar(
                     # término, que cuenta como la cara entera.
                     errores.append(_frase_participacion(codigo))
                 else:
-                    out.nombre = fixture.get("label") or fixture.get("code")
+                    # El nombre guardado en el mueble, dicho con el de hoy
+                    # (`nombre_vigente`): es también el que se lleva la fila
+                    # de `spaces` que nace con este contrato.
+                    out.nombre = nombre_vigente(fixture.get("label")) or fixture.get("code")
                     if parte is not None:
                         n = cantidad_de(fixture, parte.clase)
                         out.nombre = f"{out.nombre} · {texto_de_parte(parte)}"

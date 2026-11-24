@@ -50,7 +50,7 @@ def _gondola(cx: float, cz: float, code: str) -> dict:
     """
     return {
         "id": f"g{cx:.0f}-{cz:.0f}", "code": code, "sede": SEDE, "type": "gondola_doble",
-        "label": "Góndola Doble", "cx": cx, "cz": cz, "rotY": math.pi / 2,
+        "label": "Góndola doble", "cx": cx, "cz": cz, "rotY": math.pi / 2,
         "w": 3.6, "d": 0.9, "h": 1.8, "color": "#64748b", "status": "free",
         "supplierName": "", "brandCategory": "", "negotiatedValue": 0,
         "startDate": "", "endDate": "", "observation": "",
@@ -81,7 +81,7 @@ def _caja(cx: float, code: str) -> dict:
 def _impulsador(cx: float, code: str, nomenclatura: str | None = None) -> dict:
     f = {
         "id": f"i{cx:.0f}", "code": code, "sede": SEDE, "type": "impulsador",
-        "label": "Impulsador Marca", "cx": cx, "cz": 15.0, "rotY": 0,
+        "label": "Impulsador de marca", "cx": cx, "cz": 15.0, "rotY": 0,
         "w": 0.6, "d": 0.5, "h": 1.5, "color": "#f59e0b", "status": "free",
         "supplierName": "", "brandCategory": "", "negotiatedValue": 0,
         "startDate": "", "endDate": "", "observation": "",
@@ -617,7 +617,7 @@ def test_el_informe_trae_el_antes_y_el_despues_de_cada_mueble(client, admin):
     linea = [l for l in texto.splitlines() if l.strip().startswith("1  IMP-03")]
     assert len(linea) == 1
     assert "IMP-01" in linea[0]          # cómo se leía en el plano
-    assert linea[0].strip().endswith("Impulsador Marca")
+    assert linea[0].strip().endswith("Impulsador de marca")
 
     fila = [f for f in sede["filas"] if f["id"] == "i1"][0]
     assert (fila["antes"], fila["se_leia"], fila["ahora"]) == ("IMP-03", "IMP-01", "IMP-01")
@@ -1038,8 +1038,8 @@ def test_el_409_nombra_a_los_muebles_por_su_nombre_y_no_por_su_id(client, admin)
 
     # Los dos muebles, por el nombre que el plano dibuja HOY, con su rótulo.
     assert "«GON-02» quedaría como nombre de 2 muebles" in mensaje
-    assert "el que hoy se llama «GON-03» (Góndola Doble)" in mensaje
-    assert "el que hoy se llama «GON-02» (Góndola Doble)" in mensaje
+    assert "el que hoy se llama «GON-03» (Góndola doble)" in mensaje
+    assert "el que hoy se llama «GON-02» (Góndola doble)" in mensaje
     # Y ni una llave interna.
     for ident in (roto[0]["id"], roto[1]["id"]):
         assert ident not in mensaje, ident
