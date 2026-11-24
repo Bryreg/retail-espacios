@@ -2061,13 +2061,38 @@ cambió y no hay rutas nuevas**: todo reutiliza ventanas, clases y llamadas que 
   del 3D (por cara; `STATUS_COLORS.reserved` = #7FAEFF, el ámbar queda en `COLOR_EN_PARTE`). La clave
   del 3D dice «Reservado» y «Vendido en parte» por separado; la del 2D son los filtros, que ya decían
   «Vendido en parte» y «Reservados». El «Reservado» a mano no tenía razón escrita para ir en ámbar
-  (era la clave compartida): va azul. **Siguen como estaban** (anotado, no tocado): la pastilla y el
-  borde del panel comercial del 3D (`STATUS_META`, `bg-warning`; una reserva dice «Ocupado» en rojo
-  arriba y «Reservado hasta…» abajo), el borde ámbar del espacio interno «reservado» de una góndola
-  (`slotStatusBorder`), y en el 2D una puerta o tramo vendido no pinta la cara en ámbar (sólo el
-  punto rojo), aunque el filtro «Vendido en parte» y el Inicio sí la cuentan. Recorrido:
-  `e2e/plano-reservado.e2e.ts`; pruebas en `probar-comercial`, `probar-muebles`, `probar-plano` y
-  `probar-pulido-plano`.
+  (era la clave compartida): va azul. **Sigue como estaba** (anotado, no tocado): el borde ámbar del
+  espacio interno «reservado» de una góndola (`slotStatusBorder`; su pastilla, que sale de
+  `STATUS_META.reserved`, ahora es azul). Recorrido: `e2e/plano-reservado.e2e.ts`; pruebas en
+  `probar-comercial`, `probar-muebles`, `probar-plano` y `probar-pulido-plano`.
+
+- **Lo que quedaba del Plano de la sede, quinta tanda (aprobado por el dueño).**
+  - *El panel del 3D ya no dice «Ocupado» de una reserva.* La pastilla y el borde del panel
+    comercial salen del mismo estado que se ve (`MetaDeEstado` con su `borde`): una reserva viva
+    de la cara A —leída con `carasReservadas`, la misma regla que pinta la escena— dice
+    «Reservado» en azul (`STATUS_META.reserved` = `bg-reservado/20 text-reservado`; la clase
+    `reservado` de `tailwind.config.js` apunta a la terna `--reservado` de `tema.css`); «Parcial»
+    tiene su propio `META_EN_PARTE`, en ámbar (antes se armaba con `STATUS_META.reserved`); lo
+    ocupado sigue rojo y sólo ahí late el punto rojo. El borde del panel sigue a la pastilla (antes
+    seguía a `fix.status`: una cara por participación «Tomada» tenía borde verde; ahora rojo).
+  - *Los filtros del 2D llevan su color.* «Libres», «Ocupados», «Vendido en parte» y «Reservados»
+    llevan la muestra de la clave del plano del Inicio (`.p2-muestra` en `plano.css`, la forma de
+    `.clave i`), con el color con que se pinta la cara (`STATUS_COLORS`) y su `-borde`
+    (`BORDE_DE_LA_MUESTRA`). «Todos», «Por vencer» y «Vencidos» no son un color del plano: sin
+    muestra. Las palabras se quedan. Antes la falta de color era una decisión escrita; el dueño la
+    cambió porque los filtros son la leyenda del 2D.
+  - *Una puerta, un tramo o un entrepaño vendido pinta la cara en ámbar en el 2D.* `pintadoDe`
+    pasa por `dispoDelPlano`: para una cara por participación, la misma `dispoDeLaCara` de antes
+    (la que lee la ficha); para una con partes, `disponibilidadDeCara` de HOY con el mapa crudo y
+    `indiceDePartes` —la cuenta del Inicio—: algo vendido es «Vendido en parte» (ámbar); todas las
+    partes vendidas, tomada (rojo, como en el Inicio). El punto rojo de cada parte vendida se queda:
+    dice CUÁL está vendida.
+  - Anotado, no tocado: el cartel del mouse del 3D (`estadoQueSeVe` sobre `fix.status`) sigue
+    diciendo «Ocupado» de una reserva hecha en Contratos; en el 2D, una cara con TODAS sus partes
+    vendidas se pinta roja pero el filtro «Ocupados» no la cuenta (mira `status` de la cara) y su
+    ficha no dice «Ocupado»; el borde ámbar del espacio interno reservado (arriba).
+  Recorrido: `e2e/plano-de-la-sede.e2e.ts`; pruebas en `probar-comercial` (la «quinta tanda»,
+  ejecutada) y `probar-muebles` (el panel y el cartel del 3D).
 
 Pruebas: `e2e/ficha-y-vueltas.e2e.ts` (A–D), `probar-tema` (la terna y su contraste),
 `probar-camara` (el azul del plano y la clave), `probar-comercial` (la vuelta y su rótulo),

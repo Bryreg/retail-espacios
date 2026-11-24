@@ -444,6 +444,56 @@ prueba("cuarta tanda · «Reservado» (azul) y «Vendido en parte» (ámbar) con
   assert.doesNotMatch(plano, /estadoCrudo\[activeCode\]|crudoDeLaCara/, "la ficha del 2D volvió a leer la reserva por su cuenta");
 });
 
+prueba("quinta tanda · el Plano de la sede: una puerta vendida pinta la cara en ámbar, los filtros llevan su muestra de color y el panel del 3D dice «Reservado» en azul (ejecutado)", () => {
+  // ── Una PARTE vendida: la regla del Inicio (`disponibilidadDeCara`, de hoy) ──
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const iso = (dias) => { const d = new Date(hoy); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const vendida = { status: "occupied", startDate: iso(-5), endDate: iso(60) };
+  const nevera = { id: "n", code: "NEV-03", type: "nevera_puertas", sede: "NAVE", status: "free", startDate: "", endDate: "", partes: { puertas: 3, division: "puertas" } };
+  const enElPlano = (estado) => PC.estadoEnElPlano("free",
+    { dispo: PC.disponibilidadDeCara(nevera, "A", estado, PC.indiceDePartes(estado), "NAVE", hoy, hoy) }, false);
+  assert.equal(enElPlano({ "NAVE-NEV-03-PU2": vendida }), "partial", "una puerta vendida no pinta la cara «Vendido en parte»");
+  assert.equal(enElPlano({ "NAVE-NEV-03-PU1": vendida, "NAVE-NEV-03-PU2": vendida, "NAVE-NEV-03-PU3": vendida }), "occupied",
+    "todas las puertas vendidas no se ven tomadas, como en el Inicio");
+  assert.equal(enElPlano({}), "free");
+  assert.equal(enElPlano({ "NAVE-NEV-03-PU2": { ...vendida, startDate: iso(10) } }), "free", "una puerta vendida para más adelante pinta hoy");
+  const plano = sinComent(fuenteDe("components/FloorPlan2D/FloorPlan2D.tsx"));
+  // El 2D la LLAMA con el mapa crudo y el índice de partes, como el Inicio.
+  assert.match(plano, /const indicePartes = useMemo\(\(\) => indiceDePartes\(estadoCrudo\), \[estadoCrudo\]\);/);
+  assert.match(plano, /return \{ dispo: disponibilidadDeCara\(f, cara, estadoCrudo, indicePartes, sede, hoy, hoy\) \};/,
+    "el 2D cuenta las partes vendidas con otra regla que el Inicio");
+  // El punto rojo se queda: dice CUÁL parte está vendida.
+  assert.match(plano, /const vendidas = puntosDePartesVendidas\(f, estadoCrudo, sede\);/);
+  assert.match(plano, /fill=\{STATUS_COLORS\.occupied\} \{\.\.\.noPtr\}><title>\{sufijoDeParte\(parte\)\} vendid/, "se fue el punto de la parte vendida");
+
+  // ── Los filtros: la muestra de color de la clave del Inicio ────────────────
+  const chips = plano.slice(plano.indexOf("const STATUS_FILTER_CHIPS"), plano.indexOf("];", plano.indexOf("const STATUS_FILTER_CHIPS")));
+  for (const [valor, estado] of [["free", "free"], ["occupied", "occupied"], ["partial", "partial"], ["reserved", "reserved"]]) {
+    assert.match(chips, new RegExp(`value: "${valor}",\\s*label: "[^"]+",\\s*estado: "${estado}" \\}`), `el filtro «${valor}» no lleva la muestra de su estado`);
+  }
+  for (const valor of ["all", "expiring", "expired"]) {
+    assert.match(chips, new RegExp(`value: "${valor}",\\s*label: "[^"]+" \\}`), `el filtro «${valor}» lleva un color que el plano no pinta`);
+  }
+  assert.match(plano, /<i className="p2-muestra" aria-hidden data-muestra=\{chip\.estado\}\s*style=\{\{ background: STATUS_COLORS\[chip\.estado\], borderColor: BORDE_DE_LA_MUESTRA\[chip\.estado\] \}\} \/>/,
+    "la muestra no usa el color con que se pinta la cara");
+  assert.match(plano, /\{chip\.label\} <span className="mono">/, "el filtro perdió la palabra");
+  const css = readFileSync(join(raiz, "src", "plano.css"), "utf8");
+  assert.match(css, /\.plano2d \.p2-chip \.p2-muestra \{ width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; border: 1px solid; \}/,
+    "la muestra no tiene la forma de la de la clave del Inicio");
+  assert.match(readFileSync(join(raiz, "src", "vender.css"), "utf8"), /\.clave i \{\s*width: 10px;\s*height: 10px;\s*border-radius: 2px;\s*display: inline-block;\s*flex: none;\s*border: 1px solid;\s*\}/,
+    "la clave del Inicio cambió de forma: la muestra de los filtros ya no es la misma");
+
+  // ── El panel del 3D: «Reservado» en azul, «Parcial» en ámbar ──────────────
+  const tw = readFileSync(join(raiz, "tailwind.config.js"), "utf8");
+  assert.match(tw, /reservado: \{\s*DEFAULT: "rgb\(var\(--reservado-rgb\) \/ <alpha-value>\)",\s*txt: {5}"rgb\(var\(--reservado-txt-rgb\) \/ <alpha-value>\)",/,
+    "la clase azul no apunta a la terna `--reservado` del tema");
+  const editor = sinComent(fuenteDe("components/StoreEditor3D/StoreEditor3D.tsx"));
+  assert.match(editor, /reserved: {4}\{ bg:"bg-reservado\/20", text:"text-reservado", label:"Reservado", {3}borde: STATUS_COLORS\.reserved \},/,
+    "la pastilla de «Reservado» del 3D no va en el azul");
+  assert.match(editor, /borderLeftColor: rentable \? sm\.borde : NON_RENTABLE_COLOR/, "el borde del panel no sigue a la pastilla");
+  assert.match(editor, /\{sm === STATUS_META\.occupied && <span className="animate-pulse/, "el punto rojo de «Ocupado» sale sobre una reserva");
+});
+
 prueba("el plano 2D pinta la cara por participación con su ocupación del día (ejecutado)", () => {
   assert.equal(PC.estadoParaPintar("free", { dispo: "tomado" }), "occupied");
   assert.equal(PC.estadoParaPintar("free", { dispo: "parcial" }), "reserved");
@@ -543,8 +593,13 @@ prueba("la ficha del plano 2D: estado por ocupación y «Contratado» por partic
   // La ocupación de la cara que se mira, del mismo cálculo que su color.
   // (Cuarta tanda, 2026-11-24: con la reserva viva, por la regla del plano
   // del Inicio, `estadoEnElPlano`.)
-  assert.match(plano, /const pintadoDe = useCallback\(\(itemId: string, cara: "A" \| "B", propio: SpaceStatus\): EstadoPintado =>\s*estadoEnElPlano\(propio, dispoDeLaCara\(itemId, cara\), tomadaDe\(itemId, cara, propio\)\), \[dispoDeLaCara, tomadaDe\]\);/,
+  // (Quinta tanda, 2026-11-24: el color pasa por `dispoDelPlano`, que suma
+  // las partes vendidas; para una cara por participación devuelve la MISMA
+  // `dispoDeLaCara` que lee la ficha, antes de mirar nada más.)
+  assert.match(plano, /const pintadoDe = useCallback\(\(itemId: string, cara: "A" \| "B", propio: SpaceStatus\): EstadoPintado =>\s*estadoEnElPlano\(propio, dispoDelPlano\(itemId, cara\), tomadaDe\(itemId, cara, propio\)\), \[dispoDelPlano, tomadaDe\]\);/,
     "el color y la ficha no salen de la misma ocupación");
+  assert.match(plano, /const dispoDelPlano = useCallback\(\(itemId: string, cara: "A" \| "B"\): Pick<DispoDeParticipacion, "dispo"> \| null => \{\s*const porPc = dispoDeLaCara\(itemId, cara\);\s*if \(porPc\) return porPc;/,
+    "el color de una cara por participación ya no sale de la ocupación que lee la ficha");
   assert.match(plano, /dispoDeCara=\{\(cara\) => dispoDeLaCara\(selectedItem\.id, cara\)\}/);
   assert.match(plano, /porParticipacion=\{esPorParticipacion\(selectedItem\.id\)\}/);
   assert.match(panel, /const dispoPc = esPc \? \(dispoDeCara\?\.\(activeFace\) \?\? null\) : null;/);

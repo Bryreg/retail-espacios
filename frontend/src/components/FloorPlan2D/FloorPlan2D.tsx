@@ -39,7 +39,8 @@ import { GeometriaDelMueble } from "../GeometriaDelMueble";
 import { PartesDelMueble } from "../PartesDelMueble";
 import { deLaBasePorMueble, partesConEstado, textoDeLoQueNuncaSeAlquila, vendePorPartes } from "../../utils/partesDelMueble";
 import {
-  codigoDeParte, concordancia, dispoDeParticipacion, divisionDe, estadoEnElPlano, juntasDePartes, partirCodigo, piezasDe,
+  codigoDeParte, concordancia, disponibilidadDeCara, dispoDeParticipacion, divisionDe, estadoEnElPlano, indiceDePartes, juntasDePartes,
+  partirCodigo, piezasDe,
   porParticipacion, puntosDePartesVendidas, sufijoDeParte, vanoDeParte,
   DONDE_SE_CARGAN, notaDeEstadoPorOcupacion, rotuloPorOcupacion, PALABRA_POR_OCUPACION, textoCortoDeParticipacion, textoDeLoComprometido,
   type DispoDeParticipacion,
@@ -579,8 +580,26 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     const reserva = f ? reservaViva(estadoCrudo, f.sede || sede, codigoDeParte(f.code, cara, null)) : null;
     return tomadaPorReserva(propio, reserva);
   }, [muebleDelStore, estadoCrudo, sede]);
+  // Y una cara con una PARTE vendida —una puerta, un tramo, un entrepaño—, con
+  // la regla del plano del Inicio (`disponibilidadDeCara`, de hoy): algo
+  // vendido y algo libre es «Vendido en parte», en ámbar; todo vendido,
+  // tomada. Antes el 2D sólo ponía el punto rojo de la parte (que se queda:
+  // dice CUÁL está vendida) y la cara seguía verde (2026-11-24).
+  const indicePartes = useMemo(() => indiceDePartes(estadoCrudo), [estadoCrudo]);
+  const dispoDelPlano = useCallback((itemId: string, cara: "A" | "B"): Pick<DispoDeParticipacion, "dispo"> | null => {
+    const porPc = dispoDeLaCara(itemId, cara);
+    if (porPc) return porPc;
+    const f = muebleDelStore.get(itemId);
+    if (!f || porParticipacion(f)) return null;
+    const conPartes = !!divisionDe(f)
+      || (indicePartes.get(fullSpaceCode(f.sede || sede, codigoDeParte(f.code, cara, null)))?.length ?? 0) > 0;
+    if (!conPartes) return null;
+    // Hoy, a medianoche local: el periodo del Inicio (`hoyComoRango`).
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    return { dispo: disponibilidadDeCara(f, cara, estadoCrudo, indicePartes, sede, hoy, hoy) };
+  }, [dispoDeLaCara, muebleDelStore, indicePartes, estadoCrudo, sede]);
   const pintadoDe = useCallback((itemId: string, cara: "A" | "B", propio: SpaceStatus): EstadoPintado =>
-    estadoEnElPlano(propio, dispoDeLaCara(itemId, cara), tomadaDe(itemId, cara, propio)), [dispoDeLaCara, tomadaDe]);
+    estadoEnElPlano(propio, dispoDelPlano(itemId, cara), tomadaDe(itemId, cara, propio)), [dispoDelPlano, tomadaDe]);
   const esPorParticipacion = useCallback((itemId: string): boolean => {
     const f = muebleDelStore.get(itemId);
     return !!f && porParticipacion(f);
