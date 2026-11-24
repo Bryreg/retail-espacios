@@ -143,7 +143,7 @@ import ParticipacionesDeLaCara, { useAbrirEnDistribucion } from "../components/D
 import RevisarParticipaciones, {
   TablaDeParticipaciones, useRevisionDeParticipaciones,
 } from "../components/Distribucion/RevisarParticipaciones";
-import type { EstadoPorEspacio } from "../utils/estadoComercial";
+import { reservaViva, seVeReservada, tomadaPorReserva, type EstadoPorEspacio } from "../utils/estadoComercial";
 import { partesConEstado } from "../utils/partesDelMueble";
 import { revisarImportacion, aplicarImportacion, type Importacion } from "../api/layout";
 // Rediseño de Vender (PR 1): lo que Supervisar revisa de los cobros por % de
@@ -336,12 +336,15 @@ interface PlanometriaPedida {
  *  Al trabajador la base le manda sólo `reservado` (ni fecha, ni plata, ni
  *  proveedor): va «Reservado» a secas, y no cae en «Ocupado sin contrato». */
 function conLaReserva(e: FaceEntry, estado: EstadoPorEspacio, sede: string): FaceEntry {
-  const corto = (e.code || "").trim().toUpperCase();
-  const suyo = estado[fullSpaceCode(e.fixture.sede || sede, corto)] ?? estado[corto];
-  if (suyo?.reservaHasta) return { ...e, status: "reserved", reservaHasta: suyo.reservaHasta, reservado: true };
+  // La reserva se lee con la regla de los planos (`reservaViva`): la misma
+  // que usa el Plano de la sede (2D y 3D).
+  const reserva = reservaViva(estado, e.fixture.sede || sede, e.code);
+  if (reserva?.reservaHasta) return { ...e, status: "reserved", reservaHasta: reserva.reservaHasta, reservado: true };
   // Al trabajador le llega sólo la marca (sin fecha, plata ni proveedor): va
   // «Reservado» a secas, y no «Ocupado sin contrato» en Corregir.
-  if (suyo?.reservado) return { ...e, status: "reserved", reservado: true };
+  if (reserva) return { ...e, status: "reserved", reservado: true };
+  const corto = (e.code || "").trim().toUpperCase();
+  const suyo = estado[fullSpaceCode(e.fixture.sede || sede, corto)] ?? estado[corto];
   // Ya renovado (o vendido a otro desde que termina): a los dos roles.
   const conSiguiente = suyo?.siguienteFirmado ? { ...e, siguienteFirmado: true } : e;
   // El contrato que dibuja la fila (sólo le llega a quien administra): como
@@ -1319,7 +1322,7 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
         const d = dispoDe(f, face);
         // Una reserva viva se ve reservada (azul) aunque arranque después: es
         // lo negociado. Lo vendido en parte sigue en su ámbar.
-        return d !== "parcial" && reservada?.(f, face) ? colorEstado().reserved : rangeTop()[d];
+        return reservada && seVeReservada(reservada(f, face), d === "parcial") ? colorEstado().reserved : rangeTop()[d];
       };
       const topA = rentable ? paint(faces[0]) : noRentableTop();
       const topB = rentable && faces[1] ? paint(faces[1]) : noRentableTop();
@@ -6454,14 +6457,15 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  Supervisar —el del Inicio y el de Indicadores › Plano— pinta lo reservado
    *  con su color y la clave lo cuenta aparte de lo vendido. */
   const reservadaEnElPlano = useCallback(
-    (_f: UnifiedFixture, face: FaceEntry): boolean => conLaReserva(face, estadoComercial, sede).status === "reserved",
+    (f: UnifiedFixture, face: FaceEntry): boolean =>
+      tomadaPorReserva(face.status, reservaViva(estadoComercial, f.sede || sede, face.code)),
     [estadoComercial, sede],
   );
   const reservadasEnElPlano = useMemo(() => {
     const n = { deLasLibres: 0, deLasTomadas: 0 };
     fixtures.forEach((f) => commercialFacesOf(f).forEach((face) => {
       const d = filasSupervisar.get(`${f.id}-${face.face}`)?.dispo;
-      if (d === "parcial" || !d || !reservadaEnElPlano(f, face)) return;
+      if (!d || !seVeReservada(reservadaEnElPlano(f, face), d === "parcial")) return;
       if (d === "libre") n.deLasLibres++; else n.deLasTomadas++;
     }));
     return n;

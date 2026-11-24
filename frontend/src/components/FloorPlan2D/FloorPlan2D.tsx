@@ -39,11 +39,12 @@ import { GeometriaDelMueble } from "../GeometriaDelMueble";
 import { PartesDelMueble } from "../PartesDelMueble";
 import { deLaBasePorMueble, partesConEstado, textoDeLoQueNuncaSeAlquila, vendePorPartes } from "../../utils/partesDelMueble";
 import {
-  codigoDeParte, concordancia, dispoDeParticipacion, divisionDe, estadoParaPintar, juntasDePartes, partirCodigo, piezasDe,
+  codigoDeParte, concordancia, dispoDeParticipacion, divisionDe, estadoEnElPlano, juntasDePartes, partirCodigo, piezasDe,
   porParticipacion, puntosDePartesVendidas, sufijoDeParte, vanoDeParte,
   DONDE_SE_CARGAN, notaDeEstadoPorOcupacion, rotuloPorOcupacion, PALABRA_POR_OCUPACION, textoCortoDeParticipacion, textoDeLoComprometido,
   type DispoDeParticipacion,
 } from "../../utils/partes";
+import { reservaViva, tomadaPorReserva } from "../../utils/estadoComercial";
 // «Abrir en Distribución» (el Editor 3D en esa cara): el mismo pedido que la
 // ficha de Supervisar, sólo tipos y el store de lectura.
 import { useAbrirEnDistribucion } from "../Distribucion/ParticipacionesDeLaCara";
@@ -79,6 +80,11 @@ const SEDES_ENCUADRADAS = new Set<string>();
 
 type SpaceStatus = "free" | "occupied" | "reserved" | "maintenance";
 
+/** El estado con que se PINTA una cara (`estadoEnElPlano`, la regla del plano
+ *  del Inicio): `reserved` es «Reservado» (azul) y `partial`, «Vendido en
+ *  parte» (ámbar). Antes los dos eran `reserved`, en ámbar. */
+type EstadoPintado = SpaceStatus | "partial";
+
 // `FixType2D` y `PlacedItem2D` —la forma con que este plano trabaja cada
 // mueble— viven en `utils/convertirPlano.ts`, junto con las conversiones desde
 // y hacia el store.
@@ -105,19 +111,21 @@ type SpaceStatus = "free" | "occupied" | "reserved" | "maintenance";
 // exactamente el bug que este comentario ya contaba a medias («el mismo estado
 // tenía dos colores según la pestaña»). Ahora salen del token, que es uno solo,
 // está validado contra daltonismo y cambia con el tema.
-const STATUS_COLORS: Record<SpaceStatus, string> = {
+const STATUS_COLORS: Record<EstadoPintado, string> = {
   free:        "var(--libre)",     // se puede vender
   occupied:    "var(--ocupado)",   // bajo contrato, no se puede vender
-  reserved:    "var(--entra)",     // apartado
+  reserved:    "var(--reservado)", // «Reservado»: azul, como en el Inicio (2026-11-24)
+  partial:     "var(--entra)",     // «Vendido en parte»: ámbar
   maintenance: "var(--resto)",
 };
 
 // El tinte va con `--alfa-tinte` (0,16 en claro; más en oscuro, `index.css`):
 // sobre el fondo oscuro los tres estados al 16 % casi no se distinguían.
-const STATUS_FILL: Record<SpaceStatus, string> = {
+const STATUS_FILL: Record<EstadoPintado, string> = {
   free:        "rgb(var(--libre-rgb) / var(--alfa-tinte, 0.16))",
   occupied:    "rgb(var(--ocupado-rgb) / var(--alfa-tinte, 0.16))",
-  reserved:    "rgb(var(--entra-rgb) / var(--alfa-tinte, 0.16))",
+  reserved:    "rgb(var(--reservado-rgb) / var(--alfa-tinte, 0.16))",
+  partial:     "rgb(var(--entra-rgb) / var(--alfa-tinte, 0.16))",
   maintenance: "rgb(var(--resto-rgb) / 0.14)",
 };
 
@@ -543,8 +551,17 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     const hoy = ocupacionDeSede.hoy;
     return dispoDeParticipacion(f, { ocupacion: o, hoy }, hoy, hoy);
   }, [muebleDelStore, ocupacionDeSede, sede]);
-  const pintadoDe = useCallback((itemId: string, cara: "A" | "B", propio: SpaceStatus): SpaceStatus =>
-    estadoParaPintar(propio, dispoDeLaCara(itemId, cara)), [dispoDeLaCara]);
+  // Y una RESERVA viva (hecha en Contratos) o el viejo «Reservado» a mano se
+  // pintan «Reservado», en azul, con la regla del plano del Inicio
+  // (`estadoEnElPlano`, `reservaViva`): del mapa crudo de la base, que la
+  // fusión no le pega al mueble (lo ve `occupied`).
+  const tomadaDe = useCallback((itemId: string, cara: "A" | "B", propio: SpaceStatus): boolean => {
+    const f = muebleDelStore.get(itemId);
+    const reserva = f ? reservaViva(estadoCrudo, f.sede || sede, codigoDeParte(f.code, cara, null)) : null;
+    return tomadaPorReserva(propio, reserva);
+  }, [muebleDelStore, estadoCrudo, sede]);
+  const pintadoDe = useCallback((itemId: string, cara: "A" | "B", propio: SpaceStatus): EstadoPintado =>
+    estadoEnElPlano(propio, dispoDeLaCara(itemId, cara), tomadaDe(itemId, cara, propio)), [dispoDeLaCara, tomadaDe]);
   const esPorParticipacion = useCallback((itemId: string): boolean => {
     const f = muebleDelStore.get(itemId);
     return !!f && porParticipacion(f);
@@ -2196,6 +2213,10 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                       );
                     })()}
                     <rect
+                      // Para los recorridos: el código y el estado con que se
+                      // pinta la cara A (`pintadoDe`).
+                      data-codigo={item.code}
+                      data-estado-a={isRentable(item) ? pintadoDe(item.id, "A", item.status) : undefined}
                       x={px}
                       y={py}
                       width={pw}
@@ -3315,17 +3336,15 @@ function MultiSelectPanel({
 
 // Badges follow STATUS_COLORS: un estado, un color (los tokens del tema, en
 // claro y en oscuro).
-const STATUS_BADGE_STYLE: Record<SpaceStatus, React.CSSProperties> = {
+// «Reservado» va en el azul de Supervisar y «Vendido en parte» en ámbar: desde
+// la cuarta tanda (2026-11-24) son dos estados (`EstadoPintado`).
+const STATUS_BADGE_STYLE: Record<EstadoPintado, React.CSSProperties> = {
   free:        { background: "var(--libre-suave)",   color: "var(--libre-txt)",    border: "1px solid var(--libre-borde)" },
   occupied:    { background: "var(--ocupado-suave)", color: "var(--ocupado-txt)",  border: "1px solid var(--ocupado-borde)" },
-  reserved:    { background: "var(--entra-suave)",   color: "var(--entra-txt)",    border: "1px solid var(--entra-borde)" },
+  reserved:    { background: "var(--reservado-suave)", color: "var(--reservado-txt)", border: "1px solid var(--reservado-borde)" },
+  partial:     { background: "var(--entra-suave)",   color: "var(--entra-txt)",    border: "1px solid var(--entra-borde)" },
   maintenance: { background: "var(--resto-suave)",   color: "var(--muted-status)", border: "1px solid var(--resto-borde)" },
 };
-
-// Una RESERVA provisional, en la ficha: el azul de «Reservado» de Supervisar
-// (2026-11-24). `STATUS_BADGE_STYLE.reserved` sigue en ámbar porque acá
-// `reserved` es también lo vendido en parte (`estadoParaPintar`).
-const BADGE_DE_RESERVA: React.CSSProperties = { background: "var(--reservado-suave)", color: "var(--reservado-txt)", border: "1px solid var(--reservado-borde)" };
 
 // ─── Days-left strip (contract dates emphasis) ────────────────────────────────
 
@@ -3347,7 +3366,7 @@ function DaysLeftStrip({ startDate, endDate }: { startDate: string; endDate: str
   const badge = critical
     ? STATUS_BADGE_STYLE.occupied
     : daysLeft <= 30
-    ? STATUS_BADGE_STYLE.reserved
+    ? STATUS_BADGE_STYLE.partial   // el ámbar de «por vencer»
     : STATUS_BADGE_STYLE.free;
   const label = expired
     ? `Vencido hace ${Math.abs(daysLeft)} día${Math.abs(daysLeft) === 1 ? "" : "s"}`
@@ -3747,13 +3766,13 @@ function AssignmentPanel({
   // «Tomada» o «Parcial» en ese color, y «Contratado» dice cuánto está
   // comprometido y cuánto queda (`textoDeLoComprometido`).
   const dispoPc = esPc ? (dispoDeCara?.(activeFace) ?? null) : null;
-  const estadoVisto: SpaceStatus = estadoParaPintar(face.status, dispoPc);
   // Una RESERVA provisional: la fusión la pinta «occupied», pero todavía no es
-  // un contrato. El mapa crudo la marca (`reservado`/`reservaHasta`), como en
-  // el panel del 3D: la ficha dice «Reservado», no «Ocupado» (recorrido de los
-  // manuales, 2026-11-20).
-  const crudoDeLaCara = estadoCrudo[activeCode];
-  const esReserva = face.status === "occupied" && !!(crudoDeLaCara?.reservado || crudoDeLaCara?.reservaHasta);
+  // un contrato. El mapa crudo la marca (`reservaViva`), como en el panel del
+  // 3D: la ficha dice «Reservado», no «Ocupado» (recorrido de los manuales,
+  // 2026-11-20), en el azul y con la regla del plano (`estadoEnElPlano`).
+  const estadoVisto: EstadoPintado = estadoEnElPlano(face.status, dispoPc,
+    tomadaPorReserva(face.status, reservaViva(estadoCrudo, sede, activeCode)));
+  const esReserva = estadoVisto === "reserved";
   // «Parcial» se dice «Vendido en parte», como la pastilla de la cabecera y
   // el filtro: GON-03 decía las dos cosas en la misma ficha.
   const porOcupacion = rotuloPorOcupacion(face.status, dispoPc);
@@ -3921,7 +3940,7 @@ function AssignmentPanel({
           )}
         </div>
         <span className="p2-pill" data-estado-del-mueble
-          style={{ ...(rentable ? (esReserva ? BADGE_DE_RESERVA : STATUS_BADGE_STYLE[estadoVisto]) : NON_RENTABLE_BADGE_STYLE), ...(enParte ? STATUS_BADGE_STYLE.reserved : {}) }}>
+          style={{ ...(rentable ? STATUS_BADGE_STYLE[estadoVisto] : NON_RENTABLE_BADGE_STYLE), ...(enParte ? STATUS_BADGE_STYLE.partial : {}) }}>
           {enParte ? "Vendido en parte" : <>{rentable ? rotuloVisto : NON_RENTABLE_LABEL}</>}
         </span>
         <button type="button" className="p2-icobtn chico" onClick={onClose} title="Cerrar" aria-label="Cerrar"><X {...ICONO} /></button>

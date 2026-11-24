@@ -106,6 +106,39 @@ function loSuyo(
   return estado[fullSpaceCode(sede, c)] ?? estado[c] ?? LIBRE;
 }
 
+// ─── «Reservado» en los planos: UNA regla (2026-11-24, cuarta tanda) ─────────
+//
+// El plano de Supervisar (Inicio e Indicadores › Plano) y el Plano de la sede
+// (2D y 3D) dicen lo mismo del mismo espacio: estas tres funciones son la
+// regla, y las cuatro pantallas las llaman (`conLaReserva` en `DashboardView`,
+// `estadoEnElPlano` en `partes.ts`). No se copian.
+
+/** Una RESERVA viva de un espacio (hecha en Contratos): `reservaHasta` sólo le
+ *  llega a quien administra; al trabajador, la marca `reservado` sola. */
+export interface ReservaViva { reservaHasta: string | null }
+
+/** ¿El espacio (la cara, `GON-01` o `GON-01-B`, o una parte) lo toma una
+ *  reserva viva? Se lee del mapa CRUDO de la base: la fusión no se la pega al
+ *  mueble (`sinReserva`), que la ve `occupied`. Busca el código como
+ *  `loSuyo`. */
+export function reservaViva(estado: EstadoPorEspacio, sede: string, code: string): ReservaViva | null {
+  const suyo = loSuyo(estado, sede, code);
+  if (suyo.reservaHasta) return { reservaHasta: suyo.reservaHasta };
+  return suyo.reservado ? { reservaHasta: null } : null;
+}
+
+/** ¿Lo toma una reserva? Una reserva viva o el viejo «Reservado» puesto a
+ *  mano (`status: "reserved"`, datos de antes: el plano ya no lo ofrece). */
+export function tomadaPorReserva(propio: string, reserva: ReservaViva | null): boolean {
+  return !!reserva || propio === "reserved";
+}
+
+/** ¿Se PINTA «Reservado» (azul)? Lo tomado por una reserva, salvo que esté
+ *  vendido en parte: ahí manda su ámbar (se puede vender lo que queda). */
+export function seVeReservada(tomada: boolean, enParte: boolean): boolean {
+  return tomada && !enParte;
+}
+
 /** Lo que se le pega al mueble: todo menos `reservaHasta`, `reservado`,
  *  `leaseId`, `proximoLeaseId` y `siguienteFirmado`, que se leen del mapa crudo. Pegada, una reserva que se confirma
  *  (o caduca) dejaba la fecha vieja en el mueble y además viajaba en el

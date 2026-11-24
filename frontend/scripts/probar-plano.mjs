@@ -708,11 +708,15 @@ prueba("el panel B y el lienzo: códigos ocultables, entrepaños en una cuenta, 
 
 prueba("la ficha del 2D dice «Reservado» (y su color) para una reserva provisional, no «Ocupado»", () => {
   const fuente = fuenteDe("components/FloorPlan2D/FloorPlan2D.tsx");
-  assert.match(fuente, /const esReserva = face\.status === "occupied" && !!\(crudoDeLaCara\?\.reservado \|\| crudoDeLaCara\?\.reservaHasta\)/);
+  // Cuarta tanda (2026-11-24): la reserva se lee con la regla del plano del
+  // Inicio (`reservaViva`, `estadoEnElPlano`), la misma que pinta el mueble.
+  assert.match(fuente, /const estadoVisto: EstadoPintado = estadoEnElPlano\(face\.status, dispoPc,\s*tomadaPorReserva\(face\.status, reservaViva\(estadoCrudo, sede, activeCode\)\)\);/);
+  assert.match(fuente, /const esReserva = estadoVisto === "reserved";/);
   assert.match(fuente, /const rotuloVisto = esReserva \? STATUS_LABELS\.reserved/);
   // Su color: el azul de «Reservado» (2026-11-24), no el ámbar de lo vendido en parte.
-  assert.match(fuente, /\(esReserva \? BADGE_DE_RESERVA : STATUS_BADGE_STYLE\[estadoVisto\]\)/);
-  assert.match(fuente, /const BADGE_DE_RESERVA: React\.CSSProperties = \{ background: "var\(--reservado-suave\)", color: "var\(--reservado-txt\)", border: "1px solid var\(--reservado-borde\)" \}/);
+  assert.match(fuente, /\(rentable \? STATUS_BADGE_STYLE\[estadoVisto\] : NON_RENTABLE_BADGE_STYLE\)/);
+  assert.match(fuente, /reserved: {4}\{ background: "var\(--reservado-suave\)", color: "var\(--reservado-txt\)", border: "1px solid var\(--reservado-borde\)" \}/);
+  assert.match(fuente, /partial: {5}\{ background: "var\(--entra-suave\)", {3}color: "var\(--entra-txt\)", {4}border: "1px solid var\(--entra-borde\)" \}/);
 });
 
 console.log(`\n${hechas} pruebas · el plano no pierde lo que no conoce\n`);

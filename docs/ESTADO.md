@@ -2021,10 +2021,8 @@ cambió y no hay rutas nuevas**: todo reutiliza ventanas, clases y llamadas que 
   la clave, `STATUS_META.reserved`, la pastilla `.pill.reservado` (`supervisar.css`; antes gris) y la
   pastilla de una reserva en la ficha del plano 2D (`BADGE_DE_RESERVA`). **Se quedan en ámbar, a
   propósito**: «Disponible en parte» de Contratos, «Por vencer», «Por participación»
-  (`META_DE_PARTICIPACION`, ahora desde `STATUS_META.expiring`), y en el Plano de la sede (2D y 3D)
-  el estado `reserved` del layout, que ahí significa «vendido en parte» o el viejo «Reservado» a
-  mano (`estadoParaPintar`); la clave del 3D sigue diciendo «Reservado o vendido en parte». Las
-  reservas de Vender no se pintan en el Plano de la sede (pinta lo que el mueble ES).
+  (`META_DE_PARTICIPACION`, ahora desde `STATUS_META.expiring`). El Plano de la sede (2D y 3D)
+  se separó después: ver «Reservado» en el Plano de la sede, abajo.
 - **Editar y renovar vuelven a donde se estaba.** `DashboardView` anota al abrir de qué pantalla se
   vino (`dondeEstoy`: Inicio, Indicadores o, desde Contratos, nada) en `origenDeEdicion.vuelta` y en
   `vueltaDeRenovar`; «Contrato guardado» dice «Volver al Inicio» o «Volver a Indicadores»
@@ -2051,6 +2049,25 @@ cambió y no hay rutas nuevas**: todo reutiliza ventanas, clases y llamadas que 
   `resultadoInicial`). **«Ocupado» a mano no existe** —el plano no lo ofrece a propósito
   (`FloorPlan2D.cambiarEstado`)— y no se inventó: «Ocupado sin contrato» en Pendientes sale de datos
   viejos, no de un botón.
+
+- **«Reservado» en el Plano de la sede (2D y 3D), cuarta tanda.** Antes el plano tenía un solo
+  ámbar («Reservado o vendido en parte» en la clave del 3D) y las reservas hechas en Contratos se
+  pintaban rojas (la fusión las deja `occupied`). Ahora, con la MISMA regla que el plano del Inicio:
+  `reservaViva`, `tomadaPorReserva` y `seVeReservada` (`utils/estadoComercial.ts`) leen la reserva
+  viva del mapa crudo de la base, cuentan el viejo «Reservado» a mano (`status: "reserved"`) como
+  reservado y dejan que lo vendido en parte mande; `estadoEnElPlano` (`utils/partes.ts`) arma el
+  estado que se pinta (`reserved` azul, `partial` ámbar). Las llaman `conLaReserva` y el plano de
+  `DashboardView`, `pintadoDe` y la ficha del 2D (`EstadoPintado`, `--reservado`) y `carasReservadas`
+  del 3D (por cara; `STATUS_COLORS.reserved` = #7FAEFF, el ámbar queda en `COLOR_EN_PARTE`). La clave
+  del 3D dice «Reservado» y «Vendido en parte» por separado; la del 2D son los filtros, que ya decían
+  «Vendido en parte» y «Reservados». El «Reservado» a mano no tenía razón escrita para ir en ámbar
+  (era la clave compartida): va azul. **Siguen como estaban** (anotado, no tocado): la pastilla y el
+  borde del panel comercial del 3D (`STATUS_META`, `bg-warning`; una reserva dice «Ocupado» en rojo
+  arriba y «Reservado hasta…» abajo), el borde ámbar del espacio interno «reservado» de una góndola
+  (`slotStatusBorder`), y en el 2D una puerta o tramo vendido no pinta la cara en ámbar (sólo el
+  punto rojo), aunque el filtro «Vendido en parte» y el Inicio sí la cuentan. Recorrido:
+  `e2e/plano-reservado.e2e.ts`; pruebas en `probar-comercial`, `probar-muebles`, `probar-plano` y
+  `probar-pulido-plano`.
 
 Pruebas: `e2e/ficha-y-vueltas.e2e.ts` (A–D), `probar-tema` (la terna y su contraste),
 `probar-camara` (el azul del plano y la clave), `probar-comercial` (la vuelta y su rótulo),

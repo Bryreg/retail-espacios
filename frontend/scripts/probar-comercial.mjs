@@ -36,7 +36,7 @@ const { outputFiles } = await build({
   bundle: true, format: "esm", write: false, platform: "neutral",
 });
 writeFileSync(salida, outputFiles[0].text);
-const { fusionarEstadoComercial, LIBRE } = await import(pathToFileURL(salida).href);
+const { fusionarEstadoComercial, LIBRE, reservaViva, tomadaPorReserva, seVeReservada } = await import(pathToFileURL(salida).href);
 
 let hechas = 0;
 const prueba = (n, fn) => {
@@ -405,6 +405,45 @@ prueba("la palabra del trabajador para una cara por participación nunca lleva %
   assert.match(t, /parcial: \{ meta: \{ \.\.\.STATUS_META\.expiring, label: palabraDeLaCara\("parcial"\) \}/);
 });
 
+prueba("cuarta tanda · «Reservado» (azul) y «Vendido en parte» (ámbar) con UNA regla en el Inicio y en el Plano de la sede (estadoEnElPlano, ejecutado)", () => {
+  // La reserva viva, del mapa crudo: la cara, la B, el trabajador sin fecha, y un contrato no.
+  const mapa = { "CENTRO-PUN-06": { status: "occupied", reservaHasta: "2026-12-01" }, "CENTRO-GON-01-B": { status: "occupied", reservado: true },
+    "CENTRO-GON-02": { status: "occupied", reservaHasta: null } };
+  assert.deepEqual(reservaViva(mapa, "CENTRO", "PUN-06"), { reservaHasta: "2026-12-01" });
+  assert.deepEqual(reservaViva(mapa, "CENTRO", "CENTRO-PUN-06"), { reservaHasta: "2026-12-01" }, "con la sede adentro no encuentra la reserva");
+  assert.deepEqual(reservaViva(mapa, "CENTRO", "gon-01-b"), { reservaHasta: null }, "al trabajador la reserva se le pierde");
+  assert.equal(reservaViva(mapa, "CENTRO", "GON-02"), null, "un contrato se lee como reserva");
+  assert.equal(reservaViva(mapa, "CENTRO", "GON-09"), null);
+  assert.equal(tomadaPorReserva("occupied", { reservaHasta: null }), true);
+  assert.equal(tomadaPorReserva("reserved", null), true, "el «Reservado» a mano de antes dejó de leerse como reservado");
+  assert.equal(tomadaPorReserva("occupied", null), false);
+  assert.equal(seVeReservada(true, true), false, "lo vendido en parte dejó su ámbar por una reserva");
+  // La tabla: estado propio × ocupación × reserva.
+  const r = (propio, dispo, tomada) => PC.estadoEnElPlano(propio, dispo ? { dispo } : null, tomada);
+  assert.equal(r("occupied", null, true), "reserved", "una reserva viva (la fusión la ve ocupada) no se pinta «Reservado»");
+  assert.equal(r("reserved", null, true), "reserved");
+  assert.equal(r("free", "parcial", false), "partial", "lo vendido en parte no se separó de lo reservado");
+  assert.equal(r("free", "parcial", true), "partial", "una reserva tapa lo vendido en parte (el Inicio lo deja en ámbar)");
+  assert.equal(r("free", "tomado", false), "occupied");
+  assert.equal(r("free", "libre", false), "free");
+  assert.equal(r("free", null, false), "free");
+  assert.equal(r("occupied", null, false), "occupied");
+  assert.equal(r("maintenance", "parcial", false), "maintenance");
+  // Las pantallas la LLAMAN, no la copian.
+  const v = sinComent(fuenteDe("pages/DashboardView.tsx"));
+  assert.match(v, /return reservada && seVeReservada\(reservada\(f, face\), d === "parcial"\) \? colorEstado\(\)\.reserved : rangeTop\(\)\[d\];/, "el plano del Inicio tiene su propia regla");
+  assert.match(v, /tomadaPorReserva\(face\.status, reservaViva\(estadoComercial, f\.sede \|\| sede, face\.code\)\)/);
+  assert.match(v, /if \(!d \|\| !seVeReservada\(reservadaEnElPlano\(f, face\), d === "parcial"\)\) return;/, "la clave del Inicio cuenta con otra regla que el color");
+  const plano = sinComent(fuenteDe("components/FloorPlan2D/FloorPlan2D.tsx"));
+  assert.match(plano, /return tomadaPorReserva\(propio, reserva\);/);
+  assert.match(plano, /reservaViva\(estadoCrudo, f\.sede \|\| sede, codigoDeParte\(f\.code, cara, null\)\)/);
+  assert.match(plano, /reserved: {4}"var\(--reservado\)",/, "«Reservado» no va en el azul del tema en el plano 2D");
+  assert.match(plano, /partial: {5}"var\(--entra\)",/, "«Vendido en parte» dejó el ámbar en el plano 2D");
+  assert.match(plano, /reserved: {4}"rgb\(var\(--reservado-rgb\) \/ var\(--alfa-tinte, 0\.16\)\)",/);
+  assert.match(plano, /partial: {5}"rgb\(var\(--entra-rgb\) \/ var\(--alfa-tinte, 0\.16\)\)",/);
+  assert.doesNotMatch(plano, /estadoCrudo\[activeCode\]|crudoDeLaCara/, "la ficha del 2D volvió a leer la reserva por su cuenta");
+});
+
 prueba("el plano 2D pinta la cara por participación con su ocupación del día (ejecutado)", () => {
   assert.equal(PC.estadoParaPintar("free", { dispo: "tomado" }), "occupied");
   assert.equal(PC.estadoParaPintar("free", { dispo: "parcial" }), "reserved");
@@ -502,16 +541,19 @@ prueba("la ficha del plano 2D: estado por ocupación y «Contratado» por partic
   assert.ok(plano.indexOf("function FilaDelPanel(") > plano.indexOf("function AssignmentPanel("), "el panel B no termina en `FilaDelPanel`");
   assert.ok(panel.length > 1000, "no está AssignmentPanel");
   // La ocupación de la cara que se mira, del mismo cálculo que su color.
-  assert.match(plano, /const pintadoDe = useCallback\(\(itemId: string, cara: "A" \| "B", propio: SpaceStatus\): SpaceStatus =>\s*estadoParaPintar\(propio, dispoDeLaCara\(itemId, cara\)\), \[dispoDeLaCara\]\);/,
+  // (Cuarta tanda, 2026-11-24: con la reserva viva, por la regla del plano
+  // del Inicio, `estadoEnElPlano`.)
+  assert.match(plano, /const pintadoDe = useCallback\(\(itemId: string, cara: "A" \| "B", propio: SpaceStatus\): EstadoPintado =>\s*estadoEnElPlano\(propio, dispoDeLaCara\(itemId, cara\), tomadaDe\(itemId, cara, propio\)\), \[dispoDeLaCara, tomadaDe\]\);/,
     "el color y la ficha no salen de la misma ocupación");
   assert.match(plano, /dispoDeCara=\{\(cara\) => dispoDeLaCara\(selectedItem\.id, cara\)\}/);
   assert.match(plano, /porParticipacion=\{esPorParticipacion\(selectedItem\.id\)\}/);
   assert.match(panel, /const dispoPc = esPc \? \(dispoDeCara\?\.\(activeFace\) \?\? null\) : null;/);
-  assert.match(panel, /const estadoVisto: SpaceStatus = estadoParaPintar\(face\.status, dispoPc\);/);
+  assert.match(panel, /const estadoVisto: EstadoPintado = estadoEnElPlano\(face\.status, dispoPc,\s*tomadaPorReserva\(face\.status, reservaViva\(estadoCrudo, sede, activeCode\)\)\);/);
+  assert.match(panel, /const esReserva = estadoVisto === "reserved";/, "la ficha dice «Reservado» con otra regla que el color");
   // «Parcial» se lee «Vendido en parte», como la pastilla (pulido 2026-11-22).
   assert.match(panel, /const porOcupacion = rotuloPorOcupacion\(face\.status, dispoPc\);\s*const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: \(porOcupacion === PALABRA_POR_OCUPACION\.parcial \? "Vendido en parte" : porOcupacion\) \?\? STATUS_LABELS\[face\.status\];/);
   // La pastilla: el color y la palabra por ocupación.
-  assert.match(panel, /\.\.\.\(rentable \? \(esReserva \? BADGE_DE_RESERVA : STATUS_BADGE_STYLE\[estadoVisto\]\) : NON_RENTABLE_BADGE_STYLE\)/, "la pastilla no usa el color por ocupación");
+  assert.match(panel, /\.\.\.\(rentable \? STATUS_BADGE_STYLE\[estadoVisto\] : NON_RENTABLE_BADGE_STYLE\), \.\.\.\(enParte \? STATUS_BADGE_STYLE\.partial : \{\}\)/, "la pastilla no usa el color por ocupación (o lo vendido en parte dejó el ámbar)");
   assert.match(panel, /\{rentable \? rotuloVisto : NON_RENTABLE_LABEL\}/, "la pastilla dice «Disponible» sobre una cara por participación");
   assert.doesNotMatch(panel, /STATUS_BADGE_STYLE\[face\.status\]|\{rentable \? STATUS_LABELS\[face\.status\]/, "queda una pastilla con el estado crudo");
   // «Contratado»: lo comprometido, y dónde se vende (no «Sede → Vender»).
@@ -863,7 +905,11 @@ prueba("una RESERVA viva de una cara o una parte no es un contrato en Supervisar
   const fuente = t.slice(i, t.indexOf("\n}\n", i) + 2);
   const js = esbuildMod.transformSync(fuente, { loader: "ts" }).code;
   const fullSpaceCode = (sede, c) => (c.startsWith(`${sede}-`) ? c : `${sede}-${c}`);
-  const conLaReserva = new Function("fullSpaceCode", `${js}\nreturn conLaReserva;`)(fullSpaceCode);
+  // La reserva se lee con la regla ÚNICA de los planos (`reservaViva`, la
+  // real, compilada): ni una copia de la búsqueda acá.
+  assert.match(fuente, /const reserva = reservaViva\(estado, e\.fixture\.sede \|\| sede, e\.code\);/, "conLaReserva lee la reserva por su cuenta");
+  assert.doesNotMatch(fuente, /suyo\??\.reserva(Hasta|do)\b/, "conLaReserva tiene su propia copia de la regla de la reserva");
+  const conLaReserva = new Function("fullSpaceCode", "reservaViva", `${js}\nreturn conLaReserva;`)(fullSpaceCode, reservaViva);
   const f = { sede: "CENTRO", code: "GON-02" };
   const cara = { fixture: f, face: "A", code: "GON-02", status: "occupied", supplierName: "X", endDate: "2026-11-30", negotiatedValue: 9 };
   const mapa = { "CENTRO-GON-02": { status: "occupied", reservaHasta: "2026-11-02" }, "CENTRO-GON-03": { status: "occupied", reservaHasta: null } };

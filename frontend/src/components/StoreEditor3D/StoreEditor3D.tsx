@@ -103,8 +103,9 @@ import { useFichasPropias } from "../../store/fichasPropias";
 import { textoDeLoQueNuncaSeAlquila } from "../../utils/partesDelMueble";
 import { isDoubleGondola, isRentable, fullSpaceCode, NUNCA_ALQUILABLE } from "../../types/fixtures";
 import {
-  PALABRA_POR_OCUPACION, codigoDeParte, codigoVisibleDe, divisionDe, notaDeEstadoPorOcupacion, porParticipacion,
+  PALABRA_POR_OCUPACION, codigoDeParte, codigoVisibleDe, divisionDe, estadoEnElPlano, notaDeEstadoPorOcupacion, porParticipacion,
 } from "../../utils/partes";
+import { reservaViva, tomadaPorReserva, type EstadoPorEspacio } from "../../utils/estadoComercial";
 // fase 2 · I4 (G2b): lo suyo del proveedor de la reunión, y nada de otros.
 import { loDelProveedor, POR_QUE_NO_SE_OFRECE } from "../../utils/partes";
 import { partesQuePisa } from "../../utils/slotsDeLasPartes";
@@ -526,12 +527,18 @@ function VolcadoDeProducto({
 // Pulido 2026-11-22: los tonos de los tokens de estado de la app (`tema.css`,
 // los del tema oscuro, que es el del panel del 3D): el mismo verde, rojo y
 // ámbar que el plano 2D y la leyenda, no otros parecidos.
+// Cuarta tanda (2026-11-24): «Reservado» va en el azul de `--reservado` (el del
+// tema oscuro, como los otros) y lo vendido en parte se queda en el ámbar de
+// `--entra`, con su propio nombre (`COLOR_EN_PARTE`): antes compartían color.
 const STATUS_COLORS: Record<SpaceStatus, string> = {
   free:        "#00BE86",   // --libre
   occupied:    "#F4544E",   // --ocupado: no se puede vender
-  reserved:    "#F5A524",   // --entra: reservado, o vendido en parte
+  reserved:    "#7FAEFF",   // --reservado: una reserva viva, o «Reservado» a mano
   maintenance: "#AAB3BE",   // --resto
 };
+/** «Vendido en parte» (una cara por participación con algo comprometido y
+ *  lugar): el ámbar de `--entra`, como en el plano 2D y en el Inicio. */
+const COLOR_EN_PARTE = "#F5A524";
 
 // Non-rentable fixtures are store infrastructure. Painting them slate keeps the
 // commercial colour language (green/red/amber) meaningful: every coloured mesh
@@ -5305,6 +5312,9 @@ interface SceneProps {
   /** El color de estado que se pinta por mueble cuando no es el de su
    *  `status` (las caras por participación por ocupación, §10.8). */
   coloresDeEstado?:  ReadonlyMap<string, string>;
+  /** Las caras que se pintan «Reservado» (`carasReservadas`): mandan sobre
+   *  `coloresDeEstado` y sobre el `status`, cara por cara. */
+  reservadas?:       ReadonlyMap<string, ReadonlySet<"A" | "B">>;
   /** La escena del visor de Vender (`components/Contrato/VisorDeVenta.tsx`):
    *  la MISMA tienda, pero sin tocar nada que sea del editor ni de otros
    *  proveedores. Tres puertas, y ni una más:
@@ -5328,7 +5338,7 @@ export function Scene({
   orbitRef, onFloorClick, onSelectFixture,
   screenshotReady, topViewReady, firstPerson, sinArte, prueba, onCamaraFP, saltarA,
   onHoverFixture, fixtures, comoSePrueba, catalogo, presentationMode, pedidoDeToma, privadoPara,
-  distribucion, coloresDeEstado,
+  distribucion, coloresDeEstado, reservadas,
   estadoDeEscena, soloVenta = false, vanosALaVenta, filasALaVenta,
 }: SceneProps) {
   const { gl, camera, invalidate, size } = useThree();
@@ -6004,6 +6014,11 @@ export function Scene({
           calcomanía sobre una maqueta grafito. */}
       <LuzDeVenta.Provider value={privadoPara !== undefined}>
       {placedFixtures.map(fix => {
+        // El color de estado de cada cara: «Reservado» primero (`reservadas`),
+        // después el de la ocupación (`coloresDeEstado`); sin ninguno, el del
+        // `status`.
+        const colorDeLaCara = (cara: "A" | "B"): string | undefined =>
+          reservadas?.get(fix.id)?.has(cara) ? STATUS_COLORS.reserved : coloresDeEstado?.get(fix.id);
         /* Los espacios internos, que es lo que de verdad se vende de una
            góndola o de una punta: cada uno tiene su proveedor, su valor y su
            vigencia. Los paneles se dibujan SÓLO sobre el mueble seleccionado.
@@ -6027,9 +6042,9 @@ export function Scene({
             {privadoPara === undefined && !enDistribucion && (fix.type === "gondola" || fix.type === "punta") && (() => {
               const uf = unifiedById.get(fix.id);
               const rentable = isRentable(fix);
-              const colorA = coloresDeEstado?.get(fix.id) ?? (rentable ? (STATUS_COLORS[fix.status] ?? STATUS_COLORS.free) : NON_RENTABLE_COLOR);
+              const colorA = colorDeLaCara("A") ?? (rentable ? (STATUS_COLORS[fix.status] ?? STATUS_COLORS.free) : NON_RENTABLE_COLOR);
               const doble = fix.type === "gondola" && (fix.gondolaType ?? "double") !== "wall";
-              const colorB = !doble ? null : coloresDeEstado?.get(fix.id)
+              const colorB = !doble ? null : colorDeLaCara("B")
                 ?? (rentable ? (STATUS_COLORS[(uf?.faceB?.status as SpaceStatus | undefined) ?? "free"] ?? STATUS_COLORS.free) : NON_RENTABLE_COLOR);
               return <HuellaDeEstado w={fix.w} d={fix.d} colorA={colorA} colorB={colorB} />;
             })()}
@@ -6042,7 +6057,7 @@ export function Scene({
               fixture={paraPintar.get(fix.id) ?? fix}
               neutro={privadoPara !== undefined}
               facePaint={enDistribucion ? null : (facePaintById.get(fix.id) ?? null)}
-              colorDeEstado={coloresDeEstado?.get(fix.id)}
+              colorDeEstado={colorDeLaCara("A")}
               selectedSlotId={conEspacios ? selectedSlotId : null}
               hoveredSlotId={conEspacios ? hoveredSlotId : null}
               onSlotClick={conEspacios ? (slotId) => onSelectSlot(fix.id, slotId) : undefined}
@@ -7060,7 +7075,33 @@ function coloresPorOcupacion(
     const caras = carasQuePintan(ocupacionDelMueble(f, o, sede), f.status, estadoDeB.get(f.id));
     if (!caras.length) continue;
     if (caras.every((c) => c.dispo === "tomado")) fuera.set(f.id, STATUS_COLORS.occupied);
-    else if (caras.some((c) => c.dispo !== "libre")) fuera.set(f.id, STATUS_COLORS.reserved);
+    else if (caras.some((c) => c.dispo !== "libre")) fuera.set(f.id, COLOR_EN_PARTE);
+  }
+  return fuera;
+}
+
+/** Las caras que se pintan «Reservado» (azul): la regla del plano del Inicio
+ *  y del plano 2D (`estadoEnElPlano`, `reservaViva`). Una reserva viva hecha
+ *  en Contratos —del mapa CRUDO de la base: la fusión la deja `occupied` en el
+ *  mueble— o el viejo «Reservado» a mano; lo vendido en parte manda (ámbar).
+ *  Por cara, como el plano 2D: en una doble, la reserva de la A no pinta la B. */
+function carasReservadas(
+  muebles: readonly PlacedFixture[], o: OcupacionOut | undefined, sede: string, estado: EstadoPorEspacio,
+  estadoDeB: ReadonlyMap<string, SpaceStatus | undefined> = new Map(),
+): Map<string, Set<"A" | "B">> {
+  const fuera = new Map<string, Set<"A" | "B">>();
+  for (const f of muebles) {
+    const ocupacion = ocupacionDelMueble(f, o, sede);
+    const caras: ("A" | "B")[] = carasDe(f) === 2 ? ["A", "B"] : ["A"];
+    for (const cara of caras) {
+      const propio: SpaceStatus = (cara === "A" ? f.status : estadoDeB.get(f.id)) ?? "free";
+      const d = ocupacion?.find((c) => c.cara === cara) ?? null;
+      const tomada = tomadaPorReserva(propio, reservaViva(estado, sede, codigoDeParte(f.code, cara, null)));
+      if (estadoEnElPlano(propio, d, tomada) !== "reserved") continue;
+      const suyas = fuera.get(f.id) ?? new Set<"A" | "B">();
+      suyas.add(cara);
+      fuera.set(f.id, suyas);
+    }
   }
   return fuera;
 }
@@ -7624,6 +7665,12 @@ export default function StoreEditor3D() {
   const coloresDeEstado = useMemo(
     () => coloresPorOcupacion(placedFixtures, ocupacionDeLaSede, sede, estadoDeB),
     [placedFixtures, ocupacionDeLaSede, sede, estadoDeB],
+  );
+  // Las reservas vivas hechas en Contratos (y el «Reservado» de antes), en azul.
+  const estadoCrudoDelPlano = useFixtureStore((s) => s.estadoComercial);
+  const reservadas = useMemo(
+    () => carasReservadas(placedFixtures, ocupacionDeLaSede, sede, estadoCrudoDelPlano, estadoDeB),
+    [placedFixtures, ocupacionDeLaSede, sede, estadoCrudoDelPlano, estadoDeB],
   );
 
   // Lo que la escena necesita del modo: el mueble, la cara, las superficies
@@ -8196,15 +8243,16 @@ export default function StoreEditor3D() {
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-dark-ink-3">Estados</p>
           {/* Los colores son los de la escena (la huella de cada mueble) y los
               del plano 2D. La palabra va en tinta clara, sobre el fondo del
-              panel: verde oscuro sobre verde oscuro no se leía. El ámbar es
-              también lo vendido en parte (por porcentaje o por partes), como
-              en el 2D. */}
+              panel: verde oscuro sobre verde oscuro no se leía. «Reservado»
+              (azul) y «Vendido en parte» (ámbar) son dos entradas desde la
+              cuarta tanda (2026-11-24), como en el Inicio. */}
           <ul className="flex flex-col gap-1" data-leyenda-3d>
             {([
-              ["free", "Disponible"], ["occupied", "Ocupado"], ["reserved", "Reservado o vendido en parte"],
-            ] as [SpaceStatus, string][]).map(([s, texto]) => (
-              <li key={s} className="flex items-center gap-2 rounded-md px-2 py-1 text-[12px] font-medium text-dark-ink-1">
-                <span className="h-3 w-3 flex-shrink-0 rounded-sm" style={{ background: STATUS_COLORS[s] }} />
+              ["free", STATUS_COLORS.free, "Disponible"], ["occupied", STATUS_COLORS.occupied, "Ocupado"],
+              ["reserved", STATUS_COLORS.reserved, "Reservado"], ["partial", COLOR_EN_PARTE, "Vendido en parte"],
+            ] as [string, string, string][]).map(([s, color, texto]) => (
+              <li key={s} data-estado={s} className="flex items-center gap-2 rounded-md px-2 py-1 text-[12px] font-medium text-dark-ink-1">
+                <span className="h-3 w-3 flex-shrink-0 rounded-sm" style={{ background: color }} />
                 {texto}
               </li>
             ))}
@@ -8416,6 +8464,7 @@ export default function StoreEditor3D() {
               estadoDeEscena={estadoDeEscena}
               distribucion={distribucionVisible ? propsDeDistribucion : undefined}
               coloresDeEstado={coloresDeEstado}
+              reservadas={reservadas}
             />
           </Canvas>
         </CanvasErrorBoundary>,

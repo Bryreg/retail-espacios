@@ -4,7 +4,7 @@ import {
   isRentable, rangeAvailability as dispoDeCara, rateTypeOf, referenceRateFor,
   type RangeAvailability, type ReferenceRates, type SpaceStatus,
 } from "../types/fixtures";
-import { LIBRE, type EstadoComercial, type EstadoPorEspacio } from "./estadoComercial";
+import { LIBRE, seVeReservada, type EstadoComercial, type EstadoPorEspacio } from "./estadoComercial";
 import {
   CARA_ENTERA_PB, dispoPorParticipacion, intervalosQueCuentan, pct, pico, type OcupacionDeCara, type Termino,
 } from "./participaciones";
@@ -1312,6 +1312,24 @@ export function comoSeLiberaPorParticipacion(
 export function estadoParaPintar<S extends string>(propio: S, d: Pick<DispoDeParticipacion, "dispo"> | null): S | "occupied" | "reserved" {
   if (!d || propio !== "free") return propio;
   return d.dispo === "tomado" ? "occupied" : d.dispo === "parcial" ? "reserved" : propio;
+}
+
+/**
+ * El estado con que se PINTA una cara en el Plano de la sede (2D y 3D), con la
+ * regla del plano del Inicio (cuarta tanda, 2026-11-24): `"reserved"` es
+ * «Reservado» —una reserva viva hecha en Contratos o el viejo «Reservado» a
+ * mano (`tomadaPorReserva`)—, en azul; `"partial"` es «Vendido en parte», en
+ * ámbar, y manda sobre la reserva (`seVeReservada`); lo demás, lo de
+ * `estadoParaPintar` (que llama `reserved` a lo vendido en parte: acá se
+ * separan).
+ */
+export function estadoEnElPlano<S extends string>(
+  propio: S, d: Pick<DispoDeParticipacion, "dispo"> | null, tomada: boolean,
+): S | "occupied" | "reserved" | "partial" {
+  const pintado = estadoParaPintar(propio, d);
+  const enParte = pintado !== propio && pintado === "reserved";
+  if (seVeReservada(tomada, enParte)) return "reserved";
+  return enParte ? "partial" : pintado;
 }
 
 /** ¿Se muestra esa parte con contrato? Las participaciones (`…-PC3`) sólo

@@ -133,7 +133,13 @@ await prueba("3D: góndolas y puntas dicen su estado, con los colores de la leye
   assert.match(ed, /function HuellaDeEstado\(/);
   assert.match(ed, /<HuellaDeEstado w=\{fix\.w\} d=\{fix\.d\}/);
   assert.match(ed, /free: {8}"#00BE86"/);
-  assert.match(ed, /Reservado o vendido en parte/);
+  // Cuarta tanda (2026-11-24): «Reservado» (azul) y «Vendido en parte»
+  // (ámbar) son dos entradas de la clave, cada una con su palabra.
+  assert.doesNotMatch(ed, /Reservado o vendido en parte/);
+  assert.match(ed, /\["reserved", STATUS_COLORS\.reserved, "Reservado"\], \["partial", COLOR_EN_PARTE, "Vendido en parte"\]/);
+  assert.match(ed, /\["free", STATUS_COLORS\.free, "Disponible"\], \["occupied", STATUS_COLORS\.occupied, "Ocupado"\]/);
+  assert.match(ed, /reserved: {4}"#7FAEFF"/, "«Reservado» no va en el azul de --reservado en el 3D");
+  assert.match(ed, /const COLOR_EN_PARTE = "#F5A524";/, "lo vendido en parte dejó el ámbar de --entra en el 3D");
   assert.doesNotMatch(ed, /\{fix\.startDate\} → \{fix\.endDate\}/);
 });
 
