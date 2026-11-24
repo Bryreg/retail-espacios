@@ -2,6 +2,7 @@ import type { AvisoDeMontaje, MotivoDeNoMontaje } from "../api/guia";
 import type { EstadoDeMontaje } from "../api/planogramas";
 import type { CaraPorSupervisar, ResultadoDeRevision } from "../api/supervision";
 import type { AvisosContrato } from "../types";
+import { LA_SEDE_DE_EJEMPLO_NO_AVISA } from "./montajeDelContrato";
 import { diaEnColombia, horaEnColombia } from "./canon";
 
 /**
@@ -141,6 +142,7 @@ export function textoDeLaCancelacion(codigo: string): string {
 export function textoDeLaConfirmacion(codigo: string, avisos: AvisosContrato | null | undefined): string {
   const hecho = `${codigo} pasó a contrato.`;
   if (!avisos) return hecho;
+  if (avisos.sede_de_ejemplo) return `${hecho} No salió ningún correo: ${LA_SEDE_DE_EJEMPLO_NO_AVISA}.`;
   if (!avisos.smtp_listo) return `${hecho} No salió ningún correo: el correo no está configurado en el servidor.`;
   const a = [
     avisos.comercial.length > 0 ? "al área comercial" : "",

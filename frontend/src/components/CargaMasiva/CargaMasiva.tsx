@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { confirmarLote, validarLote, type FilaRevisada, type Revision } from "../../api/bulkLeases";
 import type { AvisosContrato } from "../../types";
+import { EN_TUS_SEDES_SI_AVISA, LA_SEDE_DE_EJEMPLO_NO_AVISA } from "../../utils/montajeDelContrato";
 import { describeError } from "../../api/client";
 import { descargarPlantilla, leerPlanilla, type FilaPlanilla, type LecturaPlanilla } from "../../utils/planilla";
 import { useModalAbierto } from "../../tema";
@@ -620,7 +621,19 @@ export default function CargaMasiva({
                 </span>
               )}
             </div>
-            {avisos && !avisos.smtp_listo ? (
+            {avisos?.sede_de_ejemplo && (
+              <div style={{
+                display: "flex", gap: 9, alignItems: "flex-start", padding: "10px 14px", borderRadius: "var(--r-lg)",
+                background: "var(--surface-2)", border: "1px solid var(--line)", fontSize: 13, color: "var(--ink-1)", lineHeight: 1.5,
+              }} data-aviso-de-ejemplo>
+                <Info size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
+                <span><b>De lo guardado en la sede de ejemplo no salió ningún aviso:</b> {LA_SEDE_DE_EJEMPLO_NO_AVISA}. {EN_TUS_SEDES_SI_AVISA}</span>
+              </div>
+            )}
+            {/* Todo era de la sede de ejemplo: la tabla de abajo diría «no hay
+                contacto en la sede», que no es la causa. */}
+            {avisos?.sede_de_ejemplo && avisos.comercial.length + avisos.montaje.length + avisos.proveedor.length === 0 ? null
+            : avisos && !avisos.smtp_listo ? (
               <div style={{
                 display: "flex", gap: 9, alignItems: "flex-start", padding: "10px 14px", borderRadius: "var(--r-lg)",
                 background: "var(--warning-50)", border: "1px solid var(--line)", fontSize: 13, color: "var(--ink-1)", lineHeight: 1.5,

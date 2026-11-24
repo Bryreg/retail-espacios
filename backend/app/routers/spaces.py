@@ -862,6 +862,7 @@ def create_lease(
         montaje=[],
         proveedor=[supplier.email] if (listo and supplier.email and not del_ejemplo) else [],
         montaje_pendiente=[lease.id],
+        sede_de_ejemplo=del_ejemplo,
     )
 
     # Comercial: gerente operacional + administrador de la sede.

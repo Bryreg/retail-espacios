@@ -27,6 +27,8 @@ export interface AvisoDeMontaje {
   estado: "salio" | "espera_distribucion";
   smtp_listo: boolean;
   montaje: string[];
+  /** El contrato es de la sede de ejemplo, que no manda correos. */
+  sede_de_ejemplo?: boolean;
 }
 
 /** Mismo tope que la foto de montaje: en tienda la señal es irregular y sin

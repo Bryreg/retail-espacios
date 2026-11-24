@@ -2205,7 +2205,10 @@ que activa y el punto de enganche de una pasarela (no conectada; cómo se conect
 **Sede de ejemplo** (`services/sede_de_ejemplo.py`). `EJEMPLO`, sembrada en el alta por
 `vender.guardar`, con proveedores y marcas «(ejemplo)», contratos en todos los estados, reservas y
 montajes; fechas relativas al día del alta; marca en `app_config` (`sede_de_ejemplo`). No manda
-correos (`recipients_for`), no cuenta en las métricas de plataforma, no se renombra y se borra DE
+correos (`recipients_for`) **y la pantalla lo dice así** (2026-11-24): la respuesta de avisos lleva
+`sede_de_ejemplo` y «Contrato guardado», la planilla, las reservas, las participaciones y la
+planometría dicen «la sede de ejemplo no manda correos» en vez de «no hay contactos cargados» o «el
+proveedor no tiene correo», que mandaban a arreglar algo que no estaba roto. No cuenta en las métricas de plataforma, no se renombra y se borra DE
 VERDAD (no va a la papelera): franja «Ejemplo» con «Borrar la sede de ejemplo», y se ofrece al
 activar el plan. `test_sede_de_ejemplo.py` falla si aparece una tabla con `sede` sin decidir qué
 hace al borrarla.
@@ -7177,7 +7180,11 @@ embebido, un PNG obligaría a rasterizar en el servidor y una imagen servida por
 pediría token. El texto llega intacto a cualquier cliente, y el plano vive del otro lado
 del enlace. La frase la calcula `describe_location` en `services/layout_lookup.py`, que
 espeja `describirUbicacion` del cliente — si las dos se separan, el mercaderista lee una
-cosa en el correo y otra en la pantalla.
+cosa en el correo y otra en la pantalla. Las dos contraen el artículo de la referencia («del
+mostrador de carnes», «al mural»; antes «de el mostrador»): `_con` en el servidor y
+`conPreposicion` en `utils/ubicacionEnPalabras.ts`, donde también está `centroQueEntra`, que corre
+hacia adentro el rótulo de una referencia que asoma por el borde del mini-mapa «Cerca» («NEVERAS»
+salía cortado en el celular).
 
 **La foto es obligatoria** cuando se reporta "montado", en el servidor y en la pantalla:
 "montado" sin foto es una afirmación sin respaldo, y es exactamente lo que el proveedor

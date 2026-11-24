@@ -29,6 +29,12 @@ const { outputFiles } = await build({
 });
 writeFileSync(salida, outputFiles[0].text);
 const M = await import(pathToFileURL(salida).href);
+const salidaU = join(dirname(salida), "u.mjs");
+writeFileSync(salidaU, (await build({
+  entryPoints: [join(raiz, "src", "utils", "ubicacionEnPalabras.ts")],
+  bundle: true, format: "esm", write: false, platform: "neutral",
+})).outputFiles[0].text);
+const U = await import(pathToFileURL(salidaU).href);
 const fuente = (...partes) => readFileSync(join(raiz, ...partes), "utf8");
 
 let hechas = 0;
@@ -358,6 +364,9 @@ prueba("«Contrato guardado»: una renovación que heredó la planometría dice 
     aviso: { hecho: false, texto: M.AVISO_DE_MONTAJE_QUE_ESPERA } });
   // Sin saber qué espera, no se afirma nada.
   assert.equal(M.montajeAlGuardar(undefined), null);
+  // En la sede de ejemplo la causa es otra: esa sede no manda correos (2026-11-24).
+  assert.deepEqual(M.montajeAlGuardar({ ...base, comercial: [], proveedor: [], montaje_pendiente: [], sede_de_ejemplo: true }).aviso, {
+    hecho: false, texto: "No sale: la sede de ejemplo no manda correos. La planometría ya está: vino del contrato anterior." });
   assert.equal(M.montajeAlGuardar(base), null);
   // «Qué pasa ahora» y la nota salen de acá, no de una frase fija.
   const mv = fuente("src", "components", "Contrato", "ModoVender.tsx");
@@ -365,6 +374,36 @@ prueba("«Contrato guardado»: una renovación que heredó la planometría dice 
   assert.match(mv, /data-planometria-en-supervisar>\s*\{notaDeLaPlanometria\}/, "la nota de la planometría sigue fija");
   // Y lleva a la ficha, donde se carga (2026-11-22).
   assert.match(mv, /data-cargar-planometria/, "la nota no lleva a la ficha");
+});
+
+prueba("«A unos 2 m del mostrador de carnes», no «de el mostrador» (2026-11-24)", () => {
+  assert.equal(U.conPreposicion("de", "el mostrador de carnes"), "del mostrador de carnes");
+  assert.equal(U.conPreposicion("a", "el mural de frutas y verduras"), "al mural de frutas y verduras");
+  assert.equal(U.conPreposicion("de", "las cajas"), "de las cajas");
+  assert.equal(U.conPreposicion("a", "las neveras"), "a las neveras");
+  // Las frases de verdad, las del catálogo: ninguna queda con «de el» ni «a el».
+  const catalogo = JSON.parse(fuente("src", "catalogo", "muebles.json"));
+  const frases = Object.values(catalogo.tipos).map((t) => t.referencia?.frase).filter(Boolean);
+  assert.ok(frases.length >= 4, "el catálogo ya no trae frases de referencia");
+  for (const frase of frases) for (const p of ["a", "de"]) {
+    assert.doesNotMatch(` ${U.conPreposicion(p, frase)} `, / (a|de) el /, frase);
+  }
+  // El mini-mapa arma la frase con eso, y el servidor con su gemelo.
+  const mapa = fuente("src", "components", "MiniMapa", "MiniMapa.tsx");
+  assert.match(mapa, /conPreposicion\("a", mejor\.frase\)/);
+  assert.match(mapa, /conPreposicion\("de", mejor\.frase\)/);
+  assert.doesNotMatch(mapa, /m de \$\{mejor\.frase\}|Pegado a \$\{/);
+});
+
+prueba("el rótulo de una referencia que asoma por el borde entra entero en el mini-mapa (2026-11-24)", () => {
+  // «NEVERAS» (unos 70 px) centrado a 12 px del borde derecho de un dibujo de 330: se cortaba.
+  assert.equal(U.centroQueEntra(318, 70, 330), 330 - 35 - 3);
+  assert.equal(U.centroQueEntra(6, 70, 330), 35 + 3);
+  // Lo que ya entraba no se mueve.
+  assert.equal(U.centroQueEntra(160, 70, 330), 160);
+  // Un rótulo más ancho que el dibujo: al medio.
+  assert.equal(U.centroQueEntra(10, 400, 330), 165);
+  assert.match(fuente("src", "components", "MiniMapa", "MiniMapa.tsx"), /x = centroQueEntra\(x, anchoT, ancho\);/);
 });
 
 console.log(`\n${hechas} pruebas`);

@@ -827,7 +827,9 @@ def _avisar(
     # La sede de ejemplo no manda un solo correo, tampoco al proveedor (2026-11-23).
     ejemplo = sede_de_ejemplo.nombre(db)
     if ejemplo is not None:
-        creados = [c for c in creados if (c.sede or sede_lote or "").strip().upper() != ejemplo]
+        de_verdad = [c for c in creados if (c.sede or sede_lote or "").strip().upper() != ejemplo]
+        encolados.sede_de_ejemplo = len(de_verdad) < len(creados)
+        creados = de_verdad
 
     def valor_de(f: FilaOut) -> str:
         return texto_del_valor(f.valor, condiciones.get(f.lease_id), cobros.get(f.lease_id))

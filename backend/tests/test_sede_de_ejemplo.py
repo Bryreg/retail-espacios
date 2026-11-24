@@ -198,6 +198,9 @@ def test_no_manda_un_solo_correo(gratis, duena, monkeypatch):
     r = gratis.post("/api/contratos/vender", headers=duena, json=lo)
     assert r.status_code == 200, r.text
     assert r.json()["avisos"]["comercial"] == [] and r.json()["avisos"]["proveedor"] == []
+    # Y la pantalla sabe por qué: no es que falten contactos ni que el
+    # proveedor no tenga correo (los dos están cargados), es la sede de ejemplo.
+    assert r.json()["avisos"]["sede_de_ejemplo"] is True
     lease_id = r.json()["contratos"][0]["lease_id"]
     # Editarlo, tampoco.
     editado = {**pedido("EJEMPLO", "EJEMPLO-PUN-07", proveedor="Galletas (ejemplo)", valor=2_100_000),
@@ -207,10 +210,12 @@ def test_no_manda_un_solo_correo(gratis, duena, monkeypatch):
                    "cobro": {"modo": "fijo", "porcentaje": None, "corte": None}, "puntos_basicos": None}}}
     r = gratis.post("/api/contratos/vender", headers=duena, json=editado)
     assert r.status_code == 200, r.text
+    assert r.json()["avisos"]["sede_de_ejemplo"] is True
     # Y un contrato en una sede PROPIA sí avisa: la regla es del ejemplo.
     plano(gratis, duena)
     r = gratis.post("/api/contratos/vender", headers=duena, json=pedido("NAVE", "NAVE-PUN-01"))
     assert r.status_code == 200 and r.json()["avisos"]["comercial"] == ["gerente@mercado.example"]
+    assert r.json()["avisos"]["sede_de_ejemplo"] is False
     assert [a for a, _asunto in enviados] == [["gerente@mercado.example"]]
 
 

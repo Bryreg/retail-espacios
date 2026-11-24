@@ -461,3 +461,18 @@ def test_cada_tipo_se_vende_por_participacion_o_queda_fuera_por_escrito():
     for t in FUERA_DE_LA_PARTICIPACION:
         assert not tiene_superficie(t), t
     assert tiene_superficie("nevera_puertas") and tiene_superficie("nevera_refrescos")
+
+
+def test_la_frase_de_ubicacion_contrae_el_articulo():
+    """«A unos 2 m del mostrador de carnes», no «de el mostrador» (2026-11-24):
+    las frases de referencia traen su artículo y se pegaban tal cual."""
+    from app.services import catalogo_muebles
+    from app.services.layout_lookup import _con
+
+    assert _con("de", "el mostrador de carnes") == "del mostrador de carnes"
+    assert _con("a", "el mural de frutas y verduras") == "al mural de frutas y verduras"
+    assert _con("de", "las cajas") == "de las cajas"
+    assert _con("a", "las neveras") == "a las neveras"
+    for frase in catalogo_muebles.REFERENCIAS.values():
+        for preposicion in ("a", "de"):
+            assert f"{preposicion} el " not in f" {_con(preposicion, frase)} ", frase

@@ -78,6 +78,10 @@ class AvisosContrato(BaseModel):
     #: Los proveedores de lo guardado que no tienen correo: a ellos no les llega
     #: la constancia, y la pantalla lo dice (planilla, 2026-10-26).
     proveedor_sin_correo: list[str] = []
+    #: Lo guardado es de la sede de ejemplo, que no manda un solo correo. La
+    #: pantalla lo dice así, en vez de «no hay contactos cargados» o «el
+    #: proveedor no tiene correo», que no son la causa (2026-11-24).
+    sede_de_ejemplo: bool = False
 
 
 class LeaseOut(LeaseBase):

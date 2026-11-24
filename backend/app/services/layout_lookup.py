@@ -1005,8 +1005,18 @@ def describe_location(db: Session, space_code: str, sede: str) -> str | None:
     if mejor is None:
         return None
     if mejor[1] < 0.6:
-        return f"Pegado a {mejor[0]}"
-    return f"A unos {max(1, round(mejor[1]))} m de {mejor[0]}"
+        return f"Pegado {_con('a', mejor[0])}"
+    return f"A unos {max(1, round(mejor[1]))} m {_con('de', mejor[0])}"
+
+
+def _con(preposicion: str, frase: str) -> str:
+    """«de» + «el mostrador» es «del mostrador», y «a» + «el mural», «al mural».
+    Las frases del catálogo traen su artículo («el mostrador de carnes», «las
+    cajas»); pegarlas tal cual decía «a unos 2 m de el mostrador». Espeja
+    ``conPreposicion`` de ``MiniMapa.tsx``."""
+    if frase.startswith("el "):
+        return f"{preposicion}l {frase[3:]}"
+    return f"{preposicion} {frase}"
 
 
 # ── El guardarraíl del servidor: no aceptar choques NUEVOS ───────────────────
