@@ -464,8 +464,11 @@ def test_la_consola_ve_la_salud_de_la_plataforma(client, monkeypatch):
         r = client.get("/api/plataforma/salud", headers=operadora)
         assert r.status_code == 200, r.text
         cuerpo = r.json()
+        # `clientes_con_correos_pendientes`: la consola por tareas (2026-11-24),
+        # sólo los códigos de la cola en memoria.
         assert set(cuerpo) == {"base", "clientes_degradados", "ultimo_mantenimiento", "correos_pendientes",
-                               "motores", "altas_en_espera"}
+                               "motores", "altas_en_espera", "clientes_con_correos_pendientes"}
+        assert cuerpo["clientes_con_correos_pendientes"] == []
         assert cuerpo["base"]["cuota_mb"] >= 1 and cuerpo["clientes_degradados"] == []
         assert cuerpo["ultimo_mantenimiento"]["origen"] == "hilo"
         assert cuerpo["correos_pendientes"] == 0

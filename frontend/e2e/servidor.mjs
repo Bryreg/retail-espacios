@@ -60,7 +60,11 @@ const hijo = spawn(python, ["-m", "uvicorn", ...queApp, "--host", "127.0.0.1", "
     // para transferir DE PRUEBA. El precio queda SIN configurar a propósito:
     // el recorrido comprueba que la pantalla no inventa un número.
     ...(conAltas ? { OPERADOR_EMAILS: OPERADORA_E2E, PLAN_PRECIO_COP: "", PLAN_AL_FUNDAR: "", SEDE_DE_EJEMPLO: "",
-      PLAN_MOSTRAR_TRANSFERENCIA: "", COBRO_INSTRUCCIONES_TRANSFERENCIA: TRANSFERENCIA_E2E } : {}),
+      PLAN_MOSTRAR_TRANSFERENCIA: "", COBRO_INSTRUCCIONES_TRANSFERENCIA: TRANSFERENCIA_E2E,
+      // Todos los recorridos fundan desde esta misma máquina: el tope de altas
+      // por conexión (3 al día) dejaba afuera al cuarto. Apagado sólo aquí; el
+      // del día (10) sigue.
+      ALTAS_POR_IP_DIA: "0" } : {}),
   },
 });
 

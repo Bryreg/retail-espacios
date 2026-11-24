@@ -8,13 +8,22 @@
  *       secretos) e Informe de cartera.
  *   D · Quien no opera la plataforma no ve la consola.
  *
- * Va contra el servidor de las cuentas (`servidor.mjs` con `E2E_ALTAS=1`).
+ * Va contra el servidor de las cuentas (`servidor.mjs` con `E2E_ALTAS=1`). Funda UN
+ * supermercado para los cuatro (en serie): ese servidor tiene el tope de altas
+ * del día (`ALTAS_POR_DIA`, 10) y lo comparten todos los recorridos con cuentas.
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { OPERADORA, URL_ALTAS, cabecera, entrarConCuenta, fundar, sesionDeCuenta, slugUnico } from "./sembrar";
+import { OPERADORA, URL_ALTAS, cabecera, entrarConCuenta, fundar, sesionDeCuenta, slugUnico, type SesionDeCuenta } from "./sembrar";
 
 test.use({ baseURL: URL_ALTAS });
+test.describe.configure({ mode: "serial" });
+
+const slug = slugUnico("cs");
+let duenia: SesionDeCuenta;
+test.beforeAll(async ({ request }) => {
+  duenia = await fundar(request, slug, `Mercado ${slug}`, `ana@${slug}.example`);
+});
 
 async function graves(page: Page, zona: string) {
   const r = await new AxeBuilder({ page }).include(zona).analyze();
@@ -22,8 +31,6 @@ async function graves(page: Page, zona: string) {
 }
 
 test("A · «Hoy» muestra el pedido de activación y se activa ahí mismo", async ({ page, request }) => {
-  const slug = slugUnico("ch");
-  const duenia = await fundar(request, slug, `Mercado ${slug}`, `ana@${slug}.example`);
   const r = await request.post("/api/clientes/mi-plan/solicitud", { headers: cabecera(duenia), data: {} });
   expect(r.ok()).toBeTruthy();
 
@@ -51,8 +58,6 @@ test("A · «Hoy» muestra el pedido de activación y se activa ahí mismo", asy
 });
 
 test("B · la ficha: buscar en la barra, todo junto, y volver a donde se estaba", async ({ page, request }) => {
-  const slug = slugUnico("cf");
-  await fundar(request, slug, `Mercado ${slug}`, `bea@${slug}.example`);
   const op = await entrarConCuenta(request, OPERADORA);
   await sesionDeCuenta(page, op);
   await page.goto("/plataforma");
@@ -63,12 +68,15 @@ test("B · la ficha: buscar en la barra, todo junto, y volver a donde se estaba"
   await page.getByLabel("Cliente", { exact: true }).press("Enter");
   const ficha = page.locator(`[data-ficha-cliente="${slug}"]`);
   await expect(ficha.getByRole("heading", { level: 1, name: `Mercado ${slug}` })).toBeVisible();
-  await expect(ficha.locator("[data-ficha-resumen]")).toContainText("¿Puede hacer contratos? No: está en plan gratis");
+  // Activado en A: ya puede hacer contratos, y su plan lo dice.
+  await expect(ficha.locator("[data-ficha-resumen]")).toContainText("¿Puede hacer contratos? Sí.");
   await expect(ficha.locator("[data-ficha-resumen]")).toContainText("Tienen acceso 1 dueño");
   await expect(ficha.locator(`#f-cuenta [id="plat-estado-${slug}"]`)).toBeVisible();
-  await expect(ficha.locator(`#f-plan [data-plan-de="${slug}"] [data-plan]`)).toHaveAttribute("data-plan", "gratis");
-  // Ni el correo ni el nombre de la gente del supermercado.
-  await expect(ficha).not.toContainText(`bea@${slug}.example`);
+  await expect(ficha.locator(`#f-plan [data-plan-de="${slug}"] [data-plan]`)).toHaveAttribute("data-plan", "pago");
+  await expect(ficha.locator("#f-plan")).toContainText("TRF-CONSOLA-1");
+  // De la gente del supermercado, cuántos: su correo sale sólo en la solicitud
+  // que él mismo mandó (ya cerrada), no en la ficha.
+  await expect(ficha.locator("#f-cuenta")).not.toContainText(`ana@${slug}.example`);
   expect(await graves(page, "[data-ficha-cliente]")).toEqual([]);
 
   await ficha.locator("[data-volver]").click();
@@ -112,8 +120,6 @@ test("C · el menú por el trabajo: Sistema, Ajustes sin secretos e Informe", as
 });
 
 test("D · quien no opera la plataforma no ve la consola", async ({ page, request }) => {
-  const slug = slugUnico("cd");
-  const duenia = await fundar(request, slug, `Mercado ${slug}`, `eva@${slug}.example`);
   for (const ruta of ["/api/plataforma/pendientes", "/api/plataforma/ajustes", `/api/plataforma/clientes/${slug}/ficha`])
     expect((await request.get(ruta, { headers: cabecera(duenia) })).status()).toBe(403);
   await sesionDeCuenta(page, duenia);

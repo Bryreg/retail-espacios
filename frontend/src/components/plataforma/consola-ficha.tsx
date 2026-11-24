@@ -230,7 +230,7 @@ export function FichaDelCliente({
                       <td className="cod">{h.en ? diaEnColombia(h.en) : SIN_DATO}</td>
                       <td>{h.de}</td>
                       <td>{h.a}</td>
-                      <td>{h.motivo ?? (h.referencia_pago ? `pago ${h.referencia_pago}` : SIN_DATO)}</td>
+                      <td>{[h.motivo, h.referencia_pago ? `ref. ${h.referencia_pago}` : null].filter(Boolean).join(" · ") || SIN_DATO}</td>
                       <td className="cod">{h.actor}</td>
                     </tr>
                   ))}
