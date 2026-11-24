@@ -648,7 +648,7 @@ const STATUS_META: Record<
   expiring:    { ring: "var(--warning)",      fill: "var(--warning-50)", edge: "var(--warning-100)", label: "Por vencer" },
   expired:     { ring: "var(--danger)",       fill: "var(--danger-50)",  edge: "var(--danger-100)",  label: "Vencido" },
   no_contract: { ring: "var(--danger)",       fill: "var(--danger-50)",  edge: "var(--danger-100)",  label: "Sin contrato" },
-  reserved:    { ring: "var(--warning)",      fill: "var(--warning-50)", edge: "var(--warning-100)", label: "Reservado" },
+  reserved:    { ring: "var(--reservado-txt)", fill: "var(--reservado-suave)", edge: "var(--reservado-borde)", label: "Reservado" },
   maintenance: { ring: "var(--muted-status)", fill: "var(--surface-3)",  edge: "var(--line)",        label: "Mantenim." },
   free:        { ring: "var(--ink-3)",        fill: "var(--surface-2)",  edge: "var(--line)",        label: "Libre" },
 };
@@ -917,7 +917,7 @@ const ESTADO_CLARO: Record<DisplayStatus, string> = {
   expiring:    "#CE8A0A",   // --entra
   expired:     "#D8342E",   // --ocupado · «Vencido»
   no_contract: "#D8342E",   // --ocupado · «Sin contrato»
-  reserved:    "#CE8A0A",   // --entra   · «Reservado»
+  reserved:    "#1570EF",   // --reservado · «Reservado» (azul, 2026-11-24)
   maintenance: "#AAB3BE",   // --resto
 };
 
@@ -928,7 +928,7 @@ const ESTADO_OSCURO: Record<DisplayStatus, string> = {
   expiring:    "#F5A524",
   expired:     "#F4544E",
   no_contract: "#F4544E",
-  reserved:    "#F5A524",
+  reserved:    "#7FAEFF",   // --reservado
   maintenance: "#33414F",
 };
 
@@ -1052,8 +1052,9 @@ interface IsoMapProps {
   dispo?: (f: UnifiedFixture, face: FaceEntry) => RangeAvailability;
   /** Organización por rol (2026-11-24): la cara con una RESERVA viva (no un
    *  contrato), aunque arranque después, se pinta con el color de «Reservado» de la clave de estados
-   *  (`colorEstado().reserved`), para que quien administra distinga a simple
-   *  vista lo negociado de lo vendido. Sólo el plano de Supervisar lo pasa. */
+   *  (`colorEstado().reserved`, el azul de `--reservado` desde el 2026-11-24),
+   *  para que quien administra distinga a simple vista lo negociado de lo
+   *  vendido y de lo vendido en parte (ámbar). Sólo el plano de Supervisar lo pasa. */
   reservada?: (f: UnifiedFixture, face: FaceEntry) => boolean;
   /** Lo que dice el rótulo de una cara «parcial» POR SUS PARTES («1 de 3
    *  puertas vendida»), en vez del día en que se libera: con la puerta 2
@@ -1314,8 +1315,8 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
       const faces = facesOf(f);
       const paint = (face: FaceEntry) => {
         const d = dispoDe(f, face);
-        // Una reserva viva se ve reservada aunque arranque después: es lo
-        // negociado. Lo vendido en parte sigue en su ámbar.
+        // Una reserva viva se ve reservada (azul) aunque arranque después: es
+        // lo negociado. Lo vendido en parte sigue en su ámbar.
         return d !== "parcial" && reservada?.(f, face) ? colorEstado().reserved : rangeTop()[d];
       };
       const topA = rentable ? paint(faces[0]) : noRentableTop();
@@ -2533,7 +2534,7 @@ function MapLegend({
     // Supervisar: libre, reservado y vendido, en ese orden (lo que pidió el
     // dueño mirar), y después lo vendido en parte y lo que no se vende.
     { c: rangeTop().libre, b: "var(--libre-borde)", l: "Libre", n: tally.libres - reservadas.deLasLibres },
-    { c: colorEstado().reserved, b: "var(--entra-borde)", l: "Reservado", n: reservadas.deLasLibres + reservadas.deLasTomadas,
+    { c: colorEstado().reserved, b: "var(--reservado-borde)", l: "Reservado", n: reservadas.deLasLibres + reservadas.deLasTomadas,
       t: "Lo toma una reserva: está negociado, todavía no es un contrato." },
     { c: rangeTop().tomado, b: "var(--ocupado-borde)", l: "Vendido", n: tally.tomados - reservadas.deLasTomadas,
       t: "Lo toma un contrato (o está fuera de venta por mantenimiento)." },
@@ -2671,22 +2672,23 @@ function FileRow({ file, onOpen }: { file: SpaceFileMeta; onOpen: () => void }) 
  *  anónima de hoy y es la misma para quien administra y para el trabajador
  *  —«Libre», «Por participación», «Tomada»—, nunca con %. */
 const META_DE_PARTICIPACION: Record<"parcial" | "tomado", { meta: (typeof STATUS_META)[DisplayStatus]; anillo: DisplayStatus }> = {
-  parcial: { meta: { ...STATUS_META.reserved, label: palabraDeLaCara("parcial") }, anillo: "reserved" },
+  // Ámbar: lo comprometido en parte (no es una reserva, que va en azul).
+  parcial: { meta: { ...STATUS_META.expiring, label: palabraDeLaCara("parcial") }, anillo: "reserved" },
   tomado: { meta: { ...STATUS_META.expired, label: palabraDeLaCara("tomado") }, anillo: "active" },
 };
 
 /** La pastilla de cada estado (rediseño, PR 2; hoja de piezas): verde lo que
  *  trabaja o se puede vender, rojo lo que se cae o no cuadra, ámbar lo vendido
- *  en parte, gris lo apartado. La palabra va siempre adentro: el color nunca va
+ *  en parte, azul lo reservado (2026-11-24), gris lo que está en mantenimiento. La palabra va siempre adentro: el color nunca va
  *  solo. Las clases están en `supervisar.css`. */
-const PASTILLA_DE_ESTADO: Record<DisplayStatus, "libre" | "entra" | "ocupado" | "resto" | ""> = {
+const PASTILLA_DE_ESTADO: Record<DisplayStatus, "libre" | "entra" | "ocupado" | "reservado" | "resto" | ""> = {
   active: "libre",
   free: "libre",
   committed: "",
   expiring: "ocupado",
   expired: "ocupado",
   no_contract: "ocupado",
-  reserved: "resto",
+  reserved: "reservado",
   maintenance: "resto",
 };
 

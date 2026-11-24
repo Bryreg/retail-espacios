@@ -402,7 +402,7 @@ prueba("la palabra del trabajador para una cara por participación nunca lleva %
   // participación · Hoy: Por participación.», 2026-11-22).
   assert.match(ficha, /pc\.dispo === "tomado" \? "tomada, sin lugar para vender" : pc\.dispo === "parcial" \? "con contratos y con lugar para vender" : "libre, sin contratos"/);
   // La pastilla de estado también es la palabra (para los dos roles).
-  assert.match(t, /parcial: \{ meta: \{ \.\.\.STATUS_META\.reserved, label: palabraDeLaCara\("parcial"\) \}/);
+  assert.match(t, /parcial: \{ meta: \{ \.\.\.STATUS_META\.expiring, label: palabraDeLaCara\("parcial"\) \}/);
 });
 
 prueba("el plano 2D pinta la cara por participación con su ocupación del día (ejecutado)", () => {
@@ -511,7 +511,7 @@ prueba("la ficha del plano 2D: estado por ocupación y «Contratado» por partic
   // «Parcial» se lee «Vendido en parte», como la pastilla (pulido 2026-11-22).
   assert.match(panel, /const porOcupacion = rotuloPorOcupacion\(face\.status, dispoPc\);\s*const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: \(porOcupacion === PALABRA_POR_OCUPACION\.parcial \? "Vendido en parte" : porOcupacion\) \?\? STATUS_LABELS\[face\.status\];/);
   // La pastilla: el color y la palabra por ocupación.
-  assert.match(panel, /\.\.\.\(rentable \? STATUS_BADGE_STYLE\[esReserva \? "reserved" : estadoVisto\] : NON_RENTABLE_BADGE_STYLE\)/, "la pastilla no usa el color por ocupación");
+  assert.match(panel, /\.\.\.\(rentable \? \(esReserva \? BADGE_DE_RESERVA : STATUS_BADGE_STYLE\[estadoVisto\]\) : NON_RENTABLE_BADGE_STYLE\)/, "la pastilla no usa el color por ocupación");
   assert.match(panel, /\{rentable \? rotuloVisto : NON_RENTABLE_LABEL\}/, "la pastilla dice «Disponible» sobre una cara por participación");
   assert.doesNotMatch(panel, /STATUS_BADGE_STYLE\[face\.status\]|\{rentable \? STATUS_LABELS\[face\.status\]/, "queda una pastilla con el estado crudo");
   // «Contratado»: lo comprometido, y dónde se vende (no «Sede → Vender»).

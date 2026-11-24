@@ -710,7 +710,9 @@ prueba("la ficha del 2D dice «Reservado» (y su color) para una reserva provisi
   const fuente = fuenteDe("components/FloorPlan2D/FloorPlan2D.tsx");
   assert.match(fuente, /const esReserva = face\.status === "occupied" && !!\(crudoDeLaCara\?\.reservado \|\| crudoDeLaCara\?\.reservaHasta\)/);
   assert.match(fuente, /const rotuloVisto = esReserva \? STATUS_LABELS\.reserved/);
-  assert.match(fuente, /STATUS_BADGE_STYLE\[esReserva \? "reserved" : estadoVisto\]/);
+  // Su color: el azul de «Reservado» (2026-11-24), no el ámbar de lo vendido en parte.
+  assert.match(fuente, /\(esReserva \? BADGE_DE_RESERVA : STATUS_BADGE_STYLE\[estadoVisto\]\)/);
+  assert.match(fuente, /const BADGE_DE_RESERVA: React\.CSSProperties = \{ background: "var\(--reservado-suave\)", color: "var\(--reservado-txt\)", border: "1px solid var\(--reservado-borde\)" \}/);
 });
 
 console.log(`\n${hechas} pruebas · el plano no pierde lo que no conoce\n`);

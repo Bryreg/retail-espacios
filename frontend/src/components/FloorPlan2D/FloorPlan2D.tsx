@@ -3322,6 +3322,11 @@ const STATUS_BADGE_STYLE: Record<SpaceStatus, React.CSSProperties> = {
   maintenance: { background: "var(--resto-suave)",   color: "var(--muted-status)", border: "1px solid var(--resto-borde)" },
 };
 
+// Una RESERVA provisional, en la ficha: el azul de «Reservado» de Supervisar
+// (2026-11-24). `STATUS_BADGE_STYLE.reserved` sigue en ámbar porque acá
+// `reserved` es también lo vendido en parte (`estadoParaPintar`).
+const BADGE_DE_RESERVA: React.CSSProperties = { background: "var(--reservado-suave)", color: "var(--reservado-txt)", border: "1px solid var(--reservado-borde)" };
+
 // ─── Days-left strip (contract dates emphasis) ────────────────────────────────
 
 function DaysLeftStrip({ startDate, endDate }: { startDate: string; endDate: string }) {
@@ -3916,7 +3921,7 @@ function AssignmentPanel({
           )}
         </div>
         <span className="p2-pill" data-estado-del-mueble
-          style={{ ...(rentable ? STATUS_BADGE_STYLE[esReserva ? "reserved" : estadoVisto] : NON_RENTABLE_BADGE_STYLE), ...(enParte ? STATUS_BADGE_STYLE.reserved : {}) }}>
+          style={{ ...(rentable ? (esReserva ? BADGE_DE_RESERVA : STATUS_BADGE_STYLE[estadoVisto]) : NON_RENTABLE_BADGE_STYLE), ...(enParte ? STATUS_BADGE_STYLE.reserved : {}) }}>
           {enParte ? "Vendido en parte" : <>{rentable ? rotuloVisto : NON_RENTABLE_LABEL}</>}
         </span>
         <button type="button" className="p2-icobtn chico" onClick={onClose} title="Cerrar" aria-label="Cerrar"><X {...ICONO} /></button>

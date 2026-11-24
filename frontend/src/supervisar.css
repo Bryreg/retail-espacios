@@ -30,6 +30,7 @@
 .sup .pill.libre { background: var(--libre-suave); border-color: var(--libre-borde); color: var(--libre-txt); }
 .sup .pill.entra { background: var(--entra-suave); border-color: var(--entra-borde); color: var(--entra-txt); }
 .sup .pill.ocupado { background: var(--ocupado-suave); border-color: var(--ocupado-borde); color: var(--ocupado-txt); }
+.sup .pill.reservado { background: var(--reservado-suave); border-color: var(--reservado-borde); color: var(--reservado-txt); }
 .sup .pill.resto { background: var(--resto-suave); border-color: var(--resto-borde); color: var(--ink-2); }
 .sup .celda-pills { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 
