@@ -97,6 +97,17 @@
   font: 700 var(--t-2xs)/1 var(--f-mono);
 }
 .item-menu .corto { display: none; }
+/* El menú de quien administra, por su trabajo (2026-11-24): cada grupo con su
+   rótulo chico, el mismo de los rótulos de la ficha. */
+.menu-lateral .seccion-menu { display: flex; flex-direction: column; gap: 2px; }
+.menu-lateral .rotulo-grupo {
+  padding: 10px 10px 4px;
+  font-size: var(--t-3xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
 .menu-lateral .pie {
   margin-top: auto;
   padding: 10px;
@@ -270,6 +281,8 @@
   .item-menu .corto { display: inline; }
   .item-menu .cuenta { position: absolute; top: 4px; right: 8px; margin: 0; }
   .menu-lateral .pie { display: none; }
+  /* En el riel no entran: quedan las entradas de siempre, sin rótulos. */
+  .menu-lateral .rotulo-grupo, .menu-lateral .solo-ancho { display: none; }
   .cuenta-app .quien-corto { display: none; }
 }
 
@@ -294,6 +307,8 @@
 .armazon[data-modulo="plano"] .item-menu .corto, .armazon[data-modulo="plano3d"] .item-menu .corto, .armazon[data-modulo="muebles"] .item-menu .corto, .armazon[data-modulo="caras"] .item-menu .corto { display: inline; }
 .armazon[data-modulo="plano"] .item-menu .cuenta, .armazon[data-modulo="plano3d"] .item-menu .cuenta, .armazon[data-modulo="muebles"] .item-menu .cuenta, .armazon[data-modulo="caras"] .item-menu .cuenta { position: absolute; top: 4px; right: 8px; margin: 0; }
 .armazon[data-modulo="plano"] .menu-lateral .pie, .armazon[data-modulo="plano3d"] .menu-lateral .pie, .armazon[data-modulo="muebles"] .menu-lateral .pie, .armazon[data-modulo="caras"] .menu-lateral .pie { display: none; }
+.armazon[data-modulo="plano"] .menu-lateral :is(.rotulo-grupo, .solo-ancho), .armazon[data-modulo="plano3d"] .menu-lateral :is(.rotulo-grupo, .solo-ancho),
+.armazon[data-modulo="muebles"] .menu-lateral :is(.rotulo-grupo, .solo-ancho), .armazon[data-modulo="caras"] .menu-lateral :is(.rotulo-grupo, .solo-ancho) { display: none; }
 
 /* < 640: sin menú lateral; la barra de abajo lleva los módulos. */
 @media (max-width: 639px) {

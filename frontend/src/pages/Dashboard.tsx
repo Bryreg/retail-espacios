@@ -1891,6 +1891,8 @@ export default function Dashboard() {
   /** Tarifas y Temporadas, abiertas desde Ajustes, Ctrl K o «Más». */
   const [modalDeAjuste, setModalDeAjuste] = useState<"tarifas" | "temporadas" | null>(null);
   const cliente = useAuthStore((s) => s.cliente);
+  /** El dueño ve en el menú, además, Equipo y Cuenta y suscripción. */
+  const rolDeLaCuenta = useAuthStore((s) => s.rolCliente);
   const quien = useAuthStore((s) => s.email) ?? useAuthStore.getState().role ?? "anonimo";
   const planificando = usePlanograma((s) => s.abierta !== null);
   /** El alto del área de las pantallas, medido: Vender y Supervisar cuentan
@@ -2039,8 +2041,9 @@ export default function Dashboard() {
       <FranjaDeEjemplo esAdmin={isAdmin} />
 
       <div className="armazon" data-modulo={efectivo}>
-        <MenuLateral actual={efectivo} esAdmin={isAdmin} clienteNombre={clienteNombre}
-          sede={sede} onAjustes={abrirAjustes} />
+        <MenuLateral actual={efectivo} esAdmin={isAdmin} esDuenio={rolDeLaCuenta === "owner"} clienteNombre={clienteNombre}
+          sede={sede} onAjustes={abrirAjustes}
+          onAbrirAjustes={ctx.abrirAjustes} onTarifas={isAdmin ? ctx.abrirTarifas : undefined} />
 
         <div className="armazon-der">
           <Topbar

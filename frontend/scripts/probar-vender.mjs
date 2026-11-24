@@ -1675,7 +1675,10 @@ console.log("\nvender · rediseño 2026-10: barras, íconos, plata entera y lo q
     const item = entre(menu, "function Item(", "\n}\n");
     assert.match(item, /<Icono \{\.\.\.ICONO_MENU\} \/>\s*<span className="largo">\{largo\}<\/span>\s*<span className="corto" aria-hidden>\{corto\}<\/span>\s*<\/Link>/,
       "un módulo del menú dibuja algo más que su ícono y su palabra");
-    assert.match(item, /aria-current=\{marcado\(actual\) === modulo \? "page" : undefined\}/, "el menú no dice en qué módulo se está");
+    // (Las entradas que sólo van en el menú ancho —Planogramas, Mis muebles,
+    // 2026-11-24— no se marcan: en esos módulos el menú es el riel y se marca
+    // «Plano de la sede».)
+    assert.match(item, /aria-current=\{!soloAncho && marcado\(actual\) === modulo \? "page" : undefined\}/, "el menú no dice en qué módulo se está");
     const barra = entre(vista, '<div className="barra-pantalla">', "{periodoAbierto && (");
     // Vender | Supervisar, la sede y «Actualizar» se fueron de la barra de la
     // pantalla: son los módulos, el selector de la barra de arriba y el guardado.

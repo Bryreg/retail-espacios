@@ -321,4 +321,34 @@ prueba("lo que trae un contrato a Vender cierra la bandeja de Pendientes (Editar
   assert.match(v, /const setModo = useCallback\(\(m: ModoComercial\) => \{\s*if \(m === "vender"\) useArmazon\.getState\(\)\.cerrarBandeja\(\);/);
 });
 
+// Organización por rol (2026-11-24): el menú de quien administra, por su
+// trabajo; el riel y el teléfono, como antes.
+prueba("el menú de quien administra va por su trabajo: Vender, Montar, Seguir, Preparar; el dueño suma Equipo y Cuenta", () => {
+  const m = sinComentarios(leer("components", "Armazon", "MenuDeModulos.tsx"));
+  const grupos = [...m.matchAll(/rotulo: "(\w+)"/g)].map((x) => x[1]);
+  assert.deepEqual(grupos, ["Vender", "Montar", "Seguir", "Preparar"]);
+  // El orden de las entradas dentro de los grupos.
+  const orden = [...m.slice(m.indexOf("function gruposDeAdministracion")).matchAll(/DE\("(\w+)"\)|modulo: "(\w+)", largo|id: "(\w+)", largo/g)]
+    .map((x) => x[1] ?? x[2] ?? x[3]);
+  assert.deepEqual(orden.slice(0, 8), ["inicio", "contratos", "montajes", "caras", "indicadores", "plano", "muebles", "tarifas"]);
+  assert.match(m, /largo: "Planogramas"/);
+  assert.match(m, /largo: "Mis muebles"/);
+  // Tarifas abre la ventana de siempre (la acción del registro), Equipo y
+  // Cuenta abren Ajustes en su sección, y sólo para el dueño.
+  const d = sinComentarios(leer("pages", "Dashboard.tsx"));
+  assert.match(d, /onAbrirAjustes=\{ctx\.abrirAjustes\} onTarifas=\{isAdmin \? ctx\.abrirTarifas : undefined\}/);
+  assert.match(d, /esDuenio=\{rolDeLaCuenta === "owner"\}/);
+  assert.match(m, /\{esDuenio && onAbrirAjustes && \(/);
+  assert.match(m, /hacer=\{\(\) => onAbrirAjustes\("equipo"\)\}/);
+  assert.match(m, /hacer=\{\(\) => onAbrirAjustes\("cuenta"\)\}/);
+  // Quien trabaja en la tienda, como siempre; y la barra de abajo, la de siempre.
+  assert.match(m, /\) : \(\s*<div className="grupo">\s*\{items\.map\(\(i\) => <Item key=\{i\.modulo\}/);
+  assert.match(m, /export function BarraDeAbajo[\s\S]*ITEMS_DEL_MENU\.filter\(\(i\) => puedeAbrir\(i\.modulo, esAdmin\)\)/);
+  // Lo nuevo no entra en el riel (640–1023 px y el Plano): se esconde ahí.
+  const css = leer("armazon.css");
+  assert.match(css, /\.menu-lateral \.rotulo-grupo, \.menu-lateral \.solo-ancho \{ display: none; \}/);
+  assert.match(css, /\.armazon\[data-modulo="caras"\] \.menu-lateral :is\(\.rotulo-grupo, \.solo-ancho\)/);
+  assert.match(m, /className=\{"item-menu" \+ \(soloAncho \? " solo-ancho" : ""\)\}/);
+});
+
 console.log(`\n${hechas} pruebas pasaron${process.exitCode ? " — HAY FALLAS" : ""}\n`);
