@@ -51,7 +51,7 @@ for (const tema of ["claro", "oscuro"] as const) {
     // Que Pendientes no se abra sola encima del Inicio (se revisa aparte).
     await page.addInitScript(() => localStorage.setItem("recabra-pendientes-del-dia", new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date())));
 
-    for (const ruta of ["/", "/contratos", "/indicadores", "/plano", "/plano/caras", "/montajes"]) {
+    for (const ruta of ["/", "/contratos", "/indicadores", "/plano", "/plano/caras", "/montajes", "/planes"]) {
       await page.goto(ruta);
       await expect(page.locator("main")).toBeVisible();
       await page.waitForLoadState("networkidle");

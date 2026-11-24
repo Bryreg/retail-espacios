@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { FlaskConical } from "lucide-react";
+import type { MiPlan } from "../../api/plan";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { usePlanStore } from "../../store/planStore";
-import { fechaCorta, leerPlan, usePlan } from "./usePlan";
+import { pesos } from "../../utils/indicadores";
+import { fechaCorta, leerPlan, unidadDelPrecio, usePlan } from "./usePlan";
 import "../../plan.css";
 
 /**
@@ -14,10 +16,15 @@ import "../../plan.css";
  * · `PlanEnAjustes` — Ajustes › Cuenta: el plan y cómo activarlo.
  * · `FranjaDeEjemplo` — la franja «Ejemplo» mientras se mira la sede de
  *   ejemplo, con «Borrar la sede de ejemplo».
+ * · `PlanEnContratos` — en Contratos, mientras se arma un contrato en plan
+ *   gratis: que guardarlo es del plan pago, cuánto cuesta y el camino a
+ *   «Planes y precio» (decisión del dueño, 2026-11-23).
  *
- * Ninguna muestra un monto: el precio y cómo se paga están detrás de «Activar
- * el plan», y sólo para el dueño (lo decide el servidor). Con el plan activo
- * (Galerías, los clientes de antes, los que ya pagaron) no dibujan nada.
+ * Las cuatro primeras no muestran un monto. `PlanEnContratos` sí, y sólo el
+ * que mandó el servidor (`plan.precio`, que le llega nada más que al dueño):
+ * el detalle y cómo se paga están en el módulo «Planes y precio» y en
+ * «Activar el plan». Con el plan activo (Galerías, los clientes de antes, los
+ * que ya pagaron) ninguna dibuja nada.
  */
 
 /** El menú de la cuenta: «Plan gratis» y, para quien administra, el camino. */
@@ -77,6 +84,35 @@ export function PlanEnAjustes({ titulo }: { titulo: React.CSSProperties }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Contratos, en plan gratis y para quien administra: el precio «aparece otra
+ * vez» en el momento en que alguien se pone a armar un contrato, sin esperar a
+ * «Guardar contrato». Una línea arriba de la pantalla, que no tapa nada: el
+ * contrato se sigue armando y el total se sigue viendo.
+ */
+export function PlanEnContratos({ esAdmin, onVerPlanes }: { esAdmin: boolean; onVerPlanes: () => void }) {
+  return <LineaDelPlanEnContratos plan={usePlan()} esAdmin={esAdmin} onVerPlanes={onVerPlanes} />;
+}
+
+/** La línea, dado el plan que mandó el servidor (lo que dibuja `probar-plan.mjs`). */
+export function LineaDelPlanEnContratos({ plan, esAdmin, onVerPlanes }: {
+  plan: MiPlan | null; esAdmin: boolean; onVerPlanes: () => void;
+}) {
+  if (!esAdmin || plan?.plan !== "gratis") return null;
+  return (
+    <section className="ini-plan plan-en-contratos" data-plan-en-contratos aria-label="Plan gratis">
+      <span className="plan-rotulo">Plan gratis</span>
+      <span className="txt">
+        Puedes armar el contrato y ver el total. Para guardarlo hace falta el plan pago
+        {plan.duena && plan.precio
+          ? <>: <b data-plata>{pesos(plan.precio.valor_cop)}</b> {unidadDelPrecio(plan.precio.unidad)}.</>
+          : "."}
+      </span>
+      <button type="button" onClick={onVerPlanes} data-ver-planes>Ver planes y precio</button>
+    </section>
   );
 }
 

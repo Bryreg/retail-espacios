@@ -30,7 +30,11 @@ import "../../plan.css";
  * `inert`, Escape y «Ahora no» cierran, el foco vuelve a donde estaba, y
  * mientras está abierto se lleva el amarillo (`data-capa-modal`).
  */
-export default function ActivarElPlan({ onCerrar }: { onCerrar: () => void }) {
+export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
+  onCerrar: () => void;
+  /** Lleva al módulo «Planes y precio» (y cierra esto). */
+  onVerPlanes?: () => void;
+}) {
   useModalAbierto();
   const titulo = useId();
   const caja = useRef<HTMLDivElement>(null);
@@ -198,6 +202,11 @@ export default function ActivarElPlan({ onCerrar }: { onCerrar: () => void }) {
         )}
 
         <div className="plan-acciones">
+          {onVerPlanes && !activo && (
+            <button type="button" className="sec" style={{ marginRight: "auto" }} onClick={onVerPlanes} data-ver-planes>
+              Ver planes y precio
+            </button>
+          )}
           <button ref={salida} type="button" className="sec" onClick={onCerrar}>
             {activo || pedida || (plan && !plan.duena) ? "Cerrar" : "Ahora no"}
           </button>

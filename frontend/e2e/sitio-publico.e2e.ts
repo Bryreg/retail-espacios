@@ -151,7 +151,7 @@ test("con sesión, «/» muestra la aplicación sin un parpadeo de la portada", 
   await expect(page.locator("html")).not.toHaveClass(/lp-activa|sin-portada/);
   await expect(page.getByText("Recabra cada metro.")).toHaveCount(0);
   // Y las rutas de adentro siguen andando, recargadas en frío.
-  for (const ruta of ["/contratos", "/indicadores", "/montajes", "/plano", "/plano/caras"]) {
+  for (const ruta of ["/contratos", "/indicadores", "/montajes", "/plano", "/plano/caras", "/planes"]) {
     const r = await page.goto(ruta);
     expect(r?.status(), ruta).toBe(200);
     await expect(page.locator("main")).toBeVisible();

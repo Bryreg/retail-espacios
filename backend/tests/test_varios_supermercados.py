@@ -793,7 +793,9 @@ def test_la_consola_dice_el_ultimo_ingreso_y_marca_las_cuentas_sin_uso(client, t
         event.remove(engine, "before_cursor_execute", escuchar)
     assert r.status_code == 200, r.text
     filas = {c["slug"]: c for c in r.json()["clientes"]}
-    hoy = datetime.now(timezone.utc).date()
+    # El día es el de Colombia, como todo «hoy» del sistema: a las 8 p. m. de
+    # Colombia (ya «mañana» en UTC) un ingreso de hace 2 días sigue siendo 2.
+    hoy = hoy_en_colombia()
     assert filas["norte"]["ultimo_ingreso"] == (hoy - timedelta(days=2)).isoformat()
     assert filas["norte"]["sin_uso"] is False and filas["norte"]["dias_sin_ingreso"] == 2
     assert filas["sur"]["sin_uso"] is True and filas["sur"]["dias_sin_ingreso"] == 120
