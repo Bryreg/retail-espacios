@@ -606,6 +606,11 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   el dueño: la frase «El proveedor recibe el correo» no se ve en pantalla, porque la sede de ejemplo
   no manda correos (o se graba esa escena en una sede propia, o se cambia la frase).
 
+- **Punto de recuperación (2026-11-24).** Antes de llevar a producción la reorganización por rol, el
+  sistema quedó guardado como estaba en la rama fija `punto-de-recuperacion-2026-11-24` (`main` en
+  `e6ea8ac`). Cómo se vuelve a él: `docs/operacion.md` §17. La reorganización no toca el servidor ni
+  la base, así que volver es sólo código.
+
 **Lo que falta para hacer publicidad, del lado del dueño** (ninguno es código):
 
 1. **Legal.** La política de datos y los términos siguen como borrador con `[COMPLETAR]`; la
