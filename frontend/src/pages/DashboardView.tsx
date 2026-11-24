@@ -2306,6 +2306,7 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
             <g
               key={f.id}
               className="pz"
+              data-codigo={f.code}
               data-est={est}
               data-sel={selected ? "1" : undefined}
               ref={(el) => { if (el) grupoRefs.current.set(f.id, el); else grupoRefs.current.delete(f.id); }}

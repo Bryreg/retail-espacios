@@ -1959,6 +1959,49 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### Organización por rol (2026-11-24)
+
+Pedido del dueño: «que cada persona tenga a mano lo que necesita para su trabajo». Quien administra
+revisa qué está libre, reservado y vendido, está pendiente de cuándo se libera cada espacio, abre lo
+vendido para revisar el montaje y abre los muebles de la tienda para revisar su planograma. **Ninguna
+regla del servidor cambió**: todo es dónde se ve cada pieza que ya existía.
+
+- **El Inicio de quien administra es el plano de su sede** (`Inicio.tsx` recibe `plano` y `libera`
+  de `DashboardView`; sólo con `inicioConPlano = inicio && isAdmin`). De arriba abajo: las cifras del
+  día; la tarjeta del plano de Indicadores › Plano (`tarjetaMapa`) con la ficha al lado al tocar un
+  mueble (`fichaEnPlano` también vale en el Inicio; ahí no hay globito: el toque abre la ficha) y, sin
+  nada elegido, «Pendientes de hoy»; «Cuándo se libera cada espacio» (`escaleraDe`, el panel de
+  Contratos, con el periodo de Contratos: el Inicio habla de un día y la escalera de un día no dice
+  nada); y «Actividad reciente». El trabajador sigue con su lista.
+- **La clave del plano de Supervisar dice libre, reservado y vendido** (Inicio e Indicadores ›
+  Plano): una reserva viva (`conLaReserva`), aunque arranque después, se pinta con el color de
+  «Reservado» de la clave de estados (`colorEstado().reserved`, el mismo ámbar de «Vendido en parte»:
+  cada estado va con su palabra) y se cuenta aparte; «Tomado» se llama «Vendido» en Supervisar.
+  Contratos no cambió.
+- **La ficha revisa el montaje ahí mismo** (`MontajeDeLaFicha`): el estado con las palabras de
+  Montajes (`estadoDelContrato`, `TEXTO_DEL_ESTADO`), la foto del reporte y el botón de su fila
+  (`accionDelContrato`), que abre `MontajeEnElSitio` en un cajón. Sólo con la ficha al lado del
+  plano: en un cajón (Pendientes) la ventana quedaría debajo de la ficha, y ahí sigue «Resolver en
+  Montajes».
+- **La ficha de un mueble que no se vende dice su planograma** (`components/Planograma/
+  PlanogramaDelMueble.tsx`): por cara, lo de su fila de Plano › Caras (`leerCaras`,
+  `comoEstaLaCara`, y ahora `botonDeLaCara` y `TEXTO_DEL_MONTAJE_DE_LA_CARA` en `utils/planograma.ts`,
+  que Caras también usa) y el mismo botón, que abre la cara (`usePlanograma().abrir`). «La guía
+  salió» se lee como en Pendientes: rige, sin montar y sin aviso de quien monta es «Sin enviar», con
+  «Enviar guía» (la ventana de Pendientes). El envío en sí sólo queda en la bitácora.
+- **El menú, por el trabajo** (`MenuDeModulos.tsx`): administración y dueño ven Inicio · Vender
+  (Contratos) · Montar (Montajes, Planogramas = `/plano/caras`) · Seguir (Indicadores) · Preparar
+  (Plano de la sede, Mis muebles, Tarifas = la ventana de siempre); al final Planes y precio y
+  Ajustes; el dueño (`rolCliente === "owner"`) suma Equipo y Cuenta y suscripción (Ajustes en esa
+  sección). En el riel (640–1023 px, y siempre en el Plano) y en la barra del teléfono no entran: ahí
+  quedan las entradas de antes (`.solo-ancho`, `.rotulo-grupo`). El trabajador, como antes.
+- El Inicio del trabajador ya listaba las guías de planograma que tiene por armar («Ver la guía»,
+  tanda anterior): no se tocó.
+
+Pruebas: `e2e/organizacion-por-rol.e2e.ts` (A–D), `probar-armazon` (el menú y el rol del plano),
+`probar-lista-montajes` (el montaje en la ficha), `probar-planogramas` (`botonDeLaCara`), y los
+ajustes de `probar-camara`, `probar-por-vencer`, `probar-comercial` y `probar-vender`.
+
 ### Reorganización del flujo (2026-11-24)
 
 Decisión del dueño, al leer los manuales: «una tarea empieza en una pantalla y el botón para
