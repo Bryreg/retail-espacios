@@ -6483,7 +6483,9 @@ function CommercialPanel({
       : [];
     const slotSm   = STATUS_META[selectedSlot.status];
     const slotDays = computeDays(selectedSlot.startDate, selectedSlot.endDate);
-    const slotStatusBorder = selectedSlot.status === "occupied" ? "border-l-4 border-danger" : selectedSlot.status === "reserved" ? "border-l-4 border-warning" : "border-l-4 border-accent";
+    // El borde, del color de la pastilla: «Reservado» va en el azul de
+    // `--reservado` (`STATUS_META.reserved`); era ámbar (sexta tanda, 2026-11-24).
+    const slotStatusBorder = selectedSlot.status === "occupied" ? "border-l-4 border-danger" : selectedSlot.status === "reserved" ? "border-l-4 border-reservado" : "border-l-4 border-accent";
     return (
       <div className={`flex w-64 flex-shrink-0 flex-col overflow-y-auto border-l border-dark-line bg-dark-surface ${slotStatusBorder}`}>
         <div className="flex items-center gap-2 border-b border-dark-line p-3">

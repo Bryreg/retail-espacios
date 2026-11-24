@@ -6861,6 +6861,18 @@ prueba("sexta tanda · el cartel del mouse del 3D dice «Reservado» en azul de 
   assert.match(editorCodigo, /<span data-estado-del-cartel className=\{`[^`]*\$\{sm\.bg\} \$\{sm\.text\}`\}>\s*\{sm\.label\}/);
 });
 
+// Sexta tanda (2026-11-24): el borde del panel de un espacio interno
+// «Reservado» seguía en ámbar con la pastilla ya en azul.
+prueba("sexta tanda · el borde del panel de un espacio interno reservado va en el azul de su pastilla, no en ámbar", () => {
+  const m = editorCodigo.match(/const slotStatusBorder = ([^;]+);/);
+  assert.ok(m, "no se encontró el borde del espacio interno");
+  assert.match(m[1], /selectedSlot\.status === "reserved" \? "border-l-4 border-reservado"/, "el espacio interno reservado no lleva el borde azul");
+  assert.ok(!/border-warning/.test(m[1]), "el espacio interno reservado sigue con el borde ámbar");
+  assert.match(m[1], /selectedSlot\.status === "occupied" \? "border-l-4 border-danger"/, "el ocupado perdió su borde rojo");
+  // La pastilla sale de la misma tabla que dice «Reservado» en azul.
+  assert.match(editorCodigo, /reserved: {4}\{ bg:"bg-reservado\/20", text:"text-reservado", label:"Reservado"/);
+});
+
 // Recorrido final (2026-10-17): sobre una cara por participación la pastilla
 // del panel del 3D decía «Ocupado» donde el plano y Supervisar decían
 // «Tomada», y «Estado fixture» decía «Disponible» sin la nota que el plano
