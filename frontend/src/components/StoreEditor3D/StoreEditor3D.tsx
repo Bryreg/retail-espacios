@@ -572,13 +572,24 @@ export type { PlacedFixture };
 // siguen tomando de acá.
 export { FIXTURE_DEFS, TIPOS_CON_PRODUCTO, TIPOS_CON_PRUEBA_3D, TIPOS_CON_SURTIDO };
 
+/** Cómo se dice un estado en el panel y en el cartel del mouse: la pastilla
+ *  (`bg`, `text`), la palabra y el color del borde del panel (`borde`, el del
+ *  mueble en la escena). */
+interface MetaDeEstado { bg: string; text: string; label: string; borde: string }
+
 // Chip styling mirrors STATUS_COLORS: ocupado se lee rojo, igual que el mueble.
-const STATUS_META: Record<SpaceStatus, { bg: string; text: string; label: string }> = {
-  free:        { bg:"bg-success/20",  text:"text-success",  label:"Disponible"    },
-  occupied:    { bg:"bg-danger/20",   text:"text-danger",   label:"Ocupado"       },
-  reserved:    { bg:"bg-warning/20",  text:"text-warning",  label:"Reservado"     },
-  maintenance: { bg:"bg-dark-surface-2", text:"text-dark-ink-2", label:"Mantenimiento" },
+// «Reservado» va en azul (`--reservado`, 2026-11-24), como en el Inicio y en
+// Indicadores; antes era el ámbar que también decía «Parcial».
+const STATUS_META: Record<SpaceStatus, MetaDeEstado> = {
+  free:        { bg:"bg-success/20",  text:"text-success",  label:"Disponible",    borde: STATUS_COLORS.free },
+  occupied:    { bg:"bg-danger/20",   text:"text-danger",   label:"Ocupado",       borde: STATUS_COLORS.occupied },
+  reserved:    { bg:"bg-reservado/20", text:"text-reservado", label:"Reservado",   borde: STATUS_COLORS.reserved },
+  maintenance: { bg:"bg-dark-surface-2", text:"text-dark-ink-2", label:"Mantenimiento", borde: STATUS_COLORS.maintenance },
 };
+/** «Parcial» —vendido en parte, una cara por participación con algo
+ *  comprometido y lugar—: en ámbar, como en la escena (`COLOR_EN_PARTE`) y en
+ *  el plano 2D. Antes se armaba con `STATUS_META.reserved`. */
+const META_EN_PARTE: MetaDeEstado = { bg:"bg-warning/20", text:"text-warning", label: PALABRA_POR_OCUPACION.parcial, borde: COLOR_EN_PARTE };
 
 // ─── Slots ────────────────────────────────────────────────────────────────────
 
@@ -6368,11 +6379,22 @@ function CommercialPanel({
   const clienteDelPanel = useAuthStore((s) => s.cliente) ?? "";
   const ocupacionDelPanel = useOcupacionStore((s) => s.ocupacion[claveDeSede(clienteDelPanel, sedeDelPanel)]);
   const estadoDeLaB = useFixtureStore((s) => selectFixtures(s).find((f) => f.id === fix.id)?.faceB?.status);
-  const sm  = estadoQueSeVe(STATUS_META[fix.status],
+  // Una RESERVA viva (hecha en Contratos: la fusión deja el mueble `occupied`)
+  // o el viejo «Reservado» a mano: «Reservado», en azul, con la misma regla que
+  // pinta la escena (`carasReservadas`: `reservaViva`, `tomadaPorReserva`,
+  // `estadoEnElPlano`; lo vendido en parte manda). Decía «Ocupado» en rojo
+  // arriba y «Reservado hasta…» abajo (2026-11-24). Lo dice la cara A, la del
+  // `status` del mueble, como el resto de la pastilla.
+  const reservadaLaA = useMemo(
+    () => carasReservadas([fix], ocupacionDelPanel, sedeDelPanel, estadoCrudo, new Map([[fix.id, estadoDeLaB]])).get(fix.id)?.has("A") ?? false,
+    [fix, ocupacionDelPanel, sedeDelPanel, estadoCrudo, estadoDeLaB],
+  );
+  const sm  = reservadaLaA ? STATUS_META.reserved : estadoQueSeVe(STATUS_META[fix.status],
     carasQuePintan(ocupacionDelMueble(fix, ocupacionDelPanel, sedeDelPanel), fix.status, estadoDeLaB));
   // «Estado fixture» dice el de la base («Disponible»); si lo que se ve lo
-  // pone la ocupación, se dice debajo, como en la ficha del plano 2D.
-  const estadoPorOcupacion = sm !== STATUS_META[fix.status];
+  // pone la ocupación, se dice debajo, como en la ficha del plano 2D. Una
+  // reserva no es la ocupación: no lleva esa nota.
+  const estadoPorOcupacion = !reservadaLaA && sm !== STATUS_META[fix.status];
 
   // ── Fase 2 · I4 (G2b): lo suyo, delante del proveedor ─────────────────────
   // Decisión de la dueña (2026-10-18): delante del proveedor, en una cara por
@@ -6587,7 +6609,9 @@ function CommercialPanel({
 
   return (
     <div className="flex w-64 flex-shrink-0 flex-col overflow-y-auto border-l border-dark-line bg-dark-surface"
-      style={{ borderLeftWidth: "4px", borderLeftColor: rentable ? STATUS_COLORS[fix.status] : NON_RENTABLE_COLOR }}>
+      // El borde, del color de la pastilla (`sm.borde`): una reserva en azul,
+      // lo vendido en parte en ámbar (antes, el de `fix.status`: rojo).
+      style={{ borderLeftWidth: "4px", borderLeftColor: rentable ? sm.borde : NON_RENTABLE_COLOR }} data-borde-del-panel={rentable ? sm.borde : undefined}>
 
       <div className="flex items-center gap-2 border-b border-dark-line p-3">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-dark-surface-2 flex-shrink-0">
@@ -6611,8 +6635,8 @@ function CommercialPanel({
 
       <div className="flex items-center gap-2 border-b border-dark-line px-3 py-2">
         {rentable ? (
-          <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold flex items-center gap-1 ${sm.bg} ${sm.text}`}>
-            {fix.status === "occupied" && <span className="animate-pulse inline-block w-2 h-2 rounded-full mr-0.5" style={{ background: STATUS_COLORS[fix.status] }}/>}
+          <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold flex items-center gap-1 ${sm.bg} ${sm.text}`} data-estado-del-panel>
+            {sm === STATUS_META.occupied && <span className="animate-pulse inline-block w-2 h-2 rounded-full mr-0.5" style={{ background: STATUS_COLORS[fix.status] }}/>}
             {sm.label}
           </span>
         ) : (
@@ -7138,14 +7162,14 @@ function carasQuePintan<C extends { cara: "A" | "B" }>(
  *  plano 2D, Vender y el globo de Supervisar. La línea de «Ocupado» de abajo
  *  queda cubierta por ésta; se deja escrita porque es el caso que se vio. */
 function estadoQueSeVe(
-  sm: { bg: string; text: string; label: string },
+  sm: MetaDeEstado,
   caras: readonly { dispo: "tomado" | "parcial" | "libre" }[] | null,
-): { bg: string; text: string; label: string } {
+): MetaDeEstado {
   if (!caras || caras.length === 0) return sm;
   if (sm !== STATUS_META.free) return sm;
   if (caras.every((c) => c.dispo === "tomado") && sm === STATUS_META.occupied) return sm;
   if (caras.every((c) => c.dispo === "tomado")) return { ...STATUS_META.occupied, label: PALABRA_POR_OCUPACION.tomado };
-  if (caras.some((c) => c.dispo !== "libre")) return { ...STATUS_META.reserved, label: PALABRA_POR_OCUPACION.parcial };
+  if (caras.some((c) => c.dispo !== "libre")) return META_EN_PARTE;
   return sm;
 }
 
