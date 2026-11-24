@@ -194,6 +194,11 @@ const PIEZAS = [
   "src/components/plataforma/cartera-cola.tsx",
   "src/components/plataforma/cartera-operativo.tsx",
   "src/components/plataforma/cartera-cobros.tsx",
+  "src/components/plataforma/cartera-planes.tsx",
+  "src/components/plataforma/cartera-informe.tsx",
+  "src/components/plataforma/consola-hoy.tsx",
+  "src/components/plataforma/consola-ficha.tsx",
+  "src/components/plataforma/consola-sistema.tsx",
   "src/components/plataforma/sesion-datos.ts",
   "src/components/plataforma/sesion-piezas.tsx",
 ];
@@ -321,6 +326,11 @@ const EMAIL_OK = [
   { archivo: "src/pages/Plataforma.tsx", ancla: /useAuthStore/, razon: "el correo del propio operador en la barra" },
   { archivo: "src/components/plataforma/cartera-operativo.tsx", ancla: /supresi|f\.email/i, razon: "el correo del titular que pidió la supresión (api/derechos.ts)" },
   { archivo: "src/components/plataforma/cartera-operativo.tsx", ancla: /altas_en_espera|\ba\.email/, razon: "el correo de quien quedó en lista de espera del alta (registro)" },
+  // Desde 2026-11-24 `cartera-planes.tsx` entra en el área (la usan «Hoy» y la
+  // ficha): lista el correo de quien PIDIÓ activar el plan. Lo dio para eso,
+  // vive en el registro (`solicitudes_de_activacion`) y sin él no se le escribe
+  // con el valor.
+  { archivo: "src/components/plataforma/cartera-planes.tsx", ancla: /solicitud|\bs\.email/, razon: "el correo de quien pidió activar el plan (registro)" },
 ];
 
 const fugas = [];

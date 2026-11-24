@@ -65,6 +65,24 @@ export interface SaludPlataforma {
   correos_pendientes: number | null;
   motores: { abiertos: number; tope_motores: number; conexiones: number; tope_conexiones: number };
   altas_en_espera: AltaEnEspera[];
+  /** El tamaño de la base contra su cuota (la última medición). */
+  base?: { mb: number; cuota_mb: number; uso: number; alerta: boolean } | null;
+  /** Cómo terminó la última vuelta de mantenimiento de este proceso. */
+  ultimo_mantenimiento?: MantenimientoPlataforma | null;
+  /** Los clientes con correos que esperan reintento (2026-11-24). */
+  clientes_con_correos_pendientes?: string[];
+}
+
+export interface MantenimientoPlataforma {
+  origen: string;
+  terminado: string;
+  segundos: number;
+  clientes: number;
+  con_falla: number;
+  correos_enviados: number;
+  correos_fallidos: number;
+  correos_pendientes: number;
+  cuentas_sin_uso?: { resumen: string } | null;
 }
 
 export const getSaludPlataforma = (): Promise<SaludPlataforma> =>
@@ -1063,3 +1081,76 @@ export const cambiarPlan = (slug: string, plan: "gratis" | "pago", motivo: strin
 
 export const descartarSolicitud = (id: number): Promise<SolicitudDeActivacion> =>
   client.post<SolicitudDeActivacion>(`/plataforma/solicitudes-de-activacion/${id}/descartar`).then((r) => r.data);
+
+// ─── La consola por tareas (2026-11-24) ─────────────────────────────────────
+//
+// Tres lecturas, sólo para operadores. «Hoy» y la ficha dejan línea en la
+// bitácora (`pendientes` barre a todos; `ficha`, sólo a ese cliente); los
+// ajustes no traen datos de nadie y nunca un secreto.
+
+export interface PendientesDeHoy {
+  hoy: string;
+  cobranza_automatica: boolean;
+  precio: PlanesDeConsola["precio"];
+  /** Las solicitudes de activación pendientes. */
+  solicitudes: SolicitudDeActivacion[];
+  /** El plan de cada cliente que pidió activar (para «Activar plan»). */
+  planes: PlanDeConsola[];
+  /** Los cobros vencidos, por vencer o con una diferencia de estado. */
+  cobros: ClienteCartera[];
+  dias_por_vencer: number;
+}
+
+export const getPendientes = (): Promise<PendientesDeHoy> =>
+  client.get<PendientesDeHoy>("/plataforma/pendientes").then((r) => r.data);
+
+export interface CambioDePlanConsola {
+  id: number;
+  de: string;
+  a: string;
+  motivo: string | null;
+  actor: string;
+  origen: string;
+  referencia_pago: string | null;
+  en: string | null;
+}
+
+export interface FichaCliente {
+  cliente: ClientePlataforma;
+  plan: {
+    plan: "gratis" | "pago";
+    fila: PlanDeConsola | null;
+    historial: CambioDePlanConsola[];
+    solicitudes: SolicitudDeActivacion[];
+    precio: PlanesDeConsola["precio"];
+  };
+  cobro: ClienteCartera | null;
+  cobranza_automatica: boolean;
+  hoy: string;
+  personas: { duenos: number; administradores: number; trabajadores: number; invitaciones_pendientes: number };
+  base_responde: boolean;
+  correos_sin_salir: boolean;
+  supresiones: import("./derechos").SolicitudSupresion[];
+  historia: { dias: number; total: number; lineas: LineaAccesoReporte[] };
+}
+
+export const getFichaCliente = (slug: string): Promise<FichaCliente> =>
+  client.get<FichaCliente>(`${rutaCliente(slug)}/ficha`).then((r) => r.data);
+
+export interface AjusteVigente {
+  grupo: string;
+  variable: string;
+  valor: string;
+  por_defecto: string | null;
+  que: string;
+  /** Una clave: sólo se dice si está puesta. */
+  secreto: boolean;
+}
+
+export interface AjustesVigentes {
+  donde: string;
+  ajustes: AjusteVigente[];
+}
+
+export const getAjustes = (): Promise<AjustesVigentes> =>
+  client.get<AjustesVigentes>("/plataforma/ajustes").then((r) => r.data);

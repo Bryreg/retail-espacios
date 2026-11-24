@@ -223,7 +223,8 @@ Los dos pasan por un **candado de líder** (advisory lock en el registro): corre
 vuelta a la vez aunque coincidan, o aunque haya varias instancias. Cada vuelta deja
 una línea `Mantenimiento (cron|hilo) terminado en … s: {…}` en el log de Render. La
 última vuelta, el tamaño de la base, los clientes degradados y los correos en cola
-se ven en `GET /api/plataforma/salud` (operadores).
+se ven en `GET /api/plataforma/salud` (operadores) y, en la consola, en **Sistema**
+(y lo que falla, en **Hoy**).
 
 A mano: Actions → *Mantenimiento programado* → *Run workflow*, o
 `curl -X POST -H "X-Mantenimiento-Token: …" https://…/api/interno/mantenimiento`.
@@ -334,7 +335,9 @@ reclamo está en trámite, anotá en la referencia «reclamo en trámite».
    un proveedor, el responsable es **el supermercado**: avisarle a la persona que se
    le trasladó y escribirle a la dueña; cuando la dueña lo instruya (o lo pida la
    persona y la dueña no conteste en el plazo, ver la política §7.2), se ejecuta acá.
-4. **Consulta → exportar.** En la consola, con la sesión de operador:
+4. **Consulta → exportar.** En la consola, **Datos personales › Los datos de una persona**
+   (los pedidos de supresión de un supermercado entero están en la misma pestaña y en
+   **Hoy**). Por la API, con la sesión de operador:
 
    ```
    POST /api/plataforma/titulares/exportar
@@ -419,17 +422,20 @@ cliente que ya existía, y los que se fundan a mano, **no tienen fila de plan y 
 ### Cuando un dueño pide la activación
 
 1. Llega un correo a `OPERADOR_EMAILS`: «RECABRA · piden activar el plan», con el supermercado,
-   su código y quién la pidió. También está en la consola: *Lo operativo › Planes › Solicitudes de
-   activación*.
+   su código y quién la pidió. También está en la consola, en la entrada: **Hoy › Piden activar el
+   plan** (y en *Cobros y planes › Planes*).
 2. Escribirle al dueño con el valor (si `PLAN_PRECIO_COP` no está cargado, la pantalla le dijo
    «RECABRA te escribe con el valor») y esperar la transferencia. Los datos para transferir
    (`COBRO_INSTRUCCIONES_TRANSFERENCIA`) él ya los ve en «Activar el plan» desde que la pidió.
-3. Con la plata en el banco: *Planes › «Activar plan»* en su fila. Se escribe la **referencia del
+3. Con la plata en el banco: **«Activar plan»** en su fila de **Hoy** (se abre ahí mismo; o en
+   *Cobros y planes*, o en la ficha del cliente). Se escribe la **referencia del
    pago** y, si todavía no tiene suscripción, el **valor al mes** y si es por supermercado o por
    sede. Un solo paso: registra la suscripción (manual; los datos de facturación y las retenciones
-   se completan después en *Cobros*), pasa el cliente a pago, cierra la solicitud y le manda al
+   se completan después en *Cobros y planes › Cobros*), pasa el cliente a pago, cierra la solicitud y le manda al
    dueño «Su plan de RECABRA está activo». Desde ese momento guarda contratos.
-4. La cuenta de cobro y el pago se registran como siempre, en *Cobros*.
+4. La cuenta de cobro y el pago se registran en *Cobros y planes › Cobros*, o en la ficha del
+   cliente. Una cuenta vencida o por vencer aparece sola en **Hoy › Pagos por registrar y cuentas
+   vencidas**, con «Cuentas de cobro › Registrar pago» en la misma fila.
 
 «Cerrar sin activar» cierra una solicitud que no va (un error, un pedido repetido de palabra); el
 dueño puede volver a pedirla. Todo lo que se hace con el plan de un cliente queda en su historial
@@ -437,7 +443,7 @@ dueño puede volver a pedirla. Todo lo que se hace con el plan de un cliente que
 
 ### Bajar a gratis, o pasar a pago sin pago
 
-*Planes › «Bajar a gratis»*, con motivo. Los contratos que el supermercado ya tenía **se siguen
+*Cobros y planes › Planes › «Bajar a gratis»* (o en la ficha del cliente), con motivo. Los contratos que el supermercado ya tenía **se siguen
 viendo y siguen corriendo** (montajes, vencimientos, avisos); lo que no puede es hacer nuevos ni
 tocar los que hay. No es «sólo lectura»: el plano, las tarifas y el equipo siguen andando, y el
 estado de cuenta no cambia. El cliente de la base principal no baja a gratis. «Pasar a pago sin
@@ -593,9 +599,11 @@ contra una base sin preparar.
 
 ### Qué mirar
 
-- `GET /api/plataforma/salud` y, en la consola, **Lo operativo › Capacidad y altas
-  en espera**: conexiones y motores abiertos contra sus topes, clientes con la base
-  sin responder y quién quedó en lista de espera.
+- `GET /api/plataforma/salud` y, en la consola, **Sistema**: conexiones y motores
+  abiertos contra sus topes, el disco contra la cuota, la última vuelta de
+  mantenimiento, clientes con la base sin responder o con correos sin salir y quién
+  quedó en lista de espera (esto último también en **Hoy**). Los topes vigentes, en
+  **Ajustes** (sólo lectura: se cambian en Render).
 - En el log: `Sin conexiones para X` (el tope estuvo lleno 10 s), `La base ocupa …
   % de la cuota`, y `Mantenimiento (cron) terminado en … s` (con 200 clientes, unos
   10–20 s; el cron espera hasta 600 s).
@@ -625,8 +633,8 @@ contra una base sin preparar.
 
 Pasado un tope de los dos primeros, el alta **queda en lista de espera**: no se
 crea la base, la persona lee que le van a escribir, a `OPERADOR_EMAILS` le llega el
-correo «RECABRA · alta en espera» y queda en la consola (Lo operativo › Capacidad y
-altas en espera) aunque el correo no haya salido. Para habilitarla: la persona
+correo «RECABRA · alta en espera» y queda en la consola (**Hoy › Altas en lista de
+espera** y **Sistema**) aunque el correo no haya salido. Para habilitarla: la persona
 vuelve a intentarlo al día siguiente, o se sube el tope y se le avisa. Para un día
 de campaña conviene subir `ALTAS_POR_DIA` a lo que se espere recibir (cada alta son
 11 MB de disco) y dejar el tope por conexión como está.
@@ -637,9 +645,10 @@ de campaña conviene subir `ALTAS_POR_DIA` a lo que se espere recibir (cada alta
 30 días, con aviso por correo el día 15.** Está programado y **APAGADO**
 (`ELIMINAR_INACTIVAS`). Lo que hay:
 
-1. **Se ven**: en la consola, Estados de cuenta muestra el último ingreso de cada
-   supermercado y marca «sin uso» a los que llevan `INACTIVIDAD_DIAS` (15) sin que
-   nadie entre; el filtro «sin uso» las junta.
+1. **Se ven**: en la consola, **Hoy › Cuentas sin uso** las lista con su último
+   ingreso; **Clientes** muestra el último ingreso de cada supermercado y marca «sin
+   uso» a los que llevan `INACTIVIDAD_DIAS` (15) sin que nadie entre (el filtro «sin
+   uso» las junta). Si `ELIMINAR_INACTIVAS` está prendido se ve en **Ajustes**.
 2. **No cuestan conexiones**: su motor se suelta solo. Cuestan disco (11 MB) y un
    paso de ~50 ms en cada vuelta de mantenimiento.
 3. **A quién alcanza** (todo a la vez): en **plan gratis dicho por su fila de plan**
@@ -704,12 +713,12 @@ mismas personas, mismos contratos, mismos archivos.
    (`CUOTA_BASE_MB`, §8 «La base se llena»), la mudanza se niega a empezar y dice
    cuánto ocupa la instancia y cuánto pesa la base principal.
 
-**Hacerla.** Consola › Lo operativo › Estados de cuenta, en la fila de Galerías:
-«Pasar a base propia», escribir `galerias` y confirmar. El botón sólo aparece en el
+**Hacerla.** Consola › **Clientes** (o la ficha de Galerías, «Su cuenta»), en la fila
+de Galerías: «Pasar a base propia», escribir `galerias` y confirmar. El botón sólo aparece en el
 supermercado que vive en la base principal; una vez mudado, desaparece.
 
 **Comprobar.** Entrar a Galerías con una cuenta de siempre: Inicio, un contrato, una
-planometría (abre el archivo) y Montajes. En la consola, la fila de Galerías dice
+planometría (abre el archivo) y Montajes. En la consola (Clientes), la fila de Galerías dice
 «cliente original» en vez de «base principal».
 
 **Si falla.** No cambió nada: la mudanza es todo o nada. Borra la base a medio hacer,
@@ -761,3 +770,23 @@ contratos, los planos y las fotos siguen como estén.
 **Los datos son otra copia.** Este punto no guarda contratos ni planos. La copia
 de los datos de cada supermercado se baja desde Ajustes › Cuenta › «Copia de
 seguridad», y la de toda la base se hace como dice la §4.
+
+## 18. La consola por tareas (2026-11-24): dónde está cada cosa
+
+`/plataforma` se ordena por el trabajo de quien opera. El menú de la izquierda:
+
+| Pestaña | Para qué | Lo que había antes |
+|---|---|---|
+| **Hoy** (la entrada) | Lo que pide atención, en el orden en que se atiende: lo que falla (bases sin responder, correos sin salir, mantenimiento, disco), quién pidió activar el plan, los pagos vencidos o por vencer, los pedidos de supresión, las altas en espera y las cuentas sin uso. Cada cosa se resuelve ahí: «Activar plan», «Cuentas de cobro › Registrar pago», «Atender». | Repartido entre los cajones Planes, Cobros, Solicitudes de supresión y Capacidad, al final del informe. |
+| **Clientes** | Todos, con su estado y su ciclo de vida. Tocar un nombre abre su **ficha**. | El cajón «Estados de cuenta». |
+| **La ficha de un cliente** | Para contestarle a quien llama: ¿puede entrar?, ¿puede hacer contratos?, ¿le llegan los correos?, ¿debe algo?; y debajo su cuenta, su plan con el historial, sus cobros, su uso y lo último que la plataforma hizo de él, con las acciones de siempre. Se abre también escribiendo su nombre o código en **Cliente**, en la barra de arriba. | No existía: había que mirar cuatro cajones y la sesión de asesoría. |
+| **Cobros y planes** | El plan de cada cliente y la cartera de cobros completas, con «Correr cobranza (ensayo)». | Los cajones «Planes» y «Cobros». |
+| **Datos personales** | Pedidos de supresión de un supermercado y los datos de una persona (§11). | Los cajones «Solicitudes de supresión» y «Derechos de una persona». |
+| **Sistema** | Si el servicio responde, el disco, la última vuelta de mantenimiento, correos sin salir, capacidad, altas en espera y dónde se ve el respaldo nocturno (GitHub). | El cajón «Capacidad y altas en espera». |
+| **Ajustes** | Los ajustes vigentes (las variables de Render de §1, §12, §13 y §15) con su valor por defecto. **Sólo se leen**: se cambian en Render. De una clave secreta sólo dice si está puesta. | No existía. |
+| **Informe de cartera** | El documento de siempre (titular, tendencia, cola de llamadas, quién cobra por debajo, adopción, de dónde sale), con su periodo. | Era la consola entera. |
+
+Lo que queda en el reporte de transparencia de cada supermercado: abrir **Hoy** deja
+la línea «pendientes» en el de todos (una sola, en vez de las de Planes y Cobros);
+abrir la **ficha** de un cliente deja «ficha» sólo en el suyo. Ajustes y Sistema no
+dejan línea: no traen datos de ningún supermercado.

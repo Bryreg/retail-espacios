@@ -185,7 +185,7 @@ const ACCION_LABEL: Record<string, string> = {
   pendientes: "Vio lo que estaba por atender de todos los supermercados (pedidos de activación y pagos)",
   ficha: "Abrió la ficha de tu supermercado: estado, plan, pagos y uso",
 };
-const etiquetaAccion = (a: string): string => ACCION_LABEL[a] ?? a;
+export const etiquetaAccion = (a: string): string => ACCION_LABEL[a] ?? a;
 
 function textoSpread(s: SpreadActualReporte): string {
   if (!s.tarifa_configurada) return "Sin tarifa de referencia configurada.";

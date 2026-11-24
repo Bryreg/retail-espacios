@@ -127,7 +127,7 @@ export function ColaLlamadas({
                 onClick={() => (f.accion === "conexion" ? onRevisarConexion(f.slug) : onAbrirSesion(f.slug))}
                 title={
                   f.accion === "conexion"
-                    ? "La base de este cliente no se dejó leer: no hay sesión que abrir. Se revisa el estado de la cuenta en «Lo operativo»."
+                    ? "La base de este cliente no se dejó leer: no hay sesión que abrir. Se revisa en su ficha: si su base responde y su estado de cuenta."
                     : `Abrir la sesión de asesoría de ${f.nombre}`
                 }
               >

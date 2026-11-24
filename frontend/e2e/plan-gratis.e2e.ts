@@ -147,19 +147,21 @@ test("un supermercado nuevo: sede de ejemplo → arma un contrato → «Activar 
   expect(operadora.plataforma).toBe(true);
   const consola = await (await browser.newContext({ baseURL: URL_ALTAS, locale: "es-CO", timezoneId: "America/Bogota" })).newPage();
   await sesionDeCuenta(consola, operadora);
+  // La entrada de la consola es «Hoy»: el pedido está ahí y se resuelve ahí.
   await consola.goto("/plataforma");
-  const cajon = consola.locator("[data-cajon-planes]");
-  await cajon.locator("summary").click();
-  const pedido = cajon.locator(`[data-solicitud="${slug}"]`);
+  const hoy = consola.locator("[data-hoy='h-activar']");
+  const pedido = hoy.locator(`[data-solicitud="${slug}"]`);
   await expect(pedido).toContainText(correo);
-  await expect(cajon.locator(`[data-plan-de="${slug}"] [data-plan]`)).toHaveAttribute("data-plan", "gratis");
   await pedido.getByRole("button", { name: "Activar plan" }).click();
-  const editor = cajon.locator(`[data-activar-plan-consola="${slug}"]`);
+  const editor = pedido.locator(`[data-activar-plan-consola="${slug}"]`);
   await editor.getByLabel("Referencia del pago").fill("TRF-E2E-0001");
   await editor.getByLabel("Valor al mes (pesos)").fill("1800000");
   await editor.getByRole("button", { name: "Activar plan" }).click();
+  await expect(hoy.locator(`[data-solicitud="${slug}"]`)).toHaveCount(0);
+  // En «Cobros y planes» ya figura en pago.
+  await consola.locator("[data-menu='cobros']").click();
+  const cajon = consola.locator("[data-cajon-planes]");
   await expect(cajon.locator(`[data-plan-de="${slug}"] [data-plan]`)).toHaveAttribute("data-plan", "pago");
-  await expect(cajon.locator(`[data-solicitud="${slug}"]`)).toHaveCount(0);
   await consola.context().close();
 
   // ── 6. El mismo contrato, ahora sí, se guarda ───────────────────────────

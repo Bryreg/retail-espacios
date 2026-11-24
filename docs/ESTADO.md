@@ -4,7 +4,13 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-24: **un solo nombre por mueble** — el catálogo del plano dice lo
+Última actualización: 2026-11-24: **la consola de RECABRA por tareas** — `/plataforma` abre en
+«Hoy» (lo que pide atención, en el orden en que se atiende, y se resuelve ahí), cada cliente tiene
+su ficha con todo junto (a un paso desde la barra), y el menú sigue el trabajo: Hoy · Clientes ·
+Cobros y planes · Datos personales · Sistema · Ajustes (sólo lectura) · Informe de cartera. Ver *La
+consola de RECABRA por tareas (2026-11-24)*.
+
+Antes, ese mismo día: **un solo nombre por mueble** — el catálogo del plano dice lo
 mismo que Tarifas y Contratos («Punta de góndola», «Nevera de bebidas», «Nevera de carnes»…), y los
 muebles ya dibujados se ven con el nombre nuevo en todas las pantallas y correos de todos los
 supermercados, sin reescribir ninguna base: el nombre guardado se traduce al leer. La estiba sigue
@@ -1963,6 +1969,83 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### La consola de RECABRA por tareas (2026-11-24)
+
+Pedido del dueño: «que nuestra pantalla de control quede también mejorada con todo lo que
+necesitamos para ajustar y responder por el sistema ante los clientes», con el criterio ya
+aprobado para la app de los supermercados (por el trabajo, menos pantallas por tarea, el diseño de
+siempre, un nombre por cosa, siempre se puede volver). **Ninguna regla de negocio cambió** (planes,
+cobros, eliminación, mudanza): cambió dónde está cada cosa, y hay tres lecturas nuevas.
+
+**Las tareas de quien opera, antes y ahora.**
+
+| Tarea | Antes | Ahora |
+|---|---|---|
+| Ver cómo está el sistema hoy | La consola abría en el informe de cartera; lo operativo, en seis cajones plegados al final; salud sólo en «Capacidad»; nada del respaldo | **Hoy**: cuatro cifras (clientes activos, pagos que piden atención, el sistema, mantenimiento y disco) y **Sistema** |
+| Atender lo que espera | Abrir Planes (y «Activar plan» abría el formulario en OTRA tabla), Cobros (buscar al que debe), Supresiones, Capacidad, y filtrar «sin uso» en Estados: cinco cajones, cada uno con su lectura de todos | **Hoy**, en el orden en que se atiende, y se resuelve ahí con las tablas de siempre |
+| Responderle a un cliente | Buscarlo en Estados, en Planes, en Cobros, en Supresiones y abrir la sesión de asesoría (deja «detalle»): cinco lugares, sin uso ni correos ni historial | **Ficha**, a un paso desde la barra («Cliente»): ¿puede entrar?, ¿puede hacer contratos?, ¿le llegan los correos?, ¿debe algo?; su cuenta, plan e historial, cobros, uso, lo último que pasó, con las acciones |
+| Ajustar el sistema | Sólo en Render, sin ver desde la consola qué valor está vigente | **Ajustes**: cada ajuste con su valor vigente, el de por defecto, qué hace y dónde se cambia. **Sólo lectura** (decisión de seguridad del dueño: no hay editores) |
+| Rendir cuentas | El reporte de transparencia desde la fila de Estados | Desde la ficha (y su historia, que es lo mismo que lee el cliente); disponibilidad en Sistema |
+
+**El menú** (`pages/Plataforma.tsx`, el índice de la izquierda de siempre, `.plat-indice`): Hoy ·
+Clientes · Cobros y planes · Datos personales · Sistema · Ajustes · Informe de cartera. Dónde se
+está viaja en la dirección (`?ver=…`, la ficha `?ver=clientes&cliente=…&desde=…`): «Atrás» vuelve y
+la ficha tiene «← Volver a …». No depende de pantallas perezosas.
+
+**Lo reutilizado** (nada se copió): `TablaEstados`, `TablaPlanes`, `TablaCobros`,
+`TablaSupresiones`, `PanelCapacidad`, `PanelTitulares` y el informe entero, mudado a
+`components/plataforma/cartera-informe.tsx` sin cambiar una frase (sin el capítulo «Lo operativo»;
+«De dónde sale» pasa a 1.6). Lo que se les sumó: `TablaPlanes` abre «Activar plan» en la fila de
+la solicitud (antes, en la tabla de abajo) y acepta `soloSolicitudes` y `deUnCliente`;
+`TablaCobros`, `sinEnsayo`; `TablaEstados`, `onFicha` (el nombre abre la ficha) y `buscarAlAbrir`.
+**Lo dibujado nuevo**, con las clases de `plataforma.css`: «Hoy» (`consola-hoy.tsx`), la ficha
+(`consola-ficha.tsx`), Sistema y Ajustes (`consola-sistema.tsx`); en la hoja sólo el buscador de la
+barra, `.plat-enlace`, `.plat-lista-hoy` y `.plat-vistazo`. El amarillo sigue siendo uno, el de la
+cola de llamadas (Informe): «Hoy» no tiene amarillo (ver «Lo que no se hizo»).
+
+**Las rutas nuevas** (`routers/plataforma.py`, lógica en `app/plataforma_consola.py`), sólo lectura
+y con `require_operador` como todas las de la consola:
+
+- `GET /plataforma/pendientes` — solicitudes de activación pendientes (con su fila de plan) y los
+  cobros vencidos, por vencer en 5 días o con un estado distinto del que corresponde. Una sola
+  lectura en vez de `/planes` + `/cobros`; deja la línea **`pendientes`** (alcanza el reporte de
+  todos: «Vio lo que estaba por atender de todos los supermercados»).
+- `GET /plataforma/clientes/{slug}/ficha` — la fila de `/clientes` (ahora `_filas_de_clientes`,
+  compartida), el plan con historial y solicitudes, su fila de la cartera, cuántas personas tienen
+  acceso por rol e invitaciones pendientes (nunca quiénes), si su base responde, si tiene correos
+  sin salir, sus supresiones y los últimos 30 accesos de la plataforma en 90 días (los del reporte).
+  Del registro: **no abre su base**. Deja **`ficha`** sólo en el reporte de ese cliente.
+- `GET /plataforma/ajustes` — los ajustes vigentes (plan y precio, topes del gratis, cobranza,
+  cuentas sin uso, altas, retención, correo y seguridad, capacidad). De una clave
+  (`EMAIL_API_KEY`, `MANTENIMIENTO_TOKEN`, `RESPALDO_PASSPHRASE`, `SENTRY_DSN`) sólo «configurada»;
+  `JWT_SECRET` ni se nombra; de `OPERADOR_EMAILS`, cuántos. No deja línea (como `/salud`).
+- `/salud` suma `clientes_con_correos_pendientes` (los códigos que la cola de este proceso tiene
+  anotados, `main._con_correos`; no abre bases).
+
+Lo que se pide y cuándo, por la transparencia: al entrar `/clientes`, `/supresiones` y `/salud`
+(antes también `/metricas`, `/tendencia` y `/adopcion`, que ahora esperan al Informe o a «Leer
+sus cifras» de una ficha); `/pendientes` en Hoy; `/planes` y `/cobros` en Cobros y planes.
+
+**Lo que no se hizo, y le toca al dueño:**
+- **Acciones nuevas que escriben**: «entrar como el cliente» (ver su pantalla para soporte: riesgo
+  de suplantación y de tocar datos de negocio sin rastro en su bitácora), «restablecer el acceso» de
+  una persona o reenviar su invitación (el acceso es de Firebase; reenviar es de la dueña en Equipo),
+  reenviar a mano un correo abandonado. Ninguna está: son decisiones de seguridad.
+- **El respaldo nocturno no se ve en la consola**: su resultado vive en GitHub Actions y el
+  servicio no lo guarda. Mostrarlo pide anotar la última toma en el registro (una escritura en el
+  camino del respaldo): decisión aparte.
+- **Editar ajustes desde la consola**: no, a propósito (siguen en Render).
+- **El amarillo de «Hoy»**: la regla es uno por pantalla (`probar-plataforma`, tres en el área); se
+  quedó en la cola de llamadas. Si el dueño quiere el amarillo en el primer pendiente de Hoy, se muda.
+- Las sesiones de asesoría y el informe para el cliente (`/plataforma/clientes/…`) no se tocaron.
+
+Pruebas: `backend/tests/test_consola_por_tareas.py` (403/401 en las tres rutas, lo que trae «Hoy»,
+la ficha sin correos de la gente y con su línea sólo en su reporte, los ajustes sin secretos, la
+salud), `frontend/scripts/probar-consola.mjs` (Hoy, Ajustes, el menú y cuándo se lee cada cosa),
+`e2e/consola.e2e.ts` (A–D) y `e2e/plan-gratis.e2e.ts` (la operadora activa desde Hoy).
+`probar-plataforma` suma las piezas nuevas al área (y declara el correo de quien pidió activar).
+Paso a paso de dónde está cada cosa: `docs/operacion.md` §18.
 
 ### Organización por rol (2026-11-24)
 

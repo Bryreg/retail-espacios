@@ -906,6 +906,7 @@ export function TablaCobros({
   error,
   onCambio,
   onEstadoMovido,
+  sinEnsayo = false,
 }: {
   cartera: CarteraCobros | null;
   error: string | null;
@@ -914,6 +915,9 @@ export function TablaCobros({
   /** Un pago levantó el estado de cuenta: la tabla de estados se entera sin
    *  volver a pedir toda la lista. */
   onEstadoMovido: (slug: string, patch: Partial<ClientePlataforma>) => void;
+  /** Sin «Correr cobranza (ensayo)»: la tabla es un pedazo de la cartera
+   *  («Hoy» o la ficha de un cliente, 2026-11-24) y la escalera es de todos. */
+  sinEnsayo?: boolean;
 }) {
   const [abierto, setAbierto] = useState<Abierto | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -959,7 +963,7 @@ export function TablaCobros({
 
   return (
     <>
-      <EnsayoCobranza hoy={cartera.hoy} prendida={cartera.cobranza_automatica} />
+      {!sinEnsayo && <EnsayoCobranza hoy={cartera.hoy} prendida={cartera.cobranza_automatica} />}
       {aviso && (
         <p className="plat-nota" role="status">
           {aviso}

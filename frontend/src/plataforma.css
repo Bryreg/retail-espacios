@@ -781,6 +781,46 @@ html[data-tema="oscuro"] .plat {
 
 .plat .solo-impresion { display: none; }
 
+
+/* ── La consola por tareas (2026-11-24) ────────────────────────────────────
+   Lo poco que la reorganización necesitó dibujar, con las mismas variables:
+   el buscador de clientes de la barra, el número de «Hoy» en el menú, un
+   nombre que abre la ficha (un botón que se lee como enlace) y la lista de
+   avisos de «Hoy» y de la ficha. El resto son las tablas y bloques de siempre. */
+.plat-buscar input,
+.plat-ctrl select {
+  background: var(--surface);
+  color: var(--ink-1);
+  border: var(--hair) solid var(--brd);
+  border-radius: var(--r-sm);
+  padding: 5px 9px;
+  font-size: var(--t-xs);
+  font-family: var(--f-text);
+}
+.plat-ctrl select { font-family: var(--f-mono); font-weight: 600; cursor: pointer; }
+.plat-buscar input { width: 280px; }
+.plat-buscar input:focus-visible,
+.plat-ctrl select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.plat-toc .plat-cuenta { font-family: var(--f-mono); color: var(--ink-2); font-weight: 600; }
+.plat-enlace {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-align: left;
+}
+.plat-enlace:hover { text-decoration-color: var(--ink-1); }
+.plat-enlace:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
+.plat-lista-hoy { margin: 0 0 var(--s3); padding-left: var(--s5); line-height: 1.55; }
+.plat-lista-hoy li + li { margin-top: var(--s2); }
+.plat-vistazo { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+
 /* ── 1366×768 y más angosto ────────────────────────────────────────────────
    Escritorio primero; el celular razonable, no perfecto.                    */
 @media (max-width: 1400px) {
@@ -828,6 +868,8 @@ html[data-tema="oscuro"] .plat {
      —nunca empuja el documento. */
   .plat-barra select { min-width: 0; max-width: 100%; flex: 0 0 auto; }
   .plat-correo { display: none; }
+  .plat-buscar { flex: 1 1 100%; }
+  .plat-buscar input { width: auto; flex: 1; min-width: 0; }
   .plat-indice { top: 0; }
   .plat-shell { padding: var(--s3); }
 }

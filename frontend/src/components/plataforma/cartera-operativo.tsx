@@ -303,6 +303,8 @@ export function TablaEstados({
   onBorrado,
   onCicloCambiado,
   enlaceReporte,
+  onFicha,
+  buscarAlAbrir,
 }: {
   clientes: ClientePlataforma[] | null;
   /** Slug → «exento» / «manual» / «automático», de la cartera de cobros (C1).
@@ -320,6 +322,11 @@ export function TablaEstados({
    *  el análisis de arriba se vuelve a pedir. */
   onCicloCambiado: () => void;
   enlaceReporte: (slug: string) => void;
+  /** Abre la ficha del cliente (2026-11-24). Sin ella, la fila no la ofrece:
+   *  es la que se ve DENTRO de la ficha. */
+  onFicha?: (slug: string) => void;
+  /** Lo que se buscó en la barra de la consola, para arrancar filtrada. */
+  buscarAlAbrir?: string;
 }) {
   // Qué editor del ciclo está abierto, y en qué fila. Local: nadie de afuera
   // abre estos, a diferencia del de estado.
@@ -352,6 +359,7 @@ export function TablaEstados({
   const lista = useListaLarga(elegidos, textoDelCliente, {
     rotulo: "Buscar",
     fija,
+    inicial: buscarAlAbrir,
     filtro:
       sinUso > 0 || archivados > 0 || cuales !== "todos" ? (
         <label>
@@ -390,7 +398,14 @@ export function TablaEstados({
           {lista.visibles.map((c) => (
             <tr key={c.slug} id={`plat-estado-${c.slug}`} className={c.activo ? undefined : "plat-archivado"}>
               <td>
-                <div style={{ fontWeight: 600 }}>{c.nombre}</div>
+                {onFicha ? (
+                  <button type="button" className="plat-enlace" onClick={() => onFicha(c.slug)} data-abrir-ficha={c.slug}
+                    title={`Abrir la ficha de ${c.nombre}`}>
+                    {c.nombre}
+                  </button>
+                ) : (
+                  <div style={{ fontWeight: 600 }}>{c.nombre}</div>
+                )}
                 <div className="cod mut">
                   {c.slug}
                   {!c.activo && " · archivado"}

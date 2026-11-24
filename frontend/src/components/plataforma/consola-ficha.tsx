@@ -1,0 +1,331 @@
+/* ============================================================================
+   RECABRA · Plataforma — la ficha de un cliente (2026-11-24)
+
+   Para responderle a un supermercado que escribe o llama («no me llegan los
+   correos», «no puedo entrar», «no me deja hacer contratos», «¿qué pasó con mi
+   cuenta?»): todo lo suyo junto, con las acciones a la mano.
+
+     · Su cuenta: estado, ciclo de vida y uso — la MISMA fila de «Clientes»
+       (`TablaEstados`), con Cambiar, Renombrar, Archivar, Reactivar, Pasar a
+       base propia, Borrar y el reporte de transparencia.
+     · Su plan y su historial — la misma tabla de «Cobros y planes»
+       (`TablaPlanes`): Activar plan, Bajar a gratis, Pasar a pago sin pago.
+     · Sus cobros — la misma fila de la cartera (`TablaCobros`): suscripción,
+       emitir, cuentas de cobro y «Registrar pago».
+     · Quiénes tienen acceso (cuántos, por rol), si su base responde, si tiene
+       correos sin salir, sus pedidos de supresión y lo último que la
+       plataforma hizo o miró de él.
+
+   Lee `/clientes/{slug}/ficha`, que deja la línea «ficha» sólo en el reporte
+   de transparencia de ESTE cliente, y no abre su base de negocio. Sus sedes y
+   su ocupación salen de las métricas, que leen a todos: se piden con un botón.
+   ========================================================================== */
+
+import { useCallback, useEffect, useState } from "react";
+import { describeError } from "../../api/client";
+import {
+  getFichaCliente,
+  type ClienteMetricas,
+  type ClientePlataforma,
+  type FichaCliente,
+} from "../../api/plataforma";
+import type { SolicitudSupresion } from "../../api/derechos";
+import { TablaEstados, TablaSupresiones } from "./cartera-operativo";
+import { TablaPlanes } from "./cartera-planes";
+import { TablaCobros, mapaDeModos } from "./cartera-cobros";
+import { ESTADO_CUENTA_TXT, fechaCorta, num, pct, plata, plural, SIN_DATO } from "./formato";
+import { etiquetaAccion } from "../../pages/ReportePlataforma";
+import { diaEnColombia } from "../../utils/canon";
+
+function Bloque({ id, titulo, der, children }: { id: string; titulo: string; der?: string; children: React.ReactNode }) {
+  return (
+    <section className="plat-cap" id={id}>
+      <div className="plat-cap-cab">
+        <h2>{titulo}</h2>
+        {der && <span className="der">{der}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function FichaDelCliente({
+  slug,
+  volver,
+  onVolver,
+  metricasDelCliente,
+  metricasPedidas,
+  onPedirMetricas,
+  onCambioEnLaLista,
+  onBorrado,
+  enlaceReporte,
+  abrirSesion,
+}: {
+  slug: string;
+  /** A dónde lleva «← Volver» (el nombre de la pestaña de la que se vino). */
+  volver: string;
+  onVolver: () => void;
+  /** La fila de este cliente en las métricas del periodo, si ya se leyeron. */
+  metricasDelCliente: ClienteMetricas | null;
+  metricasPedidas: boolean;
+  onPedirMetricas: () => void;
+  /** Cambió su fila de estado: la lista de «Clientes» se entera. */
+  onCambioEnLaLista: (slug: string, patch: Partial<ClientePlataforma>) => void;
+  onBorrado: (slug: string) => void;
+  enlaceReporte: (slug: string) => void;
+  abrirSesion: (slug: string) => void;
+}) {
+  const [ficha, setFicha] = useState<FichaCliente | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [vuelta, setVuelta] = useState(0);
+  const [editando, setEditando] = useState<string | null>(null);
+  const [supresiones, setSupresiones] = useState<SolicitudSupresion[] | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    setError(null);
+    getFichaCliente(slug)
+      .then((f) => {
+        if (!vivo) return;
+        setFicha(f);
+        setSupresiones(f.supresiones);
+      })
+      .catch((err) => {
+        if (vivo) setError(describeError(err, "No se pudo leer la ficha del cliente."));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [slug, vuelta]);
+  const releer = useCallback(() => setVuelta((n) => n + 1), []);
+
+  const cabecera = (
+    <button type="button" className="plat-btn mini" onClick={onVolver} data-volver>
+      ← Volver a {volver}
+    </button>
+  );
+
+  if (error) return <>{cabecera}<div className="plat-aviso" role="alert" style={{ marginTop: "var(--s3)" }}>{error}</div></>;
+  if (!ficha) return <>{cabecera}<p className="plat-nota">Abriendo la ficha…</p></>;
+
+  const c = ficha.cliente;
+  const p = ficha.personas;
+  const m = metricasDelCliente?.metricas ?? null;
+  const planTexto =
+    ficha.plan.plan === "gratis" ? "plan gratis" : ficha.plan.fila?.sin_fila ? "completo (de antes)" : "plan pago";
+  const cartera = ficha.cobro
+    ? { hoy: ficha.hoy, cobranza_automatica: ficha.cobranza_automatica, clientes: [ficha.cobro] }
+    : null;
+
+  return (
+    <div data-ficha-cliente={c.slug}>
+      {cabecera}
+      <div className="plat-tapa" style={{ marginTop: "var(--s4)" }}>
+        <div className="rotulo">Ficha del cliente</div>
+        <h1>{c.nombre}</h1>
+        <div className="cred">
+          <span><b>Código</b> <span className="cod">{c.slug}</span></span>
+          <span><b>Cuenta</b> {c.activo ? ESTADO_CUENTA_TXT[c.estado] ?? c.estado : "archivada"}</span>
+          <span><b>Plan</b> {planTexto}</span>
+          <span><b>Alta</b> {c.alta ? fechaCorta(c.alta) : SIN_DATO}</span>
+          <span><b>Último ingreso</b> {c.ultimo_ingreso ? fechaCorta(c.ultimo_ingreso) : "nadie entró todavía"}</span>
+        </div>
+      </div>
+
+      {/* Lo que se le contesta primero a quien llama. */}
+      <div className="plat-bloque" data-ficha-resumen>
+        <ul className="plat-lista-hoy" style={{ margin: 0 }}>
+          <li>
+            <b>¿Puede entrar?</b>{" "}
+            {!c.activo
+              ? "No: la cuenta está archivada. Se reactiva en «Su cuenta», abajo."
+              : c.estado === "suspendido"
+                ? "No: la cuenta está suspendida. Se cambia en «Su cuenta», abajo."
+                : !ficha.base_responde
+                  ? "Su base no responde ahora: sus pedidos reciben «no disponible». Se reintenta sola; ver Sistema."
+                  : c.estado === "solo_lectura"
+                    ? "Sí, pero en sólo lectura: ve todo y no guarda cambios."
+                    : "Sí: la cuenta está activa y su base responde."}{" "}
+            {p.duenos + p.administradores + p.trabajadores === 0
+              ? "No tiene ni una persona con acceso."
+              : `Tienen acceso ${plural(p.duenos, "dueño", "dueños")}, ${plural(p.administradores, "administrador", "administradores")} y ${plural(p.trabajadores, "persona de la tienda", "personas de la tienda")}`}
+            {p.invitaciones_pendientes > 0 ? `; ${plural(p.invitaciones_pendientes, "invitación espera", "invitaciones esperan")} a que la acepten.` : "."}
+          </li>
+          <li>
+            <b>¿Puede hacer contratos?</b>{" "}
+            {ficha.plan.plan === "gratis"
+              ? ficha.plan.solicitudes.some((s) => s.estado === "pendiente")
+                ? "No: está en plan gratis y pidió la activación. Se activa en «Su plan», abajo."
+                : "No: está en plan gratis (todo menos contratos y reservas). Se activa en «Su plan», abajo."
+              : c.estado === "solo_lectura" || c.estado === "suspendido"
+                ? "No mientras su cuenta no esté activa."
+                : "Sí."}
+          </li>
+          <li>
+            <b>¿Le llegan los correos?</b>{" "}
+            {ficha.correos_sin_salir
+              ? "Tiene correos que no salieron y se están reintentando solos. Si siguen sin salir, el proveedor de correo está rechazando el envío: ver Sistema."
+              : "No tiene correos esperando reintento: lo que mandó RECABRA salió. Si no lo ve, que revise el correo no deseado."}
+          </li>
+          <li>
+            <b>¿Debe algo?</b>{" "}
+            {!ficha.cobro || ficha.cobro.exento
+              ? "No tiene suscripción: no se le cobra."
+              : ficha.cobro.dias_atraso !== null
+                ? `Sí: ${plata(ficha.cobro.saldo_pendiente_cop)} con ${plural(ficha.cobro.dias_atraso, "día", "días")} de atraso.`
+                : ficha.cobro.proxima_factura
+                  ? `Está al día; la próxima cuenta vence el ${fechaCorta(ficha.cobro.proxima_factura.vence_el)}.`
+                  : "Está al día."}
+          </li>
+        </ul>
+      </div>
+
+      <Bloque id="f-cuenta" titulo="Su cuenta" der="estado, ciclo de vida y uso">
+        <TablaEstados
+          clientes={[c]}
+          modos={mapaDeModos(cartera)}
+          error={null}
+          abierto={editando}
+          onAbrir={setEditando}
+          onGuardado={(s, patch) => {
+            setFicha((f) => (f ? { ...f, cliente: { ...f.cliente, ...patch } } : f));
+            onCambioEnLaLista(s, patch);
+          }}
+          onBorrado={(s) => {
+            onBorrado(s);
+            onVolver();
+          }}
+          onCicloCambiado={releer}
+          enlaceReporte={enlaceReporte}
+        />
+        <p className="plat-nota">
+          Cambiar el estado corta o restringe el servicio de inmediato; el motivo lo lee la dueña. Archivar se deshace;
+          borrar no.
+        </p>
+      </Bloque>
+
+      <Bloque id="f-plan" titulo="Su plan" der={planTexto}>
+        {ficha.plan.fila ? (
+          <TablaPlanes
+            planes={{ clientes: [ficha.plan.fila], solicitudes: ficha.plan.solicitudes, precio: ficha.plan.precio }}
+            error={null}
+            onCambio={releer}
+            onSuscripcion={releer}
+            deUnCliente
+          />
+        ) : (
+          <p className="plat-nota">Sin datos del plan.</p>
+        )}
+        {ficha.plan.historial.length > 0 && (
+          <>
+            <div className="plat-fig-tit" style={{ marginTop: "var(--s3)" }}>
+              Lo que cambió del plan · {plural(ficha.plan.historial.length, "cambio", "cambios")}
+            </div>
+            <div className="tabla-scroll">
+              <table>
+                <thead><tr><th>Cuándo</th><th>De</th><th>A</th><th>Por qué</th><th>Quién</th></tr></thead>
+                <tbody>
+                  {ficha.plan.historial.map((h) => (
+                    <tr key={h.id}>
+                      <td className="cod">{h.en ? diaEnColombia(h.en) : SIN_DATO}</td>
+                      <td>{h.de}</td>
+                      <td>{h.a}</td>
+                      <td>{h.motivo ?? (h.referencia_pago ? `pago ${h.referencia_pago}` : SIN_DATO)}</td>
+                      <td className="cod">{h.actor}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Bloque>
+
+      <Bloque id="f-cobros" titulo="Sus cobros" der={ficha.cobro?.exento ? "exento" : ficha.cobro?.suscripcion ? "con suscripción" : SIN_DATO}>
+        <TablaCobros cartera={cartera} error={null} onCambio={releer} onEstadoMovido={onCambioEnLaLista} sinEnsayo />
+      </Bloque>
+
+      <Bloque id="f-uso" titulo="Su uso" der="sedes, personas y espacios">
+        <div className="plat-bloque">
+          <div className="plat-kpis plat-vistazo" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
+            <div className="plat-kpi">
+              <div className="et">Personas con acceso</div>
+              <div className="v">{p.duenos + p.administradores + p.trabajadores}</div>
+              <div className="c">{`${p.duenos} dueño · ${p.administradores} admin. · ${p.trabajadores} de la tienda`}</div>
+            </div>
+            <div className="plat-kpi">
+              <div className="et">Días sin ingreso</div>
+              <div className="v">{c.dias_sin_ingreso ?? SIN_DATO}</div>
+              <div className="c">{c.sin_uso ? "sin uso" : "en uso"}{c.archivar_desde ? ` · avisado: se elimina el ${fechaCorta(c.archivar_desde)}` : ""}</div>
+            </div>
+            <div className="plat-kpi">
+              <div className="et">Sedes con plano · espacios</div>
+              <div className="v">{m ? `${m.sedes_con_plano} · ${num(m.espacios_comercializables)}` : SIN_DATO}</div>
+              <div className="c">{m ? `${pct(m.ocupacion_pct)} de ocupación` : metricasDelCliente?.error ? "su base no se dejó leer" : "sin leer"}</div>
+            </div>
+            <div className="plat-kpi">
+              <div className="et">Ingreso contratado del mes</div>
+              <div className="v">{m ? plata(m.ingreso_contratado_mes) : SIN_DATO}</div>
+              <div className="c">{m ? `${m.usuarios_con_cuenta} con cuenta` : ""}</div>
+            </div>
+          </div>
+          {!m && (
+            <p className="plat-nota" style={{ margin: 0 }}>
+              {metricasPedidas ? (
+                "Leyendo las cifras de los supermercados…"
+              ) : (
+                <>
+                  Sus sedes, espacios e ingreso salen de las cifras de todos los supermercados (dejan una línea en el reporte
+                  de cada uno).{" "}
+                  <button type="button" className="plat-btn mini" onClick={onPedirMetricas}>Leer sus cifras</button>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+        <p className="plat-nota">
+          El detalle espacio por espacio está en la{" "}
+          <button type="button" className="plat-enlace" onClick={() => abrirSesion(c.slug)}>sesión de asesoría</button>{" "}
+          (deja la línea «detalle» en su reporte).
+        </p>
+      </Bloque>
+
+      <Bloque id="f-paso" titulo="Lo último que pasó" der={`últimos ${ficha.historia.dias} días`}>
+        <ul className="plat-lista-hoy">
+          <li>
+            Su base {ficha.base_responde ? "responde" : <b>no responde</b>}; {ficha.correos_sin_salir ? <b>tiene correos sin salir</b> : "no tiene correos sin salir"}.
+          </li>
+        </ul>
+        {ficha.historia.lineas.length === 0 ? (
+          <p className="plat-nota">La plataforma no hizo ni miró nada de este cliente en estos días.</p>
+        ) : (
+          <div className="tabla-scroll">
+            <table>
+              <thead><tr><th>Día</th><th>Qué hizo la plataforma</th><th>Quién</th></tr></thead>
+              <tbody>
+                {ficha.historia.lineas.map((l, i) => (
+                  <tr key={`${l.fecha}-${l.accion}-${i}`}>
+                    <td className="cod">{l.fecha}</td>
+                    <td>{etiquetaAccion(l.accion)}</td>
+                    <td className="cod">{l.operador}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="plat-nota">
+          {plural(ficha.historia.total, "línea", "líneas")} en total: es lo mismo que el cliente lee en su{" "}
+          <button type="button" className="plat-enlace" onClick={() => enlaceReporte(c.slug)}>reporte de transparencia</button>.
+          Lo que pasa adentro del supermercado (contratos, montajes) está en su propia bitácora, que sólo ve él.
+        </p>
+        {supresiones && supresiones.length > 0 && (
+          <>
+            <div className="plat-fig-tit">Sus pedidos de supresión · {plural(supresiones.length, "pedido", "pedidos")}</div>
+            <TablaSupresiones filas={supresiones} error={null} setFilas={setSupresiones} />
+          </>
+        )}
+      </Bloque>
+    </div>
+  );
+}

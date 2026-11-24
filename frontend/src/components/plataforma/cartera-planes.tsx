@@ -169,14 +169,22 @@ function EditorCambiar({ fila, a, onHecho, onCancelar }: {
   );
 }
 
-export function TablaPlanes({ planes, error, onCambio, onSuscripcion }: {
+export function TablaPlanes({ planes, error, onCambio, onSuscripcion, soloSolicitudes = false, deUnCliente = false }: {
   planes: PlanesDeConsola | null;
   error: string | null;
   onCambio: () => void;
   /** «Activar plan» registró una suscripción: la cartera de cobros cambió. */
   onSuscripcion: () => void;
+  /** Sólo las solicitudes de activación, sin la tabla del plan de cada
+   *  cliente («Hoy» de la consola, 2026-11-24). */
+  soloSolicitudes?: boolean;
+  /** La tabla de UN cliente (su ficha, 2026-11-24): las solicitudes sólo si
+   *  hay una pendiente, y sin el título «El plan de cada cliente». */
+  deUnCliente?: boolean;
 }) {
-  const [abierto, setAbierto] = useState<{ slug: string; que: "activar" | "gratis" | "pago" } | null>(null);
+  // `desde`: la fila donde se tocó «Activar plan». El formulario se abre ahí
+  // mismo —en la solicitud o en la fila del plan—, no en la otra tabla.
+  const [abierto, setAbierto] = useState<{ slug: string; que: "activar" | "gratis" | "pago"; desde?: "solicitud" } | null>(null);
   const [descartando, setDescartando] = useState<number | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -204,6 +212,7 @@ export function TablaPlanes({ planes, error, onCambio, onSuscripcion }: {
 
   return (
     <div data-planes-consola>
+      {!(deUnCliente && pendientes.length === 0) && (<>
       <h4 style={{ margin: "0 0 var(--s2)", fontSize: "var(--t-sm)", fontWeight: 700 }}>
         Solicitudes de activación · {plural(pendientes.length, "pendiente", "pendientes")}
       </h4>
@@ -215,25 +224,36 @@ export function TablaPlanes({ planes, error, onCambio, onSuscripcion }: {
           <table>
             <thead><tr><th>Cliente</th><th>Quién la pidió</th><th>Cuándo</th><th /></tr></thead>
             <tbody>
-              {pendientes.map((s) => (
+              {pendientes.map((s) => {
+                const fila = planes.clientes.find((c) => c.slug === s.cliente_slug);
+                const aqui = abierto?.slug === s.cliente_slug && abierto.que === "activar" && abierto.desde === "solicitud";
+                return (
                 <tr key={s.id} data-solicitud={s.cliente_slug}>
-                  <td><div style={{ fontWeight: 600 }}>{s.cliente_nombre ?? s.cliente_slug}</div><span className="cod">{s.cliente_slug}</span></td>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{s.cliente_nombre ?? s.cliente_slug}</div><span className="cod">{s.cliente_slug}</span>
+                    {aqui && fila && (
+                      <EditorActivar fila={fila} precio={planes.precio} onHecho={hecho} onCancelar={() => setAbierto(null)} />
+                    )}
+                  </td>
                   <td className="cod">{s.email}</td>
                   <td className="cod">{s.creada_en ? diaEnColombia(s.creada_en) : SIN_DATO}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    <button type="button" className="plat-btn mini"
-                      onClick={() => setAbierto({ slug: s.cliente_slug, que: "activar" })}>Activar plan</button>{" "}
+                    <button type="button" className="plat-btn mini" aria-expanded={aqui}
+                      onClick={() => setAbierto(aqui ? null : { slug: s.cliente_slug, que: "activar", desde: "solicitud" })}>Activar plan</button>{" "}
                     <button type="button" className="plat-btn mini" disabled={descartando === s.id}
                       onClick={() => { void descartar(s.id); }}>{descartando === s.id ? "Cerrando…" : "Cerrar sin activar"}</button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
 
-      <h4 style={{ margin: "var(--s3) 0 var(--s2)", fontSize: "var(--t-sm)", fontWeight: 700 }}>El plan de cada cliente</h4>
+      </>)}
+      {!soloSolicitudes && (<>
+      {!deUnCliente && <h4 style={{ margin: "var(--s3) 0 var(--s2)", fontSize: "var(--t-sm)", fontWeight: 700 }}>El plan de cada cliente</h4>}
       <div className="tabla-scroll">
         <table>
           <thead><tr><th>Cliente</th><th>Plan</th><th>Último cambio</th><th /></tr></thead>
@@ -244,7 +264,7 @@ export function TablaPlanes({ planes, error, onCambio, onSuscripcion }: {
                   <div style={{ fontWeight: 600 }}>{c.nombre}</div>
                   <span className="cod">{c.slug}</span>
                   {!c.activo && <span className="mut"> · archivado</span>}
-                  {abierto?.slug === c.slug && abierto.que === "activar" && (
+                  {abierto?.slug === c.slug && abierto.que === "activar" && abierto.desde !== "solicitud" && (
                     <EditorActivar fila={c} precio={planes.precio} onHecho={hecho} onCancelar={() => setAbierto(null)} />
                   )}
                   {abierto?.slug === c.slug && abierto.que !== "activar" && (
@@ -284,6 +304,7 @@ export function TablaPlanes({ planes, error, onCambio, onSuscripcion }: {
           </tbody>
         </table>
       </div>
+      </>)}
     </div>
   );
 }

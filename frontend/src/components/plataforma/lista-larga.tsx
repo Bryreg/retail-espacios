@@ -51,9 +51,11 @@ interface ListaLarga<T> {
 export function useListaLarga<T>(
   filas: T[],
   texto: (fila: T) => string,
-  opciones: { rotulo: string; fija?: (fila: T) => boolean; filtro?: ReactNode } = { rotulo: "Buscar" }
+  opciones: { rotulo: string; fija?: (fila: T) => boolean; filtro?: ReactNode; inicial?: string } = { rotulo: "Buscar" }
 ): ListaLarga<T> {
-  const [busca, setBusca] = useState("");
+  // `inicial`: lo que se buscó en la barra de la consola y coincidió con más
+  // de un cliente (2026-11-24).
+  const [busca, setBusca] = useState(opciones.inicial ?? "");
   const [cuantas, setCuantas] = useState(PASO);
   const coinciden = useMemo(() => filtrarPorTexto(filas, busca, texto), [filas, busca, texto]);
   const larga = filas.length > PASO || busca !== "" || !!opciones.filtro;
