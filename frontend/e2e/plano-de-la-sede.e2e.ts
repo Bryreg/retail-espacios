@@ -20,6 +20,7 @@ const AZUL = "rgb(21, 112, 239)";        // --reservado (tema claro)
 const AMBAR = "rgb(206, 138, 10)";       // --entra (tema claro)
 const ROJO = "rgb(216, 52, 46)";         // --ocupado (tema claro)
 const VERDE = "rgb(0, 128, 90)";         // --libre (tema claro)
+const ROJO_TXT = "rgb(179, 39, 32)";     // --ocupado-txt (tema claro): la palabra de la pastilla
 const AZUL_3D = "#7FAEFF";               // el borde del panel del 3D (`STATUS_COLORS.reserved`)
 
 /** Una nevera de tres puertas que se vende por puertas. */
@@ -135,13 +136,18 @@ test("el Plano de la sede: una cara con todas sus partes vendidas cuenta en «Oc
   await mueble("NEV-01").click();
   const pastilla = page.locator("[data-estado-del-mueble]");
   await expect(pastilla).toHaveText("Ocupado");
-  await expect.poll(() => pastilla.evaluate((e) => getComputedStyle(e).color)).toBe(ROJO);
+  await expect.poll(() => pastilla.evaluate((e) => getComputedStyle(e).color)).toBe(ROJO_TXT);
   const nota = page.locator("[data-estado-por-partes]");
   await expect(nota).toBeVisible();
   await expect(nota).toHaveText("Todas sus puertas están vendidas: lo ponen los contratos de sus partes, no uno de la cara entera.");
   await expect(page.locator("[data-estado-por-ocupacion]")).toHaveCount(0);
 
-  // La de una puerta vendida sigue «Vendido en parte».
+  // La de una puerta vendida sigue «Vendido en parte». (Se cierra la ficha
+  // antes: abierta, tapa la nevera de al lado.)
+  const cerrar = page.locator("aside.p2-panel button[aria-label='Cerrar']");
+  await expect(cerrar).toBeVisible();
+  await cerrar.click();
+  await expect(pastilla).toHaveCount(0);
   await filtros.locator("[data-filtro='all']").click();
   await expect(mueble("NEV-02")).toBeVisible();
   await mueble("NEV-02").click();
@@ -173,9 +179,16 @@ test("el Plano de la sede: el cartel del mouse del 3D dice «Reservado», en azu
   await expect(lienzo).toBeVisible();
   const l = await lienzo.boundingBox();
   expect(l).not.toBeNull();
-  await page.mouse.move(l!.x + l!.width / 2, l!.y + l!.height / 2);
+  // El cartel sale con un `pointermove` sobre el mueble, y el rayo se tira en ese
+  // momento: justo después de Escape la cámara todavía se está acomodando y un
+  // solo movimiento cae en el vacío (medido: con 3 s de espera sale al primero;
+  // sin espera, al segundo de seguir moviendo). Se mueve hasta que se vea.
   const cartel = page.locator("[data-estado-del-cartel]");
-  await expect(cartel).toBeVisible();
+  await expect(async () => {
+    await page.mouse.move(l!.x + l!.width / 2 - 30, l!.y + l!.height / 2, { steps: 3 });
+    await page.mouse.move(l!.x + l!.width / 2 + 30, l!.y + l!.height / 2, { steps: 3 });
+    await expect(cartel).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await expect(cartel).toHaveText("Reservado");
   await expect.poll(() => cartel.evaluate((e) => getComputedStyle(e).color)).toBe(AZUL);
 });
