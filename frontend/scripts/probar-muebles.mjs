@@ -6925,7 +6925,7 @@ prueba("el Editor 3D dice de una cara por participación la MISMA palabra que el
     "el 3D dice «Disponible» sin la nota de la ocupación");
   // Y el plano usa la misma nota en su selector (no una copia escrita aparte).
   const plano = sinComentarios(leer("src/components/FloorPlan2D/FloorPlan2D.tsx"));
-  assert.match(plano, /\{estadoVisto !== face\.status && \(\s*<p data-estado-por-ocupacion[^>]*>\s*\{notaDeEstadoPorOcupacion\(rotuloVisto\)\}\s*<\/p>/,
+  assert.match(plano, /\) : estadoVisto !== face\.status && \(\s*<p data-estado-por-ocupacion[^>]*>\s*\{notaDeEstadoPorOcupacion\(rotuloVisto\)\}\s*<\/p>/,
     "el selector del plano no usa la nota compartida");
   assert.ok(!/Hoy se ve «\{rotuloVisto\}»/.test(plano), "el plano conserva su nota escrita aparte");
 });

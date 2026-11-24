@@ -478,6 +478,16 @@ export function resumenDeLasPartes(clase: string, estados: readonly ("corre" | "
   };
 }
 
+/** La nota de la ficha del plano 2D de una cara con TODAS sus partes vendidas
+ *  (sexta tanda, 2026-11-24): la cara dice «Ocupado» sin contrato de la cara
+ *  entera, y se dice de dónde sale. Sin clase conocida, «partes». */
+export function notaDeCaraVendidaPorPartes(clase: string | null | undefined): string {
+  const regla = clase ? claseDe(clase) : undefined;
+  const { los, o } = regla ? concordancia(clase!) : { los: "las", o: "a" };
+  const todos = los === "los" ? "Todos" : "Todas";
+  return `${todos} sus ${regla?.plural ?? "partes"} están vendid${o}s: lo ponen los contratos de sus partes, no uno de la cara entera.`;
+}
+
 /** `Puerta 2 de 3`; sin el «de» si no se sabe cuántas hay. */
 export function textoDeParte(p: ParteRef, de?: number | null): string {
   const regla = claseDe(p.clase);

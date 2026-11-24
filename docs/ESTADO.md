@@ -2069,9 +2069,8 @@ cambió y no hay rutas nuevas**: todo reutiliza ventanas, clases y llamadas que 
   del 3D (por cara; `STATUS_COLORS.reserved` = #7FAEFF, el ámbar queda en `COLOR_EN_PARTE`). La clave
   del 3D dice «Reservado» y «Vendido en parte» por separado; la del 2D son los filtros, que ya decían
   «Vendido en parte» y «Reservados». El «Reservado» a mano no tenía razón escrita para ir en ámbar
-  (era la clave compartida): va azul. **Sigue como estaba** (anotado, no tocado): el borde ámbar del
-  espacio interno «reservado» de una góndola (`slotStatusBorder`; su pastilla, que sale de
-  `STATUS_META.reserved`, ahora es azul). Recorrido: `e2e/plano-reservado.e2e.ts`; pruebas en
+  (era la clave compartida): va azul. El borde del espacio interno «reservado» de una góndola
+  (`slotStatusBorder`) quedó en ámbar hasta la sexta tanda (abajo): ahora es azul. Recorrido: `e2e/plano-reservado.e2e.ts`; pruebas en
   `probar-comercial`, `probar-muebles`, `probar-plano` y `probar-pulido-plano`.
 
 - **Lo que quedaba del Plano de la sede, quinta tanda (aprobado por el dueño).**
@@ -2095,12 +2094,36 @@ cambió y no hay rutas nuevas**: todo reutiliza ventanas, clases y llamadas que 
     `indiceDePartes` —la cuenta del Inicio—: algo vendido es «Vendido en parte» (ámbar); todas las
     partes vendidas, tomada (rojo, como en el Inicio). El punto rojo de cada parte vendida se queda:
     dice CUÁL está vendida.
-  - Anotado, no tocado: el cartel del mouse del 3D (`estadoQueSeVe` sobre `fix.status`) sigue
-    diciendo «Ocupado» de una reserva hecha en Contratos; en el 2D, una cara con TODAS sus partes
-    vendidas se pinta roja pero el filtro «Ocupados» no la cuenta (mira `status` de la cara) y su
-    ficha no dice «Ocupado»; el borde ámbar del espacio interno reservado (arriba).
   Recorrido: `e2e/plano-de-la-sede.e2e.ts`; pruebas en `probar-comercial` (la «quinta tanda»,
   ejecutada) y `probar-muebles` (el panel y el cartel del 3D).
+
+- **Los tres detalles que quedaban anotados, sexta tanda (pedido del dueño).**
+  - *El cartel del mouse del 3D dice «Reservado».* Una reserva viva hecha en Contratos decía
+    «Ocupado» en rojo al pasar el mouse. El panel y el cartel pasan ahora por la misma función,
+    `cartelDeEstado` (`StoreEditor3D.tsx`): reserva viva de la cara A → `STATUS_META.reserved`
+    (azul); si no, `estadoQueSeVe` como antes. El cartel lee las caras que pinta la escena
+    (`reservadas`, de `carasReservadas`), el panel las suyas con la misma función. La pastilla del
+    cartel lleva `data-estado-del-cartel`.
+  - *El borde del espacio interno reservado es azul* (`border-reservado`, la terna `--reservado`),
+    como su pastilla. Lo ocupado sigue rojo y lo libre con el acento.
+  - *Una cara con TODAS sus partes vendidas es «Ocupado» en el 2D*, como en el Inicio: ya se
+    pintaba roja; ahora el filtro la cuenta en «Ocupados» (no en «Libres» ni en «Vendido en
+    parte») y su ficha dice «Ocupado» en rojo, con su nota (`notaDeCaraVendidaPorPartes` en
+    `utils/partes.ts`: «Todas sus puertas están vendidas: lo ponen los contratos de sus partes, no
+    uno de la cara entera.»). La cuenta es la que pinta (`ocupadaPorPartes` = `pintadoDe` da
+    `occupied` sobre una cara libre que no es por participación); las marcas de los filtros llevan
+    las caras así (`MarcasDelMueble.ocupadas`) y una cara ocupada por sus partes no suma en
+    «Vendido en parte». Una cara por participación tomada sigue con su palabra («Tomada»).
+  - Anotado, no tocado: en el 2D una cara por participación tomada al 100 % se pinta roja pero el
+    filtro la cuenta en «Libres» (su `status` es libre), y una reserva viva cuenta a la vez en
+    «Ocupados» y en «Reservados» (la fusión la deja `occupied`); la ficha de una nevera con todas
+    sus puertas vendidas dice en «La cara» «Vendida entera hasta…», que no es cierto; la ficha de
+    una reserva viva dice debajo «Lo dice la ocupación de hoy de sus participaciones» (mira
+    `estadoVisto !== face.status`).
+  Recorrido: `e2e/plano-de-la-sede.e2e.ts` (dos más: la nevera toda vendida y el cartel del mouse;
+  el borde no tiene recorrido porque el servidor ya no deja escribir un espacio interno con estado);
+  pruebas en `probar-comercial` (la «sexta tanda», ejecutada: el filtro) y `probar-muebles`
+  (`cartelDeEstado` ejecutado y el borde).
 
 Pruebas: `e2e/ficha-y-vueltas.e2e.ts` (A–D), `probar-tema` (la terna y su contraste),
 `probar-camara` (el azul del plano y la clave), `probar-comercial` (la vuelta y su rótulo),

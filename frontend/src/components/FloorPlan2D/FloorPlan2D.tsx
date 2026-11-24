@@ -42,7 +42,7 @@ import {
   codigoDeParte, concordancia, disponibilidadDeCara, dispoDeParticipacion, divisionDe, estadoEnElPlano, indiceDePartes, juntasDePartes,
   partirCodigo, piezasDe,
   porParticipacion, puntosDePartesVendidas, sufijoDeParte, vanoDeParte,
-  DONDE_SE_CARGAN, notaDeEstadoPorOcupacion, rotuloPorOcupacion, PALABRA_POR_OCUPACION, textoCortoDeParticipacion, textoDeLoComprometido,
+  DONDE_SE_CARGAN, notaDeCaraVendidaPorPartes, notaDeEstadoPorOcupacion, rotuloPorOcupacion, PALABRA_POR_OCUPACION, textoCortoDeParticipacion, textoDeLoComprometido,
   type DispoDeParticipacion,
 } from "../../utils/partes";
 import { reservaViva, tomadaPorReserva } from "../../utils/estadoComercial";
@@ -168,7 +168,11 @@ type StatusFilter2D = "all" | "free" | "occupied" | "partial" | "reserved" | "ex
  *  por participación con algo comprometido y lugar) y algo reservado (una
  *  reserva de Vender, de la cara o de una parte, o un «Reservado» a mano de
  *  antes). */
-interface MarcasDelMueble { parcial: boolean; reservado: boolean }
+/** Lo que la base dice de cada mueble para los filtros: algo vendido en parte,
+ *  una reserva, y las caras con TODAS sus partes vendidas (`ocupadas`: se
+ *  pintan rojas, como en el Inicio, y cuentan en «Ocupados», no en «Libres»
+ *  ni en «Vendido en parte»; sexta tanda, 2026-11-24). */
+interface MarcasDelMueble { parcial: boolean; reservado: boolean; ocupadas?: ReadonlySet<"A" | "B"> }
 
 /** Accent/case-insensitive normalization: NFD + strip combining marks. */
 function normalizeText(s: string): string {
@@ -197,10 +201,13 @@ function matchesStatusFilter(item: PlacedItem2D, filter: StatusFilter2D, marcas?
   // «Libres» es lo que está libre ENTERO: lo vendido en parte tiene su propio
   // filtro. Antes los dos lo contaban (9 + 5 + 6 + 1 > 16, sin decirlo).
   if (filter === "free" && marcas?.parcial) return false;
+  // Una cara con todas sus partes vendidas está ocupada aunque la cara entera
+  // no tenga contrato (`status` libre): la misma cuenta que la pinta roja.
+  const visto = (cara: "A" | "B", status: SpaceStatus): SpaceStatus => (marcas?.ocupadas?.has(cara) ? "occupied" : status);
   const faces: { status: SpaceStatus; endDate: string }[] = [
-    { status: item.status, endDate: item.endDate },
+    { status: visto("A", item.status), endDate: item.endDate },
   ];
-  if (item.faceB) faces.push({ status: item.faceB.status, endDate: item.faceB.endDate });
+  if (item.faceB) faces.push({ status: visto("B", item.faceB.status), endDate: item.faceB.endDate });
   return faces.some((f) => {
     if (filter === "free")     return f.status === "free";
     if (filter === "occupied") return f.status === "occupied";
@@ -604,6 +611,14 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     const f = muebleDelStore.get(itemId);
     return !!f && porParticipacion(f);
   }, [muebleDelStore]);
+  // Una cara libre con TODAS sus partes vendidas (puertas, tramos,
+  // entrepaños): la que `pintadoDe` pinta roja sin contrato de la cara entera.
+  // La leen el filtro «Ocupados» y la ficha, que antes la daban «Disponible»
+  // (sexta tanda, 2026-11-24). Las caras por participación siguen con su
+  // propia palabra («Tomada»).
+  const ocupadaPorPartes = useCallback((itemId: string, cara: "A" | "B", propio: SpaceStatus): boolean =>
+    propio === "free" && !esPorParticipacion(itemId) && pintadoDe(itemId, cara, propio) === "occupied",
+  [esPorParticipacion, pintadoDe]);
   useEffect(() => {
     // commit() stores the array by reference, so identity equality means this
     // update is the echo of our own commit and must not rebuild the canvas.
@@ -1443,8 +1458,10 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
       const f = muebleDelStore.get(it.id);
       if (!f) continue;
       const caras: ("A" | "B")[] = it.faceB ? ["A", "B"] : ["A"];
+      const ocupadas = new Set(caras.filter((c) => ocupadaPorPartes(it.id, c, (c === "A" ? it.status : it.faceB?.status) ?? "free")));
       const partes = partesConEstado(f, estadoCrudo, sede).filter((p) => !p.pieza);
-      const parcialPorPartes = caras.some((c) => {
+      // Una cara ocupada por sus partes no es además «Vendido en parte».
+      const parcialPorPartes = caras.filter((c) => !ocupadas.has(c)).some((c) => {
         const deLaCara = partes.filter((p) => p.sufijo.startsWith("B·") === (c === "B"));
         return deLaCara.some((p) => p.vendida) && deLaCara.some((p) => !p.vendida);
       });
@@ -1452,10 +1469,11 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
       m.set(it.id, {
         parcial: parcialPorPartes || parcialPorParticipacion,
         reservado: conReserva.has(fullSpaceCode(f.sede || sede, f.code).toUpperCase()),
+        ocupadas,
       });
     }
     return m;
-  }, [items, muebleDelStore, estadoCrudo, sede, dispoDeLaCara]);
+  }, [items, muebleDelStore, estadoCrudo, sede, dispoDeLaCara, ocupadaPorPartes]);
 
   // Search + status filter matching (AND-combined); null set = no filter active
   const normalizedQuery = normalizeText(searchQuery.trim());
@@ -2941,6 +2959,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
               pasillo={pasilloDe.get(selectedItem.id)}
               porParticipacion={esPorParticipacion(selectedItem.id)}
               dispoDeCara={(cara) => dispoDeLaCara(selectedItem.id, cara)}
+              ocupadaPorPartes={(cara) => ocupadaPorPartes(selectedItem.id, cara,
+                (cara === "A" ? selectedItem.status : selectedItem.faceB?.status) ?? "free")}
               onUpdate={updateSelected}
               onRenombrar={aplicarRenombre}
               onIntercambiar={aplicarIntercambio}
@@ -3665,7 +3685,7 @@ type PestanaDelPanel = "venta" | "medidas" | "documentos";
  * está en una pestaña (`probar-plano`), con las mismas guardas.
  */
 function AssignmentPanel({
-  item, items, sede, editMode, isAdmin, initialFace, pasillo, porParticipacion: esPc = false, dispoDeCara,
+  item, items, sede, editMode, isAdmin, initialFace, pasillo, porParticipacion: esPc = false, dispoDeCara, ocupadaPorPartes,
   onUpdate, onRenombrar, onIntercambiar, onVender, onDelete, onDuplicate, onClose,
 }: {
   /** En qué pasillo cae, deducido de la geometría. */
@@ -3676,6 +3696,9 @@ function AssignmentPanel({
   porParticipacion?: boolean;
   /** La ocupación anónima de HOY de una cara por participación (o `null`). */
   dispoDeCara?: (cara: "A" | "B") => DispoDeParticipacion | null;
+  /** ¿Esa cara tiene TODAS sus partes vendidas? (la cuenta que la pinta roja
+   *  en el plano y la pone en «Ocupados»). */
+  ocupadaPorPartes?: (cara: "A" | "B") => boolean;
   item: PlacedItem2D;
   /** Todo el plano: sin los demás muebles no se puede decir si el nombre que se
    *  está escribiendo ya es de otro, que es la comprobación que faltaba acá. */
@@ -3808,17 +3831,21 @@ function AssignmentPanel({
   // «Tomada» o «Parcial» en ese color, y «Contratado» dice cuánto está
   // comprometido y cuánto queda (`textoDeLoComprometido`).
   const dispoPc = esPc ? (dispoDeCara?.(activeFace) ?? null) : null;
+  // Una cara con TODAS sus partes vendidas: «Ocupado», como la pinta el plano
+  // y la cuenta el filtro (sexta tanda, 2026-11-24). Decía «Disponible».
+  const todaVendida = rentable && !esPc && face.status === "free" && (ocupadaPorPartes?.(activeFace) ?? false);
   // Una RESERVA provisional: la fusión la pinta «occupied», pero todavía no es
   // un contrato. El mapa crudo la marca (`reservaViva`), como en el panel del
   // 3D: la ficha dice «Reservado», no «Ocupado» (recorrido de los manuales,
   // 2026-11-20), en el azul y con la regla del plano (`estadoEnElPlano`).
-  const estadoVisto: EstadoPintado = estadoEnElPlano(face.status, dispoPc,
+  const estadoVisto: EstadoPintado = estadoEnElPlano(face.status, todaVendida ? { dispo: "tomado" } : dispoPc,
     tomadaPorReserva(face.status, reservaViva(estadoCrudo, sede, activeCode)));
   const esReserva = estadoVisto === "reserved";
   // «Parcial» se dice «Vendido en parte», como la pastilla de la cabecera y
   // el filtro: GON-03 decía las dos cosas en la misma ficha.
   const porOcupacion = rotuloPorOcupacion(face.status, dispoPc);
   const rotuloVisto = esReserva ? STATUS_LABELS.reserved
+    : todaVendida ? STATUS_LABELS.occupied
     : (porOcupacion === PALABRA_POR_OCUPACION.parcial ? "Vendido en parte" : porOcupacion) ?? STATUS_LABELS[face.status];
   const abrirEnDistribucion = useAbrirEnDistribucion();
 
@@ -4197,7 +4224,11 @@ function AssignmentPanel({
                   {/* El estado de arriba es el de la base; el que se VE de una cara
                       por participación lo pone su ocupación. Se dice, para que el
                       «Disponible» del selector no se lea como «se puede vender». */}
-                  {estadoVisto !== face.status && (
+                  {todaVendida ? (
+                    <p data-estado-por-partes className="p2-msj">
+                      {notaDeCaraVendidaPorPartes(division?.clase)}
+                    </p>
+                  ) : estadoVisto !== face.status && (
                     <p data-estado-por-ocupacion className="p2-msj">
                       {notaDeEstadoPorOcupacion(rotuloVisto)}
                     </p>
@@ -4209,7 +4240,9 @@ function AssignmentPanel({
                   {face.status === "occupied" && (
                     <small>Lo pone el contrato o la reserva. Para liberarlo hay que cancelarlo.</small>
                   )}
-                  {estadoVisto !== face.status && (
+                  {todaVendida ? (
+                    <small data-estado-por-partes>{notaDeCaraVendidaPorPartes(division?.clase)}</small>
+                  ) : estadoVisto !== face.status && (
                     <small data-estado-por-ocupacion>Lo dice la ocupación de hoy de sus participaciones.</small>
                   )}
                 </p>
