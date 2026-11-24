@@ -1940,12 +1940,19 @@ export default function Dashboard() {
     if (pedidoVender && isAdmin) ir("contratos");
   }, [pedidoVender, isAdmin, ir]);
 
-  // Distribuir, al guardar una cara a la que se entró desde Supervisar: vuelve
-  // a Indicadores, que abre Supervisar con el aviso.
+  // Distribuir, al guardar una cara, vuelve a donde se pidió (2026-11-24): a
+  // Contratos («Distribuir la cara» de «Contrato guardado»), a la pantalla
+  // donde estaba abierta la bandeja de Pendientes (`vueltaDeDistribuir`, que
+  // la pantalla comercial reabre) o, como siempre, a Indicadores, que abre
+  // Supervisar con el aviso.
   const pedidoSupervisar = useFixtureStore((s) => s.pedidoSupervisar);
   useEffect(() => {
-    if (pedidoSupervisar && isAdmin) ir("indicadores");
-  }, [pedidoSupervisar, isAdmin, ir]);
+    if (!pedidoSupervisar || !isAdmin) return;
+    const vuelta = useArmazon.getState().vueltaDeDistribuir;
+    if (pedidoSupervisar.a === "contratos") ir("contratos");
+    else if (vuelta) navigate(vuelta.ruta);
+    else ir("indicadores");
+  }, [pedidoSupervisar, isAdmin, ir, navigate]);
 
   /** Contratos, Indicadores e Inicio son la misma pantalla comercial
    *  (`DashboardView`) en otro modo: pasar de uno a otro no la vuelve a montar
@@ -1969,7 +1976,16 @@ export default function Dashboard() {
     if (antes === efectivo) return;
     setVueltaDelPlano((v) => vueltaAlCambiar(v, antes, efectivo, rutaDeAntes));
     const eraComercial = antes === "inicio" || antes === "contratos" || antes === "indicadores";
-    if (eraComercial) useArmazon.getState().cerrarBandeja();
+    if (eraComercial) {
+      // «Distribuir» de una fila de la bandeja necesita la pantalla completa
+      // (el 3D): se anota dónde estaba la bandeja y en qué grupo, para volver
+      // a ella al terminar (2026-11-24; antes se volvía a Indicadores). Salir
+      // al 3D por cualquier otro camino lo olvida.
+      const arm = useArmazon.getState();
+      const aDistribuir = efectivo === "plano3d" && useFixtureStore.getState().enfoque3D?.distribucion?.volver === "supervisar";
+      arm.setVueltaDeDistribuir(aDistribuir && arm.bandejaAbierta ? { ruta: rutaDeAntes, grupo: arm.grupoALaVista } : null);
+      arm.cerrarBandeja();
+    }
   }, [efectivo, rutaActual]);
   const modoComercial: ModoComercial = efectivo === "contratos" ? "vender" : "supervisar";
   const abrirAjustes = () => { setSeccionConfig(null); useArmazon.getState().abrirAjustes("comercial"); };

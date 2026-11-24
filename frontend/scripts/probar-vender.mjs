@@ -119,6 +119,12 @@ const ARCHIVOS_VENDER = [
   "src/components/Contrato/LineaDelContrato.tsx",
   "src/components/Contrato/CamposDelContrato.tsx",
   "src/api/vender.ts",
+  // Reorganización del flujo (2026-11-24): lo que «Contrato guardado» deja
+  // terminar ahí mismo (la planometría de lo recién guardado, «Distribuir la
+  // cara»). Se dibuja en Vender: pasa por todas las guardas, y es la ÚNICA
+  // puerta a las planometrías (abajo, «la planometría se carga con el contrato
+  // ya hecho»).
+  "src/components/Contrato/TerminarLaVenta.tsx",
   // «Editar contrato» (2026-10-22): la confirmación antes de guardar y
   // reenviar, que se abre ENCIMA de la ficha (la mira el proveedor), y las
   // cuentas puras de la edición (lo que cambia, los cortes vencidos, el
@@ -398,6 +404,13 @@ const COMPONENTES_VENDER = new Set([
   "ConfirmarEdicion", "ArrowRight", "ArrowLeft", "FileWarning", "CalendarClock", "GitCompareArrows", "Send",
   "Users", "Wrench",
   "LimiteDelVisor", "Suspense", "AbriendoEl3D", "FallaDelVisor", "VisorDeVenta",
+  // Reorganización del flujo (2026-11-24, decisión del dueño): «Contrato
+  // guardado» deja terminar la venta ahí. `TerminarLaVenta` pinta, de lo
+  // RECIÉN guardado, su código y el campo de planometría de la ficha
+  // (`Planometria`, con ese contrato y ningún otro) o el enlace «Distribuir la
+  // cara»: ni plata, ni nombres, ni contratos ajenos. Sólo con el contrato ya
+  // hecho; el formulario sigue sin planometría (más abajo).
+  "TerminarLaVenta", "Planometria",
   // El visor (`VisorDeVenta.tsx`). Las piezas del editor que usa —la escena,
   // el panel «Cómo va», el HUD y la ficha del envase— se leen abajo
   // (PIEZAS_DEL_VISOR) con las mismas guardas que el resto de Vender.
@@ -1935,9 +1948,13 @@ prueba("Vender sólo usa el `leaseId` del contrato que se edita, y nunca lo pint
   const hits = [];
   for (const f of ["src/components/Contrato/ModoVender.tsx", "src/components/Contrato/Contrato.tsx",
     "src/components/Contrato/LineaDelContrato.tsx", "src/components/Contrato/CamposDelContrato.tsx",
-    "src/components/Contrato/ConfirmarEdicion.tsx", "src/components/Contrato/VisorDeVenta.tsx"].filter(hay)) {
+    "src/components/Contrato/ConfirmarEdicion.tsx", "src/components/Contrato/VisorDeVenta.tsx",
+    // «Contrato guardado» (2026-11-24): además del que se edita, Vender conoce
+    // los contratos que ACABA de guardar, para colgarles su planometría
+    // (`leaseId={p.contrato}`): ninguno ajeno, y tampoco se pinta.
+    "src/components/Contrato/TerminarLaVenta.tsx"].filter(hay)) {
     sinComentarios(leer(f)).split("\n").forEach((l, k) => {
-      if (/leaseId|lease_id/.test(l) && !/edita\??\.leaseId|lease_id: edita\.leaseId/.test(l)) hits.push(`${f}:${k + 1} — ${l.trim().slice(0, 110)}`);
+      if (/leaseId|lease_id/.test(l) && !/edita\??\.leaseId|lease_id: edita\.leaseId|^\s*leaseId=\{p\.contrato\}$/.test(l)) hits.push(`${f}:${k + 1} — ${l.trim().slice(0, 110)}`);
       if (/>\s*\{[^}]*leaseId[^}]*\}\s*</.test(l)) hits.push(`${f}:${k + 1} pinta el leaseId`);
     });
   }
@@ -1948,14 +1965,21 @@ prueba("Vender sólo usa el `leaseId` del contrato que se edita, y nunca lo pint
   assert.doesNotMatch(sinComentarios(leer("src/utils/edicionDeContrato.ts")), /\bnota\b|notes|observation/);
 });
 
-/* ── la planometría no es de Vender (decisión de la dueña, 2026-10-20) ──────
-   Se carga SÓLO en Supervisar, en la ficha del espacio, con el contrato ya
-   hecho. Reemplaza, más estricta, a las guardas de la lámina adjunta y de la
-   subida después de guardar: ni Vender ni nada de lo que Vender importa
-   (siguiendo los imports, de verdad) llega al módulo de planometrías ni a una
-   ruta `/planometria`, y ninguna ficha de Vender tiene un campo de archivo
-   para ella. */
-console.log("\nvender · la planometría se carga en Supervisar, nunca en Vender");
+/* ── la planometría se carga con el contrato YA HECHO ──────────────────────
+   Decisión de la dueña (2026-10-20): la planometría no es del formulario de
+   Vender; se carga en Supervisar, en la ficha del espacio, con el contrato ya
+   hecho. Decisión del dueño (2026-11-24, reorganización del flujo): también
+   en «Contrato guardado», que es el contrato ya hecho, para no tener que ir a
+   otra pantalla a terminar la venta.
+
+   Lo que se guarda acá: el FORMULARIO y todo lo que importa (siguiendo los
+   imports, de verdad) siguen sin llegar al módulo de planometrías ni a una
+   ruta `/planometria`, y ninguna ficha tiene un campo de archivo para ella.
+   La ÚNICA puerta es `TerminarLaVenta.tsx`, que sólo se monta en «Contrato
+   guardado» —nunca en una reserva ni en una edición— y sólo con los contratos
+   que se acaban de guardar. */
+const PUERTA_A_LA_PLANOMETRIA = "src/components/Contrato/TerminarLaVenta.tsx";
+console.log("\nvender · la planometría se carga con el contrato ya hecho: en «Contrato guardado» o en la ficha, nunca en el formulario");
 {
   const resolver = (desde, ruta) => {
     if (!ruta.startsWith(".")) return null;
@@ -1977,15 +2001,50 @@ console.log("\nvender · la planometría se carga en Supervisar, nunca en Vender
     ];
   };
   const alcanzados = new Set();
-  const cola = ARCHIVOS_VENDER.filter(hay);
+  /** Quién importa la puerta: tiene que ser «Contrato guardado» y nadie más. */
+  const entranPorLaPuerta = [];
+  const cola = ARCHIVOS_VENDER.filter(hay).filter((f) => f !== PUERTA_A_LA_PLANOMETRIA);
   while (cola.length) {
     const f = cola.pop();
     if (alcanzados.has(f) || !/\.(ts|tsx)$/.test(f)) continue;
     alcanzados.add(f);
-    for (const r of importsDe(f)) { const x = resolver(f, r); if (x && !alcanzados.has(x)) cola.push(x); }
+    for (const r of importsDe(f)) {
+      const x = resolver(f, r);
+      // La puerta no se sigue: lo que hay detrás (el campo de la ficha) es lo
+      // que NADIE más de Vender puede alcanzar.
+      if (x === PUERTA_A_LA_PLANOMETRIA) { entranPorLaPuerta.push(f); continue; }
+      if (x && !alcanzados.has(x)) cola.push(x);
+    }
   }
 
-  prueba(`Vender y todo lo que importa (${alcanzados.size} archivos) no llegan a las planometrías`, () => {
+  prueba("la única puerta de Vender a las planometrías es «Contrato guardado» (2026-11-24): nunca el formulario, una reserva ni una edición", () => {
+    assert.ok(hay(PUERTA_A_LA_PLANOMETRIA), `no está ${PUERTA_A_LA_PLANOMETRIA}`);
+    assert.deepEqual(entranPorLaPuerta, [RUTA_MODO], "algo más que la ficha de Vender monta la puerta a las planometrías");
+    // Se monta UNA vez, adentro de «Contrato guardado» (`Cerrado`), y sólo si
+    // lo guardado es un contrato nuevo que espera algo.
+    const desde = modoCodigo.indexOf("function Cerrado(");
+    const hasta = modoCodigo.indexOf("function Ficha(");
+    assert.ok(desde > 0 && hasta > desde, "no se encontró «Contrato guardado» (`Cerrado`) antes de la ficha");
+    assert.equal((modoCodigo.match(/<TerminarLaVenta\b/g) || []).length, 1, "la puerta se monta más de una vez");
+    assert.match(modoCodigo.slice(desde, hasta), /\{!reserva && !editado && porTerminar\.length > 0 && \(\s*<TerminarLaVenta\b/,
+      "la puerta no está en «Contrato guardado», o se monta en una reserva o en una edición");
+    assert.match(modoCodigo.slice(desde, hasta), /const porTerminar = !reserva && !editado \? datos\.porTerminar \?\? \[\] : \[\];/);
+    // Lo que hay para terminar sale de lo que el guardado contestó, y nunca
+    // de una reserva ni de una edición.
+    assert.match(codigo("src/components/Contrato/Contrato.tsx"), /const porTerminar = edita \|\| tipo === "reserva" \? \[\] : porTerminarDeLaVenta\(resp, /,
+      "lo que «Contrato guardado» deja terminar no sale de la respuesta del guardado");
+    // La puerta: el campo de la ficha con el contrato recién guardado, y nada
+    // de Supervisar, de las participaciones ni de la plata.
+    const puerta = sinComentarios(leer(PUERTA_A_LA_PLANOMETRIA));
+    assert.deepEqual(importsDe(PUERTA_A_LA_PLANOMETRIA), ["./Planometria"], "la puerta importa algo más que el campo de la ficha");
+    assert.match(puerta, /<Planometria\s+spaceCode=\{p\.espacio\}\s+leaseId=\{p\.contrato\}\s+isAdmin/, "la planometría no se cuelga del contrato recién guardado");
+    assert.doesNotMatch(puerta, /type=["']file["']|\$|negotiated|valor|tarifa/i, "la puerta tiene un campo propio o habla de plata");
+    // «Distribuir la cara» SALE de Vender (el 3D): acá es sólo un enlace.
+    assert.match(puerta, /<button type="button" className="enlace" onClick=\{\(\) => onDistribuir\(p\.fixtureId, p\.cara\)\} data-distribuir-la-cara>\s*Distribuir la cara\s*<\/button>/);
+    assert.doesNotMatch(puerta, /Distribucion\/|distribucionStore|zonas?\b/i, "la puerta dibuja o lee algo de la distribución");
+  });
+
+  prueba(`el formulario de Vender y todo lo que importa (${alcanzados.size} archivos) no llegan a las planometrías`, () => {
     assert.ok(alcanzados.size > ARCHIVOS_VENDER.length, "no se siguió ningún import: la guarda no prueba nada");
     assert.ok(alcanzados.has("src/components/StoreEditor3D/StoreEditor3D.tsx"), "no se siguió el import perezoso del visor");
     const hits = [];
@@ -2011,7 +2070,8 @@ console.log("\nvender · la planometría se carga en Supervisar, nunca en Vender
       "src/components/Contrato/LineaDelContrato.tsx", "src/components/Contrato/CamposDelContrato.tsx"]) {
       if (/type=["']file["']/.test(sinComentarios(leer(f)))) hits.push(`${f}: un campo de archivo en el contrato`);
     }
-    if (SUP) for (const r of SUP.regiones) if (/<\s*Planometria\b/.test(r.texto)) hits.push(`${r.archivo}${r.nombre ? ` (${r.nombre})` : ""}: dibuja <Planometria> en Vender`);
+    // (La puerta de «Contrato guardado» es la única que la dibuja: la prueba de arriba dice dónde y cuándo.)
+    if (SUP) for (const r of SUP.regiones) if (r.archivo !== PUERTA_A_LA_PLANOMETRIA && /<\s*Planometria\b/.test(r.texto)) hits.push(`${r.archivo}${r.nombre ? ` (${r.nombre})` : ""}: dibuja <Planometria> en Vender`);
     // «Aire y pines»: lo que era «+ Correo y nota» es una fila plegable que dice
     // exactamente eso, y lo que abre no menciona la planometría.
     assert.match(modoCodigo, /<span>Correo y nota para el proveedor <span className="opc">· opcional<\/span><\/span>/, "el desplegable sigue ofreciendo la planometría");

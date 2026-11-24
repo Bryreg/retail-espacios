@@ -1343,8 +1343,11 @@ es un contrato o una reserva (sí hasta cuándo: «tomado hasta el 31 mar»). Lo
 servidor le manda a Vender salen neutros (`frase_tomada`, `vender._fila_de_rechazo`: ««X» está
 tomado del 2 nov al 30 nov: ajustá las fechas.», «Con esas fechas no entra: revisá la
 distribución en Supervisar.»), y un rechazo del guardado del plano se dice con una frase
-genérica, nunca con su `message`. **La planometría se carga sólo en Supervisar** (la ficha del
-espacio, con el contrato ya hecho), nunca en Vender ni en una reserva. El modo Distribución depende de UNA condición, `distribucionALaVista`
+genérica, nunca con su `message`. **La planometría se carga con el contrato ya hecho** —en la ficha
+del espacio, en su fila de Pendientes o, desde el 2026-11-24, en «Contrato guardado»
+(`TerminarLaVenta.tsx`, la ÚNICA puerta de Vender a las planometrías, que sólo conoce los contratos
+recién guardados)—, nunca en el formulario de Vender ni en una reserva. Ver *Reorganización del
+flujo (2026-11-24)*. El modo Distribución depende de UNA condición, `distribucionALaVista`
 (`StoreEditor3D.tsx`): sin Presentar, sin `privadoPara`, fuera del visor de Vender, sin reunión
 y sin primera persona; adentro, Presentar y la lámina están deshabilitados, y el visor de Vender
 nunca le pasa la capa a la escena (`probar-vender`). Vender dice «Por participación · queda
@@ -1955,6 +1958,76 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Reorganización del flujo (2026-11-24)
+
+Decisión del dueño, al leer los manuales: «una tarea empieza en una pantalla y el botón para
+terminarla está en otra». **No es un rediseño**: no cambió un color, un tamaño ni una tarjeta. Lo
+que cambió es DÓNDE se abre una ventana que ya existía y a dónde vuelve la persona al terminar.
+Regla de trabajo para lo que siga: reusar los componentes y las clases que hay; si algo pide diseñar
+algo nuevo, no se hace: se anota. **Ninguna regla del servidor cambió**: el aviso de montaje sigue
+esperando el plano de la cara (*El correo de montaje espera al plano de la cara*).
+
+**1. «Contrato guardado» deja terminar la venta ahí.** Antes: guardar → Indicadores → la ficha del
+espacio → adjuntar (tres pantallas); y un porcentaje, además, Pendientes o el plano para
+distribuirlo. Ahora, en la misma tarjeta:
+
+- por cada espacio recién guardado cuyo aviso espera la planometría, el campo de la ficha
+  (`Contrato/Planometria.tsx`, con ese contrato) y su mismo mensaje de qué pasó con el aviso; el
+  paso «Aviso de montaje» de «Qué pasa ahora» lo sigue (`pasoDelAvisoAlTerminar`);
+- por cada porcentaje de cara, el enlace «Distribuir la cara»: abre la distribución de siempre (el
+  3D) y **vuelve a Contratos**, con «Contrato guardado» como estaba y lo que pasó anotado.
+- «Ver la ficha» y «Armar otro contrato» siguen. Una reserva o una edición no ofrecen nada de esto.
+
+Cómo: el guardado ya contestaba qué contratos quedaban esperando (`avisos.montaje_pendiente`, con
+`contratos` y `participaciones`); `porTerminarDeLaVenta` (`utils/montajeDelContrato.ts`, pura) arma
+la lista y viaja en `ResumenContrato.porTerminar`. La pinta `Contrato/TerminarLaVenta.tsx`, que es
+**la única puerta de Vender a las planometrías**: el formulario sigue sin campo de archivo (decisión
+de la dueña, 2026-10-20: la planometría se carga con el contrato ya hecho) y `probar-vender` vigila
+que la puerta se monte sólo en «Contrato guardado», con los contratos recién guardados y sin plata.
+La vuelta de Distribuir: `PedidoDeDistribucion.volver` ahora es `"supervisar" | "contratos"`
+(`VueltaDeDistribuir`, `fixtureStore.ts`); la pantalla comercial se desmonta al ir al 3D, así que lo
+guardado espera en el armazón (`ventaPorRetomar`, `armazonStore.ts`) y se retoma al volver
+(`conLaCaraDistribuida`).
+
+**2. Pendientes resuelve en el sitio.** La fila abre la MISMA ventana que antes se abría en otro
+módulo, encima de la bandeja; al resolver, la fila sale de la lista y la bandeja sigue abierta.
+
+| Fila | Antes | Ahora |
+|---|---|---|
+| Falta planometría → «Cargar planometría» | cerraba la bandeja y abría la ficha en Indicadores | abre la carga EN la fila (`Planometria`); arriba queda «Listo: … ya tiene su planometría.» y lo del aviso |
+| Contratado sin montar / Montaje sin reporte | «Ir a Montajes» (otra pantalla, la fila marcada) | «Registrar montaje»: el formulario de Montajes en un cajón encima |
+| No se pudo montar | sólo abría la ficha | «Resolver»: el registro (`VerificarMontaje`) con «Registrar de nuevo» |
+| Falta distribuir → «Distribuir» | iba al 3D y volvía a Indicadores | va al 3D (necesita la pantalla completa) y **vuelve a la bandeja**, en la pantalla y el grupo donde estaba |
+
+Las reservas, «Renovar», las ventas por cargar y los planogramas ya se resolvían en el sitio y no se
+tocaron. Cómo: `components/Montaje/MontajeEnElSitio.tsx` importa de `pages/MountView.tsx` el
+formulario conectado (`FormularioDelTablero`) y el espacio armado desde el plano
+(`pendienteDelCodigo`): nada se copió. El verbo del botón es el de Montajes (`accionDelContrato`,
+`utils/montajes.ts`). La vuelta a la bandeja la anota el armazón al salir al 3D con la bandeja
+abierta (`vueltaDeDistribuir`, `Dashboard.tsx`).
+
+**3. El Inicio de quien trabaja en la tienda le deja hacer su trabajo.** Antes: Inicio → Montajes →
+filtrar → abrir el formulario. Ahora «Pendientes de hoy» le lista cada montaje por resolver —los
+mismos que cuenta «Montajes por resolver»— con el botón de su fila de Montajes («Registrar
+montaje», «Ver registro», «Ver qué corregir», «Ver la guía»), que abre ahí esa ventana; al guardar
+se vuelve al Inicio con «Listo: … quedó reportado como montado.». Sin plata: ni la fila ni lo que
+abre la llevan (`probar-lista-montajes`). Montajes sigue igual.
+
+**Lo que NO se hizo, a propósito** (decisiones del dueño):
+
+- **«Montado, sin verificar» de un contrato no tiene fila en Pendientes** (sólo los planogramas
+  la tienen): sumarla cambia qué cuenta la pastilla roja. Si se quiere, la ventana ya está
+  (`VerificarMontaje` por `MontajeEnElSitio`).
+- En Montajes, «Adjuntar planometría» y «Ubicar la zona» siguen llevando a la ficha y al 3D con la
+  barra «Volver a Montajes» (2026-11-22): Montajes no se tocó.
+- En la fila «Montaje sin reporte» de un contrato al que además le falta la planometría, Pendientes
+  ofrece «Registrar montaje» (lo que resuelve ESA fila) y Montajes, «Adjuntar planometría» (su
+  primera fila pendiente): las dos cosas están en la bandeja, cada una en su sección.
+
+Pruebas: `e2e/reorganizacion.e2e.ts` (los tres cambios, de punta a punta), `probar-montajes`
+(`porTerminarDeLaVenta`, `pasoDelAvisoAlTerminar`), `probar-lista-montajes` (el verbo, las piezas
+reusadas, sin plata), `probar-vender` (la puerta), `probar-distribucion` (la vuelta).
 
 ### Un solo nombre por mueble (2026-11-24)
 

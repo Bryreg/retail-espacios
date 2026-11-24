@@ -200,3 +200,25 @@ export function queHacerSegunElMotivo(motivo: string | null | undefined, esAdmin
     default: return "Lee la nota de quien registró, resuélvelo y registra el montaje de nuevo.";
   }
 }
+
+/** El verbo del botón de un montaje de CONTRATO según su estado: el de la
+ *  lista de Montajes, que es también el que llevan la fila de Pendientes y la
+ *  del Inicio de quien trabaja en la tienda (reorganización del flujo,
+ *  2026-11-24: la misma ventana, abierta ahí mismo). Verificar y resolver son
+ *  de administración; el trabajador mira el registro. `probar-montajes` vigila
+ *  que Montajes diga lo mismo. */
+export function accionDelContrato(estado: EstadoDeMontaje, esAdmin: boolean): string {
+  if (filtroDe(estado) === "sin_montar") return "Registrar montaje";
+  if (estado === "sin_verificar") return esAdmin ? "Verificar montaje" : "Ver registro y foto";
+  if (estado === "no_realizado") return esAdmin ? "Resolver" : "Ver registro";
+  if (estado === "no_coincide") return "Ver qué corregir";
+  return "Ver registro y foto";
+}
+
+/** Lo que se dice al volver de registrar un montaje: «Listo: PUN-02 quedó
+ *  reportado como montado.» (la frase de Montajes). */
+export function textoDelMontajeRegistrado(codigo: string, estado: "montado" | "no_montado"): string {
+  return estado === "montado"
+    ? `Listo: ${codigo} quedó reportado como montado.`
+    : `Listo: ${codigo} quedó reportado como no montado, con el motivo.`;
+}

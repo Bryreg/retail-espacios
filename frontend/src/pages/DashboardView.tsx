@@ -42,7 +42,7 @@ import {
   fetchMounts, estadoMontaje, MOTIVO_LABEL,
   type MountConfirmation, type MountMotivo,
 } from "../api/mounts";
-import { archivosDelContrato, reportesPorCodigo, reporteDelContrato } from "../utils/montajeDelContrato";
+import { archivosDelContrato, conLaCaraDistribuida, reportesPorCodigo, reporteDelContrato } from "../utils/montajeDelContrato";
 import type { Space } from "../types";
 import {
   contractPhase,
@@ -63,7 +63,7 @@ import SeasonPicker, { describeRange, hoyComoRango, type DateRange } from "../co
 import Libera from "../components/Libera/Libera";
 import { claveDePrecio, diaCorto, fechaCorta, money, rangoCorto } from "../components/Contrato/Contrato";
 import type { ResumenContrato } from "../components/Contrato/Contrato";
-import Planometria from "../components/Contrato/Planometria";
+import Planometria, { textoDelAvisoDeMontaje } from "../components/Contrato/Planometria";
 import CancelarContrato from "../components/Contrato/CancelarContrato";
 import { inclusiveDays, parseISODate, toISODate, upcomingSeasons } from "../types/seasons";
 /* El parte —la zona superior escrita en prosa— salió de las dos pantallas.
@@ -121,7 +121,10 @@ import {
   aCsv, bajarCsv, canonContraTarifa, diasHasta, faseParaCsv, fechaParaCsv, montajesDelMes, montajesPorResolver, venceEn, variacion,
   type EstadoDeMontaje,
 } from "../utils/indicadores";
-import { chipDelMontaje, estadoDelPlanograma, leTocaMontar, queHacerSegunElMotivo } from "../utils/montajes";
+import {
+  accionDelContrato, chipDelMontaje, estadoDelPlanograma, leTocaMontar, montajeAResolver, queHacerSegunElMotivo, TEXTO_DEL_ESTADO,
+  type EstadoDeMontaje as EstadoDelMontaje,
+} from "../utils/montajes";
 import { getMetas, getSerieDeCanon, metaDeLaSede, type Metas, type SerieDeCanon } from "../api/indicadores";
 import type { OcupacionOut, TerminoOut } from "../api/participaciones";
 import { espacioDeLaCara, leerCara } from "../api/participaciones";
@@ -183,7 +186,11 @@ function Bajando({ que }: { que: string }) {
   );
 }
 const VerGuia = lazy(() => import("../components/Guia/VerGuia"));
+// El montaje de un contrato, abierto donde está la persona (Pendientes, el
+// Inicio): la misma ventana de Montajes. Baja a pedido, con ese pedazo.
+const MontajeEnElSitio = lazy(() => import("../components/Montaje/MontajeEnElSitio"));
 import type { MontajePendiente } from "../api/montajesPendientes";
+import type { AvisoDeMontaje } from "../api/planograms";
 import type { CobroPorVentas } from "../api/cobros";
 import type { ReservaDeEspacio } from "../api/reservas";
 import {
@@ -5070,6 +5077,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  si la sede vende alguna cara así (si no, no se pide nada). */
   const revisionPc = useRevisionDeParticipaciones({ sede, activo: isAdmin && hayParticipaciones, muebles: fixtures });
   const abrirEnDistribucion = useAbrirEnDistribucion("supervisar");
+  /** «Distribuir la cara» de «Contrato guardado»: al terminar vuelve a Contratos. */
+  const distribuirDesdeContratos = useAbrirEnDistribucion("contratos");
 
   /** La OTRA mitad del desfase: contratos que viven sólo en el JSON del layout.
    *
@@ -5189,6 +5198,23 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
 
   const [revisarMontajeDe, setRevisarMontajeDe] = useState<number | null>(null);
   const [guiaParaMandar, setGuiaParaMandar] = useState<number | null>(null);
+  /** La guía de un planograma que quien mira no revisa: sólo para mirarla
+   *  (el Inicio de quien trabaja en la tienda, como su fila de Montajes). */
+  const [guiaParaVer, setGuiaParaVer] = useState<number | null>(null);
+  /** El montaje de un contrato abierto ACÁ (reorganización del flujo,
+   *  2026-11-24): la ventana de Montajes —«Registrar montaje», «Verificar
+   *  montaje», «Resolver»— sin ir a Montajes. `registrar`: el formulario (si
+   *  no, el registro); `enCajon`: se abrió desde la bandeja de Pendientes y el
+   *  formulario va en un cajón encima de ella (si no, ocupa la pantalla, como
+   *  en Montajes). */
+  const [montajeAbierto, setMontajeAbierto] = useState<{ codigo: string; registrar: boolean; enCajon: boolean } | null>(null);
+  /** «Listo: PUN-02 quedó reportado como montado.», en el Inicio. */
+  const [avisoDelInicio, setAvisoDelInicio] = useState<string | null>(null);
+  /** «Cargar planometría» de una fila de Pendientes: el contrato cuya carga
+   *  está abierta en la fila (`lease_id`). */
+  const [planometriaAbierta, setPlanometriaAbierta] = useState<number | null>(null);
+  // Cerrar la bandeja cierra la carga que quedó abierta en una fila.
+  useEffect(() => { if (!bandejaAbierta) setPlanometriaAbierta(null); }, [bandejaAbierta]);
   const [avisoDeSupervision, setAvisoDeSupervision] = useState<string | null>(null);
   /** «Se canceló el contrato de … en …»: arriba de Indicadores, donde se
    *  canceló (la ficha se cierra). */
@@ -5654,6 +5680,29 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   const [avisoDeDistribucion, setAvisoDeDistribucion] = useState<string | null>(null);
   useEffect(() => {
     if (soloLaCuenta || !pedidoSupervisar || !isAdmin) return;
+    const arm = useArmazon.getState();
+    // «Distribuir la cara» de «Contrato guardado» (2026-11-24): vuelve a
+    // Contratos con lo guardado como estaba, y lo que pasó anotado en su cara.
+    if (pedidoSupervisar.a === "contratos") {
+      useFixtureStore.getState().soltarPedidoSupervisar();
+      const v = arm.ventaPorRetomar;
+      arm.setVentaPorRetomar(null);
+      if (v) {
+        ultimoGuardado.current = v.ultimo;
+        setCerrado(conLaCaraDistribuida(v.resumen, v.fixtureId, v.cara, pedidoSupervisar.aviso));
+      }
+      return;
+    }
+    // «Distribuir» de una fila de la bandeja de Pendientes: vuelve a la
+    // bandeja, en la pantalla y el grupo donde estaba (antes, a Indicadores).
+    const vuelta = arm.vueltaDeDistribuir;
+    if (vuelta) {
+      useFixtureStore.getState().soltarPedidoSupervisar();
+      arm.setVueltaDeDistribuir(null);
+      arm.abrirBandeja(vuelta.grupo);
+      setAvisoDeDistribucion(pedidoSupervisar.aviso);
+      return;
+    }
     useFixtureStore.getState().soltarPedidoSupervisar();
     setModo("supervisar");
     setAvisoDeDistribucion(pedidoSupervisar.aviso);
@@ -5896,15 +5945,26 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     leaseId: entry.leaseId,
     onClick: () => editarFila(entry, { enFicha: false, seccion }),
   }] : undefined);
-  /** «Ir a Montajes» de una fila que espera el reporte del montaje
-   *  («Contratado sin montar», «Montaje sin reporte»): Montajes con ESE
-   *  espacio marcado, donde se registra. «Montaje sin reporte» ofrecía sólo
-   *  «Editar contrato», que no resuelve un montaje sin reporte (recorrido de
-   *  los manuales, 2026-11-20). */
-  const accionMontajes = (entry: FaceEntry) => (onIrAMontajes ? {
-    texto: "Ir a Montajes", icono: <ClipboardCheck {...ICONO_TARJETA} />,
-    onClick: () => onIrAMontajes(fullSpaceCode(entry.fixture.sede || sede, entry.code)),
-  } : undefined);
+  /** Abrir el montaje de un contrato donde está la persona: el formulario de
+   *  «Registrar montaje» o su registro («Verificar montaje», «Resolver»).
+   *  Desde la bandeja de Pendientes (o desde «Para revisar» de Indicadores),
+   *  el formulario va en un cajón encima; desde una fila del Inicio ocupa la
+   *  pantalla, como en Montajes. */
+  const abrirMontaje = useCallback((codigo: string, registrar: boolean) => {
+    setAvisoDeSupervision(null);
+    setAvisoDelInicio(null);
+    setMontajeAbierto({ codigo, registrar, enCajon: useArmazon.getState().bandejaAbierta || !inicio });
+  }, [inicio]);
+  /** El botón de una fila de Pendientes que espera algo de su montaje, con el
+   *  verbo de Montajes (`accionDelContrato`): «Registrar montaje» de lo que no
+   *  tiene reporte («Contratado sin montar», «Montaje sin reporte») y
+   *  «Resolver» de lo que no se pudo montar. Abre ACÁ la ventana de Montajes
+   *  (2026-11-24): antes decía «Ir a Montajes» y llevaba allá, con la fila
+   *  marcada, a buscar el botón. */
+  const accionMontajes = (entry: FaceEntry, estado: EstadoDelMontaje = "sin_montar") => ({
+    texto: accionDelContrato(estado, isAdmin), icono: <ClipboardCheck {...ICONO_TARJETA} />,
+    onClick: () => abrirMontaje(fullSpaceCode(entry.fixture.sede || sede, entry.code), !montajeDe(entry)),
+  });
   /** Salir de una edición (sin cambios, ya guardada o tras un 409): a
    *  Supervisar, con la base releída, y el foco al botón que la abrió. */
   const [enfocarAlVolver, setEnfocarAlVolver] = useState(0);
@@ -5997,6 +6057,20 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       ),
     [reportesDeMontaje, sede],
   );
+
+  /** Se registró un montaje acá: el reporte entra a la lista (su fila sale de
+   *  Pendientes y del Inicio) y se dice dónde está la persona. */
+  const montajeRegistrado = (m: MountConfirmation, texto: string) => {
+    setMontajes((prev) => [m, ...prev]);
+    // Dónde se lee el «Listo»: arriba de la lista (la bandeja o «Para
+    // revisar») si se abrió desde ahí; si no, arriba del Inicio.
+    if (montajeAbierto?.enCajon) setAvisoDeSupervision(texto); else setAvisoDelInicio(texto);
+    setMontajeAbierto(null);
+  };
+  const montajeVerificado = useCallback((m: MountConfirmation) => {
+    setMontajes((prev) => prev.map((x) => (x.id === m.id ? { ...x, verificacion: m.verificacion } : x)));
+  }, []);
+  const cerrarMontaje = useCallback(() => setMontajeAbierto(null), []);
 
   const [mapQuery, setMapQuery] = useState("");
   const [mapFilter, setMapFilter] = useState<MapFilter>("todos");
@@ -6799,6 +6873,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     if (mandaLaCuenta) useArmazon.getState().setCuentaPendientes(attentionCount);
   }, [mandaLaCuenta, attentionCount]);
   const grupoDeRevision: GrupoDeRevision = grupoElegido ?? grupoParaAbrir(cuentasDeRevision);
+  /** El grupo que la bandeja tiene a la vista viaja al armazón: si una fila
+   *  lleva al 3D («Distribuir»), al terminar se vuelve a ESE grupo. */
+  useEffect(() => {
+    if (!soloLaCuenta && bandejaAbierta) useArmazon.getState().setGrupoALaVista(grupoDeRevision);
+  }, [soloLaCuenta, bandejaAbierta, grupoDeRevision]);
 
   /** Al primer ingreso del día, si hay algo con fecha límite hoy, la bandeja
    *  se abre sola (rediseño UX 2026-10). Se recuerda por quien mira, en este
@@ -6939,15 +7018,20 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     return () => window.clearTimeout(t);
   }, [bandejaAbierta, avisoDelMontaje]);
 
-  /** «Cargar planometría»: la ficha del espacio, con la planometría de ese
-   *  contrato arriba. */
-  const cargarPlanometria = (f: MontajePendiente, rotulo: string) => {
-    const m = muebleDelEspacio(f.espacio);
-    if (!m) return;
-    revisar(m.fixture, m.cara);
-    // Con el contrato de la fila: el que la espera puede arrancar más adelante
-    // y no ser el que corre hoy (`active_lease`).
-    setPlanometriaPedida({ codigo: f.espacio.toUpperCase(), leaseId: f.lease_id, rotulo });
+  /** «Cargar planometría» de una fila de Pendientes (2026-11-24): la carga se
+   *  abre EN la fila, con el contrato que la espera (`lease_id`: puede
+   *  arrancar más adelante y no ser el que corre hoy). Antes abría la ficha
+   *  del espacio en Indicadores. Otro toque la cierra. */
+  const cargarPlanometria = (f: MontajePendiente) => {
+    setAvisoDeSupervision(null);
+    setPlanometriaAbierta((x) => (x === f.lease_id ? null : f.lease_id));
+  };
+  /** Se cargó: la fila sale de la lista y arriba queda dicho qué pasó con el
+   *  aviso de montaje (el mismo mensaje de la ficha). */
+  const planometriaCargada = (_f: MontajePendiente, rotulo: string, aviso: AvisoDeMontaje | null) => {
+    setPlanometriaAbierta(null);
+    setAvisoDeSupervision(`Listo: ${rotulo} ya tiene su planometría.${aviso ? ` ${textoDelAvisoDeMontaje(aviso)}` : ""}`);
+    faltaPlanometria.recargar();
   };
 
   /** «Adjuntar planometría» de Montajes (2026-11-22): la ficha del espacio en
@@ -7541,7 +7625,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                 sede={sede}
                 filas={planometriaPorGrupo.hoy}
                 titulo={tituloDeSeccion("falta_planometria", "hoy", planometriaPorGrupo.hoy.map((f) => f.dias_para_empezar))}
+                abierta={planometriaAbierta}
                 onCargar={cargarPlanometria}
+                onCargada={planometriaCargada}
               />
             )}
             {/* Los planogramas: montados por revisar, no coinciden,
@@ -7587,6 +7673,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                       : "sin motivo"}
                     selected={selected?.id === entry.fixture.id}
                     onSelect={() => revisar(entry.fixture, entry.face)}
+                    /* «Resolver», acá mismo: el registro con el motivo y
+                       «Registrar de nuevo», como en Montajes. */
+                    accion={accionMontajes(entry, "no_realizado")}
                     onFoto={
                       entry.reporte.file_id
                         ? () => setViewerFile({
@@ -7660,7 +7749,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                 sede={sede}
                 filas={planometriaPorGrupo.dias30}
                 titulo={tituloDeSeccion("falta_planometria", "dias30")}
+                abierta={planometriaAbierta}
                 onCargar={cargarPlanometria}
+                onCargada={planometriaCargada}
               />
             )}
             {isAdmin && sinMontarAvisable.length > 0 && (
@@ -7856,9 +7947,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                     dates={`arrancó hace más de ${VENTANA_MONTAJE_DIAS} días y nadie reportó el montaje`}
                     selected={selected?.id === entry.fixture.id}
                     onSelect={() => revisar(entry.fixture, entry.face)}
-                    /* Lo que falta es el reporte: Montajes, con el
-                       espacio marcado. «Editar contrato» queda por si
-                       lo que está mal son las fechas. */
+                    /* Lo que falta es el reporte: «Registrar montaje»,
+                       acá mismo. «Editar contrato» queda por si lo que
+                       está mal son las fechas. */
                     accion={accionMontajes(entry)}
                     acciones={accionEditar(entry, tituloDeSeccion("montajes_viejos", "corregir"))}
                   />
@@ -8045,17 +8136,61 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         planograma_no_se_pudo: "Resolver", planograma_sin_montar: "Resolver",
       };
       const texto = enLaBandeja[a.seccion];
+      // «No se pudo montar» se resuelve acá mismo (2026-11-24): su registro,
+      // como en Montajes. Y «Adjuntar» abre la bandeja con la carga de ESA
+      // fila ya abierta.
+      const noMontado = a.seccion === "no_se_pudo_montar" ? montaje.noMontado.find((e) => `nm-${claveDeFila(e)}` === a.clave) : undefined;
+      const leaseDeLaPlanometria = a.seccion === "falta_planometria" ? Number(a.clave.slice(3)) : NaN;
       return {
         clave: a.clave,
         titulo: tituloDeSeccion(a.seccion, "hoy", [a.dias]),
         codigo,
         cuando,
-        accion: texto || !f
-          ? { texto: texto ?? "Resolver", onClick: abrirBandeja }
+        accion: noMontado
+          ? { texto: accionDelContrato("no_realizado", isAdmin), onClick: () => abrirMontaje(fullSpaceCode(noMontado.fixture.sede || sede, noMontado.code), false) }
+          : texto || !f
+          ? { texto: texto ?? "Resolver", onClick: Number.isFinite(leaseDeLaPlanometria)
+            ? () => { setPlanometriaAbierta(leaseDeLaPlanometria); abrirBandeja(); }
+            : abrirBandeja }
           : { texto: a.seccion === "vencidos" ? "Ver ficha" : "Resolver", onClick: () => revisar(f, cara) },
         onFicha: f ? () => revisar(f, cara) : undefined,
       };
     }) : [];
+  /** Los montajes por resolver de quien trabaja en la tienda, en su Inicio
+   *  (2026-11-24): los mismos que cuenta «Montajes por resolver» —lo sin
+   *  reporte que ya corre o empieza en 7 días, lo que no se pudo y lo que hay
+   *  que corregir—, por fecha de inicio como en Montajes, cada uno con el
+   *  botón de su fila de Montajes, que abre acá esa ventana. Quien administra
+   *  los tiene en Pendientes. Sin plata: el código, el proveedor y la fecha. */
+  const montajesDelInicio: FilaDeHoy[] = inicio && !isAdmin ? [
+    ...montajeDeTodo.noMontado.map((e) => ({ e, estado: "no_realizado" as const })),
+    ...montajeDeTodo.noCoincide.map((e) => ({ e, estado: "no_coincide" as const })),
+    ...[...montajeDeTodo.sinMontar, ...montajeDeTodo.viejos, ...montajeDeTodo.proximos].map((e) => ({ e, estado: "sin_montar" as const })),
+  ].map(({ e, estado }): FilaDeHoy & { desde: string } => ({
+    desde: e.startDate ?? "",
+    clave: `mj-${claveDeFila(e)}`,
+    titulo: TEXTO_DEL_ESTADO[estado],
+    codigo: codigoVisible(e),
+    cuando: [e.supplierName, e.startDate ? `desde el ${diaCorto(e.startDate)}` : ""].filter(Boolean).join(" · ") || null,
+    accion: {
+      texto: accionDelContrato(estado, false),
+      onClick: () => abrirMontaje(fullSpaceCode(e.fixture.sede || sede, e.code), estado === "sin_montar"),
+    },
+    onFicha: () => revisar(e.fixture, e.face),
+  })).concat(planogramasPorRevisar.deMontajes
+    // Los planogramas que publica administración y el trabajador sólo mira
+    // (los que puede revisar ya le llegan arriba, como avisos).
+    .filter((c) => c.puede_revisar === false && montajeAResolver(estadoDelPlanograma(c.estado))
+      && (c.estado !== "sin_montar" || leTocaMontar(c.rige_desde, hoyEnColombia())))
+    .map((c) => ({
+      desde: c.rige_desde ?? "",
+      clave: `mjp-${c.version_id}`,
+      titulo: TEXTO_DEL_ESTADO[estadoDelPlanograma(c.estado)],
+      codigo: c.nombre,
+      cuando: `Planograma · versión ${c.numero}`,
+      accion: { texto: "Ver la guía", onClick: () => setGuiaParaVer(c.version_id) },
+    })))
+    .sort((a, b) => a.desde.localeCompare(b.desde) || (a.codigo ?? "").localeCompare(b.codigo ?? "")) : [];
   const nombreDeQuienEntra = useAuthStore.getState().nombre?.trim().split(/\s+/)[0] ?? null;
 
   // ─── Indicadores (rediseño UX 2026-10, etapa 5) ─────────────────────────
@@ -8464,6 +8599,25 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     plata.quienes.map((q) => [q.name, Math.round(q.revenue), q.pct, q.vence ? "sí" : "no"]),
   ));
 
+  // «Registrar montaje» desde el Inicio (2026-11-24): el formulario ocupa la
+  // pantalla, como en Montajes, y al guardar o volver se está otra vez en el
+  // Inicio, que sigue montado con todo lo suyo. Va después de TODOS los hooks.
+  if (!soloLaCuenta && montajeAbierto?.registrar && !montajeAbierto.enCajon) {
+    return (
+      <Suspense fallback={<Bajando que="el montaje" />}>
+        <MontajeEnElSitio
+          codigo={montajeAbierto.codigo}
+          reportes={montajes}
+          registrando
+          onRegistrarDeNuevo={() => { /* ya está en el formulario */ }}
+          onRegistrado={montajeRegistrado}
+          onVerificado={montajeVerificado}
+          onCerrar={cerrarMontaje}
+        />
+      </Suspense>
+    );
+  }
+
   // Después de TODOS los hooks (un `return` antes de uno rompe la pantalla):
   // la cuenta ya viajó al armazón en su efecto; no hay nada que dibujar.
   if (soloLaCuenta) return null;
@@ -8597,6 +8751,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
             disponibles: libresSet.size,
           }}
           filasDeHoy={filasDeHoy}
+          montajes={montajesDelInicio}
+          aviso={avisoDelInicio ? { texto: avisoDelInicio, onCerrar: () => setAvisoDelInicio(null) } : null}
           cuentaHoy={cuentasDeRevision.hoy}
           totalPendientes={attentionCount}
           onNuevoContrato={isAdmin ? () => setModo("vender") : undefined}
@@ -8654,6 +8810,15 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
               setCerrado(null);
               setModo("supervisar");
               revisar(f, e.face);
+            }}
+            /* «Distribuir la cara» de un porcentaje recién guardado: sale al
+               3D y vuelve acá, con «Contrato guardado» como estaba (la
+               pantalla se desmonta mientras tanto: lo guarda el armazón). */
+            onDistribuir={(fixtureId, cara) => {
+              if (!cerrado) return;
+              const u = ultimoGuardado.current;
+              useArmazon.getState().setVentaPorRetomar({ resumen: cerrado, ultimo: u ? { id: u.id, face: u.face } : null, fixtureId, cara });
+              distribuirDesdeContratos(fixtureId, cara);
             }}
             onGuardado={(resumen) => {
               // El primer espacio del contrato, para «Ver la ficha».
@@ -9044,7 +9209,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           /* «Mandar la guía» y «Revisar» de un planograma: la guía o la
              revisión van solas (la bandeja quedaba encima de la guía y tapaba
              «Copiar…»); al cerrarlas, la bandeja vuelve como estaba. */
-          oculto={guiaParaMandar !== null || revisarMontajeDe !== null}
+          oculto={guiaParaMandar !== null || revisarMontajeDe !== null || (montajeAbierto !== null && !montajeAbierto.registrar)}
         >
           <div className="sup bandeja">
             {/* Abierta desde el Plano o Montajes: la bandeja vive en el Inicio
@@ -9087,6 +9252,31 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           {guiaParaMandar !== null && (
             <VerGuia versionId={guiaParaMandar} puedeCompartir mandar onCerrar={() => setGuiaParaMandar(null)} />
           )}
+        </Suspense>
+      )}
+      {/* El montaje de un contrato, abierto acá (2026-11-24): su registro
+          («Verificar montaje», «Resolver») encima de lo que hay, con la
+          bandeja escondida mientras tanto; y, desde la bandeja, el formulario
+          de «Registrar montaje» en un cajón encima de ella. Al registrar, la
+          fila sale de la lista y la bandeja sigue abierta. (Sin bandeja, el
+          formulario ocupa la pantalla: se dibuja arriba, antes que todo.) */}
+      {montajeAbierto && (!montajeAbierto.registrar || montajeAbierto.enCajon) && (
+        <Suspense fallback={null}>
+          <MontajeEnElSitio
+            codigo={montajeAbierto.codigo}
+            reportes={montajes}
+            registrando={montajeAbierto.registrar}
+            enCajon={montajeAbierto.enCajon}
+            onRegistrarDeNuevo={() => setMontajeAbierto((m) => (m ? { ...m, registrar: true } : m))}
+            onRegistrado={montajeRegistrado}
+            onVerificado={montajeVerificado}
+            onCerrar={cerrarMontaje}
+          />
+        </Suspense>
+      )}
+      {guiaParaVer !== null && (
+        <Suspense fallback={null}>
+          <VerGuia versionId={guiaParaVer} puedeCompartir={false} onCerrar={() => setGuiaParaVer(null)} />
         </Suspense>
       )}
       {/* «Preparar propuesta» (Mapa de oportunidades y Análisis): la ficha de

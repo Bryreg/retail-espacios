@@ -35,7 +35,7 @@ import {
 } from "../utils/partes";
 
 /** Una cara de un mueble que hay que montar, con lo que ordena la lista. */
-interface Pendiente extends EspacioAMontar {
+export interface Pendiente extends EspacioAMontar {
   /** El contrato ya arrancó hace poco: montarlo tarde es plata que el proveedor
    *  reclama. */
   urgente: boolean;
@@ -386,7 +386,7 @@ export default function MountView({
    *  dice "ya se reportó". */
   const reportarDeNuevo = useMemo<Pendiente | null>(() => {
     if (!yaConfirmado) return null;
-    return pendienteDelReporte(yaConfirmado, fixturesBySede, nombresPropios, estadoComercial);
+    return pendienteDelCodigo(yaConfirmado.space_code, fixturesBySede, nombresPropios, estadoComercial);
   }, [yaConfirmado, fixturesBySede, nombresPropios, estadoComercial]);
   const abiertoPorEnlace = useRef(false);
   useEffect(() => {
@@ -648,14 +648,17 @@ export default function MountView({
   );
 }
 
-/** El espacio de un reporte, armado desde el layout (para corregirlo). */
-function pendienteDelReporte(
-  reporte: MountConfirmation,
+/** El espacio de un contrato por su código completo, armado desde el layout:
+ *  para corregir un reporte y para abrir el montaje de ese espacio desde otra
+ *  pantalla (`components/Montaje/MontajeEnElSitio.tsx`: Pendientes y el
+ *  Inicio, 2026-11-24). */
+export function pendienteDelCodigo(
+  codigo: string,
   fixturesBySede: Record<string, UnifiedFixture[]>,
   nombresPropios: Record<string, string>,
   estadoComercial: EstadoPorEspacio,
 ): Pendiente | null {
-  const code = reporte.space_code.toUpperCase();
+  const code = codigo.toUpperCase();
   // `NAVE-NEV-03-B-PU2` → el mueble `NAVE-NEV-03`, la cara B y la puerta 2.
   const partido = partirCodigo(code);
   const base = partido.base;
@@ -691,7 +694,7 @@ function pendienteDelReporte(
 
 /** Los muebles de una sede, tolerando que la clave del mapa y la sede escrita
  *  dentro del mueble difieran en mayúsculas o espacios. */
-function fixturesDeSede(
+export function fixturesDeSede(
   porSede: Record<string, UnifiedFixture[]>,
   sede: string,
 ): UnifiedFixture[] {
@@ -709,7 +712,7 @@ function fixturesDeSede(
  * de la sesión y la planometría se busca por contrato; por el enlace firmado
  * las dos cosas salen del propio token.
  */
-function FormularioDelTablero({
+export function FormularioDelTablero({
   item, vecinos, onCancel, onSaved,
 }: {
   item: Pendiente;

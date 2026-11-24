@@ -775,8 +775,10 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
   };
 
   /* ── Salir, cambiar de cara, descartar ───────────────────────────────────── */
+  /** Volver a donde se pidió distribuir: Supervisar (Indicadores o la bandeja
+   *  de Pendientes) o Contratos, a «Contrato guardado» (2026-11-24). */
   const irseASupervisar = (aviso: string | null) => {
-    if (activa?.volverA === "supervisar") useFixtureStore.getState().pedirSupervisar(aviso);
+    if (activa?.volverA) useFixtureStore.getState().pedirSupervisar(aviso, activa.volverA);
   };
   const pedirCara = (c: "A" | "B") => {
     if (!activa || c === activa.cara) return;
@@ -785,7 +787,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
   };
   const pedirSalir = async () => {
     if (sucio) { setMensajeDePregunta(null); setPregunta({ tipo: "salir" }); return; }
-    const volver = activa?.volverA === "supervisar";
+    const volver = !!activa?.volverA;
     if (await st().salir() && volver) irseASupervisar(null);
   };
   const preguntaVisible: Pregunta = pregunta ?? (pedidoDeCara ? { tipo: "cara", cara: pedidoDeCara } : null);
@@ -801,7 +803,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
         ?? "No se pudo guardar: tu trabajo sigue aquí. Prueba de nuevo o sal sin guardar.");
       return;
     }
-    const volver = activa?.volverA === "supervisar";
+    const volver = !!activa?.volverA;
     const ok = p.tipo === "cara" ? await st().cambiarCara(p.cara) : p.tipo === "salir" ? await st().salir() : false;
     if (ok) { setPregunta(null); setMensajeDePregunta(null); if (p.tipo === "salir" && volver) irseASupervisar(null); return; }
     setMensajeDePregunta(st().guardado.mensaje
@@ -813,7 +815,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
     if (!p) return;
     setPregunta(null);
     setMensajeDePregunta(null);
-    const volver = activa?.volverA === "supervisar";
+    const volver = !!activa?.volverA;
     if (p.tipo === "cara") await st().cambiarCara(p.cara, { descartar: true });
     else if (p.tipo === "salir") { await st().salir({ descartar: true }); if (volver) irseASupervisar(null); }
   }
@@ -898,7 +900,7 @@ export default function DistribuirCara({ fixtureId, sede, onEncuadrarCara, lienz
     setResumen(null);
     const titulo = `Listo: ${a.codigo} · cara ${a.cara} quedó distribuida.`;
     const texto = avisoDeMontaje(conAviso);
-    if (a.volverA === "supervisar") {
+    if (a.volverA) {
       if (await st().salir()) irseASupervisar(`${titulo} ${texto}`.trim());
       return;
     }

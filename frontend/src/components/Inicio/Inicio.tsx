@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlarmClock, Banknote, CircleDashed, FilePlus2, FileText, Hammer, History, ListChecks } from "lucide-react";
+import { AlarmClock, Banknote, CircleCheck, CircleDashed, FilePlus2, FileText, Hammer, History, ListChecks, X } from "lucide-react";
 import { getBitacora, type LineaBitacora } from "../../api/auth";
 import { useNavigate } from "react-router-dom";
 import ConfiguracionInicial, { useConfiguracionInicial } from "./ConfiguracionInicial";
@@ -19,6 +19,14 @@ import "./inicio.css";
  * «Para revisar». Así el Inicio y los Indicadores no pueden decir dos cosas.
  * Quien trabaja en la tienda no ve plata: su cuarta cifra son los espacios
  * disponibles, y no ve la bitácora (es de administración).
+ *
+ * Reorganización del flujo (2026-11-24): quien trabaja en la tienda hace su
+ * trabajo desde acá. «Pendientes de hoy» le lista cada montaje por resolver
+ * (`montajes`: los que cuenta «Montajes por resolver») con el botón que esa
+ * fila tiene en Montajes —«Registrar montaje», «Ver registro», «Ver qué
+ * corregir», «Ver la guía»—, que abre ahí mismo la ventana de Montajes. Antes
+ * había que ir a Montajes, filtrar y abrir el formulario. Sin plata: ni la
+ * fila ni lo que abre la llevan.
  */
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -87,7 +95,7 @@ function Tarjeta({ icono, rotulo, definicion, valor, nota, alarma = false, accio
 }
 
 export default function Inicio({
-  esAdmin, sede, nombre, cifras, filasDeHoy, cuentaHoy, totalPendientes,
+  esAdmin, sede, nombre, cifras, filasDeHoy, montajes = [], aviso = null, cuentaHoy, totalPendientes,
   onNuevoContrato, onVerTabla, onVerPorVencer, onVerMontajes, onVerIndicadores, onVerPendientes, onTarifas,
 }: {
   esAdmin: boolean;
@@ -95,6 +103,12 @@ export default function Inicio({
   nombre: string | null;
   cifras: CifrasDelInicio;
   filasDeHoy: FilaDeHoy[];
+  /** Los montajes por resolver de quien trabaja en la tienda, cada uno con
+   *  el botón de su fila de Montajes. Van todos, después de lo de hoy. */
+  montajes?: FilaDeHoy[];
+  /** Lo que se acaba de hacer desde acá («Listo: PUN-02 quedó reportado como
+   *  montado.»), con su cierre. */
+  aviso?: { texto: string; onCerrar: () => void } | null;
   cuentaHoy: number;
   totalPendientes: number;
   onNuevoContrato?: () => void;
@@ -133,6 +147,25 @@ export default function Inicio({
   }, [esAdmin]);
 
   const visibles = filasDeHoy.slice(0, 8);
+  /** Lo que el panel tiene para hacer hoy: los avisos y los montajes. */
+  const deHoy = cuentaHoy + montajes.length;
+  const fila = (f: FilaDeHoy) => (
+    <li key={f.clave}>
+      <div className="que">
+        <span className="tit">{f.titulo}</span>
+        {(f.codigo || f.cuando) && (
+          <span className="det">
+            {f.codigo && (f.onFicha
+              ? <button type="button" className="codigo" onClick={f.onFicha} title="Abrir la ficha del espacio">{f.codigo}</button>
+              : <span className="codigo">{f.codigo}</span>)}
+            {f.codigo && f.cuando && " · "}
+            {f.cuando}
+          </span>
+        )}
+      </div>
+      <button type="button" className="btn-s" onClick={f.accion.onClick}>{f.accion.texto}</button>
+    </li>
+  );
   return (
     <div className="inicio" data-inicio>
       <header className="ini-cab">
@@ -156,6 +189,18 @@ export default function Inicio({
       </header>
 
       <PlanEnElInicio esAdmin={esAdmin} />
+
+      {/* Lo que se acaba de registrar desde acá: sin esto se volvía al Inicio
+          sin ninguna señal de que el reporte entró. */}
+      {aviso && (
+        <div role="status" className="ind-aviso" data-aviso-del-inicio>
+          <CircleCheck {...ICONO} />
+          <span>{aviso.texto}</span>
+          <button type="button" className="btn-s" aria-label="Cerrar el aviso" onClick={aviso.onCerrar}>
+            <X {...ICONO} />
+          </button>
+        </div>
+      )}
 
       {config.visible && (
         <ConfiguracionInicial pasos={config.pasos} hechos={config.hechos} onIr={irPaso} onOcultar={config.ocultar} />
@@ -215,14 +260,14 @@ export default function Inicio({
         <section className="ini-panel" data-pendientes-de-hoy>
           <header>
             {/* Sin «· 0» al lado de «Ver los 2»: se contradecían (2026-11-22). */}
-            <h2>Pendientes de hoy{cuentaHoy > 0 ? ` · ${cuentaHoy}` : ""}</h2>
+            <h2>Pendientes de hoy{deHoy > 0 ? ` · ${deHoy}` : ""}</h2>
             {totalPendientes > 0 && (
               <button type="button" className="ini-link" onClick={onVerPendientes}>
                 {totalPendientes === 1 ? "Ver el pendiente" : `Ver los ${totalPendientes}`}
               </button>
             )}
           </header>
-          {visibles.length === 0 ? (
+          {visibles.length === 0 && montajes.length === 0 ? (
             <p className="vacio">
               {totalPendientes > 0
                 ? `Nada con fecha límite hoy; en Pendientes ${totalPendientes === 1 ? "hay 1 para mirar" : `hay ${totalPendientes} para mirar`}.`
@@ -230,23 +275,8 @@ export default function Inicio({
             </p>
           ) : (
             <ul className="ini-lista">
-              {visibles.map((f) => (
-                <li key={f.clave}>
-                  <div className="que">
-                    <span className="tit">{f.titulo}</span>
-                    {(f.codigo || f.cuando) && (
-                      <span className="det">
-                        {f.codigo && (f.onFicha
-                          ? <button type="button" className="codigo" onClick={f.onFicha} title="Abrir la ficha del espacio">{f.codigo}</button>
-                          : <span className="codigo">{f.codigo}</span>)}
-                        {f.codigo && f.cuando && " · "}
-                        {f.cuando}
-                      </span>
-                    )}
-                  </div>
-                  <button type="button" className="btn-s" onClick={f.accion.onClick}>{f.accion.texto}</button>
-                </li>
-              ))}
+              {visibles.map(fila)}
+              {montajes.map(fila)}
             </ul>
           )}
           {filasDeHoy.length > visibles.length && (

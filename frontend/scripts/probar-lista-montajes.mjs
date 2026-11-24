@@ -229,5 +229,105 @@ await prueba("Montajes: filtro «Reporte sin mandar» y «Ver qué corregir» en
   assert.ok(!verificar.includes("Registrar el montaje de nuevo"), "dos nombres para registrar de nuevo");
 });
 
+/* ── Reorganización del flujo (2026-11-24): la ventana de Montajes, abierta
+   donde está la persona (la bandeja de Pendientes, el Inicio de quien trabaja
+   en la tienda). Lo que se abre es LO MISMO que abre la fila de Montajes, con
+   el mismo verbo en el botón, y sin plata. ── */
+await prueba("el botón de un montaje dice lo mismo en Montajes, en Pendientes y en el Inicio (`accionDelContrato`)", () => {
+  // Lo sin reporte, con cualquiera de sus estados: «Registrar montaje».
+  for (const e of ["sin_montar", "aviso_enviado", "falta_planometria", "falta_zona"]) {
+    assert.equal(M.accionDelContrato(e, true), "Registrar montaje");
+    assert.equal(M.accionDelContrato(e, false), "Registrar montaje");
+  }
+  assert.deepEqual([M.accionDelContrato("sin_verificar", true), M.accionDelContrato("sin_verificar", false)], ["Verificar montaje", "Ver registro y foto"]);
+  assert.deepEqual([M.accionDelContrato("no_realizado", true), M.accionDelContrato("no_realizado", false)], ["Resolver", "Ver registro"]);
+  assert.equal(M.accionDelContrato("no_coincide", true), "Ver qué corregir");
+  assert.equal(M.accionDelContrato("no_coincide", false), "Ver qué corregir");
+  assert.equal(M.accionDelContrato("coincide", true), "Ver registro y foto");
+  // Montajes pinta esos mismos verbos en su lista (si cambia uno, cambian los dos).
+  for (const t of ['return { texto: "Registrar montaje", hacer: () => setAbierto(f.pendiente!) }',
+    'texto: isAdmin ? "Verificar montaje" : "Ver registro y foto"', 'texto: isAdmin ? "Resolver" : "Ver registro"',
+    'return { texto: "Ver qué corregir"', 'return { texto: "Ver registro y foto", hacer: () => setMirando(f) }']) {
+    assert.ok(vista.includes(t), `Montajes ya no dice «${t}»`);
+  }
+  // Y la frase de vuelta es la de Montajes.
+  assert.equal(M.textoDelMontajeRegistrado("PUN-02", "montado"), "Listo: PUN-02 quedó reportado como montado.");
+  assert.equal(M.textoDelMontajeRegistrado("PUN-02", "no_montado"), "Listo: PUN-02 quedó reportado como no montado, con el motivo.");
+  assert.ok(vista.includes("`Listo: ${codigo} quedó reportado como montado.`") && vista.includes("`Listo: ${codigo} quedó reportado como no montado, con el motivo.`"),
+    "Montajes dice otra cosa al volver de registrar");
+});
+
+await prueba("el montaje abierto en el sitio reusa las piezas de Montajes: ni una copia, ni plata, ni estilos propios", () => {
+  const sitio = sinComentarios(leer("components/Montaje/MontajeEnElSitio.tsx"));
+  assert.match(sitio, /import \{ FormularioDelTablero, fixturesDeSede, pendienteDelCodigo \} from "\.\.\/\.\.\/pages\/MountView";/);
+  assert.match(sitio, /import VerificarMontaje from "\.\/VerificarMontaje";/);
+  for (const exportada of ["export function FormularioDelTablero(", "export function fixturesDeSede(", "export function pendienteDelCodigo("]) {
+    assert.ok(vista.includes(exportada), `Montajes ya no exporta «${exportada}»`);
+  }
+  // El reporte es el de ESE contrato (no el del anterior sobre el mismo espacio), como en la lista.
+  assert.match(sitio, /reporteDelContrato\(reportesPorCodigo\(reportes\), item\.code, item\.desde\)/);
+  // Verificar y resolver siguen siendo de administración.
+  assert.match(sitio, /puedeVerificar=\{isAdmin\}/);
+  // Desde Pendientes, el formulario va en un cajón encima de la bandeja (como la ficha del espacio).
+  assert.match(sitio, /<Cajon etiqueta=\{`Registrar el montaje de \$\{titulo\}`\} sinCabecera capa=\{1\} ancho=\{520\} onCerrar=\{onCerrar\}>/);
+  for (const p of ["negotiatedValue", "monthly_rent", "valor", "canon", "pesos(", "tarifa", "className=\"", ".css"]) {
+    assert.ok(!sitio.includes(p), `MontajeEnElSitio menciona «${p}»`);
+  }
+});
+
+await prueba("Pendientes resuelve los montajes en el sitio: la fila abre la ventana de Montajes y la bandeja sigue ahí", () => {
+  const dv = sinComentarios(leer("pages/DashboardView.tsx"));
+  // Baja a pedido (con el pedazo de Montajes), no con el tablero.
+  assert.match(dv, /const MontajeEnElSitio = lazy\(\(\) => import\("\.\.\/components\/Montaje\/MontajeEnElSitio"\)\);/);
+  assert.doesNotMatch(dv, /from "\.\/MountView"|from "\.\.\/components\/Montaje\/MontajeEnElSitio"/, "el tablero importa Montajes de entrada");
+  // El botón de la fila: el verbo de Montajes, y abre acá (sin navegar).
+  const accion = dv.slice(dv.indexOf("const accionMontajes ="), dv.indexOf("const [enfocarAlVolver"));
+  assert.match(accion, /texto: accionDelContrato\(estado, isAdmin\)/);
+  assert.match(accion, /onClick: \(\) => abrirMontaje\(fullSpaceCode\(entry\.fixture\.sede \|\| sede, entry\.code\), !montajeDe\(entry\)\)/);
+  assert.doesNotMatch(accion, /onIrAMontajes|Ir a Montajes/, "la fila vuelve a mandar a Montajes");
+  assert.ok(!dv.includes('"Ir a Montajes"'), "queda un «Ir a Montajes» en el tablero");
+  // Las tres secciones de montaje de Pendientes llevan su botón.
+  assert.match(dv, /accion=\{accionMontajes\(entry, "no_realizado"\)\}/, "«No se pudo montar» no tiene «Resolver»");
+  assert.equal((dv.match(/accion=\{accionMontajes\(entry\)\}/g) || []).length, 2, "«Contratado sin montar» o «Montaje sin reporte» no tienen «Registrar montaje»");
+  // Desde la bandeja, el formulario va en un cajón encima; el registro la esconde y al cerrarlo vuelve.
+  // (Sólo una fila del Inicio, sin la bandeja, abre el formulario a pantalla entera, como Montajes.)
+  assert.match(dv, /setMontajeAbierto\(\{ codigo, registrar, enCajon: useArmazon\.getState\(\)\.bandejaAbierta \|\| !inicio \}\);/);
+  assert.match(dv, /oculto=\{guiaParaMandar !== null \|\| revisarMontajeDe !== null \|\| \(montajeAbierto !== null && !montajeAbierto\.registrar\)\}/);
+  // Al registrar: el reporte entra a la lista (la fila sale) y la bandeja NO se cierra.
+  const hecho = dv.slice(dv.indexOf("const montajeRegistrado ="), dv.indexOf("const cerrarMontaje ="));
+  assert.match(hecho, /setMontajes\(\(prev\) => \[m, \.\.\.prev\]\);/);
+  assert.match(hecho, /if \(montajeAbierto\?\.enCajon\) setAvisoDeSupervision\(texto\); else setAvisoDelInicio\(texto\);\s*setMontajeAbierto\(null\);/);
+  assert.doesNotMatch(hecho, /cerrarBandeja|cerrarPendientes|onIrAMontajes/, "registrar un montaje cierra la bandeja o lleva a otra pantalla");
+});
+
+await prueba("el Inicio de quien trabaja en la tienda lista sus montajes con el botón de Montajes, sin plata", () => {
+  const dv = sinComentarios(leer("pages/DashboardView.tsx"));
+  const filas = dv.slice(dv.indexOf("const montajesDelInicio: FilaDeHoy[] ="), dv.indexOf("const nombreDeQuienEntra ="));
+  assert.ok(filas.length > 400, "no se encontraron las filas de montaje del Inicio");
+  // Sólo a quien no administra (quien administra los tiene en Pendientes), y sólo en el Inicio.
+  assert.match(filas, /const montajesDelInicio: FilaDeHoy\[\] = inicio && !isAdmin \? \[/);
+  // Los mismos que cuenta «Montajes por resolver» (`porResolver`): con las participaciones, lo viejo y lo que empieza en 7 días.
+  assert.match(filas, /\.\.\.montajeDeTodo\.noMontado\.map/);
+  assert.match(filas, /\.\.\.montajeDeTodo\.noCoincide\.map/);
+  assert.match(filas, /\[\.\.\.montajeDeTodo\.sinMontar, \.\.\.montajeDeTodo\.viejos, \.\.\.montajeDeTodo\.proximos\]\.map/);
+  assert.match(filas, /texto: accionDelContrato\(estado, false\),/, "el botón no es el de la fila de Montajes del trabajador");
+  assert.match(filas, /titulo: TEXTO_DEL_ESTADO\[estado\],/);
+  // Los planogramas que sólo mira: «Ver la guía», como en Montajes.
+  assert.match(filas, /c\.puede_revisar === false && montajeAResolver\(estadoDelPlanograma\(c\.estado\)\)/);
+  assert.match(filas, /accion: \{ texto: "Ver la guía", onClick: \(\) => setGuiaParaVer\(c\.version_id\) \}/);
+  assert.match(dv, /<VerGuia versionId=\{guiaParaVer\} puedeCompartir=\{false\} onCerrar=\{\(\) => setGuiaParaVer\(null\)\} \/>/);
+  // Ni un valor en lo que se le arma.
+  for (const p of ["negotiatedValue", "formatCOP", "alMes", "tarifa", "canon", "enLaUnidad", "pesos("]) {
+    assert.ok(!filas.includes(p), `las filas de montaje del Inicio mencionan «${p}»`);
+  }
+  // El formulario ocupa la pantalla (como en Montajes) y al volver se está en el Inicio, con el «Listo».
+  assert.match(dv, /if \(!soloLaCuenta && montajeAbierto\?\.registrar && !montajeAbierto\.enCajon\) \{\s*return \(\s*<Suspense fallback=\{<Bajando que="el montaje" \/>\}>\s*<MontajeEnElSitio/);
+  const inicio = sinComentarios(leer("components/Inicio/Inicio.tsx"));
+  assert.match(inicio, /\{visibles\.map\(fila\)\}\s*\{montajes\.map\(fila\)\}/, "los montajes no van en «Pendientes de hoy» (o van con otra fila)");
+  assert.match(inicio, /const deHoy = cuentaHoy \+ montajes\.length;/);
+  assert.match(inicio, /<div role="status" className="ind-aviso" data-aviso-del-inicio>/);
+  assert.doesNotMatch(inicio, /mj-|fm-|style=\{\{/, "el Inicio trae estilos de otra pantalla o estilos sueltos nuevos");
+});
+
 console.log(`\n${n} pruebas · ${fallas ? `${fallas} FALLA(N)` : "montajes en una sola lista"}`);
 process.exit(fallas ? 1 : 0);

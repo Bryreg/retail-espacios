@@ -36,8 +36,9 @@ export default function Planometria({
   /** Sin encabezado ni acciones: sólo la miniatura. */
   compacta?: boolean;
   /** Se cargó una: quien la muestra puede volver a leer lo que la esperaba
-   *  («Falta planometría» en Supervisar). */
-  onCargada?: () => void;
+   *  («Falta planometría» en Supervisar), con lo que pasó con el aviso de
+   *  montaje (`null`: no había nada que avisar). */
+  onCargada?: (aviso: AvisoDeMontaje | null) => void;
 }) {
   const [plano, setPlano] = useState<PlanometriaFile | null>(null);
   const [leaseId, setLeaseId] = useState<number | null>(null);
@@ -88,7 +89,7 @@ export default function Planometria({
       const r = await subirPlanometria(leaseId, archivo);
       setAviso(r.aviso_de_montaje ?? null);
       await buscar();
-      onCargada?.();
+      onCargada?.(r.aviso_de_montaje ?? null);
     } catch (e) {
       setError(describeError(e, "No se pudo subir la planometría."));
     } finally {

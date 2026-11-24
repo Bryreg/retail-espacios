@@ -2,8 +2,10 @@
  * Pendientes, el Plano de la sede y lo que ve el trabajador, encontrados al
  * recorrer la app como administrador para los manuales (2026-11-20):
  *
- *  · «Montaje sin reporte» ofrece «Ir a Montajes», que abre Montajes con ese
- *    espacio marcado (sólo ofrecía «Editar contrato»).
+ *  · «Montaje sin reporte» ofrece registrar el montaje (sólo ofrecía «Editar
+ *    contrato»). Desde el 2026-11-24 el botón dice «Registrar montaje» y abre
+ *    el formulario ahí mismo; antes decía «Ir a Montajes» y llevaba allá, con
+ *    el espacio marcado (lo recorre entero `reorganizacion.e2e.ts`).
  *  · Pendientes, abierta desde el Plano, dice de dónde se vino y al cerrarla
  *    vuelve al Plano (dejaba el Inicio atrás).
  *  · La búsqueda del plano encuentra al proveedor de una participación.
@@ -18,7 +20,7 @@ import {
 const sinPendientesDelDia = (page: Page) =>
   page.addInitScript(() => localStorage.setItem("recabra-pendientes-del-dia", new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date())));
 
-test("«Montaje sin reporte» lleva a Montajes con ese espacio marcado", async ({ page, request }) => {
+test("«Montaje sin reporte» ofrece «Registrar montaje» ahí mismo, además de «Editar contrato»", async ({ page, request }) => {
   const admin = await entrar(request, "admin");
   const sede = sedeUnica("MSR");
   await plano(request, admin, sede, [gondola(sede, "GON-01", 3)]);
@@ -33,14 +35,22 @@ test("«Montaje sin reporte» lleva a Montajes con ese espacio marcado", async (
   await page.getByRole("button", { name: /^Corregir/ }).click();
   const fila = page.locator('[data-aviso^="mv-"]').first();
   await expect(fila).toContainText("GON-01");
-  await fila.getByRole("button", { name: "Ir a Montajes" }).click();
-  await expect(page).toHaveURL(/\/montajes$/);
-  const marcada = page.locator(".mj-fila[data-resaltada]");
-  await expect(marcada).toHaveCount(1);
-  // Lo que se hace con él está en su fila (registrarlo o, sin planometría, adjuntarla).
-  await expect(marcada).toContainText("GON-01");
-  await expect(marcada).toContainText("Sin montar");
-  await expect(marcada).toBeInViewport();
+  await expect(fila.getByRole("button", { name: "Editar contrato" })).toBeVisible();
+  await fila.getByRole("button", { name: "Registrar montaje" }).click();
+  // Lo que se hace con él se hace acá: el formulario de Montajes, sin ir a Montajes.
+  await expect(page).toHaveURL(/\/$/);
+  const formulario = page.getByRole("dialog", { name: "Registrar el montaje de GON-01·A" });
+  await expect(formulario.getByRole("button", { name: "Lo monté" })).toBeVisible();
+  await expect(formulario).toContainText("Aseo Total");
+  // «Volver» deja en la bandeja, con la fila donde estaba.
+  await formulario.getByRole("button", { name: "Volver" }).click();
+  await expect(formulario).toHaveCount(0);
+  await expect(fila).toBeVisible();
+  // Y Montajes sigue teniendo su fila (ahí, a quien administra le recuerda
+  // primero la planometría que le falta a ese contrato).
+  await page.goto("/montajes");
+  const enMontajes = page.locator(".mj-fila").filter({ hasText: "GON-01" });
+  await expect(enMontajes).toContainText("Sin montar");
 });
 
 test("Pendientes abierta desde el Plano: dice de dónde se vino y al cerrarla vuelve al Plano", async ({ page, request }) => {

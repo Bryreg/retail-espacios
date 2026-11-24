@@ -1533,10 +1533,22 @@ prueba("«Cargar planometría» llega al contrato de la fila aunque todavía no 
   const api = sinComent(fuenteDe("api/planograms.ts"));
   assert.match(api, /export const planometriaDelContrato = \(leaseId: number\)[^=]*=>\s*client\s*\.get<Planometria \| null>\(`\/leases\/\$\{leaseId\}\/planometria`\)/);
   const fp = sinComent(fuenteDe("components/Supervisar/FaltaPlanometria.tsx"));
-  assert.match(fp, /onClick=\{\(\) => onCargar\(f, visible\(f\.espacio\)\)\}/, "«Cargar planometría» no manda la fila con su código visible");
+  // Reorganización del flujo (2026-11-24): «Cargar planometría» abre la carga
+  // EN la fila (antes, la ficha del espacio en Indicadores), con el campo de
+  // la ficha y el contrato de la fila; al cargarla avisa con su código como se
+  // lee y lo que pasó con el aviso de montaje.
+  assert.match(fp, /onClick=\{\(\) => onCargar\(f\)\} aria-expanded=\{abierta === f\.lease_id\}/, "«Cargar planometría» no abre la carga de su fila");
+  assert.match(fp, /\{abierta === f\.lease_id && \([^]*?<Planometria\s+spaceCode=\{f\.espacio\}\s+leaseId=\{f\.lease_id\}\s+isAdmin\s+onCargada=\{\(aviso\) => onCargada\(f, visible\(f\.espacio\), aviso\)\}/,
+    "la carga de la fila no va con el contrato de la fila, o no avisa con su código visible");
   const t = sinComent(fuenteDe("pages/DashboardView.tsx"));
-  assert.match(t, /setPlanometriaPedida\(\{ codigo: f\.espacio\.toUpperCase\(\), leaseId: f\.lease_id, rotulo \}\);/,
-    "«Cargar planometría» no le pasa a la ficha el contrato de la fila");
+  assert.match(t, /setPlanometriaAbierta\(\(x\) => \(x === f\.lease_id \? null : f\.lease_id\)\);/, "«Cargar planometría» no abre (ni cierra) la carga de la fila");
+  assert.match(t, /setAvisoDeSupervision\(`Listo: \$\{rotulo\} ya tiene su planometría\.\$\{aviso \? ` \$\{textoDelAvisoDeMontaje\(aviso\)\}` : ""\}`\);\s*faltaPlanometria\.recargar\(\);/,
+    "al cargarla, la fila no sale de la lista o no se dice qué pasó con el aviso de montaje");
+  assert.doesNotMatch(t.slice(t.indexOf("const cargarPlanometria ="), t.indexOf("const planometriaCargada =")), /revisar\(|setPlanometriaPedida|cerrarBandeja/,
+    "«Cargar planometría» de Pendientes vuelve a llevar a la ficha");
+  // «Adjuntar planometría» de Montajes sigue abriendo la ficha con ESE contrato.
+  assert.match(t, /setPlanometriaPedida\(\{ codigo: d\.codigo\.toUpperCase\(\), leaseId: d\.leaseId, rotulo: codigoDelEspacio\(d\.codigo\) \}\);/,
+    "«Adjuntar planometría» de Montajes no le pasa a la ficha el contrato de la fila");
   assert.match(t, /spaceCode=\{pedidaAparte\.codigo\}\s*leaseId=\{pedidaAparte\.leaseId\}/, "la planometría de una parte o participación no va con su contrato");
   assert.match(t, /leaseId=\{planometriaPedida && !pedidaAparte \? planometriaPedida\.leaseId : null\}/, "la planometría de la cara no va con el contrato de la fila");
   // El rótulo es el código como se lee, nunca el crudo («CENTRO-GON-01-PC1»).

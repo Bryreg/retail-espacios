@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { GrupoDeRevision } from "../components/Supervisar/paraRevisar";
+import type { ResumenContrato } from "../components/Contrato/Contrato";
 
 /**
  * Lo que el armazón de la aplicación (menú, barra de arriba) necesita saber de
@@ -43,6 +44,25 @@ export interface VueltaDePendientes {
   ruta: string;
 }
 
+/** «Distribuir» pedido desde la bandeja de Pendientes: la pantalla donde
+ *  estaba abierta y su grupo, para volver ahí al terminar (2026-11-24). */
+export interface BandejaAlDistribuir {
+  ruta: string;
+  grupo: GrupoDeRevision | null;
+}
+
+/** «Contrato guardado» que se dejó para «Distribuir la cara»: al volver a
+ *  Contratos se muestra como estaba (la pantalla comercial se desmonta al ir
+ *  al 3D y lo perdería). */
+export interface VentaPorRetomar {
+  resumen: ResumenContrato;
+  /** El primer espacio del contrato, para «Ver la ficha». */
+  ultimo: { id: string; face: "A" | "B" } | null;
+  /** La cara que se fue a distribuir. */
+  fixtureId: string;
+  cara: "A" | "B";
+}
+
 interface EstadoDelArmazon {
   /** Cuánto hay para revisar (la pastilla roja). */
   cuentaPendientes: number;
@@ -68,6 +88,16 @@ interface EstadoDelArmazon {
   /** La dirección a la que el armazón tiene que volver (la atiende y la borra). */
   volverA: string | null;
   yaVolvio: () => void;
+  /** El grupo que la bandeja tiene a la vista (lo anota la pantalla comercial). */
+  grupoALaVista: GrupoDeRevision | null;
+  setGrupoALaVista: (g: GrupoDeRevision | null) => void;
+  /** «Distribuir» de una fila de la bandeja: a dónde se vuelve al terminar.
+   *  Lo anota el armazón al salir al 3D y lo suelta la pantalla al volver. */
+  vueltaDeDistribuir: BandejaAlDistribuir | null;
+  setVueltaDeDistribuir: (v: BandejaAlDistribuir | null) => void;
+  /** «Distribuir la cara» de «Contrato guardado»: lo que se retoma al volver. */
+  ventaPorRetomar: VentaPorRetomar | null;
+  setVentaPorRetomar: (v: VentaPorRetomar | null) => void;
   /** Ajustes, abierto en un tema (`null`: cerrado). */
   ajustes: TemaDeAjustes | null;
   abrirAjustes: (tema?: TemaDeAjustes) => void;
@@ -119,6 +149,12 @@ export const useArmazon = create<EstadoDelArmazon>()((set, get) => ({
   })),
   volverA: null,
   yaVolvio: () => set({ volverA: null }),
+  grupoALaVista: null,
+  setGrupoALaVista: (g) => set((s) => (s.grupoALaVista === g ? s : { grupoALaVista: g })),
+  vueltaDeDistribuir: null,
+  setVueltaDeDistribuir: (v) => set({ vueltaDeDistribuir: v }),
+  ventaPorRetomar: null,
+  setVentaPorRetomar: (v) => set({ ventaPorRetomar: v }),
   ajustes: null,
   abrirAjustes: (tema = "comercial") => set({ ajustes: tema }),
   cerrarAjustes: () => set({ ajustes: null }),
