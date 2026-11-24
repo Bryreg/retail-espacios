@@ -6389,7 +6389,7 @@ function CommercialPanel({
     () => carasReservadas([fix], ocupacionDelPanel, sedeDelPanel, estadoCrudo, new Map([[fix.id, estadoDeLaB]])).get(fix.id)?.has("A") ?? false,
     [fix, ocupacionDelPanel, sedeDelPanel, estadoCrudo, estadoDeLaB],
   );
-  const sm  = reservadaLaA ? STATUS_META.reserved : estadoQueSeVe(STATUS_META[fix.status],
+  const sm  = cartelDeEstado(fix.status, reservadaLaA,
     carasQuePintan(ocupacionDelMueble(fix, ocupacionDelPanel, sedeDelPanel), fix.status, estadoDeLaB));
   // «Estado fixture» dice el de la base («Disponible»); si lo que se ve lo
   // pone la ocupación, se dice debajo, como en la ficha del plano 2D. Una
@@ -7177,6 +7177,18 @@ function estadoQueSeVe(
  *  del mouse: anónimo, sin proveedores ni montos. */
 function textoDeOcupacion(caras: { cara: "A" | "B"; quedaPb: number }[]): string {
   return `Por participación · queda ${caras.length === 1 ? pct(caras[0].quedaPb) : caras.map((c) => `${pct(c.quedaPb)} (${c.cara})`).join(" · ")}`;
+}
+
+/** El cartel de estado de un mueble, el del panel y el del mouse: una reserva
+ *  viva de la cara A (`carasReservadas`, la regla que pinta la escena) dice
+ *  «Reservado» en azul; si no, lo de `estadoQueSeVe`. Sexta tanda
+ *  (2026-11-24): el cartel del mouse decía «Ocupado» de una reserva hecha en
+ *  Contratos mientras el panel ya decía «Reservado». */
+function cartelDeEstado(
+  status: SpaceStatus, reservadaLaA: boolean,
+  caras: readonly { dispo: "tomado" | "parcial" | "libre" }[] | null,
+): MetaDeEstado {
+  return reservadaLaA ? STATUS_META.reserved : estadoQueSeVe(STATUS_META[status], caras);
 }
 
 /** Fase 2 · I4 (G2b): lo suyo del proveedor de la reunión en cada cara, en
@@ -8503,7 +8515,11 @@ export default function StoreEditor3D() {
           const fix = placedFixtures.find(f => f.id === hoveredFixtureId);
           if (!fix || fix.id === selectedId) return null;
           const ocupacionHover = ocupacionDelMueble(fix, ocupacionDeLaSede, sede);
-          const sm = estadoQueSeVe(STATUS_META[fix.status], carasQuePintan(ocupacionHover, fix.status, estadoDeB.get(fix.id)));
+          // Una reserva viva dice «Reservado», con las MISMAS caras que pinta
+          // la escena (`reservadas`, de `carasReservadas`) y la misma cuenta
+          // que el panel (`cartelDeEstado`).
+          const sm = cartelDeEstado(fix.status, reservadas.get(fix.id)?.has("A") ?? false,
+            carasQuePintan(ocupacionHover, fix.status, estadoDeB.get(fix.id)));
           // La misma cuenta que el panel (`hayReunion`): con la reunión fijada y
           // la prueba recién quitada, el cartel volvía a decir quién paga qué.
           const discreto = enReunion;
@@ -8516,7 +8532,7 @@ export default function StoreEditor3D() {
               <p className="text-dark-ink-1">{conNombrePropio(fix, nombresPropios, fix.label)}</p>
               {!discreto && fix.supplierName && <p className="text-dark-ink-2 mt-0.5">🏢 {fix.supplierName}</p>}
               {!discreto && fix.negotiatedValue > 0 && <p className="text-success mt-0.5">💵 ${valorAlMes(fix).toLocaleString("es-CO")} al mes</p>}
-              <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${sm.bg} ${sm.text}`}>
+              <span data-estado-del-cartel className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${sm.bg} ${sm.text}`}>
                 {sm.label}
               </span>
               {/* Una cara por participación: cuánto queda, sin nombres ni montos
