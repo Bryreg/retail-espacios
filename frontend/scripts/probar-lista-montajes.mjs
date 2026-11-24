@@ -396,5 +396,14 @@ await prueba("«No coincide con la tienda» usa los caminos que ya existían: si
   assert.doesNotMatch(v, /formatCOP|negotiatedValue|\$ /);
 });
 
+await prueba("la planometría en grande se cierra con un toque afuera de la imagen o con «Cerrar» (2026-11-24)", () => {
+  const v = sinComentarios(leer("components", "Montaje", "VisorDeImagen.tsx"));
+  assert.match(v, /data-visor-fondo onClick=\{\(e\) => \{ if \(e\.target === e\.currentTarget\) onCerrar\(\); \}\}/);
+  assert.match(v, /<X size=\{18\} aria-hidden \/> Cerrar/);
+  const f = sinComentarios(leer("components", "Montaje", "FormularioMontaje.tsx"));
+  assert.match(f, /onClick=\{\(\) => setEnGrande\(true\)\} data-ver-en-grande/, "«Toca para verla en grande» no abre el visor de la página");
+  assert.doesNotMatch(f.slice(f.indexOf("data-ver-en-grande") - 400, f.indexOf("data-ver-en-grande")), /target="_blank"[^>]*>\s*<img/, "la imagen se abre en otra pestaña");
+});
+
 console.log(`\n${n} pruebas · ${fallas ? `${fallas} FALLA(N)` : "montajes en una sola lista"}`);
 process.exit(fallas ? 1 : 0);
