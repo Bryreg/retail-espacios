@@ -73,7 +73,7 @@ from datetime import date, datetime, timedelta, timezone
 from html import escape
 from typing import Callable, Optional
 
-from app.fechas import fecha_corta, hoy as hoy_en_colombia
+from app.fechas import ZONA_DEL_NEGOCIO, fecha_corta, hoy as hoy_en_colombia
 
 log = logging.getLogger("recabra.inactividad")
 
@@ -110,12 +110,16 @@ def dias_de_aviso() -> int:
 
 
 def _dia(momento) -> Optional[date]:
+    """El día de un instante, **en Colombia**: el mismo calendario de «hoy»
+    (`fechas.hoy`). Con el día en UTC, entre las 7 p. m. y la medianoche de
+    Colombia un ingreso de «hace 20 días» contaba 19, y el correo de aviso
+    decía un día menos del que la cuenta llevaba sin uso."""
     if momento is None:
         return None
     if isinstance(momento, datetime):
         if momento.tzinfo is None:
             momento = momento.replace(tzinfo=timezone.utc)
-        return momento.astimezone(timezone.utc).date()
+        return momento.astimezone(ZONA_DEL_NEGOCIO).date()
     return momento
 
 
@@ -137,7 +141,7 @@ def uso_por_cliente(reg, hoy: Optional[date] = None) -> dict[str, dict]:
     from app.models.models import ClienteRow
     from app.models.plataforma import Fundacion
 
-    hoy = hoy or datetime.now(timezone.utc).date()
+    hoy = hoy or hoy_en_colombia()
     ultimos = dict(
         reg.query(Membresia.cliente_slug, func.max(Usuario.ultimo_login))
         .join(Usuario, Usuario.id == Membresia.usuario_id)
