@@ -1998,14 +1998,13 @@ módulo, encima de la bandeja; al resolver, la fila sale de la lista y la bandej
 | Falta planometría → «Cargar planometría» | cerraba la bandeja y abría la ficha en Indicadores | abre la carga EN la fila (`Planometria`); arriba queda «Listo: … ya tiene su planometría.» y lo del aviso |
 | Contratado sin montar / Montaje sin reporte | «Ir a Montajes» (otra pantalla, la fila marcada) | «Registrar montaje»: el formulario de Montajes en un cajón encima |
 | No se pudo montar | sólo abría la ficha | «Resolver»: el registro (`VerificarMontaje`) con «Registrar de nuevo» |
-| Falta distribuir → «Distribuir» | iba al 3D y volvía a Indicadores | va al 3D (necesita la pantalla completa) y **vuelve a la bandeja**, en la pantalla y el grupo donde estaba |
+| Falta distribuir → «Distribuir» | iba al 3D y volvía a Indicadores | **igual que antes**: va al 3D (necesita la pantalla completa) y vuelve a Indicadores. Volver a la bandeja se intentó y se retiró: la vuelta dependía del orden en que cargaba el 3D y no era confiable (2026-11-24) |
 
 Las reservas, «Renovar», las ventas por cargar y los planogramas ya se resolvían en el sitio y no se
 tocaron. Cómo: `components/Montaje/MontajeEnElSitio.tsx` importa de `pages/MountView.tsx` el
 formulario conectado (`FormularioDelTablero`) y el espacio armado desde el plano
 (`pendienteDelCodigo`): nada se copió. El verbo del botón es el de Montajes (`accionDelContrato`,
-`utils/montajes.ts`). La vuelta a la bandeja la anota el armazón al salir al 3D con la bandeja
-abierta (`vueltaDeDistribuir`, `Dashboard.tsx`).
+`utils/montajes.ts`).
 
 **3. El Inicio de quien trabaja en la tienda le deja hacer su trabajo.** Antes: Inicio → Montajes →
 filtrar → abrir el formulario. Ahora «Pendientes de hoy» le lista cada montaje por resolver —los

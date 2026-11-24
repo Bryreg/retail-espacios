@@ -5693,16 +5693,6 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       }
       return;
     }
-    // «Distribuir» de una fila de la bandeja de Pendientes: vuelve a la
-    // bandeja, en la pantalla y el grupo donde estaba (antes, a Indicadores).
-    const vuelta = arm.vueltaDeDistribuir;
-    if (vuelta) {
-      useFixtureStore.getState().soltarPedidoSupervisar();
-      arm.setVueltaDeDistribuir(null);
-      arm.abrirBandeja(vuelta.grupo);
-      setAvisoDeDistribucion(pedidoSupervisar.aviso);
-      return;
-    }
     useFixtureStore.getState().soltarPedidoSupervisar();
     setModo("supervisar");
     setAvisoDeDistribucion(pedidoSupervisar.aviso);
@@ -6873,11 +6863,6 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     if (mandaLaCuenta) useArmazon.getState().setCuentaPendientes(attentionCount);
   }, [mandaLaCuenta, attentionCount]);
   const grupoDeRevision: GrupoDeRevision = grupoElegido ?? grupoParaAbrir(cuentasDeRevision);
-  /** El grupo que la bandeja tiene a la vista viaja al armazón: si una fila
-   *  lleva al 3D («Distribuir»), al terminar se vuelve a ESE grupo. */
-  useEffect(() => {
-    if (!soloLaCuenta && bandejaAbierta) useArmazon.getState().setGrupoALaVista(grupoDeRevision);
-  }, [soloLaCuenta, bandejaAbierta, grupoDeRevision]);
 
   /** Al primer ingreso del día, si hay algo con fecha límite hoy, la bandeja
    *  se abre sola (rediseño UX 2026-10). Se recuerda por quien mira, en este

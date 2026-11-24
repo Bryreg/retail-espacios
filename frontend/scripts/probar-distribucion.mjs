@@ -2729,12 +2729,8 @@ await prueba("desde Supervisar y de vuelta: «Distribuir» pide volver; «Listo�
   assert.match(panel, /if \(activa\?\.volverA\) useFixtureStore\.getState\(\)\.pedirSupervisar\(aviso, activa\.volverA\);/, "Distribuir no dice a dónde vuelve");
   assert.doesNotMatch(panel, /volverA === "supervisar"/, "Distribuir sólo sabe volver a Supervisar");
   const armazon = sinComentTs2(fuente("pages/Dashboard.tsx"));
-  assert.match(armazon, /if \(pedidoSupervisar\.a === "contratos"\) ir\("contratos"\);\s*else if \(vuelta\) navigate\(vuelta\.ruta\);\s*else ir\("indicadores"\);/);
-  // La vuelta a la bandeja se anota al SALIR al 3D con la bandeja abierta, y cualquier otra salida la olvida.
-  assert.match(armazon, /const aDistribuir = efectivo === "plano3d" && useFixtureStore\.getState\(\)\.enfoque3D\?\.distribucion\?\.volver === "supervisar";\s*arm\.setVueltaDeDistribuir\(aDistribuir && arm\.bandejaAbierta \? \{ ruta: rutaDeAntes, grupo: arm\.grupoALaVista \} : null\);\s*arm\.cerrarBandeja\(\);/);
+  assert.match(armazon, /if \(pedidoSupervisar\.a === "contratos"\) ir\("contratos"\);\s*else ir\("indicadores"\);/);
   const dv = sinComentTs2(fuente("pages/DashboardView.tsx"));
-  assert.match(dv, /const vuelta = arm\.vueltaDeDistribuir;\s*if \(vuelta\) \{\s*useFixtureStore\.getState\(\)\.soltarPedidoSupervisar\(\);\s*arm\.setVueltaDeDistribuir\(null\);\s*arm\.abrirBandeja\(vuelta\.grupo\);\s*setAvisoDeDistribucion\(pedidoSupervisar\.aviso\);\s*return;/,
-    "al volver de distribuir desde la bandeja de Pendientes no se reabre la bandeja con el aviso");
   assert.match(dv, /if \(pedidoSupervisar\.a === "contratos"\) \{[^]*?setCerrado\(conLaCaraDistribuida\(v\.resumen, v\.fixtureId, v\.cara, pedidoSupervisar\.aviso\)\);/,
     "al volver de «Distribuir la cara» no se retoma «Contrato guardado»");
   assert.match(dv, /const distribuirDesdeContratos = useAbrirEnDistribucion\("contratos"\);/);

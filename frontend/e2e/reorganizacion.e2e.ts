@@ -232,33 +232,6 @@ test("Pendientes: «Resolver» de lo que no se pudo montar abre su registro ahí
   await expect(fila).toBeVisible();
 });
 
-test("Pendientes: «Distribuir» sale al 3D y, al guardar la cara, vuelve a la bandeja (no a Indicadores)", async ({ page, request }) => {
-  const admin = await entrar(request, "admin");
-  const sede = sedeUnica("RPD");
-  await plano(request, admin, sede, [gondolaPorParticipacion(sede, "GON-01", 4)]);
-  // Empieza en 20 días: «Falta distribuir» va en «30 días», no en «Hoy».
-  await venderParticipacion(request, admin, sede, `${sede}-GON-01`, {
-    proveedor: "Snacks Ricos", puntosBasicos: 3000, valor: 800_000, desde: isoDentroDe(20), hasta: isoDentroDe(80),
-  });
-  await sesionEnElNavegador(page, admin, sede);
-  await sinPendientesDelDia(page);
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
-
-  await page.locator(".btn-pendientes").click();
-  const bandeja = page.getByRole("dialog", { name: "Pendientes" });
-  await bandeja.getByRole("button", { name: /^30 días/ }).click();
-  await bandeja.getByRole("button", { name: "Distribuir" }).click();
-  await expect(page.locator('[data-distribucion][aria-label="Distribuir la cara"]')).toBeVisible();
-  await page.locator("[data-listo]").click();
-
-  // De vuelta en el Inicio, con la bandeja abierta en el grupo donde estaba.
-  await expect(page).toHaveURL(/\/$/);
-  await expect(bandeja).toBeVisible();
-  await expect(bandeja.locator("[data-aviso-de-distribucion]")).toContainText("Listo: GON-01 · cara A quedó distribuida.");
-  await expect(bandeja.getByRole("button", { name: /^30 días/ })).toHaveAttribute("aria-pressed", "true");
-});
-
 test("el Inicio del trabajador: cada montaje con su botón de Montajes, que abre el formulario ahí mismo; sin plata", async ({ page, request }) => {
   const admin = await entrar(request, "admin");
   const sede = sedeUnica("RIT");
