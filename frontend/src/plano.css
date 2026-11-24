@@ -356,6 +356,9 @@
 }
 .plano2d .p2-chip .mono { font: var(--t-2xs) / 1 var(--f-mono); color: var(--ink-3); }
 .plano2d .p2-chip[aria-pressed="true"] { border-color: var(--ink-1); color: var(--ink-1); font-weight: 600; }
+/* La muestra de color de un filtro de estado (2026-11-24): la misma de la
+   clave del plano del Inicio (`.clave i`, vender.css). */
+.plano2d .p2-chip .p2-muestra { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; border: 1px solid; }
 .plano2d .p2-svg { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 
 /* ── Lo que flota sobre el plano (la mesa de trabajo, etapa 6) ───────────── */

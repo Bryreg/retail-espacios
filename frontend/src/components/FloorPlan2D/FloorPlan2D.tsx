@@ -129,6 +129,16 @@ const STATUS_FILL: Record<EstadoPintado, string> = {
   maintenance: "rgb(var(--resto-rgb) / 0.14)",
 };
 
+/** El borde de la muestra de color de los filtros: el `-borde` de cada
+ *  estado, como la clave del plano del Inicio (`MapLegend`). */
+const BORDE_DE_LA_MUESTRA: Record<EstadoPintado, string> = {
+  free:        "var(--libre-borde)",
+  occupied:    "var(--ocupado-borde)",
+  reserved:    "var(--reservado-borde)",
+  partial:     "var(--entra-borde)",
+  maintenance: "var(--resto-borde)",
+};
+
 const STATUS_LABELS: Record<SpaceStatus, string> = {
   free:        "Disponible",
   occupied:    "Ocupado",
@@ -233,14 +243,23 @@ function matchesQuery(item: PlacedItem2D, normalizedQuery: string, nombres: Nomb
   return fields.some((f) => normalizeText(f).includes(normalizedQuery));
 }
 
-/** Los filtros del lienzo, con cuántos muebles hay en cada uno (la palabra,
- *  sin color: el chip elegido va en tinta plena, como en la hoja de piezas). */
-const STATUS_FILTER_CHIPS: { value: StatusFilter2D; label: string }[] = [
+/** Los filtros del lienzo, con cuántos muebles hay en cada uno. El chip
+ *  elegido va en tinta plena, como en la hoja de piezas.
+ *
+ *  Antes eran «la palabra, sin color», por decisión. 2026-11-24: el dueño pidió
+ *  el color, porque los filtros son también la leyenda del plano 2D y el
+ *  azul de «Reservado» y el ámbar de «Vendido en parte» no se podían leer sin
+ *  ella. Los que corresponden a un estado que el plano pinta llevan la misma
+ *  muestra que la clave del plano del Inicio (`MapLegend`, un cuadrito con el
+ *  color del estado y su borde), con los colores con que se pinta la cara
+ *  (`STATUS_COLORS`); la palabra se queda. «Todos», «Por vencer» y «Vencidos»
+ *  no son un color del plano: van sin muestra. */
+const STATUS_FILTER_CHIPS: { value: StatusFilter2D; label: string; estado?: EstadoPintado }[] = [
   { value: "all",      label: "Todos" },
-  { value: "free",     label: "Libres" },
-  { value: "occupied", label: "Ocupados" },
-  { value: "partial",  label: "Vendido en parte" },
-  { value: "reserved", label: "Reservados" },
+  { value: "free",     label: "Libres",           estado: "free" },
+  { value: "occupied", label: "Ocupados",         estado: "occupied" },
+  { value: "partial",  label: "Vendido en parte", estado: "partial" },
+  { value: "reserved", label: "Reservados",       estado: "reserved" },
   { value: "expiring", label: "Por vencer" },
   { value: "expired",  label: "Vencidos" },
 ];
@@ -2810,6 +2829,10 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
               {STATUS_FILTER_CHIPS.map((chip) => (
                 <button key={chip.value} type="button" className="p2-chip" data-filtro={chip.value}
                   aria-pressed={statusFilter === chip.value} onClick={() => setStatusFilter(chip.value)}>
+                  {chip.estado && (
+                    <i className="p2-muestra" aria-hidden data-muestra={chip.estado}
+                      style={{ background: STATUS_COLORS[chip.estado], borderColor: BORDE_DE_LA_MUESTRA[chip.estado] }} />
+                  )}
                   {chip.label} <span className="mono">{cuentaDeFiltro[chip.value]}</span>
                 </button>
               ))}
