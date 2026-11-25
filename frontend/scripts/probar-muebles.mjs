@@ -6814,18 +6814,63 @@ prueba("el color de estado de una cara por participación sale de la ocupación:
   assert.equal(visto(muebles[3]).label, "Parcial", "una doble con una cara tomada y la otra libre dice «Disponible»");
   assert.equal(visto(muebles[2]), STATUS_META.free, "una cara sin nada comprometido cambia de cartel");
   assert.equal(visto(muebles[4]), STATUS_META.free, "un mueble que no se vende por participación cambia de cartel");
-  assert.match(editorCodigo, /const ocupacionHover = ocupacionDelMueble\(fix, ocupacionDeLaSede, sede\);\s*const sm = estadoQueSeVe\(STATUS_META\[fix\.status\], carasQuePintan\(ocupacionHover, fix\.status, estadoDeB\.get\(fix\.id\)\)\);/,
-    "el cartel del mouse dice «Disponible» sobre lo contratado");
+  // (Sexta tanda, 2026-11-24: el cartel del mouse pasa por `cartelDeEstado`,
+  // la misma cuenta que el panel, con las caras reservadas de la escena.)
+  assert.match(editorCodigo, /const ocupacionHover = ocupacionDelMueble\(fix, ocupacionDeLaSede, sede\);[\s\S]{0,300}?const sm = cartelDeEstado\(fix\.status, reservadas\.get\(fix\.id\)\?\.has\("A"\) \?\? false,\s*carasQuePintan\(ocupacionHover, fix\.status, estadoDeB\.get\(fix\.id\)\)\);/,
+    "el cartel del mouse dice «Disponible» sobre lo contratado (o «Ocupado» de una reserva)");
   const panelCartel = cuerpoDe("function CommercialPanel(", "export class CanvasErrorBoundary");
   // (Quinta tanda, 2026-11-24: antes, la reserva viva de la cara A con la
   // regla de la escena, `carasReservadas`; si no, lo de siempre.)
-  assert.match(panelCartel, /const sm {2}= reservadaLaA \? STATUS_META\.reserved : estadoQueSeVe\(STATUS_META\[fix\.status\],\s*carasQuePintan\(ocupacionDelMueble\(fix, ocupacionDelPanel, sedeDelPanel\), fix\.status, estadoDeLaB\)\);/,
+  assert.match(panelCartel, /const sm {2}= cartelDeEstado\(fix\.status, reservadaLaA,\s*carasQuePintan\(ocupacionDelMueble\(fix, ocupacionDelPanel, sedeDelPanel\), fix\.status, estadoDeLaB\)\);/,
     "el cartel del panel dice «Disponible» sobre lo contratado");
   assert.match(panelCartel, /carasReservadas\(\[fix\], ocupacionDelPanel, sedeDelPanel, estadoCrudo, new Map\(\[\[fix\.id, estadoDeLaB\]\]\)\)\.get\(fix\.id\)\?\.has\("A"\)/,
     "el panel lee la reserva con otra regla que la escena");
   // El cartel del mouse: anónimo.
   assert.match(editorCodigo, /\{ocupacionHover && <p className="mt-0\.5 text-\[10px\] text-dark-ink-2" data-ocupacion-participacion>\{textoDeOcupacion\(ocupacionHover\)\}<\/p>\}/);
   assert.match(editorCodigo, /return `Por participación · queda \$\{/);
+});
+
+// Sexta tanda (2026-11-24): el cartel del mouse decía «Ocupado» de una
+// reserva viva hecha en Contratos (la fusión deja el mueble `occupied`)
+// mientras el panel y la escena ya decían «Reservado». Los dos pasan ahora por
+// `cartelDeEstado`, con las caras reservadas que pinta la escena.
+prueba("sexta tanda · el cartel del mouse del 3D dice «Reservado» en azul de una reserva viva, con la misma regla que el panel (ejecutado)", () => {
+  const i = editorCodigo.indexOf("function estadoQueSeVe(");
+  const j = editorCodigo.indexOf("function cartelDeEstado(", i);
+  const k = editorCodigo.indexOf("\n}\n", j) + 3;
+  assert.ok(i > 0 && j > i && k > j, "no se encontró `cartelDeEstado`");
+  const STATUS_META = { free: { bg: "bg-v", text: "t-v", label: "Disponible" }, occupied: { bg: "bg-r", text: "t-r", label: "Ocupado" },
+    reserved: { bg: "bg-reservado/20", text: "text-reservado", label: "Reservado" }, maintenance: { bg: "bg-m", text: "t-m", label: "Mantenimiento" } };
+  const META_EN_PARTE = { bg: "bg-am", text: "t-am", label: RG.PALABRA_POR_OCUPACION.parcial };
+  const { cartelDeEstado } = new Function("STATUS_META", "PALABRA_POR_OCUPACION", "META_EN_PARTE", "pct",
+    `${esbuildTransform(editorCodigo.slice(i, k))}\nreturn { cartelDeEstado };`,
+  )(STATUS_META, RG.PALABRA_POR_OCUPACION, META_EN_PARTE, String);
+  // La reserva viva de la cara A: «Reservado», en azul, aunque la base diga `occupied`.
+  assert.equal(cartelDeEstado("occupied", true, null), STATUS_META.reserved, "una reserva viva dice «Ocupado» en el cartel");
+  assert.equal(cartelDeEstado("occupied", true, null).text, "text-reservado", "la reserva no va en el azul de estado");
+  // Sin reserva, lo de siempre: el contrato dice «Ocupado» y la ocupación manda en una cara libre.
+  assert.equal(cartelDeEstado("occupied", false, null), STATUS_META.occupied);
+  assert.equal(cartelDeEstado("free", false, [{ dispo: "parcial" }]), META_EN_PARTE);
+  assert.equal(cartelDeEstado("free", false, [{ dispo: "tomado" }]).label, "Tomada");
+  // El panel y el cartel del mouse llaman a la MISMA función, sin copia de la regla.
+  const llamadas = editorCodigo.match(/const sm {1,2}= cartelDeEstado\(/g) ?? [];
+  assert.equal(llamadas.length, 2, "el panel o el cartel del mouse arman su cartel aparte");
+  assert.equal((editorCodigo.match(/\? STATUS_META\.reserved :/g) ?? []).length, 1, "queda una copia de la regla de la reserva fuera de `cartelDeEstado`");
+  // El cartel del mouse lee las caras reservadas que pinta la escena (`reservadas` = `carasReservadas`).
+  assert.match(editorCodigo, /const reservadas = useMemo\(\s*\(\) => carasReservadas\(placedFixtures,/);
+  assert.match(editorCodigo, /<span data-estado-del-cartel className=\{`[^`]*\$\{sm\.bg\} \$\{sm\.text\}`\}>\s*\{sm\.label\}/);
+});
+
+// Sexta tanda (2026-11-24): el borde del panel de un espacio interno
+// «Reservado» seguía en ámbar con la pastilla ya en azul.
+prueba("sexta tanda · el borde del panel de un espacio interno reservado va en el azul de su pastilla, no en ámbar", () => {
+  const m = editorCodigo.match(/const slotStatusBorder = ([^;]+);/);
+  assert.ok(m, "no se encontró el borde del espacio interno");
+  assert.match(m[1], /selectedSlot\.status === "reserved" \? "border-l-4 border-reservado"/, "el espacio interno reservado no lleva el borde azul");
+  assert.ok(!/border-warning/.test(m[1]), "el espacio interno reservado sigue con el borde ámbar");
+  assert.match(m[1], /selectedSlot\.status === "occupied" \? "border-l-4 border-danger"/, "el ocupado perdió su borde rojo");
+  // La pastilla sale de la misma tabla que dice «Reservado» en azul.
+  assert.match(editorCodigo, /reserved: {4}\{ bg:"bg-reservado\/20", text:"text-reservado", label:"Reservado"/);
 });
 
 // Recorrido final (2026-10-17): sobre una cara por participación la pastilla
@@ -6880,7 +6925,7 @@ prueba("el Editor 3D dice de una cara por participación la MISMA palabra que el
     "el 3D dice «Disponible» sin la nota de la ocupación");
   // Y el plano usa la misma nota en su selector (no una copia escrita aparte).
   const plano = sinComentarios(leer("src/components/FloorPlan2D/FloorPlan2D.tsx"));
-  assert.match(plano, /\{estadoVisto !== face\.status && \(\s*<p data-estado-por-ocupacion[^>]*>\s*\{notaDeEstadoPorOcupacion\(rotuloVisto\)\}\s*<\/p>/,
+  assert.match(plano, /\) : estadoVisto !== face\.status && \(\s*<p data-estado-por-ocupacion[^>]*>\s*\{notaDeEstadoPorOcupacion\(rotuloVisto\)\}\s*<\/p>/,
     "el selector del plano no usa la nota compartida");
   assert.ok(!/Hoy se ve «\{rotuloVisto\}»/.test(plano), "el plano conserva su nota escrita aparte");
 });
@@ -7373,7 +7418,7 @@ prueba("el trazo en curso se dibuja en el 3D: una cinta discontinua en el tono d
       "la cara B en Mantenimiento pinta la doble por su ocupación");
     assert.equal(coloresPorOcupacion([dob], o2, "NAVE", new Map([["d", "free"]])).get("d"), "ambar");
     assert.equal(coloresPorOcupacion([dob], o2, "NAVE").get("d"), "ambar", "sin el estado de la B, la B lee el del mueble");
-    assert.match(editorCodigo, /const sm = estadoQueSeVe\(STATUS_META\[fix\.status\], carasQuePintan\(ocupacionHover, fix\.status, estadoDeB\.get\(fix\.id\)\)\);/,
+    assert.match(editorCodigo, /const sm = cartelDeEstado\(fix\.status, reservadas\.get\(fix\.id\)\?\.has\("A"\) \?\? false,\s*carasQuePintan\(ocupacionHover, fix\.status, estadoDeB\.get\(fix\.id\)\)\);/,
       "el cartel del mouse no filtra las caras por su propio estado");
     assert.match(editorCodigo, /carasQuePintan\(ocupacionDelMueble\(fix, ocupacionDelPanel, sedeDelPanel\), fix\.status, estadoDeLaB\)\);/,
       "el cartel del panel no filtra las caras por su propio estado");

@@ -494,6 +494,46 @@ prueba("quinta tanda · el Plano de la sede: una puerta vendida pinta la cara en
   assert.match(editor, /\{sm === STATUS_META\.occupied && <span className="animate-pulse/, "el punto rojo de «Ocupado» sale sobre una reserva");
 });
 
+// Sexta tanda (2026-11-24): una cara con TODAS sus partes vendidas ya se
+// pintaba roja en el 2D (como en el Inicio), pero el filtro «Ocupados» no la
+// contaba —la contaba «Libres»: su `status` es libre— y su ficha decía
+// «Disponible».
+prueba("sexta tanda · una cara con todas sus partes vendidas cuenta en «Ocupados» (no en «Libres» ni en «Vendido en parte») y su ficha dice «Ocupado» (ejecutado)", () => {
+  const plano = sinComent(fuenteDe("components/FloorPlan2D/FloorPlan2D.tsx"));
+  const i = plano.indexOf("function daysUntil(");
+  const j = plano.indexOf("function matchesQuery(");
+  assert.ok(i > 0 && j > i, "no se encontró el filtro de estado del 2D");
+  const js = esbuildMod.transformSync(plano.slice(i, j), { loader: "ts" }).code;
+  const { matchesStatusFilter } = new Function("isRentable", `${js}\nreturn { matchesStatusFilter };`)(() => true);
+  const FILTROS = ["free", "occupied", "partial", "reserved", "expiring", "expired"];
+  const en = (item, marcas) => FILTROS.filter((f) => matchesStatusFilter(item, f, marcas));
+  const nevera = { status: "free", endDate: "" };
+  // Las tres puertas vendidas: sólo «Ocupados».
+  assert.deepEqual(en(nevera, { parcial: false, reservado: false, ocupadas: new Set(["A"]) }), ["occupied"],
+    "la cara con todas sus partes vendidas no cuenta (sólo) en «Ocupados»");
+  // Una de tres: sólo «Vendido en parte», como antes. Ninguna: «Libres».
+  assert.deepEqual(en(nevera, { parcial: true, reservado: false, ocupadas: new Set() }), ["partial"]);
+  assert.deepEqual(en(nevera, { parcial: false, reservado: false, ocupadas: new Set() }), ["free"]);
+  // Una doble con la A toda vendida por partes y la B libre: la A ocupada, la B libre (por cara, como un contrato).
+  assert.deepEqual(en({ ...nevera, faceB: { status: "free", endDate: "" } }, { parcial: false, reservado: false, ocupadas: new Set(["A"]) }),
+    ["free", "occupied"]);
+  // Las marcas: una cara ocupada por sus partes nunca es además «Vendido en parte».
+  assert.match(plano, /const ocupadas = new Set\(caras\.filter\(\(c\) => ocupadaPorPartes\(it\.id, c, \(c === "A" \? it\.status : it\.faceB\?\.status\) \?\? "free"\)\)\);/);
+  assert.match(plano, /const parcialPorPartes = caras\.filter\(\(c\) => !ocupadas\.has\(c\)\)\.some\(/, "una cara se cuenta a la vez en «Ocupados» y en «Vendido en parte»");
+  // La cuenta es la que PINTA la cara (`pintadoDe`, la regla del Inicio), no una copia.
+  assert.match(plano, /const ocupadaPorPartes = useCallback\(\(itemId: string, cara: "A" \| "B", propio: SpaceStatus\): boolean =>\s*propio === "free" && !esPorParticipacion\(itemId\) && pintadoDe\(itemId, cara, propio\) === "occupied",/,
+    "el filtro y la ficha cuentan las partes vendidas con otra regla que el color");
+  // La ficha: «Ocupado», el color de ocupado y su nota (no la de las participaciones).
+  const panel = plano.slice(plano.indexOf("function AssignmentPanel("), plano.indexOf("function FilaDelPanel("));
+  assert.match(panel, /const todaVendida = rentable && !esPc && face\.status === "free" && \(ocupadaPorPartes\?\.\(activeFace\) \?\? false\);/);
+  assert.match(panel, /: todaVendida \? STATUS_LABELS\.occupied/, "la ficha de la cara toda vendida no dice «Ocupado»");
+  assert.match(plano, /ocupadaPorPartes=\{\(cara\) => ocupadaPorPartes\(selectedItem\.id, cara,/);
+  assert.equal(PC.estadoEnElPlano("free", { dispo: "tomado" }, false), "occupied", "la cara toda vendida no se ve ocupada");
+  assert.equal(PC.notaDeCaraVendidaPorPartes("puertas"), "Todas sus puertas están vendidas: lo ponen los contratos de sus partes, no uno de la cara entera.");
+  assert.equal(PC.notaDeCaraVendidaPorPartes("tramos"), "Todos sus tramos están vendidos: lo ponen los contratos de sus partes, no uno de la cara entera.");
+  assert.equal(PC.notaDeCaraVendidaPorPartes(null), "Todas sus partes están vendidas: lo ponen los contratos de sus partes, no uno de la cara entera.");
+});
+
 prueba("el plano 2D pinta la cara por participación con su ocupación del día (ejecutado)", () => {
   assert.equal(PC.estadoParaPintar("free", { dispo: "tomado" }), "occupied");
   assert.equal(PC.estadoParaPintar("free", { dispo: "parcial" }), "reserved");
@@ -603,10 +643,10 @@ prueba("la ficha del plano 2D: estado por ocupación y «Contratado» por partic
   assert.match(plano, /dispoDeCara=\{\(cara\) => dispoDeLaCara\(selectedItem\.id, cara\)\}/);
   assert.match(plano, /porParticipacion=\{esPorParticipacion\(selectedItem\.id\)\}/);
   assert.match(panel, /const dispoPc = esPc \? \(dispoDeCara\?\.\(activeFace\) \?\? null\) : null;/);
-  assert.match(panel, /const estadoVisto: EstadoPintado = estadoEnElPlano\(face\.status, dispoPc,\s*tomadaPorReserva\(face\.status, reservaViva\(estadoCrudo, sede, activeCode\)\)\);/);
+  assert.match(panel, /const estadoVisto: EstadoPintado = estadoEnElPlano\(face\.status, todaVendida \? \{ dispo: "tomado" \} : dispoPc,\s*tomadaPorReserva\(face\.status, reservaViva\(estadoCrudo, sede, activeCode\)\)\);/);
   assert.match(panel, /const esReserva = estadoVisto === "reserved";/, "la ficha dice «Reservado» con otra regla que el color");
   // «Parcial» se lee «Vendido en parte», como la pastilla (pulido 2026-11-22).
-  assert.match(panel, /const porOcupacion = rotuloPorOcupacion\(face\.status, dispoPc\);\s*const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: \(porOcupacion === PALABRA_POR_OCUPACION\.parcial \? "Vendido en parte" : porOcupacion\) \?\? STATUS_LABELS\[face\.status\];/);
+  assert.match(panel, /const porOcupacion = rotuloPorOcupacion\(face\.status, dispoPc\);\s*const rotuloVisto = esReserva \? STATUS_LABELS\.reserved\s*: todaVendida \? STATUS_LABELS\.occupied\s*: \(porOcupacion === PALABRA_POR_OCUPACION\.parcial \? "Vendido en parte" : porOcupacion\) \?\? STATUS_LABELS\[face\.status\];/);
   // La pastilla: el color y la palabra por ocupación.
   assert.match(panel, /\.\.\.\(rentable \? STATUS_BADGE_STYLE\[estadoVisto\] : NON_RENTABLE_BADGE_STYLE\), \.\.\.\(enParte \? STATUS_BADGE_STYLE\.partial : \{\}\)/, "la pastilla no usa el color por ocupación (o lo vendido en parte dejó el ámbar)");
   assert.match(panel, /\{rentable \? rotuloVisto : NON_RENTABLE_LABEL\}/, "la pastilla dice «Disponible» sobre una cara por participación");
@@ -663,7 +703,9 @@ prueba("la ficha del plano 2D: «Estado del espacio» también por ocupación, y
   assert.doesNotMatch(estado, /STATUS_LABELS\[face\.status\]/, "«Estado del espacio» vuelve a leer el estado crudo");
   // La nota «lo dice la ocupación» sale sólo cuando lo que se ve no es lo de la base.
   assert.equal((estado.match(/data-estado-por-ocupacion/g) || []).length, 2);
-  assert.equal((estado.match(/\{estadoVisto !== face\.status && \(\s*<(?:p|span|small) data-estado-por-ocupacion/g) || []).length, 2,
+  // (Sexta tanda, 2026-11-24: antes va la cara con todas sus partes vendidas,
+  // que lleva su propia nota, `data-estado-por-partes`.)
+  assert.equal((estado.match(/\{todaVendida \? \(\s*<(?:p|small) data-estado-por-partes[^>]*>\s*\{notaDeCaraVendidaPorPartes\(division\?\.clase\)\}\s*<\/(?:p|small)>\s*\) : estadoVisto !== face\.status && \(\s*<(?:p|span|small) data-estado-por-ocupacion/g) || []).length, 2,
     "la nota «lo dice la ocupación» sale también en caras que no se venden por participación");
 });
 

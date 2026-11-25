@@ -710,7 +710,7 @@ prueba("la ficha del 2D dice «Reservado» (y su color) para una reserva provisi
   const fuente = fuenteDe("components/FloorPlan2D/FloorPlan2D.tsx");
   // Cuarta tanda (2026-11-24): la reserva se lee con la regla del plano del
   // Inicio (`reservaViva`, `estadoEnElPlano`), la misma que pinta el mueble.
-  assert.match(fuente, /const estadoVisto: EstadoPintado = estadoEnElPlano\(face\.status, dispoPc,\s*tomadaPorReserva\(face\.status, reservaViva\(estadoCrudo, sede, activeCode\)\)\);/);
+  assert.match(fuente, /const estadoVisto: EstadoPintado = estadoEnElPlano\(face\.status, todaVendida \? \{ dispo: "tomado" \} : dispoPc,\s*tomadaPorReserva\(face\.status, reservaViva\(estadoCrudo, sede, activeCode\)\)\);/);
   assert.match(fuente, /const esReserva = estadoVisto === "reserved";/);
   assert.match(fuente, /const rotuloVisto = esReserva \? STATUS_LABELS\.reserved/);
   // Su color: el azul de «Reservado» (2026-11-24), no el ámbar de lo vendido en parte.
