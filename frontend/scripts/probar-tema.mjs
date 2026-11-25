@@ -413,6 +413,11 @@ const MULTIPASO = {
   // clave» se había ido en la Fase 15):
   // entrar con correo · elegir supermercado · sin acceso · el enlace no lleva · fundar
   "src/pages/Login.tsx": 5,
+  // Las dos formas de pagar el plan (2026-11-25): «Pagar en línea» y «Pedir
+  // la activación», del mismo peso, una en cada tarjeta. Así está en el dibujo
+  // que aprobó el dueño (excepción consciente, no un descuido). Después de
+  // pedir la activación queda uno solo.
+  "src/components/Plan/FormasDePago.tsx": 2,
 };
 
 prueba("existe una clase de botón principal y es la única que pinta con --signal", () => {
