@@ -671,6 +671,16 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
 - **Quiere un chat de servicio al cliente dentro de RECABRA, con adjuntos** (para el comprobante de
   pago y la ayuda). No está diseñado ni programado: es función nueva, guarda mensajes y archivos
   (toca la política) y necesita su bandeja en la consola.
+- **Se va a ofrecer pago en línea con Wompi, además de la transferencia.** La cuenta de Wompi la crea
+  el dueño a su nombre; las llaves nunca van en el chat ni en el repo. **Dos precios por sede al
+  mes: $ 507.000 en línea (precio de lista) y $ 490.000 por transferencia (con descuento).** La
+  diferencia (3,5 %) cubre la comisión publicada de Wompi; se presenta como descuento por
+  transferencia y no como recargo, porque no se pudo confirmar que Wompi permita recargos. El 20 %
+  por seis sedes o más se aplica igual sobre los dos. Nada programado todavía: falta el botón de
+  pagar, la confirmación de Wompi (webhook firmado → registrar el pago → `activar_plan(origen=
+  "pasarela")`), cambiar la página pública —que hoy dice $ 490.000 y «sin pasarela»— en el mismo
+  PR, y el párrafo de la política que nombre a Wompi (texto que aprueba el dueño). Primero se le
+  muestra cómo queda la pantalla; después se programa.
 - **El rediseño de la consola quedó en pausa** («dejemos esto para después»). Hay un lienzo con la
   misma pantalla de Inicio en tres estilos (A · Libro mayor, B · Sala de control, C · De la casa)
   esperando que elija: https://claude.ai/artifact/FAGG3FxMNoSB6CxjkNGC6w. La rama
