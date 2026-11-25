@@ -21,8 +21,8 @@ cubría sólo el pago y la mora: hoy son las secciones 5 a 9)
 comerciales que les alquila a sus proveedores: el plano de cada sede, los contratos, los
 montajes y los avisos por correo.
 
-1.2. La presta **[COMPLETAR: razón social del prestador]**, NIT **[COMPLETAR]**, con
-domicilio en **[COMPLETAR: dirección, ciudad]**, Colombia («RECABRA»).
+1.2. La presta **Brayan Moreno Gonzalez**, persona natural, NIT **1234198183-1**, con
+domicilio en **Cali, Valle del Cauca**, Colombia («RECABRA»).
 
 1.3. La contrata un supermercado («el supermercado»). Estos términos regulan la relación
 entre los dos; la forma en que RECABRA trata los datos personales está en la **Política de
@@ -222,7 +222,7 @@ respuesta) y qué pasa si no se cumple.]**
 guarda 30 días. Ante una falla grave, lo más que se puede perder es lo cargado desde el
 último respaldo (hasta 24 horas).
 
-10.3. **Soporte:** por **[COMPLETAR: correo o canal de soporte y horario]**.
+10.3. **Soporte:** por **bmgpersonal99@gmail.com**, de lunes a viernes de 8:00 a. m. a 5:00 p. m.
 
 ## 11. Responsabilidad
 
@@ -286,7 +286,8 @@ cobro automático no se activa** para ese supermercado.
 controversias —arreglo directo, conciliación, jueces de qué ciudad o tribunal de
 arbitramento—.]**
 
-16.2. Contacto: **[COMPLETAR: correo y dirección para notificaciones]**.
+16.2. Contacto: **bmgpersonal99@gmail.com**. **[VALIDAR CON ABOGADO: RECABRA no tiene punto
+físico; si hace falta una dirección para notificaciones, cuál.]**
 
 ---
 
