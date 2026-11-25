@@ -2,12 +2,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CheckCircle2, Minus, X } from "lucide-react";
 import { describeError } from "../../api/client";
-import { pedirActivacion, type MiPlan } from "../../api/plan";
+import { pagarActivacionEnLinea, pedirActivacion, type MiPlan } from "../../api/plan";
 import { pesos } from "../../utils/indicadores";
 import { useAuthStore } from "../../store/authStore";
 import { usePlanStore } from "../../store/planStore";
 import { useModalAbierto } from "../../tema";
-import { detalleDelPrecio, fechaCorta, leerPlan, unidadDelPrecio } from "./usePlan";
+import { FormasDePago } from "./FormasDePago";
+import { detalleDelPrecio, fechaCorta, irAlCheckout, leerPlan, unidadDelPrecio } from "./usePlan";
 import "../../plan.css";
 
 /**
@@ -29,6 +30,11 @@ import "../../plan.css";
  * Un diálogo de verdad: `role="dialog"` con `aria-modal`, el resto de la app
  * `inert`, Escape y «Ahora no» cierran, el foco vuelve a donde estaba, y
  * mientras está abierto se lleva el amarillo (`data-capa-modal`).
+ *
+ * **Con el pago en línea encendido** (2026-11-25; el servidor manda
+ * `como_se_paga.en_linea`, sólo al dueño): en lugar de «Precio» y «Cómo se
+ * paga», las dos tarjetas de `FormasDePago` —en línea con Wompi, y por
+ * transferencia con descuento—, cada una con su botón. Apagado, todo como antes.
  */
 export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
   onCerrar: () => void;
@@ -45,6 +51,7 @@ export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
   const [plan, setPlan] = useState<MiPlan | null>(guardado);
   const [leyendo, setLeyendo] = useState(true);
   const [pidiendo, setPidiendo] = useState(false);
+  const [pagando, setPagando] = useState(false);
   const [error, setError] = useState("");
 
   // Al abrir se vuelve a preguntar: la solicitud pudo mandarla otro dueño, o
@@ -109,10 +116,26 @@ export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
     }
   }
 
+  /** «Pagar en línea»: el servidor arma la dirección firmada del checkout de
+   *  Wompi y se va para allá. La vuelta (`/pago-en-linea`) no cree nada: le
+   *  pregunta al servidor. */
+  async function pagar() {
+    if (pagando) return;
+    setPagando(true);
+    setError("");
+    try {
+      irAlCheckout((await pagarActivacionEnLinea()).url);
+    } catch (e) {
+      setError(describeError(e, "No se pudo abrir el pago en línea. Prueba de nuevo en un rato."));
+      setPagando(false);
+    }
+  }
+
   const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
   const activo = plan?.plan === "pago";
   const pedida = plan?.solicitud ?? null;
   const pago = plan?.como_se_paga;
+  const enLinea = !!(plan?.duena && pago?.en_linea && plan.precio);
   return createPortal(
     <div className="plan-fondo" data-capa-modal onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
       <div ref={caja} className="plan-dialogo" role="dialog" aria-modal="true" aria-labelledby={titulo}
@@ -145,8 +168,14 @@ export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
               </div>
             )}
 
+            {/* Con el pago en línea encendido: las dos formas de pagar. */}
+            {enLinea && plan && (
+              <FormasDePago plan={plan} pidiendo={pidiendo} pagando={pagando}
+                onPedir={() => { void pedir(); }} onPagar={() => { void pagar(); }} />
+            )}
+
             {/* El dueño: el precio y cómo se paga. Sólo si el servidor lo mandó. */}
-            {plan?.duena && pago && (
+            {plan?.duena && pago && !enLinea && (
               <dl className="plan-datos" data-plata>
                 <div>
                   <dt>Precio</dt>
@@ -210,7 +239,7 @@ export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
           <button ref={salida} type="button" className="sec" onClick={onCerrar}>
             {activo || pedida || (plan && !plan.duena) ? "Cerrar" : "Ahora no"}
           </button>
-          {!activo && plan?.duena && !pedida && (
+          {!activo && plan?.duena && !pedida && !enLinea && (
             <button type="button" className="btn-principal" onClick={() => { void pedir(); }} disabled={pidiendo} data-pedir-activacion>
               {pidiendo ? "Enviando…" : "Pedir la activación"}
             </button>

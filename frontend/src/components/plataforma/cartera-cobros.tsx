@@ -54,6 +54,8 @@ import {
   getCobros,
   guardarSuscripcion,
   marcarDisputa,
+  marcarPagoEnLineaAtendido,
+  registrarCuentaDePagoEnLinea,
   registrarPago,
   type CarteraCobros,
   type ClienteCartera,
@@ -61,6 +63,7 @@ import {
   type FacturaCobro,
   type MedioPago,
   type ModoCobro,
+  type PagoEnLineaDeConsola,
   type PagoRegistrado,
   type PlanCobranza,
   type SuscripcionPayload,
@@ -346,18 +349,38 @@ function EditorSuscripcion({
 
 // ─── Emitir una cuenta de cobro ────────────────────────────────────────────
 
+/** El descuento por transferencia que se propone al registrar una cuenta de
+ *  cobro (2026-11-25), por mes: la diferencia entre los dos precios por las
+ *  sedes, SÓLO si lo pactado es el precio de lista en línea (con el 20 % si
+ *  corresponde). Con un precio pactado propio, o con el pago en línea apagado,
+ *  0: para ese cliente nada cambia. Es una propuesta: el campo se edita. */
+function descuentoPropuesto(s: ClienteCartera["suscripcion"], precios: CarteraCobros["precios"]): number {
+  if (!s || !precios || s.unidad !== precios.unidad) return 0;
+  const conSedes = (v: number) =>
+    precios.unidad === "sede_mes" && precios.descuento && s.cantidad >= precios.descuento.desde_sede
+      ? Math.round((v * (100 - precios.descuento.pct)) / 100)
+      : v;
+  const lista = conSedes(precios.en_linea_cop);
+  const transferencia = conSedes(precios.valor_cop);
+  if (s.valor_cop !== lista || lista <= transferencia) return 0;
+  return (lista - transferencia) * (s.unidad === "sede_mes" ? s.cantidad : 1);
+}
+
 function EditorFactura({
   fila,
   hoy,
+  precios,
   onHecho,
   onCancelar,
 }: {
   fila: ClienteCartera;
   hoy: string;
+  precios: CarteraCobros["precios"];
   onHecho: () => void;
   onCancelar: () => void;
 }) {
   const s = fila.suscripcion;
+  const [descuento, setDescuento] = useState<string | null>(null);
   const [periodo, setPeriodo] = useState(mesDe(hoy));
   const [numeroFactura, setNumeroFactura] = useState("");
   const [cufe, setCufe] = useState("");
@@ -378,6 +401,10 @@ function EditorFactura({
   /* Una vista previa, con la misma cuenta que el backend (que es el que manda):
      retefuente y reteICA sobre el subtotal, reteIVA sobre el IVA. */
   const retenciones = Math.round((sub * (s.retefuente_pct + s.reteica_pct)) / 100 + (ivaN * s.reteiva_pct) / 100);
+  /* El descuento por transferencia: la propuesta, por los meses del período,
+     hasta que la operadora lo cambie. */
+  const propuesto = descuentoPropuesto(s, precios ?? null) * meses;
+  const desc = descuento === null ? propuesto : entero(descuento);
 
   const guardar = async () => {
     if (!numeroFactura.trim()) {
@@ -387,7 +414,9 @@ function EditorFactura({
     const seguro = confirm(
       `¿Registrar la cuenta de cobro ${numeroFactura.trim()} de «${fila.nombre}» por ${periodo}` +
         `${subtotal.trim() ? "" : ` (${plural(meses, "mes", "meses")} de lo pactado)`}?\n\n` +
-        `Total ${plata(sub + ivaN)} · retenciones estimadas ${plata(retenciones)} · neto ${plata(sub + ivaN - retenciones)}.\n\n` +
+        `Total ${plata(sub + ivaN)} · retenciones estimadas ${plata(retenciones)} · neto ${plata(sub + ivaN - retenciones)}.` +
+        (desc > 0 ? `\nDescuento por transferencia −${plata(desc)} · por transferencia ${plata(sub + ivaN - retenciones - desc)}.` : "") +
+        "\n\n" +
         "RECABRA no la emite ante la DIAN: sólo la registra."
     );
     if (!seguro) return;
@@ -402,6 +431,7 @@ function EditorFactura({
         vence_el: vence || null,
         subtotal_cop: subtotal.trim() ? Math.round(sub) : null,
         iva_cop: Math.round(ivaN),
+        descuento_transferencia_cop: desc,
       });
       onHecho();
     } catch (err) {
@@ -450,11 +480,18 @@ function EditorFactura({
           <span>IVA (pesos)</span>
           <input type="text" inputMode="numeric" value={iva} onChange={(e) => setIva(e.target.value)} />
         </label>
+        <label className="campo corto">
+          <span>Descuento por transferencia (pesos)</span>
+          <input type="text" inputMode="numeric" value={descuento ?? String(propuesto)}
+            onChange={(e) => setDescuento(e.target.value)} data-descuento-transferencia />
+        </label>
       </div>
       <p className="plat-nota" style={{ margin: "var(--s2) 0" }}>
         Sin subtotal, va lo pactado por los meses del período ({plural(meses, "mes", "meses")}). Sin vencimiento, la
         emisión más {plural(s.plazo_pago_dias, "día", "días")}.
         Total {plata(sub + ivaN)} · retenciones estimadas {plata(retenciones)} · neto esperado {plata(sub + ivaN - retenciones)}.
+        {desc > 0 && <> Descuento por transferencia −{plata(desc)}: por transferencia se salda con {plata(sub + ivaN - retenciones - desc)}.</>}
+        {propuesto > 0 && descuento === null && <> El descuento es la diferencia entre los dos precios por las sedes: cámbialo si se pactó otra cosa.</>}
       </p>
       <div className="linea">
         <button type="button" className="plat-btn mini fuerte" onClick={guardar} disabled={busy}>
@@ -490,7 +527,8 @@ function EditorPago({
 }) {
   const [medio, setMedio] = useState<MedioPago>("transferencia");
   const [fecha, setFecha] = useState(hoy);
-  const [recibido, setRecibido] = useState(String(factura.saldo_cop));
+  // Por transferencia, lo que salda la cuenta de cobro ya trae el descuento.
+  const [recibido, setRecibido] = useState(String(Math.max(factura.saldo_cop - (factura.descuento_transferencia_cop ?? 0), 0)));
   const [retefuente, setRetefuente] = useState("0");
   const [reteica, setReteica] = useState("0");
   const [reteiva, setReteiva] = useState("0");
@@ -501,7 +539,13 @@ function EditorPago({
   const [error, setError] = useState<string | null>(null);
 
   const cubre = entero(recibido) + entero(retefuente) + entero(reteica) + entero(reteiva);
-  const falta = factura.saldo_cop - cubre;
+  /* El descuento por transferencia: el pago por transferencia que la salda lo
+     lleva (lo aplica el servidor, `cobranza.registrar_pago`). */
+  const conDescuento =
+    medio === "transferencia" && (factura.descuento_transferencia_cop ?? 0) > 0 &&
+    cubre + factura.descuento_transferencia_cop >= factura.saldo_cop - 1000;
+  const descuentoAplicado = conDescuento ? Math.max(0, Math.min(factura.descuento_transferencia_cop, factura.saldo_cop - cubre)) : 0;
+  const falta = factura.saldo_cop - cubre - descuentoAplicado;
 
   const guardar = async () => {
     if (!referencia.trim()) {
@@ -515,6 +559,7 @@ function EditorPago({
     const seguro = confirm(
       `¿Registrar un pago de «${fila.nombre}» contra ${factura.numero ?? "la cuenta de cobro"}?\n\n` +
         `Recibido ${plata(entero(recibido))} + retenciones ${plata(cubre - entero(recibido))} = ${plata(cubre)}.\n` +
+        (descuentoAplicado > 0 ? `Con el descuento por transferencia (${plata(descuentoAplicado)}), queda pagada.\n` : "") +
         `Referencia: ${referencia.trim()}` +
         (levantar
           ? "\n\nSi con esto queda al día, el estado de cuenta se levanta solo. Si no queda al día, no se toca."
@@ -552,6 +597,10 @@ function EditorPago({
         Falta {plata(factura.saldo_cop)} de {plata(factura.total_cop)}; el neto esperado era {plata(factura.neto_esperado_cop)}{" "}
         (retenciones estimadas {plata(factura.retenciones_estimadas_cop)}). Si la transferencia pagó varias cuentas de
         cobro, registra en cada una la parte que le toca, con la misma referencia.
+        {(factura.descuento_transferencia_cop ?? 0) > 0 && (
+          <> Lleva descuento por transferencia de {plata(factura.descuento_transferencia_cop)}: por transferencia se salda
+          con {plata(factura.por_transferencia_cop)}. Un abono no lleva el descuento; el pago que la salda, sí.</>
+        )}
       </p>
       <div className="linea">
         <label className="campo corto">
@@ -599,7 +648,7 @@ function EditorPago({
         </label>
       </div>
       <p className="plat-nota" style={{ margin: "var(--s2) 0" }}>
-        Cubre {plata(cubre)}:{" "}
+        Cubre {plata(cubre)}{descuentoAplicado > 0 ? ` más el descuento por transferencia (${plata(descuentoAplicado)})` : ""}:{" "}
         {falta <= 1000 ? "la cuenta de cobro queda pagada." : `todavía faltarían ${plata(falta)}.`} Las retenciones
         cuentan como pagadas aunque el certificado no haya llegado.
       </p>
@@ -742,7 +791,8 @@ function FacturasDe({
                 {f.en_disputa && f.motivo_disputa && <div className="mut">{f.motivo_disputa}</div>}
                 {f.pagos.map((p) => (
                   <div key={p.id} className="mut cod">
-                    {fechaCorta(p.recibido_el)} · {plata(p.valor_recibido_cop)}
+                    {fechaCorta(p.recibido_el)} · {p.medio === "en_linea" ? "en línea · " : ""}{plata(p.valor_recibido_cop)}
+                    {p.descuento_cop > 0 && ` + ${plata(p.descuento_cop)} de descuento por transferencia`}
                     {p.retefuente_cop + p.reteica_cop + p.reteiva_cop > 0 &&
                       ` + ${plata(p.retefuente_cop + p.reteica_cop + p.reteiva_cop)} retenido${p.certificado_recibido ? "" : " (sin certificado)"}`}
                     {" · "}
@@ -897,6 +947,155 @@ function EnsayoCobranza({ hoy, prendida }: { hoy: string; prendida: boolean }) {
 
 // ─── La cartera ────────────────────────────────────────────────────────────
 
+// ─── Los pagos en línea (Wompi, 2026-11-25) ────────────────────────────────
+//
+// Lo mínimo para la operadora: qué pagos llegaron por Wompi y qué le toca con
+// cada uno. Lo normal de una ACTIVACIÓN pagada en línea es registrar la cuenta
+// de cobro de ese pago (se emite fuera de RECABRA): queda por el monto pagado
+// y pagada con ese pago. Lo raro —un monto que no coincide, un pago de un plan
+// que ya estaba activo, una cuenta suspendida— se resuelve a mano y se marca
+// «Resuelto».
+
+const ESTADO_EN_LINEA_TXT: Record<PagoEnLineaDeConsola["estado"], string> = {
+  pendiente: "esperando a Wompi",
+  aprobado: "aprobado",
+  rechazado: "rechazado",
+  anulado: "anulado",
+  error: "con error",
+  monto_distinto: "no coincide con lo pedido",
+};
+
+const QUE_HACER_TXT: Record<string, string> = {
+  plan_activado: "El plan quedó activo. Falta registrar la cuenta de cobro de este pago.",
+  pago_registrado: "Se registró contra su cuenta de cobro, pero la cuenta está suspendida: la suspensión no se levanta sola.",
+  ya_estaba_activo: "El plan ya estaba activo: revisa si se devuelve o se toma como abono.",
+  sin_cliente: "El supermercado ya no existe: hay que devolver el pago.",
+  no_coincide: "Wompi aprobó un monto, moneda o ambiente distinto del pedido: no se aplicó nada.",
+  no_se_pudo_registrar: "No se pudo registrar contra su cuenta de cobro (¿anulada o ya pagada?): revísalo.",
+  sin_cuenta_de_cobro: "Su cuenta de cobro ya no existe: revísalo.",
+  otra_transaccion_aprobada: "Llegó una segunda transacción aprobada para el mismo pago: revisa si se devuelve.",
+  no_se_pudo_aplicar: "No se pudo aplicar solo: revísalo.",
+};
+
+function CuentaDeUnPagoEnLinea({ pago, hoy, onHecho }: { pago: PagoEnLineaDeConsola; hoy: string; onHecho: () => void }) {
+  const [numero, setNumero] = useState("");
+  const [periodo, setPeriodo] = useState(mesDe(hoy));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const guardar = async () => {
+    if (!numero.trim()) { setError("El número de la cuenta de cobro es obligatorio."); return; }
+    if (!confirm(`¿Registrar la cuenta de cobro ${numero.trim()} de «${pago.cliente_nombre ?? pago.cliente_slug}» por ` +
+      `${plata(pago.monto_cop)}, pagada en línea (transacción ${pago.transaccion_id})?\n\nRECABRA no la emite: sólo la registra.`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await registrarCuentaDePagoEnLinea(pago.id, { numero: numero.trim(), periodo: periodo.trim() || null, cufe: null });
+      onHecho();
+    } catch (err) {
+      setError(describeError(err, "No se pudo registrar la cuenta de cobro."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="linea">
+      <label className="campo corto">
+        <span>Número</span>
+        <input type="text" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="CC-001" />
+      </label>
+      <label className="campo corto">
+        <span>Período</span>
+        <input type="text" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
+      </label>
+      <button type="button" className="plat-btn mini fuerte" onClick={() => { void guardar(); }} disabled={busy}>
+        {busy ? "Registrando…" : "Registrar su cuenta de cobro"}
+      </button>
+      {error && <span className="error">{error}</span>}
+    </div>
+  );
+}
+
+function PagosEnLinea({ datos, hoy, onCambio }: {
+  datos: NonNullable<CarteraCobros["pagos_en_linea"]>;
+  hoy: string;
+  onCambio: () => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  if (!datos.encendido && datos.pagos.length === 0) return null;
+  const porHacer = datos.pagos.filter((p) => p.pendiente_operadora);
+  const resolver = async (p: PagoEnLineaDeConsola) => {
+    if (!confirm(`¿Marcar como resuelto el pago en línea de «${p.cliente_nombre ?? p.cliente_slug}» (${plata(p.monto_cop)})?`)) return;
+    try {
+      await marcarPagoEnLineaAtendido(p.id);
+      onCambio();
+    } catch (err) {
+      setError(describeError(err, "No se pudo marcar."));
+    }
+  };
+  return (
+    <section className="plat-editor" data-pagos-en-linea style={{ marginBottom: "var(--s3)" }}>
+      <p className="plat-nota" style={{ margin: 0 }}>
+        <b>Pagos en línea (Wompi)</b>
+        {datos.encendido ? ` · encendido, ${datos.ambiente === "prod" ? "producción" : "pruebas"}` : " · apagado"}
+        {" · "}
+        {porHacer.length === 0 ? "nada por hacer" : `${plural(porHacer.length, "pago", "pagos")} con algo por hacer`}
+      </p>
+      {error && <span className="error">{error}</span>}
+      {datos.pagos.length > 0 && (
+        <table className="plat-cobros-facturas">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Concepto</th>
+              <th className="num">Monto</th>
+              <th>Estado</th>
+              <th>Transacción</th>
+              <th>Qué hacer</th>
+            </tr>
+          </thead>
+          <tbody>
+            {datos.pagos.map((p) => (
+              <tr key={p.id} data-pago-en-linea={p.referencia}>
+                <td>
+                  {p.cliente_nombre ?? p.cliente_slug}
+                  <div className="mut cod">{p.cliente_slug}</div>
+                </td>
+                <td>{p.concepto === "activacion" ? `Activar el plan${p.sedes ? ` · ${plural(p.sedes, "sede", "sedes")}` : ""}` : "Cuenta de cobro"}</td>
+                <td className="num">{plata(p.monto_cop)}</td>
+                <td>
+                  {ESTADO_EN_LINEA_TXT[p.estado] ?? p.estado}
+                  {p.resuelto_en && <div className="mut">{fechaCorta(p.resuelto_en.slice(0, 10))}</div>}
+                </td>
+                <td className="cod">
+                  {p.transaccion_id ?? SIN_DATO}
+                  {p.medio_wompi && <div className="mut">{p.medio_wompi}</div>}
+                </td>
+                <td>
+                  {p.pendiente_operadora ? (
+                    <>
+                      <div>{QUE_HACER_TXT[p.resultado ?? ""] ?? "Revísalo."}</div>
+                      {p.resultado === "plan_activado" && p.factura_registrada_id === null ? (
+                        <CuentaDeUnPagoEnLinea pago={p} hoy={hoy} onHecho={onCambio} />
+                      ) : (
+                        <button type="button" className="plat-btn mini" onClick={() => { void resolver(p); }}>Resuelto</button>
+                      )}
+                    </>
+                  ) : (
+                    <span className="mut">
+                      {p.estado === "aprobado" ? "nada" : SIN_DATO}
+                      {p.atendido_por && ` · lo resolvió ${p.atendido_por}`}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
 type Abierto = { slug: string; que: "suscripcion" | "factura" | "facturas" };
 const SIN_CLIENTES: ClienteCartera[] = [];
 const textoDelCliente = (c: ClienteCartera): string => `${c.nombre} ${c.slug}`;
@@ -960,6 +1159,7 @@ export function TablaCobros({
   return (
     <>
       <EnsayoCobranza hoy={cartera.hoy} prendida={cartera.cobranza_automatica} />
+      {cartera.pagos_en_linea && <PagosEnLinea datos={cartera.pagos_en_linea} hoy={cartera.hoy} onCambio={onCambio} />}
       {aviso && (
         <p className="plat-nota" role="status">
           {aviso}
@@ -1081,6 +1281,7 @@ export function TablaCobros({
                           <EditorFactura
                             fila={c}
                             hoy={cartera.hoy}
+                            precios={cartera.precios ?? null}
                             onCancelar={() => setAbierto(null)}
                             onHecho={() => {
                               setAviso(`Cuenta de cobro de «${c.nombre}» registrada.`);

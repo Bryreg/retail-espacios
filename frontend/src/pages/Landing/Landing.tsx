@@ -933,7 +933,15 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
               <div className="glasscard" style={{ overflow: "hidden" }}>
                 <div className="pbar"><span className="pbar__dots"><i /><i /><i /></span>Plan pago</div>
                 <div className="pad">
-                  {PUBLICO.precio ? (
+                  {PUBLICO.precio && PUBLICO.precioEnLinea ? (
+                    <>
+                      <p className="precio__tag">{PUBLICO.precioEnLinea}</p>
+                      <p className="small">{PUBLICO.precioUnidad ? `${PUBLICO.precioUnidad}, en línea` : "en línea"}</p>
+                      <p className="small" data-precio-transferencia>
+                        O {PUBLICO.precio} por transferencia, con descuento.
+                      </p>
+                    </>
+                  ) : PUBLICO.precio ? (
                     <>
                       <p className="precio__tag">{PUBLICO.precio}</p>
                       {PUBLICO.precioUnidad && <p className="small">{PUBLICO.precioUnidad}</p>}
@@ -945,10 +953,18 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                     Hace falta para registrar contratos y reservas. La activación se pide desde la
                     propia cuenta, cuando se va a guardar el primer contrato.
                   </p>
-                  <p className="body" style={{ marginTop: 12 }}>
-                    El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela
-                    de pagos ni se piden datos de tarjeta.
-                  </p>
+                  {PUBLICO.precioEnLinea ? (
+                    <p className="body" style={{ marginTop: 12 }}>
+                      Se paga en línea, con tarjeta, PSE o Bancolombia, y el plan se activa al instante;
+                      o por transferencia bancaria contra cuenta de cobro, con descuento. Los datos de la
+                      tarjeta se escriben en Wompi: RECABRA no los recibe ni los guarda.
+                    </p>
+                  ) : (
+                    <p className="body" style={{ marginTop: 12 }}>
+                      El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela
+                      de pagos ni se piden datos de tarjeta.
+                    </p>
+                  )}
                   {PUBLICO.correoContacto && (
                     <p className="body" style={{ marginTop: 12 }}>
                       Para cadenas con varias sedes, el alcance se revisa en conjunto:{" "}

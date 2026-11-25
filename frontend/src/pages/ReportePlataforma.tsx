@@ -172,6 +172,7 @@ const ACCION_LABEL: Record<string, string> = {
   suscripcion: "Registró tu suscripción",
   factura: "Registró una cuenta de cobro",
   pago_manual: "Registró un pago",
+  pago_en_linea: "Registró o revisó un pago en línea",
   anulacion: "Anuló una cuenta de cobro",
   disputa: "Marcó o quitó una disputa en una cuenta de cobro",
   titular_export: "Consultó los datos de una persona, a pedido de ella",

@@ -63,7 +63,20 @@ export function ofertas(c) {
     url: `${c.sitio}/precios`,
     availability: "https://schema.org/InStock",
   }];
-  if (c.precio) {
+  if (c.precio && c.precioEnLinea) {
+    // Con el pago en línea (2026-11-25): el precio de lista es el de pagar en
+    // línea; por transferencia, con descuento.
+    lista.push({
+      "@type": "Offer",
+      name: "Plan pago",
+      price: String(c.precioEnLinea),
+      priceCurrency: "COP",
+      description: ("Para registrar contratos y reservas. " + (c.precioUnidad ? `Valor ${c.precioUnidad}. ` : "") +
+        `Se paga en línea (tarjeta, PSE o Bancolombia) o por transferencia bancaria, con descuento: ${c.precioTexto}.`).trim(),
+      url: `${c.sitio}/precios`,
+      availability: "https://schema.org/InStock",
+    });
+  } else if (c.precio) {
     lista.push({
       "@type": "Offer",
       name: "Plan pago",

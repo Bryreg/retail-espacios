@@ -4,6 +4,7 @@ import type { MiPlan } from "../../api/plan";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { usePlanStore } from "../../store/planStore";
 import { pesos } from "../../utils/indicadores";
+import { porUnidad } from "./FormasDePago";
 import { fechaCorta, leerPlan, unidadDelPrecio, usePlan } from "./usePlan";
 import "../../plan.css";
 
@@ -107,9 +108,13 @@ export function LineaDelPlanEnContratos({ plan, esAdmin, onVerPlanes }: {
       <span className="plan-rotulo">Plan gratis</span>
       <span className="txt">
         Puedes armar el contrato y ver el total. Para guardarlo hace falta el plan pago
-        {plan.duena && plan.precio
-          ? <>: <b data-plata>{pesos(plan.precio.valor_cop)}</b> {unidadDelPrecio(plan.precio.unidad)}.</>
-          : "."}
+        {plan.duena && plan.precio && plan.como_se_paga?.en_linea
+          // Con el pago en línea encendido (2026-11-25), los dos precios.
+          ? <>: <b data-plata>{pesos(plan.como_se_paga.en_linea.valor_cop)}</b> {porUnidad(plan.como_se_paga.en_linea.unidad)} en
+              línea o <b data-plata>{pesos(plan.precio.valor_cop)}</b> por transferencia.</>
+          : plan.duena && plan.precio
+            ? <>: <b data-plata>{pesos(plan.precio.valor_cop)}</b> {unidadDelPrecio(plan.precio.unidad)}.</>
+            : "."}
       </span>
       <button type="button" onClick={onVerPlanes} data-ver-planes>Ver planes y precio</button>
     </section>

@@ -53,7 +53,24 @@ html[data-tema="oscuro"] .plan-fondo { background: rgba(4, 7, 10, 0.62); }
 .plan-acciones .sec:hover { background: var(--surface-3); }
 .plan-acciones .btn-principal { font-weight: 700; }
 .plan-acciones button:disabled { cursor: default; }
-@media (max-width: 560px) { .plan-incluye { grid-template-columns: 1fr; } }
+/* Las dos formas de pagar (2026-11-25): en línea y por transferencia, lado a
+   lado; el botón de cada una abajo, a la misma altura. */
+.plan-formas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.plan-formas section {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; min-width: 0;
+  border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface);
+}
+.plan-formas h3 { margin: 0; font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); }
+.plan-formas p { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+.plan-formas .plan-precio-forma .cifra { font-size: var(--t-lg); font-weight: 700; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.plan-formas .plan-transferencia { margin-top: auto; }
+.plan-forma-accion { margin-top: auto; padding-top: 8px; }
+.plan-forma-accion button {
+  min-height: 40px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: var(--t-sm); font-weight: 700; cursor: pointer;
+}
+.plan-forma-accion button:disabled { cursor: default; }
+.plan-formas-nota { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+@media (max-width: 560px) { .plan-incluye, .plan-formas { grid-template-columns: 1fr; } }
 /* En una ventana baja (un portátil de 1280 × 650 o 1366 × 657) el diálogo
    entero —con la solicitud ya enviada y los datos para transferir— tiene que
    entrar sin barra: se aprietan los espacios, no la letra. */
@@ -140,3 +157,14 @@ html[data-tema="oscuro"] .plan-fondo { background: rgba(4, 7, 10, 0.62); }
 }
 /* En Contratos: la misma línea del Inicio, pegada arriba de la pantalla. */
 .plan-en-contratos { margin: 8px 12px 0; flex-shrink: 0; padding: 6px 12px; }
+
+/* ── La vuelta de Wompi (`/pago-en-linea`) ─────────────────────────────────── */
+.plan-estado-pago {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface);
+}
+.plan-estado-pago h1 { margin: 0 0 6px; font-size: var(--t-lg); font-weight: 700; color: var(--ink-1); }
+.plan-estado-pago p { margin: 0 0 4px; font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); }
+.plan-estado-pago p b { color: var(--ink-1); }
+.plan-estado-pago svg { margin-top: 3px; color: var(--ink-2); }
+.plan-estado-pago[data-pago-estado="confirmado"] svg { color: var(--success, var(--ink-2)); }

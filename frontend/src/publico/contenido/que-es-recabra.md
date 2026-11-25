@@ -47,7 +47,7 @@ Fuera del supermercado participan dos personas que **no necesitan cuenta**: quie
 
 RECABRA registra y controla el alquiler de espacios. No reemplaza otros sistemas, y conviene saberlo antes de empezar:
 
-- No cobra a los proveedores ni usa pasarela de pagos: registra el acuerdo; el cobro lo sigue haciendo el supermercado.
+- {{EN_LINEA|No cobra a los proveedores: registra el acuerdo; el cobro lo sigue haciendo el supermercado.|No cobra a los proveedores ni usa pasarela de pagos: registra el acuerdo; el cobro lo sigue haciendo el supermercado.}}
 - No emite factura electrónica ni se conecta con la DIAN.
 - No genera el documento legal del contrato ni lo firma: guarda las condiciones del acuerdo y envía los avisos.
 - No se integra con sistemas contables, de inventario ni de punto de venta. La carga masiva de contratos se hace subiendo una planilla.

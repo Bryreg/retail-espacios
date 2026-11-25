@@ -4,7 +4,7 @@ tipo: precios
 titulo: Planes y precio de RECABRA
 h1: Planes y precio
 miga: Planes y precio
-descripcion: RECABRA tiene un plan gratis para dibujar el plano, cargar tarifas e invitar al equipo, y un plan pago para registrar contratos y reservas. Se paga por transferencia, sin tarjeta.
+descripcion: RECABRA tiene un plan gratis para dibujar el plano, cargar tarifas e invitar al equipo, y un plan pago para registrar contratos y reservas. {{EN_LINEA|Se paga en línea o por transferencia, con descuento.|Se paga por transferencia, sin tarjeta.}}
 actualizada: 2026-11-23
 terminos: RECABRA precio; cuánto cuesta RECABRA; RECABRA plan gratis; software alquiler de espacios supermercado precio; software trade marketing gratis
 ---
@@ -31,10 +31,10 @@ El plan pago hace falta en el momento de registrar un contrato o una reserva. Se
 ## Cómo se activa y cómo se paga
 
 1. El dueño de la cuenta pide la activación desde la propia cuenta.
-2. El pago se hace por transferencia bancaria, con los datos que entrega RECABRA.
-3. Cuando RECABRA registra el pago, activa el plan y los contratos se pueden guardar.
+{{EN_LINEA|2. El pago se hace en línea, con tarjeta, PSE o Bancolombia, o por transferencia bancaria, con los datos que entrega RECABRA.|2. El pago se hace por transferencia bancaria, con los datos que entrega RECABRA.}}
+{{EN_LINEA|3. Pagando en línea, el plan se activa al instante. Por transferencia, RECABRA activa el plan cuando ve el pago en el banco.|3. Cuando RECABRA registra el pago, activa el plan y los contratos se pueden guardar.}}
 
-El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos ni se piden datos de tarjeta. {{CONTACTO_FRASE}}
+{{EN_LINEA|El pago en línea lo procesa Wompi. Los datos de la tarjeta se escriben en Wompi, no en RECABRA, que no los recibe ni los guarda. Por transferencia bancaria, contra cuenta de cobro, hay un descuento.|El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos ni se piden datos de tarjeta.}} {{CONTACTO_FRASE}}
 
 ## Qué pasa si una cuenta de cobro se vence
 
@@ -56,6 +56,6 @@ No tiene plazo mientras la cuenta se use. Una cuenta del plan gratis en la que n
 
 ### ¿Hay que dar una tarjeta para empezar?
 
-No. Para crear la cuenta solo hace falta un correo. RECABRA no pide datos de tarjeta en ningún momento.
+No. Para crear la cuenta solo hace falta un correo. {{EN_LINEA|RECABRA no pide datos de tarjeta; si el plan pago se paga en línea, los datos se escriben en Wompi.|RECABRA no pide datos de tarjeta en ningún momento.}}
 
 Más respuestas en las [preguntas frecuentes](/preguntas-frecuentes). Para empezar: [crear una cuenta](/login#registro).

@@ -27,13 +27,31 @@ export interface PrecioDelPlan {
   cotizar_mas_de_sedes?: number;
 }
 
+/** El pago en línea con Wompi (2026-11-25). Llega sólo al dueño y sólo con
+ *  las cuatro variables cargadas en el servidor; si no, la clave no viene y la
+ *  pantalla es la de siempre (un precio, sólo transferencia). */
+export interface PagoEnLineaDelPlan {
+  /** El precio de lista por unidad al mes, pagando en línea. */
+  valor_cop: number;
+  unidad: "supermercado_mes" | "sede_mes";
+  /** Lo que se ahorra por unidad pagando por transferencia. */
+  ahorro_cop: number;
+  /** El descuento por cantidad de sedes, sobre el precio en línea. */
+  descuento?: { desde_sede: number; pct: number; valor_cop: number };
+  /** Las sedes de este supermercado que se cobran (sin la de ejemplo). */
+  sedes: number;
+  /** Lo que se paga en línea al mes por esas sedes; `null`: se cotiza. */
+  total_cop: number | null;
+}
+
 export interface ComoSePaga {
-  /** Hoy, sólo transferencia. Con una pasarela conectada vendría su medio. */
+  /** La transferencia; con el pago en línea encendido viene además `en_linea`. */
   medio: string;
   /** Los datos para transferir, o `null` si todavía no le tocan verlos. */
   instrucciones: string | null;
   /** Aparecen al pedir la activación. */
   instrucciones_al_pedir: boolean;
+  en_linea?: PagoEnLineaDelPlan;
 }
 
 export interface MiPlan {
@@ -73,3 +91,15 @@ export interface EjemploBorrado {
 /** «Borrar la sede de ejemplo»: se va de verdad, con todo lo suyo. */
 export const borrarSedeDeEjemplo = (): Promise<EjemploBorrado> =>
   client.post<EjemploBorrado>("/clientes/sede-de-ejemplo/borrar").then((r) => r.data);
+
+/** Lo que devuelve «Pagar en línea»: la dirección del checkout de Wompi, ya
+ *  firmada por el servidor, y la referencia del intento. */
+export interface CheckoutEnLinea {
+  referencia: string;
+  monto_cop: number;
+  url: string;
+}
+
+/** «Pagar en línea» desde «Activar el plan» (sólo el dueño). */
+export const pagarActivacionEnLinea = (): Promise<CheckoutEnLinea> =>
+  client.post<CheckoutEnLinea>("/clientes/mi-plan/pago-en-linea").then((r) => r.data);
