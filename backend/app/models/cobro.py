@@ -206,7 +206,8 @@ class PagoCobro(Base):
 
     id = Column(Integer, primary_key=True)
     factura_id = Column(Integer, nullable=False, index=True)  # sin FK, como la factura
-    medio = Column(String, nullable=False)  # transferencia | otro | en_linea
+    # transferencia | otro | en_linea (este último sólo lo escribe el sistema).
+    medio = Column(String, nullable=False)  # transferencia | otro
     valor_recibido_cop = Column(BigInteger, nullable=False)
     # El descuento por transferencia que este pago aplicó: cuenta como pagado,
     # igual que una retención. Sólo lo lleva el pago por transferencia que deja
