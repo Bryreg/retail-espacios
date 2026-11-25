@@ -470,10 +470,8 @@ hay, y ninguno vale para quien tiene el plan activo.
   `SEDE_DE_EJEMPLO=0`). Los que ya nacieron gratis siguen gratis hasta que se los active.
 - **Un supermercado nuevo nació sin sede de ejemplo**: la siembra falló y el alta siguió (está en
   el log: «No se pudo sembrar la sede de ejemplo de …»). No hay que hacer nada: la app anda igual.
-- **Pasarela de pagos**: no hay ninguna conectada. El punto de enganche es
-  `services/plan.py::activar_plan(slug, origen="pasarela", referencia_pago=…)`; conectar una
-  (Wompi) es escribir su webhook firmado y llamarla. Cambia la portada, que dice que no se usa
-  pasarela, y la política (un encargado nuevo).
+- **Pago en línea (Wompi)**: está programado y **apagado** hasta que se carguen sus cuatro
+  variables. Cómo se enciende, cómo se prueba y cómo se apaga: §18.
 
 ## 14. El sitio público: buscadores, asistentes de IA y dominio propio
 
@@ -761,3 +759,112 @@ contratos, los planos y las fotos siguen como estén.
 **Los datos son otra copia.** Este punto no guarda contratos ni planos. La copia
 de los datos de cada supermercado se baja desde Ajustes › Cuenta › «Copia de
 seguridad», y la de toda la base se hace como dice la §4.
+
+## 18. El pago en línea con Wompi (2026-11-25)
+
+Además de la transferencia, el dueño de un supermercado puede pagar **en línea** —tarjeta, PSE o
+Bancolombia— por el checkout de Wompi. Dos precios por sede al mes: **$ 507.000 en línea** (el de
+lista) y **$ 490.000 por transferencia** (con descuento). Sirve para dos cosas: **activar el plan**
+estando en plan gratis, y **pagar una cuenta de cobro** desde Configuración › Suscripción.
+
+**Está apagado hasta que se carguen las cuatro variables.** Si falta una, todo queda como antes:
+un precio, sólo transferencia, y la página pública sigue diciendo que no se usa pasarela.
+
+### Lo que necesitas antes
+
+1. La cuenta de Wompi a tu nombre, creada y aprobada por Wompi (eso lo haces tú en
+   wompi.com; RECABRA no la crea).
+2. En el panel de comercios de Wompi (comercios.wompi.co), en la parte de desarrolladores
+   («Secretos para integración técnica», según la documentación de Wompi), tres datos. Hay unos de **pruebas** (empiezan con `pub_test_`, `test_…`) y unos
+   de **producción** (`pub_prod_`, `prod_…`). Empieza por los de pruebas.
+   - la **llave pública** (`pub_test_…` / `pub_prod_…`),
+   - el **secreto de integridad**,
+   - el **secreto de eventos**.
+   La **llave privada no hace falta**: RECABRA no la usa. No la cargues.
+3. Las llaves y los secretos **nunca** se mandan por chat ni por correo, ni van en el repositorio:
+   se copian directo del panel de Wompi al de Render.
+
+### Encenderlo (Render → el servicio → Environment)
+
+| Variable | Valor |
+|---|---|
+| `WOMPI_PUBLIC_KEY` | La llave pública. Con `pub_test_` es el ambiente de pruebas; con `pub_prod_`, el real. |
+| `WOMPI_INTEGRITY_SECRET` | El secreto de integridad (firma el pago que se manda a Wompi). |
+| `WOMPI_EVENTS_SECRET` | El secreto de eventos (con él RECABRA comprueba que el aviso de pago viene de Wompi). |
+| `PLAN_PRECIO_EN_LINEA_COP` | `507000`. El precio por sede al mes pagando en línea. `PLAN_PRECIO_COP` sigue siendo el de transferencia (`490000`) y no puede ser mayor que éste. |
+
+Guarda y deja que Render **reconstruya** (la página pública lee la llave pública y el precio en
+línea al construirse; los dos secretos, no: sólo el servidor). El 20 % por 6 sedes o más y el
+«con más de 10 sedes se cotiza» salen de las variables de siempre (`PLAN_DESCUENTO_*`,
+`PLAN_COTIZAR_MAS_DE_SEDES`) y valen igual para los dos precios.
+
+### La dirección de eventos (en el panel de Wompi)
+
+En el panel de comercios de Wompi, la **URL de eventos**. Wompi pide **una por ambiente** (pruebas
+y producción); el menú exacto no lo dice su documentación, búscalo en la parte de desarrolladores:
+
+```
+https://<tu dirección>/api/pagos/wompi/eventos
+```
+
+Hoy: `https://retail-espacios.onrender.com/api/pagos/wompi/eventos` (cuando tengas dominio propio,
+cámbiala por la del dominio). Es la que avisa que un pago se aprobó: **sin ella el plan no se
+activa solo** —el dinero entra, pero RECABRA no se entera—.
+
+### Probarlo con las llaves de pruebas
+
+1. Carga las cuatro variables con las llaves **de pruebas** (`pub_test_…`) y registra la URL de
+   eventos en el ambiente de pruebas de Wompi.
+2. Funda un supermercado de prueba (o usa uno gratis tuyo), entra como su dueño y abre
+   «Activar el plan». Deben verse las dos tarjetas: «Pagar en línea» y «Pagar por transferencia».
+3. Toca **«Pagar en línea»**. Wompi muestra su página de pago en modo de pruebas. Usa los datos de
+   prueba de Wompi: la tarjeta `4242 4242 4242 4242` (cualquier fecha futura y cualquier CVC de 3
+   números) se **aprueba**; la `4111 1111 1111 1111` se **rechaza**. En PSE de pruebas eliges el
+   banco que aprueba o el que rechaza.
+4. Al volver, RECABRA dice «Estamos confirmando tu pago» y, apenas llega el aviso de Wompi,
+   «Pago confirmado». El plan queda activo.
+5. En la consola, **Lo operativo › Cobros**, arriba aparece «Pagos en línea (Wompi)» con el pago y
+   lo que te toca (abajo).
+6. Cuando todo funcione, cambia las tres de Wompi por las **de producción** y la URL de eventos en
+   el ambiente de producción de Wompi. Un pago de pruebas nunca se aplica en producción ni al
+   revés: RECABRA compara el ambiente del aviso con el de la llave.
+
+### Lo que te toca después de cada pago en línea
+
+- **Una activación**: el plan queda activo solo y RECABRA te escribe («RECABRA · pago en línea:
+  algo por hacer»). Te queda **emitir la cuenta de cobro de ese pago** (por fuera de RECABRA, como
+  siempre) y registrarla: Consola › Cobros › Pagos en línea › «Registrar su cuenta de cobro», con
+  el número. Queda registrada por el monto pagado y **ya pagada** con ese pago. Si el supermercado
+  no tenía suscripción, RECABRA le creó una manual por el precio de lista y las sedes que pagó:
+  revísala.
+- **Una cuenta de cobro**: queda pagada sola y, si con eso queda al día, la cuenta sale de gracia o
+  de sólo lectura. **Una cuenta suspendida no se levanta sola**: te llega el aviso y decides tú.
+- **Algo raro** (un monto que no coincide, un pago de un plan que ya estaba activo, un supermercado
+  borrado): no se aplica nada, te llega el aviso y aparece en la lista. Lo resuelves por fuera
+  (por ejemplo, una devolución desde el panel de Wompi) y tocas «Resuelto».
+
+### El descuento por transferencia en las cuentas de cobro
+
+Desde que el pago en línea está encendido, al registrar una cuenta de cobro la consola propone el
+total por el precio de lista y un renglón **«Descuento por transferencia»** (la diferencia entre los
+dos precios por las sedes; por ejemplo, total $ 507.000 y descuento $ 17.000). Los dos se pueden
+cambiar. Un supermercado con un precio pactado propio no lleva descuento (la consola propone 0).
+Al registrar el pago **por transferencia** que salda la cuenta, el descuento se aplica solo y queda
+pagada con $ 490.000. Un abono no lleva descuento; el pago que la cierre, sí.
+
+Una cuenta de cobro **con retenciones** no se ofrece en línea (un pago con tarjeta no trae el
+certificado ni el detalle de lo retenido): esa se paga por transferencia.
+
+### Apagarlo
+
+Borra (o deja vacía) **una** de las cuatro variables —lo más simple, `WOMPI_PUBLIC_KEY`— y deja
+que Render reconstruya. Todo vuelve a ser como antes: un precio, sólo transferencia, y la dirección
+de eventos contesta «no existe». Los pagos que ya entraron quedan registrados.
+
+### Antes de encenderlo en producción
+
+- Los textos legales: la política de datos y los términos todavía no nombran a Wompi como
+  procesador del pago. El párrafo propuesto está para que lo apruebes (y lo vea el abogado); se
+  publica con una versión nueva de la política.
+- Si el precio lleva IVA, lo ves con tu contador (el pago en línea cobra el valor tal cual).
+
