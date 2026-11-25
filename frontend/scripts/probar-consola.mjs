@@ -321,6 +321,30 @@ try {
     const vacio = renderToStaticMarkup(h(M.Piezas.DejaDeGanarFigura, { calculo: { total: 0, partes: [], sinPrecio: 0, fueraDelPlano: 0 } }));
     assert.ok(vacio.includes("No deja de ganar nada") && !vacio.includes("<svg"));
   });
+  probar("lo que se debe, por antigüedad: cada cliente en su tramo, con su saldo; los exentos no entran", () => {
+    const fila = (slug, dias, saldo, extra = {}) => ({
+      slug, nombre: slug, activo: true, base_principal: false, estado: "activo", cambiado_por: null, exento: false,
+      suscripcion: { modo: "manual" }, estado_correspondiente: null, dias_atraso: dias, saldo_pendiente_cop: saldo,
+      proxima_factura: null, ultimo_pago: null, facturas: [], ...extra,
+    });
+    const t = M.Hoy.tramosDeAntiguedad([
+      fila("a", null, null), fila("b", 3, 250_000), fila("c", 20, 100_000), fila("d", 90, 500_000), fila("e", 95, 200_000),
+      fila("x", 40, 999, { exento: true }),
+    ]);
+    assert.deepEqual(t.map((x) => [x.t, x.n, x.monto]), [
+      ["sin atraso", 1, null], ["1 a 15 días", 1, 250_000], ["16 a 30 días", 1, 100_000], ["31 a 60 días", 0, 0], ["más de 60 días", 2, 700_000],
+    ]);
+    const html = renderToStaticMarkup(h(G.BarrasAntiguedad, { tramos: t }));
+    assert.ok(html.includes("2 clientes · $ 700.000") && /role="img"/.test(html));
+  });
+  probar("«Hoy» y Sistema dibujan sus cifras sin pedir nada nuevo", () => {
+    const hoy = leer("components/plataforma/consola-hoy.tsx");
+    const sis = leer("components/plataforma/consola-sistema.tsx");
+    assert.ok(/<BarraPartes/.test(hoy) && /<MedidorChico/.test(hoy) && /<EstadoMarca/.test(hoy) && /<BarrasAntiguedad/.test(hoy));
+    assert.ok(/<MedidorChico/.test(sis) && /<EstadoMarca/.test(sis));
+    for (const f of [hoy, sis, leer("components/plataforma/consola-ficha.tsx")])
+      assert.ok(!/\b(getMetricasPlataforma|getAdopcion|getTendencia|getDetalleCliente)\b/.test(f), "ninguna lectura nueva de las cifras de todos ni de la base de un cliente");
+  });
   probar("la dependencia de proveedores se lee también en dinero, sin cambiar el umbral de contratos", () => {
     const con = renderToStaticMarkup(h(G.Enfasis, { proveedores: detalle.proveedores, lecturaDinero: true, tabla: true }));
     assert.ok(con.includes("75,0 % del dinero") && con.includes("su parte del dinero") && con.includes("Del dinero"));
@@ -333,6 +357,9 @@ try {
     assert.ok(r(G.BarraPartes, { partes: [], vacio: "Nada que contar." }).includes("Nada que contar."));
     assert.ok(r(G.BarraPartes, { partes: [{ t: "a", v: 0 }], vacio: "Nada." }).includes("Nada."));
     assert.ok(r(G.MedidorChico, { valor: null, total: 1024, cifra: "x", sub: "Sin medición." }).includes("Sin medición."));
+    assert.ok(r(G.BarrasAntiguedad, { tramos: [{ t: "sin atraso", n: 0, monto: 0 }], vacio: "Nadie debe." }).includes("Nadie debe."));
+    assert.ok(!r(G.MarcaFila, { valor: null, max: 10, texto: "x" }).includes("<svg"));
+    assert.ok(r(G.MarcaFila, { valor: 3, max: 10, texto: "30,0 %" }).includes("30,0 %"), "la barrita lleva su cifra al lado");
     const uno = r(G.BarraPartes, { partes: [{ t: "activos", v: 1 }], cifra: "1 cliente" });
     assert.ok(/role="img"/.test(uno) && uno.includes("1 · activos"), "con un solo dato, la barra entera y su palabra");
     for (const tono of ["bien", "mal", "atencion", "sin_dato"]) {

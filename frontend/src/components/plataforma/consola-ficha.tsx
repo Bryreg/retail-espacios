@@ -44,6 +44,62 @@ import type { FilaCola } from "./cartera-datos";
 import { ESTADO_CUENTA_TXT, fechaCorta, num, pct, plata, plural, SIN_DATO } from "./formato";
 import { etiquetaAccion } from "../../pages/ReportePlataforma";
 import { diaEnColombia } from "../../utils/canon";
+import { EstadoMarca } from "./graficos";
+
+type TonoPregunta = "bien" | "mal" | "atencion";
+
+/** Las cuatro preguntas de quien llama, cada una con su respuesta como
+ *  estado: el tono (sí / no / atención), la palabra y el detalle corto. Son
+ *  las MISMAS reglas que antes se escribían en párrafo; nada cambió de qué
+ *  responde cada una. */
+function preguntasDeLaFicha(ficha: FichaCliente): Array<{
+  clave: string; pregunta: string; tono: TonoPregunta; palabra: string; detalle: string;
+}> {
+  const c = ficha.cliente;
+  const p = ficha.personas;
+  const nadie = p.duenos + p.administradores + p.trabajadores === 0;
+  const acceso = nadie
+    ? "No tiene ni una persona con acceso."
+    : `Tienen acceso ${plural(p.duenos, "dueño", "dueños")}, ${plural(p.administradores, "administrador", "administradores")} y ${plural(p.trabajadores, "persona de la tienda", "personas de la tienda")}${
+        p.invitaciones_pendientes > 0 ? `; ${plural(p.invitaciones_pendientes, "invitación espera", "invitaciones esperan")} a que la acepten` : ""
+      }.`;
+  const entrar: [TonoPregunta, string, string] = !c.activo
+    ? ["mal", "No", "La cuenta está archivada. Se reactiva en «Su cuenta», abajo."]
+    : c.estado === "suspendido"
+      ? ["mal", "No", "La cuenta está suspendida. Se cambia en «Su cuenta», abajo."]
+      : !ficha.base_responde
+        ? ["mal", "Su base no responde", "Sus pedidos reciben «no disponible». Se reintenta sola; ver Sistema."]
+        : c.estado === "solo_lectura"
+          ? ["atencion", "Sí, en sólo lectura", "Ve todo y no guarda cambios."]
+          : ["bien", "Sí", "La cuenta está activa y su base responde."];
+  const pidio = ficha.plan.solicitudes.some((s) => s.estado === "pendiente");
+  const contratos: [TonoPregunta, string, string] =
+    ficha.plan.plan === "gratis"
+      ? ["mal", "No", pidio
+          ? "Está en plan gratis y pidió la activación. Se activa en «Su plan», abajo."
+          : "Está en plan gratis (todo menos contratos y reservas). Se activa en «Su plan», abajo."]
+      : c.estado === "solo_lectura" || c.estado === "suspendido"
+        ? ["mal", "No", "No mientras su cuenta no esté activa."]
+        : ["bien", "Sí", "Tiene el plan pago y la cuenta activa."];
+  const correos: [TonoPregunta, string, string] = ficha.correos_sin_salir
+    ? ["atencion", "Hay correos sin salir", "Se están reintentando solos. Si siguen sin salir, el proveedor de correo está rechazando el envío: ver Sistema."]
+    : ["bien", "Sí", "No tiene correos esperando reintento: lo que mandó RECABRA salió. Si no lo ve, que revise el correo no deseado."];
+  const cobro = ficha.cobro;
+  const debe: [TonoPregunta, string, string] =
+    !cobro || cobro.exento
+      ? ["bien", "No", "No tiene suscripción: no se le cobra."]
+      : cobro.dias_atraso !== null
+        ? ["mal", "Sí", `${plata(cobro.saldo_pendiente_cop)} con ${plural(cobro.dias_atraso, "día", "días")} de atraso.`]
+        : ["bien", "No", cobro.proxima_factura
+            ? `Está al día; la próxima cuenta vence el ${fechaCorta(cobro.proxima_factura.vence_el)}.`
+            : "Está al día."];
+  return [
+    { clave: "entrar", pregunta: "¿Puede entrar?", tono: entrar[0], palabra: entrar[1], detalle: `${entrar[2]} ${acceso}` },
+    { clave: "contratos", pregunta: "¿Puede hacer contratos?", tono: contratos[0], palabra: contratos[1], detalle: contratos[2] },
+    { clave: "correos", pregunta: "¿Le llegan los correos?", tono: correos[0], palabra: correos[1], detalle: correos[2] },
+    { clave: "debe", pregunta: "¿Debe algo?", tono: debe[0], palabra: debe[1], detalle: debe[2] },
+  ];
+}
 
 function Bloque({ id, titulo, der, children }: { id: string; titulo: string; der?: string; children: React.ReactNode }) {
   return (
@@ -149,52 +205,19 @@ export function FichaDelCliente({
         </div>
       </div>
 
-      {/* Lo que se le contesta primero a quien llama. */}
+      {/* Lo que se le contesta primero a quien llama: cuatro preguntas, cada
+          una con su respuesta como estado (forma + palabra + tono) y la
+          explicación corta debajo (2026-11-25; antes, cuatro párrafos). */}
       <div className="plat-bloque" data-ficha-resumen>
-        <ul className="plat-lista-hoy" style={{ margin: 0 }}>
-          <li>
-            <b>¿Puede entrar?</b>{" "}
-            {!c.activo
-              ? "No: la cuenta está archivada. Se reactiva en «Su cuenta», abajo."
-              : c.estado === "suspendido"
-                ? "No: la cuenta está suspendida. Se cambia en «Su cuenta», abajo."
-                : !ficha.base_responde
-                  ? "Su base no responde ahora: sus pedidos reciben «no disponible». Se reintenta sola; ver Sistema."
-                  : c.estado === "solo_lectura"
-                    ? "Sí, pero en sólo lectura: ve todo y no guarda cambios."
-                    : "Sí: la cuenta está activa y su base responde."}{" "}
-            {p.duenos + p.administradores + p.trabajadores === 0
-              ? "No tiene ni una persona con acceso."
-              : `Tienen acceso ${plural(p.duenos, "dueño", "dueños")}, ${plural(p.administradores, "administrador", "administradores")} y ${plural(p.trabajadores, "persona de la tienda", "personas de la tienda")}`}
-            {p.invitaciones_pendientes > 0 ? `; ${plural(p.invitaciones_pendientes, "invitación espera", "invitaciones esperan")} a que la acepten.` : "."}
-          </li>
-          <li>
-            <b>¿Puede hacer contratos?</b>{" "}
-            {ficha.plan.plan === "gratis"
-              ? ficha.plan.solicitudes.some((s) => s.estado === "pendiente")
-                ? "No: está en plan gratis y pidió la activación. Se activa en «Su plan», abajo."
-                : "No: está en plan gratis (todo menos contratos y reservas). Se activa en «Su plan», abajo."
-              : c.estado === "solo_lectura" || c.estado === "suspendido"
-                ? "No mientras su cuenta no esté activa."
-                : "Sí."}
-          </li>
-          <li>
-            <b>¿Le llegan los correos?</b>{" "}
-            {ficha.correos_sin_salir
-              ? "Tiene correos que no salieron y se están reintentando solos. Si siguen sin salir, el proveedor de correo está rechazando el envío: ver Sistema."
-              : "No tiene correos esperando reintento: lo que mandó RECABRA salió. Si no lo ve, que revise el correo no deseado."}
-          </li>
-          <li>
-            <b>¿Debe algo?</b>{" "}
-            {!ficha.cobro || ficha.cobro.exento
-              ? "No tiene suscripción: no se le cobra."
-              : ficha.cobro.dias_atraso !== null
-                ? `Sí: ${plata(ficha.cobro.saldo_pendiente_cop)} con ${plural(ficha.cobro.dias_atraso, "día", "días")} de atraso.`
-                : ficha.cobro.proxima_factura
-                  ? `Está al día; la próxima cuenta vence el ${fechaCorta(ficha.cobro.proxima_factura.vence_el)}.`
-                  : "Está al día."}
-          </li>
-        </ul>
+        <div className="plat-preguntas">
+          {preguntasDeLaFicha(ficha).map((q) => (
+            <div key={q.clave} className="plat-pregunta" data-tono={q.tono} data-pregunta={q.clave}>
+              <div className="q">{q.pregunta}</div>
+              <EstadoMarca tono={q.tono} palabra={q.palabra} />
+              <div className="d">{q.detalle}</div>
+            </div>
+          ))}
+        </div>
       </div>
 
       <ParaAsesorarlo

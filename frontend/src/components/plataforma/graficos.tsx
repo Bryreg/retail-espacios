@@ -2190,8 +2190,11 @@ export function EstadoMarca({
  *  escalar (ni crecer ni bajar de 10 px). Si la caja es más angosta, se
  *  desliza dentro de `.plat-fig-cuerpo`, como las figuras grandes. */
 function LienzoChico({ w, h, titulo, children }: { w: number; h: number; titulo: string; children: ReactNode }) {
+  /* La caja que se desliza se alcanza con el teclado (`tabIndex`): si la
+     figura no entra, quien no usa el ratón también tiene que poder correrla
+     (axe, `scrollable-region-focusable`). */
   return (
-    <div className="plat-fig-cuerpo">
+    <div className="plat-fig-cuerpo plat-fig-chico" tabIndex={0} role="group" aria-label={titulo}>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={titulo} width={w} height={h} style={{ display: "block" }}>
         <title>{titulo}</title>
         {children}
@@ -2374,5 +2377,96 @@ export function BarraPartes({
         </div>
       </details>
     </figure>
+  );
+}
+
+/** Un tramo de antigüedad de lo que se debe. */
+export interface TramoAntiguedad {
+  /** «por vencer», «1 a 15 días», «más de 60 días». */
+  t: string;
+  /** Cuántos clientes caen en el tramo. */
+  n: number;
+  /** Cuánto deben esos clientes, en pesos (o `null` si no se sabe). */
+  monto: number | null;
+}
+
+/** Lo que se debe, por antigüedad: un renglón por tramo, del más nuevo al
+ *  más viejo, con el largo en CLIENTES (una escala) y la plata escrita al
+ *  final (otra unidad, escrita, no dibujada: nunca dos ejes). El tramo más
+ *  viejo va en la tinta fuerte: es el que se va. Todo en cero: se dice. */
+export function BarrasAntiguedad({
+  tramos,
+  ancho = 520,
+  titulo,
+  vacio = "Nadie debe ni tiene una cuenta por vencer.",
+}: {
+  tramos: TramoAntiguedad[];
+  ancho?: number;
+  titulo?: string;
+  vacio?: string;
+}) {
+  const total = tramos.reduce((s, t) => s + t.n, 0);
+  if (total === 0) return <p className="plat-nota" style={{ margin: 0 }}>{vacio}</p>;
+  const W = ancho;
+  const fila = 22;
+  const L = 118;
+  const X1 = W - 170;
+  const max = Math.max(...tramos.map((t) => t.n), 1);
+  const H = tramos.length * fila + 6;
+  const ultimoConDato = tramos.reduce((u, t, i) => (t.n > 0 ? i : u), -1);
+  const tit =
+    titulo ??
+    `Lo que se debe por antigüedad: ${tramos.map((t) => `${t.t}, ${plural(t.n, "cliente", "clientes")}${t.monto !== null ? ` por ${plata(t.monto)}` : ""}`).join("; ")}`;
+  return (
+    <LienzoChico w={W} h={H} titulo={tit}>
+      {tramos.map((t, i) => {
+        const y = 4 + i * fila;
+        const w = (t.n / max) * (X1 - L);
+        return (
+          <g key={t.t}>
+            <T x={L - 10} y={y + 11} voz="peq" ancla="end" fill="var(--ink-2)">
+              {t.t}
+            </T>
+            {t.n > 0 ? (
+              <rect x={L} y={y + 1} width={Math.max(w, 3)} height={13} rx={2} fill={i === ultimoConDato && i > 0 ? "var(--ink-1)" : "var(--dato)"} />
+            ) : (
+              <line x1={L} y1={y + 7.5} x2={L + 6} y2={y + 7.5} stroke="var(--ink-4)" strokeWidth={1} />
+            )}
+            <T x={L + Math.max(w, 6) + 8} y={y + 11} voz="peq" fill="var(--ink-2)" mono>
+              {`${plural(t.n, "cliente", "clientes")}${t.monto !== null && t.n > 0 ? ` · ${plata(t.monto)}` : ""}`}
+            </T>
+          </g>
+        );
+      })}
+    </LienzoChico>
+  );
+}
+
+/** Una barrita dentro de una celda: el valor de ESTA fila contra una escala
+ *  que es la misma para toda la columna (el 100 % de la ocupación, o el
+ *  ingreso más alto de la lista). La cifra va escrita al lado: la barra sólo
+ *  deja comparar filas sin leer números. `valor === null`: no se dibuja nada
+ *  y se escribe «sin dato». */
+export function MarcaFila({
+  valor,
+  max,
+  texto,
+  ancho = 72,
+}: {
+  valor: number | null;
+  max: number;
+  texto: string;
+  ancho?: number;
+}) {
+  if (valor === null || !(max > 0)) return <span className="mut">{SIN_DATO}</span>;
+  const w = Math.max(0, Math.min(1, valor / max)) * ancho;
+  return (
+    <span className="plat-marca-fila">
+      <svg viewBox={`0 0 ${ancho} 8`} width={ancho} height={8} aria-hidden focusable="false">
+        <rect x={0} y={0} width={ancho} height={8} rx={2} fill="var(--dato-tenue)" opacity={0.4} />
+        <rect x={0} y={0} width={valor > 0 ? Math.max(w, 2) : 0} height={8} rx={2} fill="var(--dato)" />
+      </svg>
+      {texto ? <span className="tab">{texto}</span> : null}
+    </span>
   );
 }

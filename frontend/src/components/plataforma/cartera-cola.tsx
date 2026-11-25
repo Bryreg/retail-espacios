@@ -29,6 +29,7 @@ import { useMemo } from "react";
 import type { FilaCola, OrdenCola } from "./cartera-datos";
 import { useListaLarga } from "./lista-larga";
 import { ESTADO_CUENTA_TXT, diasSinAcceso, fechaCorta, num, pct } from "./formato";
+import { MarcaFila } from "./graficos";
 
 function Sub({ fila }: { fila: FilaCola }) {
   const m = fila.cliente.metricas;
@@ -74,6 +75,9 @@ export function ColaLlamadas({
   // El puesto es el de la cola ENTERA: buscando «olímpica» sigue siendo la
   // número 14, y el amarillo sigue siendo sólo de la llamada número 1.
   const puestos = useMemo(() => new Map(filas.map((f, i) => [f.slug, i])), [filas]);
+  /* La escala de la barrita del dinero es la misma para toda la cola: el
+     monto más grande en juego (2026-11-25). */
+  const maxPlata = useMemo(() => Math.max(0, ...filas.map((f) => f.plata.valor ?? 0)), [filas]);
   return (
     <>
       <div className="plat-regla">
@@ -117,6 +121,13 @@ export function ColaLlamadas({
             </div>
             <div className="razon">{f.razon}</div>
             <div className="plata">
+              {/* La barrita arriba de la cifra: la columna es angosta y la
+                  cifra no puede quedar tapada por el botón de al lado. */}
+              {f.plata.valor !== null && maxPlata > 0 ? (
+                <span style={{ display: "block", lineHeight: 1 }}>
+                  <MarcaFila valor={f.plata.valor} max={maxPlata} texto="" ancho={96} />
+                </span>
+              ) : null}
               {f.plata.texto}
               <small>{f.plata.sub}</small>
             </div>

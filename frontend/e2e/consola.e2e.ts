@@ -75,8 +75,13 @@ test("B · la ficha: buscar en la barra, todo junto, y volver a donde se estaba"
   const ficha = page.locator(`[data-ficha-cliente="${slug}"]`);
   await expect(ficha.getByRole("heading", { level: 1, name: `Mercado ${slug}` })).toBeVisible();
   // Activado en A: ya puede hacer contratos, y su plan lo dice.
-  await expect(ficha.locator("[data-ficha-resumen]")).toContainText("¿Puede hacer contratos? Sí.");
-  await expect(ficha.locator("[data-ficha-resumen]")).toContainText("Tienen acceso 1 dueño");
+  // Las cuatro preguntas son estados: la palabra, su forma y su tono (2026-11-25).
+  const contratos = ficha.locator("[data-ficha-resumen] [data-pregunta='contratos']");
+  await expect(contratos).toContainText("¿Puede hacer contratos?");
+  await expect(contratos).toHaveAttribute("data-tono", "bien");
+  await expect(contratos.locator(".plat-estado b")).toHaveText("Sí");
+  await expect(ficha.locator("[data-ficha-resumen] [data-pregunta]")).toHaveCount(4);
+  await expect(ficha.locator("[data-ficha-resumen] [data-pregunta='entrar']")).toContainText("Tienen acceso 1 dueño");
   await expect(ficha.locator(`#f-cuenta [id="plat-estado-${slug}"]`)).toBeVisible();
   await expect(ficha.locator(`#f-plan [data-plan-de="${slug}"] [data-plan]`)).toHaveAttribute("data-plan", "pago");
   await expect(ficha.locator("#f-plan")).toContainText("TRF-CONSOLA-1");
@@ -109,6 +114,16 @@ test("C · el menú por el trabajo: Sistema, Ajustes sin secretos e Informe", as
   await page.goto("/plataforma?ver=sistema");
   await expect(page.locator("[data-consola-sistema] #s-disponible")).toBeVisible();
   await expect(page.locator("[data-consola-sistema]")).toContainText("Respaldo nocturno");
+  // Disco, servicio y bases como medidor y estados, con su palabra (2026-11-25).
+  await expect(page.locator("[data-sistema='disco'] svg[role='img']")).toBeVisible();
+  await expect(page.locator("[data-sistema='bases'] .plat-estado b")).toHaveText("Todas responden");
+  expect(await graves(page, "[data-consola-sistema]")).toEqual([]);
+
+  // Cobros y planes: cuánto se debe y con cuánto atraso, arriba de todo.
+  await page.locator("[data-menu='cobros']").click();
+  await expect(page.locator("[data-cobros-vistazo] [data-cobros-antiguedad] .plat-frase")).toBeVisible();
+  await expect(page.locator("[data-cobros-vistazo] [data-cobros-planes] svg[role='img']")).toBeVisible();
+  expect(await graves(page, "[data-cobros-vistazo]")).toEqual([]);
 
   await page.locator("[data-menu='ajustes']").click();
   const ajustes = page.locator("[data-consola-ajustes]");
@@ -162,7 +177,11 @@ test("E · la asesoría: la pestaña, «Para asesorarlo» en la ficha y la sesi�
   // «Leer sus hallazgos» abre su base por el endpoint de la sesión y deja «detalle».
   await bloque.getByRole("button", { name: "Leer sus hallazgos" }).click();
   await expect(bloque.locator("[data-hallazgos]")).toBeVisible();
-  await expect(bloque.locator("[data-hallazgos]")).toContainText("Lo que vence.");
+  await expect(bloque.locator("[data-hallazgos]")).toContainText("Lo que vence:");
+  // Lo que deja de ganar: la cifra y su desglose, con la línea de cómo se calcula.
+  await expect(bloque.locator("[data-hallazgos] [data-deja-de-ganar]")).toContainText("Lo que deja de ganar al mes");
+  await expect(bloque.locator("[data-hallazgos] [data-deja-de-ganar]")).toContainText("Cómo se calcula");
+  expect(await graves(page, "[data-para-asesorarlo]")).toEqual([]);
   expect(await accionesDetalle()).toBe(antes + 1);
 
   // El botón nuevo abre la sesión de asesoría de ESE cliente.

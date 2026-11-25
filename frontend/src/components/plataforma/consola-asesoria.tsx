@@ -42,7 +42,17 @@ import { ColaLlamadas } from "./cartera-cola";
 import { useListaLarga } from "./lista-larga";
 import { accionRec, dejaDeGanar, derivar, TITULO_HALLAZGO, type Contexto } from "./sesion-datos";
 import { ESTADO_CUENTA_TXT, fechaCorta, mesLargo, num, pct, plata, plural, SIN_DATO } from "./formato";
-import { claveEstados, Enfasis, EstadoMarca, MedidorChico, RielVencimientos, Unidades, unidadesPorTipo } from "./graficos";
+import {
+  BarraPartes,
+  claveEstados,
+  Enfasis,
+  EstadoMarca,
+  MarcaFila,
+  MedidorChico,
+  RielVencimientos,
+  Unidades,
+  unidadesPorTipo,
+} from "./graficos";
 import { DejaDeGanarFigura } from "./sesion-piezas";
 import { hoyEnColombia } from "../../utils/canon";
 
@@ -112,6 +122,17 @@ export function Asesoria({
               {filasUrgentes.length > 0 ? `: ${resumenUrgentes(filasUrgentes)}.` : "."}
             </p>
             <div className="plat-fuente">metricas.clientes[] · adopcion.clientes[] · orden calculado en el frontend</div>
+            {/* La cola de un vistazo: cuántos hay de cada señal; las que
+                piden llamada esta semana en la tinta de dato, el resto en gris. */}
+            <div data-asesoria="senales" style={{ margin: "var(--s3) 0" }}>
+              <BarraPartes
+                partes={senalesDeLaCola(cola)}
+                cifra={`${plural(filasUrgentes.length, "llamada", "llamadas")} esta semana de ${plural(cola.length, "cliente", "clientes")}`}
+                ancho={940}
+                titulo={`La cola por señal: ${senalesDeLaCola(cola).map((p) => `${p.v} ${p.t}`).join(", ")}`}
+                vacio="No hay clientes en la cola."
+              />
+            </div>
             <ColaLlamadas
               filas={cola}
               orden={orden}
@@ -182,6 +203,8 @@ function ListaDeSesiones({
       );
   }, [clientes, cola]);
   const lista = useListaLarga(filas, textoDeLaFila, { rotulo: "Buscar un cliente" });
+  /* La barrita del ingreso: la escala es el ingreso más alto de la lista. */
+  const maxIngreso = Math.max(0, ...filas.map(({ f }) => f?.cliente.metricas?.ingreso_contratado_mes ?? 0));
   if (!clientes) return <p className="plat-nota">Cargando la lista de clientes…</p>;
   if (filas.length === 0) return <p className="plat-nota">No hay clientes activos en el registro.</p>;
   return (
@@ -214,8 +237,16 @@ function ListaDeSesiones({
                     {ESTADO_CUENTA_TXT[c.estado] ?? c.estado} ·{" "}
                     {c.ultimo_ingreso ? fechaCorta(c.ultimo_ingreso) : "nadie entró todavía"}
                   </td>
-                  <td className="num">{m ? pct(m.ocupacion_pct) : SIN_DATO}</td>
-                  <td className="num">{m ? plata(m.ingreso_contratado_mes) : SIN_DATO}</td>
+                  <td className="num">
+                    <MarcaFila valor={m ? m.ocupacion_pct : null} max={100} texto={m ? pct(m.ocupacion_pct) : SIN_DATO} />
+                  </td>
+                  <td className="num">
+                    <MarcaFila
+                      valor={m ? m.ingreso_contratado_mes : null}
+                      max={maxIngreso}
+                      texto={m ? plata(m.ingreso_contratado_mes) : SIN_DATO}
+                    />
+                  </td>
                   <td>
                     <span style={{ display: "inline-flex", gap: "var(--s2)", flexWrap: "wrap" }}>
                       <button type="button" className="plat-btn mini" onClick={() => abrirSesion(c.slug)} title={`Abrir la sesión de asesoría de ${c.nombre}`}>
@@ -238,6 +269,19 @@ function ListaDeSesiones({
 }
 
 const textoDeLaFila = (x: { c: ClientePlataforma }): string => `${x.c.nombre} ${x.c.slug}`;
+
+/** Las partes de la barra de la cola: una por señal, en el orden de la
+ *  cola; las que piden llamada esta semana en la tinta de dato. */
+function senalesDeLaCola(cola: FilaCola[]) {
+  const urg = new Set(urgentes(cola).map((f) => f.slug));
+  const m = new Map<string, { t: string; v: number; tono: "dato" | "resto" }>();
+  cola.forEach((f) => {
+    const g = m.get(f.palabra) ?? { t: f.palabra, v: 0, tono: urg.has(f.slug) ? ("dato" as const) : ("resto" as const) };
+    g.v += 1;
+    m.set(f.palabra, g);
+  });
+  return [...m.values()];
+}
 
 /** La enumeración de la frase de la cola: una razón por señal, sin repetir. */
 function resumenUrgentes(filas: FilaCola[]): string {

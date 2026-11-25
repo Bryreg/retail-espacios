@@ -2135,6 +2135,31 @@ en la parte del canon de cada proveedor (`canon_total ÷ Σ canon_total`). El ha
 tocar la política). Pruebas: `probar-consola.mjs` [5] y
 `test_plataforma_detalle.py::test_las_cuentas_del_dinero_que_deja_de_ganar_y_de_la_dependencia_cierran`.
 
+#### La consola en gráficos (2026-11-25)
+
+El dueño: «la consola tiene mucho texto y es poco intuitiva». Cada pantalla de la consola por tareas
+pasó sus cifras sueltas y párrafos a las formas de `graficos.tsx` (guía: `README-graficos.md`, que
+suma «Las formas de la consola por tareas»). **Ninguna lectura nueva**: los dibujos usan lo que cada
+pantalla ya tenía; lo que estaba detrás de un botón («Armar la lista de llamadas», «Leer sus
+cifras», «Leer sus hallazgos») sigue ahí. Ningún botón ni dato se perdió: el texto largo quedó como
+nota corta o en la tabla equivalente plegada de cada figura.
+
+| Pantalla | Antes | Ahora |
+|---|---|---|
+| **Hoy** (`consola-hoy.tsx`) | cuatro cifras con un renglón de texto | clientes activos / sin uso / archivados (`BarraPartes`); pagos con y sin atraso (`BarraPartes`); el sistema, bases y correos (`EstadoMarca`); el disco contra la cuota (`MedidorChico`) y la última vuelta (`EstadoMarca`). «Nada falla» es un estado. Pagos: la frase «Se deben $ X; el atraso más largo…» y `BarrasAntiguedad` arriba de la tabla de siempre |
+| **Asesoría** | la cola y la lista con cifras sueltas | la cola por señal en una barra (`BarraPartes`, las que piden llamada en tinta de dato), el dinero en juego de cada llamada con su barrita (`MarcaFila`), y en «La sesión de cada cliente» ocupación e ingreso como `MarcaFila` |
+| **Ficha** | cuatro párrafos | las cuatro preguntas en una grilla (`.plat-preguntas`), cada una con `EstadoMarca` (sí/no/atención: forma + palabra + tono) y el detalle corto; «Para asesorarlo» con el medidor de ocupación antes de leer y, con los hallazgos, el dinero que deja de ganar, `Unidades`, `RielVencimientos` y `Enfasis` con la lectura en dinero |
+| **Sistema** (`consola-sistema.tsx`) | cifras y una lista | servicio, bases y correos como `EstadoMarca`; el disco con la marca del 70 % (`MedidorChico`, el `UMBRAL_DE_AVISO` del servidor); la última vuelta como estado y sus correos en `BarraPartes`; conexiones y bases abiertas contra su tope (`MedidorChico`; sin tope, lo dice) |
+| **Cobros y planes** | sólo las tablas | arriba de todo, lo que se debe por antigüedad (`BarrasAntiguedad`) y el reparto de planes (`BarraPartes`) |
+
+Formas nuevas (en `graficos.tsx`, documentadas en el README): `EstadoMarca`, `MedidorChico`,
+`BarraPartes`, `BarrasAntiguedad`, `MarcaFila`; `Enfasis` gana `lecturaDinero` y `Clave` la forma
+«rombo». **No usan los colores de estado de espacio** (un «no» no es rojo: la tinta fuerte con una
+cruz). El ancho es fijo (`LienzoChico`: el texto no escala). Pruebas: `probar-consola.mjs` [5] (cero
+datos, un dato, tramos de antigüedad, que Hoy/Sistema/la ficha no piden nada nuevo) y
+`e2e/consola.e2e.ts` B, C y E (las preguntas como estados, el dinero que deja de ganar, Sistema y
+Cobros con axe).
+
 ### Organización por rol (2026-11-24)
 
 Pedido del dueño: «que cada persona tenga a mano lo que necesita para su trabajo». Quien administra

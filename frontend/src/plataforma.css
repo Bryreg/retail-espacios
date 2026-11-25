@@ -832,7 +832,9 @@ html[data-tema="oscuro"] .plat {
 .plat-estado--sin_dato > b { color: var(--ink-3); font-weight: 600; }
 .plat-estado-txt { color: var(--ink-2); font-weight: 400; }
 /* Las cuatro preguntas de la ficha: una fila por pregunta, el estado al lado. */
-.plat-preguntas { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.plat-preguntas { display: grid; gap: var(--s3); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .plat-preguntas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .plat-preguntas { grid-template-columns: minmax(0, 1fr); } }
 .plat-pregunta { border-left: 3px solid var(--line-strong); padding-left: var(--s3); }
 .plat-pregunta[data-tono="bien"] { border-left-color: var(--dato); }
 .plat-pregunta[data-tono="mal"], .plat-pregunta[data-tono="atencion"] { border-left-color: var(--ink-1); }
@@ -847,7 +849,9 @@ html[data-tema="oscuro"] .plat {
 .plat-deja-cab .v { font-family: var(--f-mono); font-weight: 700; font-size: var(--t-lg); letter-spacing: -0.03em; color: var(--ink-1); }
 /* Un mosaico de lecturas chicas (la ficha antes de leer, Sistema). */
 .plat-mosaico { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.plat-fig-chico:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
 .plat-mosaico .et { font-size: var(--t-2xs); color: var(--ink-3); margin-bottom: 4px; }
+.plat-mosaico .plat-estado-txt, .plat-kpi .plat-estado-txt { font-size: var(--t-2xs); }
 
 /* ── 1366×768 y más angosto ────────────────────────────────────────────────
    Escritorio primero; el celular razonable, no perfecto.                    */

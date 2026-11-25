@@ -43,6 +43,15 @@ espacio**: la tinta de dato y el gris.
 | Un sí/no de un cliente o del sistema (¿puede entrar?, ¿responden las bases?) | ¿está bien? | ícono de forma propia + la palabra («Sí», «No», «En orden») + el texto que sigue | `<EstadoMarca tono="bien\|mal\|atencion\|sin_dato" palabra>` | — (es un estado, no una cantidad) |
 | Un valor contra su límite en una caja chica (disco contra la cuota, la ocupación de UN cliente antes de leer sus espacios) | ¿cuánto queda? | pista = límite, relleno = lo usado, marca rotulada = el umbral | `<MedidorChico valor total cifra sub umbral>` | el límite y su umbral de alerta |
 | Partes de un total chico (clientes activos / sin uso / archivados) o en pesos (lo que deja de ganar) | ¿de qué está hecho? | una barra partida, la clave con la cifra de cada parte | `<BarraPartes partes cifra tabla>` | el total (el largo de la barra) |
+| Lo que se debe, **por antigüedad** (Hoy › Pagos, Cobros y planes) | ¿cuánto se debe y desde cuándo? | un renglón por tramo de atraso; el largo en CLIENTES, la plata escrita al final (nunca dos ejes); el tramo más viejo con dato en la tinta fuerte | `<BarrasAntiguedad tramos>` + `tramosDeAntiguedad()` (`consola-hoy.tsx`) | los otros tramos |
+| Un valor de una fila contra los de su columna (la ocupación y el ingreso de cada cliente en Asesoría; el dinero en juego de la cola) | ¿quién está más arriba? | una barrita de ancho fijo dentro de la celda, con la cifra al lado (o encima) | `<MarcaFila valor max texto>` | la misma escala para toda la columna: 100 % o el máximo de la lista |
+
+Lo que sigue **sin** gráfico, a propósito: las tablas con acciones (Activar plan,
+Registrar pago, Cambiar estado…: el dibujo no reemplaza un botón), el texto de
+«Ajustes» (un valor vigente y dónde se cambia no es una cantidad que comparar) y
+las listas de nombres (a quién llamar, cuentas sin uso), que siguen siendo listas
+con su enlace a la ficha. **Cientos de clientes**: ninguna de estas formas pide
+datos por fila; `MarcaFila` dibuja lo que la fila ya trae.
 
 `EstadoMarca`: «bien» es un visto relleno en `--dato`; «mal», una cruz en un aro
 en `--ink-1`; «atención», un triángulo con «!»; «sin dato», un aro punteado. La

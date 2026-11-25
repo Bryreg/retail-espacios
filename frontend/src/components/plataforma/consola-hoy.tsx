@@ -27,13 +27,35 @@
    «Armar la lista de llamadas», nunca solas al entrar.
    ========================================================================== */
 
-import type { ClientePlataforma, PendientesDeHoy, SaludPlataforma } from "../../api/plataforma";
+import type { ClienteCartera, ClientePlataforma, PendientesDeHoy, SaludPlataforma } from "../../api/plataforma";
 import type { SolicitudSupresion } from "../../api/derechos";
 import { PanelCapacidad, TablaSupresiones } from "./cartera-operativo";
 import { TablaPlanes } from "./cartera-planes";
 import { TablaCobros } from "./cartera-cobros";
-import { fechaCorta, plural, SIN_DATO } from "./formato";
+import { fechaCorta, num, plata, plural, SIN_DATO } from "./formato";
 import { urgentes, type FilaCola } from "./cartera-datos";
+import { BarraPartes, BarrasAntiguedad, EstadoMarca, MedidorChico, type TramoAntiguedad } from "./graficos";
+
+/** Lo que se debe por antigüedad (2026-11-25), de las filas de la cartera que
+ *  la pantalla ya leyó: los exentos y los que no tienen suscripción no
+ *  entran. «Sin atraso» son los que no deben todavía (una cuenta por vencer o
+ *  un estado por corregir); su monto es lo de la próxima cuenta, si hay. */
+export function tramosDeAntiguedad(clientes: ClienteCartera[]): TramoAntiguedad[] {
+  const con = clientes.filter((c) => !c.exento && c.suscripcion);
+  const t = (nombre: string, filas: ClienteCartera[], monto: (c: ClienteCartera) => number | null): TramoAntiguedad => {
+    const montos = filas.map(monto);
+    return { t: nombre, n: filas.length, monto: montos.some((m) => m === null) ? null : montos.reduce<number>((s, m) => s + (m ?? 0), 0) };
+  };
+  const atraso = (a: number, b: number) => con.filter((c) => c.dias_atraso !== null && c.dias_atraso >= a && c.dias_atraso <= b);
+  const deuda = (c: ClienteCartera) => c.saldo_pendiente_cop;
+  return [
+    t("sin atraso", con.filter((c) => c.dias_atraso === null), (c) => c.proxima_factura?.saldo_cop ?? null),
+    t("1 a 15 días", atraso(1, 15), deuda),
+    t("16 a 30 días", atraso(16, 30), deuda),
+    t("31 a 60 días", atraso(31, 60), deuda),
+    t("más de 60 días", atraso(61, Number.MAX_SAFE_INTEGER), deuda),
+  ];
+}
 
 /** Cuántas llamadas de la cola se muestran en «Hoy»; el resto, en Asesoría. */
 const LLAMADAS_EN_HOY = 5;
@@ -181,40 +203,88 @@ export function Hoy({
         </div>
       </div>
 
-      {/* El vistazo: cómo está el sistema hoy. */}
+      {/* El vistazo: cómo está el sistema hoy, en cuatro dibujos chicos
+          (2026-11-25). Cada uno escribe su cifra; el dibujo deja comparar. */}
       <div className="plat-bloque">
         <div className="plat-kpis plat-vistazo" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
-          <div className="plat-kpi">
+          <div className="plat-kpi" data-vistazo="clientes">
             <div className="et">Clientes activos</div>
-            <div className="v">{activos ? activos.length : SIN_DATO}</div>
-            <div className="c">
-              {clientes ? `${plural(clientes.length - (activos?.length ?? 0), "archivado", "archivados")} · ${sinUso.length} sin uso` : SIN_DATO}
-            </div>
+            {clientes && activos ? (
+              <BarraPartes
+                cifra={`${num(activos.length)} activos`}
+                partes={[
+                  { t: "en uso", v: activos.length - activos.filter((c) => c.sin_uso).length, tono: "dato" },
+                  { t: "sin uso", v: activos.filter((c) => c.sin_uso).length, tono: "hueco" },
+                  { t: "archivados", v: clientes.length - activos.length, tono: "resto" },
+                ]}
+                ancho={220}
+                vacio="Todavía no hay clientes en el registro."
+              />
+            ) : (
+              <div className="c">{SIN_DATO}</div>
+            )}
           </div>
-          <div className="plat-kpi">
+          <div className="plat-kpi" data-vistazo="pagos">
             <div className="et">Pagos que piden atención</div>
-            <div className="v">{pendientes ? pendientes.cobros.length : SIN_DATO}</div>
-            <div className="c">
-              {pendientes
-                ? `${pendientes.cobros.filter((c) => c.dias_atraso !== null).length} con atraso · ${plural(pendientes.solicitudes.length, "pide", "piden")} activar`
-                : SIN_DATO}
-            </div>
+            {pendientes ? (
+              <>
+                <BarraPartes
+                  cifra={plural(pendientes.cobros.length, "cliente", "clientes")}
+                  partes={[
+                    { t: "con atraso", v: pendientes.cobros.filter((c) => c.dias_atraso !== null).length, tono: "dato" },
+                    { t: "sin atraso todavía", v: pendientes.cobros.filter((c) => c.dias_atraso === null).length, tono: "dato-tenue" },
+                  ]}
+                  ancho={220}
+                  vacio="Nadie debe."
+                />
+                <div className="c">{plural(pendientes.solicitudes.length, "pide", "piden")} activar el plan</div>
+              </>
+            ) : (
+              <div className="c">{SIN_DATO}</div>
+            )}
           </div>
-          <div className="plat-kpi">
+          <div className="plat-kpi" data-vistazo="sistema">
             <div className="et">El sistema</div>
-            <div className="v">{salud ? (degradados.length === 0 && conCorreos.length === 0 ? "en orden" : "con fallas") : SIN_DATO}</div>
-            <div className="c">
-              {salud
-                ? `${plural(degradados.length, "base sin responder", "bases sin responder")} · ${plural(conCorreos.length, "cliente", "clientes")} con correos sin salir`
-                : SIN_DATO}
-            </div>
+            {salud ? (
+              <>
+                <EstadoMarca
+                  tono={degradados.length === 0 && conCorreos.length === 0 ? "bien" : "mal"}
+                  palabra={degradados.length === 0 && conCorreos.length === 0 ? "En orden" : "Con fallas"}
+                />
+                <div className="c">
+                  <EstadoMarca tono={degradados.length === 0 ? "bien" : "mal"} palabra={degradados.length === 0 ? "Bases" : String(degradados.length)}>
+                    {degradados.length === 0 ? "todas responden" : degradados.length === 1 ? "base sin responder" : "bases sin responder"}
+                  </EstadoMarca>
+                </div>
+                <div className="c">
+                  <EstadoMarca tono={conCorreos.length === 0 ? "bien" : "mal"} palabra={conCorreos.length === 0 ? "Correos" : String(conCorreos.length)}>
+                    {conCorreos.length === 0 ? "nada esperando reintento" : conCorreos.length === 1 ? "cliente con correos sin salir" : "clientes con correos sin salir"}
+                  </EstadoMarca>
+                </div>
+              </>
+            ) : (
+              <div className="c">{SIN_DATO}</div>
+            )}
           </div>
-          <div className="plat-kpi">
-            <div className="et">Mantenimiento y base</div>
-            <div className="v">{mant ? haceCuanto(mant.terminado) : SIN_DATO}</div>
+          <div className="plat-kpi" data-vistazo="mantenimiento">
+            <div className="et">Mantenimiento y disco</div>
+            <MedidorChico
+              valor={base ? base.mb : null}
+              total={base ? base.cuota_mb : 0}
+              cifra={base ? `${base.mb.toLocaleString("es-CO")} de ${base.cuota_mb.toLocaleString("es-CO")} MB` : SIN_DATO}
+              sub={base ? base.uso < 0.01 ? "la base usa menos del 1 % de su cuota" : `la base usa el ${Math.round(base.uso * 100)} % de su cuota` : "Sin medición de la base."}
+              ancho={220}
+            />
             <div className="c">
-              {base ? `la base ocupa ${base.mb.toLocaleString("es-CO")} de ${base.cuota_mb.toLocaleString("es-CO")} MB` : "sin medición de la base"}
-              {mant ? ` · la última vuelta tardó ${mant.segundos.toLocaleString("es-CO")} s` : " · sin vuelta desde el último arranque"}
+              {mant ? (
+                <EstadoMarca tono={mant.con_falla > 0 ? "mal" : "bien"} palabra={haceCuanto(mant.terminado)}>
+                  {mant.con_falla > 0
+                    ? `falló en ${plural(mant.con_falla, "supermercado", "supermercados")}`
+                    : `la última vuelta, en ${mant.segundos.toLocaleString("es-CO")} s`}
+                </EstadoMarca>
+              ) : (
+                <EstadoMarca tono="sin_dato" palabra="Sin vuelta">desde el último arranque</EstadoMarca>
+              )}
             </div>
           </div>
         </div>
@@ -231,7 +301,11 @@ export function Hoy({
         {!salud ? (
           <p className="plat-nota">Leyendo cómo está el sistema…</p>
         ) : fallas.length === 0 ? (
-          <p className="plat-nota">Nada falla: todas las bases responden y no hay correos esperando reintento.</p>
+          <p className="plat-nota">
+            <EstadoMarca tono="bien" palabra="Nada falla">
+              todas las bases responden y no hay correos esperando reintento.
+            </EstadoMarca>
+          </p>
         ) : (
           <ul className="plat-lista-hoy">
             {fallas.map((f) => <li key={f.clave}>{f.texto}</li>)}
@@ -266,6 +340,17 @@ export function Hoy({
           </p>
         ) : (
           <>
+            {pendientes ? (
+              <div data-hoy-antiguedad style={{ marginBottom: "var(--s3)" }}>
+                <p className="plat-frase" style={{ margin: "0 0 var(--s2)" }}>
+                  Se deben {plata(pendientes.cobros.reduce((s, c) => s + (c.dias_atraso !== null ? c.saldo_pendiente_cop ?? 0 : 0), 0))}
+                  {pendientes.cobros.some((c) => c.dias_atraso !== null)
+                    ? `; el atraso más largo es de ${plural(Math.max(...pendientes.cobros.map((c) => c.dias_atraso ?? 0)), "día", "días")}.`
+                    : ": nadie está atrasado todavía."}
+                </p>
+                <BarrasAntiguedad tramos={tramosDeAntiguedad(pendientes.cobros)} />
+              </div>
+            ) : null}
             <TablaCobros
               cartera={pendientes ? { hoy: pendientes.hoy, cobranza_automatica: pendientes.cobranza_automatica, clientes: pendientes.cobros } : null}
               error={pendientesError}

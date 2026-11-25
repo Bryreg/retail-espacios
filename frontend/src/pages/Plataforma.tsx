@@ -21,7 +21,7 @@ import {
 import { describeError } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import { TemaToggle } from "../tema";
-import { mesLargo, periodosOfrecidos, plural } from "../components/plataforma/formato";
+import { mesLargo, periodosOfrecidos, plata, plural } from "../components/plataforma/formato";
 import { armarCola, armarComposicion, type OrdenCola } from "../components/plataforma/cartera-datos";
 import {
   TablaEstados,
@@ -35,7 +35,8 @@ import { PanelTitulares } from "../components/titulares/PanelTitulares";
 import { TablaCobros, mapaDeModos, useCartera } from "../components/plataforma/cartera-cobros";
 import { TablaPlanes, usePlanes } from "../components/plataforma/cartera-planes";
 import { CAPITULOS_INFORME, InformeDeCartera } from "../components/plataforma/cartera-informe";
-import { Hoy, cuantasPendientes } from "../components/plataforma/consola-hoy";
+import { Hoy, cuantasPendientes, tramosDeAntiguedad } from "../components/plataforma/consola-hoy";
+import { BarraPartes, BarrasAntiguedad } from "../components/plataforma/graficos";
 import { Asesoria } from "../components/plataforma/consola-asesoria";
 import { FichaDelCliente } from "../components/plataforma/consola-ficha";
 import { PanelAjustes, PanelSistema } from "../components/plataforma/consola-sistema";
@@ -586,6 +587,48 @@ export default function Plataforma() {
                         ? `${plural(cobros.cartera.clientes.filter((c) => !c.exento).length, "con suscripción", "con suscripción")} · ${plural(cobros.cartera.clientes.filter((c) => c.dias_atraso !== null).length, "con atraso", "con atraso")}`
                         : "cargando…"}
                     </span>
+                  </div>
+                </div>
+                {/* Arriba de todo, a la vista (2026-11-25): cuánto se debe y con
+                    cuánto atraso, y cómo se reparten los planes. De las mismas
+                    lecturas que listan las tablas de abajo. */}
+                <div className="plat-bloque plat-mosaico" data-cobros-vistazo>
+                  <div data-cobros-antiguedad>
+                    <div className="et">Lo que se debe, por antigüedad</div>
+                    {cobros.cartera ? (
+                      <>
+                        <p className="plat-frase" style={{ margin: "0 0 var(--s2)" }}>
+                          {cobros.cartera.clientes.some((c) => c.dias_atraso !== null)
+                            ? `Se deben ${plata(cobros.cartera.clientes.reduce((s, c) => s + (c.dias_atraso !== null ? c.saldo_pendiente_cop ?? 0 : 0), 0))}, de ${plural(cobros.cartera.clientes.filter((c) => c.dias_atraso !== null).length, "cliente", "clientes")}; el atraso más largo es de ${plural(Math.max(...cobros.cartera.clientes.map((c) => c.dias_atraso ?? 0)), "día", "días")}.`
+                            : "Nadie está atrasado."}
+                        </p>
+                        <BarrasAntiguedad
+                          tramos={tramosDeAntiguedad(cobros.cartera.clientes)}
+                          vacio="Ningún cliente tiene una suscripción que cobrar."
+                          ancho={480}
+                        />
+                      </>
+                    ) : (
+                      <p className="plat-nota">{cobros.error ? "No se pudo leer la cartera: ver abajo." : "Leyendo la cartera…"}</p>
+                    )}
+                  </div>
+                  <div data-cobros-planes>
+                    <div className="et">Los planes</div>
+                    {planes.planes ? (
+                      <BarraPartes
+                        cifra={plural(planes.planes.clientes.length, "cliente", "clientes")}
+                        partes={[
+                          { t: "pago", v: planes.planes.clientes.filter((c) => c.plan === "pago" && !c.sin_fila).length, tono: "dato" },
+                          { t: "gratis, pidió activar", v: planes.planes.clientes.filter((c) => c.plan === "gratis" && c.solicitud_pendiente).length, tono: "hueco" },
+                          { t: "gratis", v: planes.planes.clientes.filter((c) => c.plan === "gratis" && !c.solicitud_pendiente).length, tono: "dato-tenue" },
+                          { t: "completo (de antes)", v: planes.planes.clientes.filter((c) => c.sin_fila).length, tono: "resto" },
+                        ]}
+                        ancho={360}
+                        vacio="Todavía no hay clientes."
+                      />
+                    ) : (
+                      <p className="plat-nota">{planes.error ? "No se pudieron leer los planes: ver abajo." : "Leyendo los planes…"}</p>
+                    )}
                   </div>
                 </div>
                 <section className="plat-cap" id="c-planes" data-cajon-planes>

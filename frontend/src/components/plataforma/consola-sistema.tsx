@@ -16,7 +16,11 @@
 import { useEffect, useState } from "react";
 import type { AjustesVigentes, ClientePlataforma, SaludPlataforma } from "../../api/plataforma";
 import { PanelCapacidad } from "./cartera-operativo";
-import { plata, plural, SIN_DATO } from "./formato";
+import { num, plata, plural, SIN_DATO } from "./formato";
+import { BarraPartes, EstadoMarca, MedidorChico } from "./graficos";
+
+/** El umbral de alerta del disco, el mismo que `base.alerta` del servidor. */
+const ALERTA_DISCO = 0.7;
 
 type Disponible = "si" | "no" | "leyendo";
 
@@ -84,26 +88,44 @@ export function PanelSistema({
           <section className="plat-cap" id="s-disponible">
             <div className="plat-cap-cab"><h2>Disponibilidad y disco</h2></div>
             <div className="plat-bloque">
+              {/* Cuatro lecturas como estado o medidor (2026-11-25): el
+                  servicio, el disco contra su cuota con la marca del 70 %, y
+                  las bases y los correos, con los nombres para abrir la ficha. */}
               <div className="plat-kpis plat-vistazo" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
-                <div className="plat-kpi">
+                <div className="plat-kpi" data-sistema="servicio">
                   <div className="et">El servicio</div>
-                  <div className="v">{disponible === "si" ? "responde" : disponible === "no" ? "no responde" : SIN_DATO}</div>
+                  <EstadoMarca
+                    tono={disponible === "si" ? "bien" : disponible === "no" ? "mal" : "sin_dato"}
+                    palabra={disponible === "si" ? "Responde" : disponible === "no" ? "No responde" : "Preguntando"}
+                  />
                   <div className="c">lo mismo que mira Render en /api/health/ready</div>
                 </div>
-                <div className="plat-kpi">
-                  <div className="et">La base ocupa</div>
-                  <div className="v">{base ? `${(Math.round(base.uso * 1000) / 10).toLocaleString("es-CO")} %` : SIN_DATO}</div>
-                  <div className="c">{base ? `${base.mb.toLocaleString("es-CO")} de ${base.cuota_mb.toLocaleString("es-CO")} MB${base.alerta ? " · pasó el 70 %" : ""}` : "sin medición todavía"}</div>
+                <div className="plat-kpi" data-sistema="disco">
+                  <div className="et">El disco de la base</div>
+                  <MedidorChico
+                    valor={base ? base.mb : null}
+                    total={base ? base.cuota_mb : 0}
+                    cifra={base ? `${(Math.round(base.uso * 1000) / 10).toLocaleString("es-CO")} % · ${base.mb.toLocaleString("es-CO")} de ${base.cuota_mb.toLocaleString("es-CO")} MB` : SIN_DATO}
+                    sub={base ? (base.alerta ? "pasó la marca del 70 %: ver docs/operacion.md §15" : "la marca: el 70 %, donde avisa") : "Sin medición todavía."}
+                    umbral={base ? { valor: base.cuota_mb * ALERTA_DISCO, rotulo: "70 %" } : null}
+                    ancho={220}
+                  />
                 </div>
-                <div className="plat-kpi">
-                  <div className="et">Bases sin responder</div>
-                  <div className="v">{salud.clientes_degradados.length}</div>
-                  <div className="c">{salud.clientes_degradados.length ? lista(salud.clientes_degradados) : "todas responden"}</div>
+                <div className="plat-kpi" data-sistema="bases">
+                  <div className="et">Las bases de los clientes</div>
+                  <EstadoMarca
+                    tono={salud.clientes_degradados.length === 0 ? "bien" : "mal"}
+                    palabra={salud.clientes_degradados.length === 0 ? "Todas responden" : plural(salud.clientes_degradados.length, "no responde", "no responden")}
+                  />
+                  <div className="c">{salud.clientes_degradados.length ? lista(salud.clientes_degradados) : null}</div>
                 </div>
-                <div className="plat-kpi">
-                  <div className="et">Con correos sin salir</div>
-                  <div className="v">{conCorreos.length}</div>
-                  <div className="c">{conCorreos.length ? lista(conCorreos) : "ningún cliente"}</div>
+                <div className="plat-kpi" data-sistema="correos">
+                  <div className="et">Los correos</div>
+                  <EstadoMarca
+                    tono={conCorreos.length === 0 ? "bien" : "atencion"}
+                    palabra={conCorreos.length === 0 ? "Salen" : plural(conCorreos.length, "cliente con correos sin salir", "clientes con correos sin salir")}
+                  />
+                  <div className="c">{conCorreos.length ? lista(conCorreos) : "ningún cliente con correos esperando"}</div>
                 </div>
               </div>
               <p className="plat-nota" style={{ margin: 0 }}>
@@ -117,18 +139,34 @@ export function PanelSistema({
             <div className="plat-cap-cab"><h2>Mantenimiento y respaldo</h2></div>
             <div className="plat-bloque">
               {mant ? (
-                <ul className="plat-lista-hoy" style={{ margin: 0 }}>
-                  <li>
-                    Última vuelta de mantenimiento: <b>{cuando(mant.terminado)}</b> ({mant.origen === "cron" ? "la programada" : "la del arranque"}),
-                    en {mant.segundos.toLocaleString("es-CO")} s, sobre {plural(mant.clientes, "supermercado", "supermercados")}
-                    {mant.con_falla > 0 ? `; falló en ${mant.con_falla}` : ", sin fallas"}.
-                  </li>
-                  <li>
-                    Correos en esa vuelta: {mant.correos_enviados} enviados, {mant.correos_fallidos} fallidos,{" "}
-                    {mant.correos_pendientes} esperando reintento.
-                  </li>
-                  {mant.cuentas_sin_uso?.resumen && <li>{mant.cuentas_sin_uso.resumen}</li>}
-                </ul>
+                <div className="plat-mosaico" data-sistema="mantenimiento">
+                  <div>
+                    <div className="et">La última vuelta</div>
+                    <EstadoMarca tono={mant.con_falla > 0 ? "mal" : "bien"} palabra={mant.con_falla > 0 ? `Falló en ${mant.con_falla}` : "Sin fallas"}>
+                      {cuando(mant.terminado)} ({mant.origen === "cron" ? "la programada" : "la del arranque"}), en{" "}
+                      {mant.segundos.toLocaleString("es-CO")} s, sobre {plural(mant.clientes, "supermercado", "supermercados")}.
+                    </EstadoMarca>
+                  </div>
+                  <div>
+                    <div className="et">Los correos de esa vuelta</div>
+                    <BarraPartes
+                      cifra={plural(mant.correos_enviados + mant.correos_fallidos + mant.correos_pendientes, "correo", "correos")}
+                      partes={[
+                        { t: "enviados", v: mant.correos_enviados, tono: "dato" },
+                        { t: "esperando reintento", v: mant.correos_pendientes, tono: "hueco" },
+                        { t: "fallidos", v: mant.correos_fallidos, tono: "resto" },
+                      ]}
+                      ancho={300}
+                      vacio="En esa vuelta no salió ningún correo."
+                    />
+                  </div>
+                  {mant.cuentas_sin_uso?.resumen && (
+                    <div>
+                      <div className="et">Cuentas sin uso</div>
+                      <p className="plat-nota" style={{ margin: 0 }}>{mant.cuentas_sin_uso.resumen}</p>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <p className="plat-nota" style={{ margin: 0 }}>
                   Todavía no corrió una vuelta de mantenimiento desde que arrancó el servicio (en el plan gratuito, Render
@@ -145,6 +183,28 @@ export function PanelSistema({
 
           <section className="plat-cap" id="s-capacidad">
             <div className="plat-cap-cab"><h2>Capacidad y altas en espera</h2></div>
+            <div className="plat-mosaico" data-sistema="capacidad" style={{ marginBottom: "var(--s3)" }}>
+              <div>
+                <div className="et">Conexiones a las bases</div>
+                <MedidorChico
+                  valor={salud.motores.conexiones}
+                  total={salud.motores.tope_conexiones}
+                  cifra={`${num(salud.motores.conexiones)} de ${num(salud.motores.tope_conexiones)}`}
+                  sub={salud.motores.tope_conexiones > 0 ? "contra el tope de conexiones" : `${plural(salud.motores.conexiones, "conexión abierta", "conexiones abiertas")}: esta base no tiene un tope de conexiones que medir.`}
+                  ancho={280}
+                />
+              </div>
+              <div>
+                <div className="et">Bases abiertas en memoria</div>
+                <MedidorChico
+                  valor={salud.motores.abiertos}
+                  total={salud.motores.tope_motores}
+                  cifra={`${num(salud.motores.abiertos)} de ${num(salud.motores.tope_motores)}`}
+                  sub={salud.motores.tope_motores > 0 ? "contra el tope de bases abiertas" : `${plural(salud.motores.abiertos, "base abierta", "bases abiertas")}: sin tope que medir.`}
+                  ancho={280}
+                />
+              </div>
+            </div>
             <PanelCapacidad salud={salud} error={null} />
             <p className="plat-nota">
               Los topes están en Ajustes. Cuándo subir de plan y qué tocar: <span className="cod">docs/operacion.md</span> §15.
