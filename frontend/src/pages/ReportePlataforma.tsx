@@ -265,6 +265,8 @@ const th: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 const thNum: React.CSSProperties = { ...th, textAlign: "right" };
+/** Los títulos del registro de RECABRA, en la tinta 2 (contraste: axe). */
+const thRegistro: React.CSSProperties = { ...th, color: "var(--con-ink-2)" };
 const td: React.CSSProperties = {
   padding: "5px 8px", fontSize: 12, color: "var(--con-ink-2)",
   borderBottom: "1px solid var(--con-line-soft)", verticalAlign: "top",
@@ -419,12 +421,12 @@ function SeccionRegistro({
   return (
     <section style={{ marginBottom: 26 }} data-registro-recabra>
       <h2 style={tituloSeccion}>Registro de RECABRA · quién consultó este supermercado</h2>
-      <p style={parrafo}>
+      <p style={parrafoRegistro}>
         Sólo lo ve RECABRA: el reporte que genera el dueño no trae esta sección. Cada acceso se sigue guardando con
         la fecha (sin hora), el correo de quien consultó, qué hizo y el período.
       </p>
       {accesos.total === 0 ? (
-        <p style={parrafo} data-accesos="0">
+        <p style={parrafoRegistro} data-accesos="0">
           Nadie de RECABRA consultó los datos de este supermercado en la ventana mostrada.
         </p>
       ) : (
@@ -442,7 +444,7 @@ function SeccionRegistro({
               </div>
             ))}
           </div>
-          <label style={{ fontSize: 11.5, color: "var(--con-ink-3)", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+          <label style={{ fontSize: 11.5, color: "var(--con-ink-2)", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
             Operador
             <select value={quien} onChange={(e) => setQuien(e.target.value)} className="con-focusable" style={selectStyle}>
               <option value="">Todos ({accesos.total})</option>
@@ -455,10 +457,10 @@ function SeccionRegistro({
             <table className="reporte-tabla" style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
               <thead>
                 <tr>
-                  <th style={th}>Fecha</th>
-                  <th style={th}>Quién</th>
-                  <th style={th}>Acción</th>
-                  <th style={th}>Período</th>
+                  <th style={thRegistro}>Fecha</th>
+                  <th style={thRegistro}>Quién</th>
+                  <th style={thRegistro}>Acción</th>
+                  <th style={thRegistro}>Período</th>
                 </tr>
               </thead>
               <tbody>
@@ -495,6 +497,11 @@ function SeccionDerechos({ reporte }: { reporte: ReporteTransparencia }) {
 
 const tituloSeccion: React.CSSProperties = {
   margin: "0 0 8px", fontSize: 14.5, fontWeight: 700, color: "var(--con-ink-1)",
+};
+/* El registro de RECABRA se lee en la tinta 2: con la 3 no alcanzaba el
+   contraste sobre el fondo del documento (axe, `color-contrast`). */
+const parrafoRegistro: React.CSSProperties = {
+  margin: "0 0 12px", fontSize: 12, color: "var(--con-ink-2)", lineHeight: 1.5,
 };
 const parrafo: React.CSSProperties = {
   margin: "0 0 12px", fontSize: 12, color: "var(--con-ink-3)", lineHeight: 1.5,
