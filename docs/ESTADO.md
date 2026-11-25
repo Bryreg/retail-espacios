@@ -654,11 +654,32 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
 - **La mudanza de P2-4 se hace ya.** Está programada, con su botón en la consola; **falta
   ejecutarla en producción**, que lo hace el dueño (`docs/operacion.md` §16).
 
-**Decisiones abiertas** (preguntar, no asumir): los datos de persona natural para completar los
-textos legales (el dueño pidió completarlos con sus datos, no con una sociedad; dijo que los pasa
-después: la lista de lo que hace falta está en la conversación del 2026-11-23 y se resume en
-`docs/legal/para-el-abogado.md`); si el precio lleva IVA (depende de su RUT, lo ve con su contador);
-cuándo se vacía el respaldo que deja la mudanza en la base principal.
+**Decisiones del dueño del 2026-11-25** (ya no se preguntan):
+
+- **Quién cobra y quién responde por los datos: el dueño, como persona natural** (no una sociedad).
+  La política vigente (sus dos copias) y el borrador de términos ya llevan su nombre, NIT, «Cali,
+  Valle del Cauca» (no hay punto físico), correo, teléfono y horario (lunes a viernes, 8:00 a. m. a
+  5:00 p. m.; los días los supuso la sesión, el dueño dijo «de 8am a 5pm»). El correo es provisional:
+  dijo «por ahora ese». **No se subió `VERSION_POLITICA`**: completar quién es el responsable no cambia
+  qué se hace con los datos; que lo confirme el abogado.
+- **Se factura con cuenta de cobro.** Su RUT tiene la actividad 6311 (agregada ese día) y la 7010.
+  En responsabilidades sólo dice «20 – Obtención NIT»: no figura «49 – No responsable de IVA», y se
+  le dijo que lo vea con su contador, igual que el tope de 3.500 UVT de ingresos al año.
+- **Los datos para transferir** se le entregaron listos para `COBRO_INSTRUCCIONES_TRANSFERENCIA`
+  (nunca van en el repo) junto con `SITIO_RAZON_SOCIAL`, `SITIO_NIT` y `SITIO_CIUDAD`. Los carga él en
+  Render. En ese texto no va su celular: no quiere mostrar su número personal donde se pueda evitar.
+- **Quiere un chat de servicio al cliente dentro de RECABRA, con adjuntos** (para el comprobante de
+  pago y la ayuda). No está diseñado ni programado: es función nueva, guarda mensajes y archivos
+  (toca la política) y necesita su bandeja en la consola.
+- **El rediseño de la consola quedó en pausa** («dejemos esto para después»). Hay un lienzo con la
+  misma pantalla de Inicio en tres estilos (A · Libro mayor, B · Sala de control, C · De la casa)
+  esperando que elija: https://claude.ai/artifact/FAGG3FxMNoSB6CxjkNGC6w. La rama
+  `claude/consola-recabra` sigue sin mergear: no le gustó su diseño.
+
+**Decisiones abiertas** (preguntar, no asumir): si el precio lleva IVA (lo ve con su contador; ver
+arriba); el correo definitivo de RECABRA para la política; la dirección web definitiva donde se
+publica la política (falta el dominio); cuándo se vacía el respaldo que deja la mudanza en la base
+principal.
 
 **Pendientes técnicos conocidos, ninguno bloquea:** ejecutar la mudanza de Galerías en producción y,
 después, vaciar el respaldo que deja en la base principal (no está programado: ver *La mudanza de
