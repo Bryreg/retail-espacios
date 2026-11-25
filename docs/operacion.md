@@ -810,3 +810,6 @@ que vence, sus hallazgos y lo que se le propone— se lee sólo con **«Leer sus
 hallazgos»**, que pide el mismo `/clientes/{slug}/detalle` de la sesión y deja la misma
 línea **«detalle»** en el registro de RECABRA. Abrir la sesión o el informe para el cliente también
 la deja, como siempre: si se leen los hallazgos y después se abre la sesión, quedan dos.
+Desde el 2026-11-25 el mismo botón y la sesión leen además **cómo opera su tienda**
+(`/clientes/{slug}/operacion`: montajes, equipo por rol, planogramas de la tienda, renovaciones y
+salidas, sólo en conteos), que deja la línea **«operacion»**. En la sesión es el capítulo 4.

@@ -2124,10 +2124,10 @@ la suma exacta de su desglose**, con la línea de cómo se calcula:
 Cada espacio cuenta una vez y en ese orden, así que «bajo su promedio» puede ser menor que la
 recomendación `precio_bajo_tarifa` (que mira todos los contratos del tipo). **Queda fuera**, dicho
 en la nota: los espacios en oferta de un tipo sin precio de referencia (cuentan 0) y los contratos
-fuera del plano que vencen (no son un espacio). Un contrato que vence y ya tiene su renovación
-firmada (otro que arranca después) **igual cuenta como «se va»**: el detalle publica un contrato por
-espacio y la recomendación `contrato_por_vencer` tampoco mira el siguiente; decirlo pide publicar el
-próximo contrato (anotado, no hecho).
+fuera del plano que vencen (no son un espacio). ~~Un contrato que vence y ya tiene su renovación
+firmada igual cuenta como «se va».~~ **Corregido el 2026-11-25**: el detalle publica
+`contrato.renovacion` y ni «se va» ni `contrato_por_vencer` lo cuentan (ver *Las lecturas nuevas de
+la asesoría*).
 
 **La dependencia en dinero** (`<Enfasis lecturaDinero>`): al lado de la barra de contratos, un rombo
 en la parte del canon de cada proveedor (`canon_total ÷ Σ canon_total`). El hallazgo
@@ -2195,6 +2195,66 @@ t26–t28, t52, t59: el dueño, además, sin una sola arroba), `test_plataforma_
 `test_traspaso`, `test_plataforma_ciclo`, `test_consola_por_tareas`. E2E: `equipo.e2e.ts` (el
 reporte de la dueña no muestra accesos aunque llegaran) y `consola.e2e.ts` E (el registro en modo
 operador, con axe, y el JSON del dueño sin `accesos`).
+
+#### Las lecturas nuevas de la asesoría (2026-11-25, «hazlos todos»)
+
+El dueño pidió construir el resto de la propuesta de asesoría. En esta tanda, las que son LECTURAS
+de lo que ya se guarda; las que piden capturar datos nuevos (la evolución mes a mes del precio y
+del cumplimiento, el plan de acción con responsables) no se hicieron. **Sin migraciones.**
+
+**Una ruta nueva**, `GET /plataforma/clientes/{slug}/operacion?periodo=` (`app/plataforma_operacion.py`,
+`require_operador`, mismos 404/422/503 que `/detalle`), que abre la base de ESE cliente una vez y
+anota **«operacion»** (`"<slug>:<YYYY-MM>"`) después de armar; `_accesos_del_cliente` tiene su rama
+y `ReportePlataforma` su etiqueta. **Sólo conteos y días**: ni nombres de proveedores ni de personas,
+ni correos, ni notas, ni códigos, ni ids, ni el detalle o la IP de una línea de bitácora.
+
+| Pregunta del cliente | De dónde sale | Clave del catálogo |
+|---|---|---|
+| ¿Lo que vendí está montado y verificado, y cuánto tarda? | Contratos vigentes (o que empiezan en ≤ 7 días) contra `mount_confirmations` (la regla de la víspera de `routers/montaje.py`), `verificaciones_de_montaje` y `montajes_pendientes`: verificado, sin verificar, no coincide, no se pudo (motivo de la lista), sin montar, espera la planometría. Mediana y tramos de días del inicio al primer montaje y del montaje a la verificación (contratos de 12 meses). | `montajes_de_contratos` |
+| ¿Mi equipo usa el sistema? | Registro (`membresias` activas por rol, `usuarios.ultimo_login` en 30 días) y `audit_log` del supermercado: SÓLO rol, código de acción y fecha, agrupados por prefijo (`GRUPOS_DE_ACCION`: ingresos, contratos, plano, montajes, equipo y ajustes, otras). Sin «plataforma», «anónimo» ni «sistema». | `uso_por_rol` |
+| ¿Qué muebles de la tienda no tienen planograma? | Los muebles NO comercializables del plano (sin la sede de ejemplo ni los `NUNCA_ALQUILABLE`), cara por cara (`caras_de`), contra `planogramas` y la versión que rige; el estado de su guía con `supervision_planogramas.estado_de`. | `planogramas_de_la_tienda` |
+| ¿Con cuánta anticipación renuevo? | Pares contrato → el siguiente en el mismo código (no cerrado a mano, empieza y termina después; mismo proveedor = renovación). El día de la firma es la línea `contrato.alta` de la bitácora (sólo `entidad_id` y `at`); sin ella, «sin fecha de firma». Y de lo que vence en 60 días: renovado, con otro proveedor o sin nada. | `renovaciones` |
+| ¿Por qué se fueron los proveedores? | 12 meses: venció sin otro después, se canceló (`bajas_de_contrato.motivo = cancelado`) o se borró su sede (`= sede`), con el canon mensual; un reemplazo al editar no es salida. **El motivo NO es texto libre** (`MOTIVOS_DE_BAJA` es una lista fija): no hay nada que sanear ni que agrupar por palabras; no existe un campo con el porqué. | `salidas_de_proveedores` |
+
+**En el detalle** (`plataforma_detalle.py`):
+- **Renovación ya firmada** (`siguientes_de`): el contrato publicado gana `renovacion: {inicio,
+  mismo_proveedor}` (sólo si existe; clave nueva del catálogo `contrato_renovacion`); no entra en
+  `contrato_por_vencer`, no cuenta en «se va» de `dejaDeGanar`, y un espacio cuyo contrato termina
+  en el periodo con el siguiente firmado sale `ocupado`, no `se_libera` (antes entraba en
+  oportunidades). Corrige la limitación anotada en «Lo que deja de ganar».
+- **Reservas de participación** (lectura 6): `reservas_vivas_por_codigo` suma las reservas
+  provisionales vivas de `participaciones` por el código de su cara: la cara sale `reservado`, no es
+  oferta. `espacio_estado` del catálogo dice la fuente nueva.
+- **Ocupación coherente** (lectura 7): `derivar` suma `ocupacionContratadaPct` (ocupado + se libera,
+  sin lo reservado), la cuenta de `/metricas`, de «Dónde está» y de la cola. La sesión (capítulo 1),
+  los hallazgos de la ficha y el informe para el cliente comparan ESA contra la cartera y el mes
+  anterior, y dicen aparte lo reservado («lo tomado llega a X %»). `ocupacionPct` (lo tomado) y
+  `sedes[].ocupacion_pct` del backend no cambiaron.
+
+**En pantalla** (`components/plataforma/sesion-operacion.tsx`, forma nueva `BarrasConteo` en
+`graficos.tsx` y en el README): la sesión suma el capítulo **«4 · Cómo opera su tienda»** (los de
+después pasan a 5 y 6), una sección por pregunta (`data-lectura`); «Para asesorarlo» lee la operación
+con el MISMO botón «Leer sus hallazgos» y la resume en cinco renglones; el informe para el cliente suma
+«Cómo va la operación de la tienda» (montajes, planogramas y renovaciones; el equipo y las salidas se
+quedan en la sesión). Con cero datos cada lectura lo dice con su frase.
+
+Pruebas: `tests/test_asesoria_operacion.py` (sólo operador, la línea después de armar y en el registro
+de ese cliente, el catálogo, nada sin sanear con centinelas de correo, nota, IP, proveedor y código, y
+cada lectura con números a mano: montajes y tiempos, equipo por rol, planogramas, renovaciones, salidas,
+la renovación y la reserva de participación en el detalle y el «se libera» con el siguiente firmado);
+`test_auditoria_frontera::f01` suma la ruta a las que abren la base del cliente pedido;
+`probar-consola.mjs` [6].
+
+**Lo que no se hizo, y por qué** (le toca al dueño):
+- **Evolución mes a mes del precio y del cumplimiento**: hace falta guardar una foto mensual por
+  cliente (canon promedio por tipo y el estado de los montajes al cierre). `snapshot_metricas` no puede
+  ganar columnas sin migración; sería una tabla nueva (`create_all`) que llene `cerrar_mes_anterior`, y
+  un dato nuevo del catálogo y de la política.
+- **Plan de acción con responsables**: es una ESCRITURA en la consola (qué se propuso, quién del
+  supermercado se encarga, para cuándo, si se hizo) y guarda nombres de personas: decisión de producto
+  y de privacidad, y un cambio de la política.
+- **La política** no se actualizó (ver *El registro de accesos es sólo de RECABRA*): la redacción de
+  §5.3 (a) para estas lecturas está preparada en `docs/legal/para-el-abogado.md`, punto 35.
 
 ### Organización por rol (2026-11-24)
 

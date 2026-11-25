@@ -369,8 +369,8 @@ CATALOGO = [
     {
         "clave": "espacio_estado",
         "nombre": "Estado del espacio en el período",
-        "definicion": "Si el espacio está ocupado, libre, se libera dentro del período consultado (el contrato que lo ocupa vence antes de que termine) o está reservado (tiene una reserva vigente: ni vencida ni cancelada). De la reserva sólo se mira que existe y hasta cuándo vale; nunca a quién se le reservó, por cuánto ni sus notas.",
-        "fuente": "layout_snapshots, space_leases, reservas_de_espacio",
+        "definicion": "Si el espacio está ocupado, libre, se libera dentro del período consultado (el contrato que lo ocupa vence antes de que termine y no tiene otro firmado después) o está reservado (tiene una reserva vigente de la cara o de una parte, o una reserva provisional vigente de una participación de esa cara: ni vencida ni cancelada). De la reserva sólo se mira que existe y hasta cuándo vale; nunca a quién se le reservó, por cuánto ni sus notas.",
+        "fuente": "layout_snapshots, space_leases, reservas_de_espacio, participaciones",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
         "tratamiento": "exacto",
@@ -406,6 +406,15 @@ CATALOGO = [
         "clave": "contrato_fechas",
         "nombre": "Fechas del contrato vigente",
         "definicion": "Las fechas de inicio y de fin del contrato que ocupa el espacio, y cuántos días le faltan para vencer.",
+        "fuente": "space_leases",
+        "finalidad": "asesoria",
+        "endpoints": ["detalle"],
+        "tratamiento": "exacto",
+    },
+    {
+        "clave": "contrato_renovacion",
+        "nombre": "Si el contrato vigente ya tiene el siguiente firmado",
+        "definicion": "Cuando el contrato que ocupa el espacio tiene otro firmado después sobre el mismo espacio: desde qué día empieza y si es del mismo proveedor (una renovación) o de otro. Así, lo que ya está renovado no cuenta como algo que se va.",
         "fuente": "space_leases",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
@@ -464,6 +473,55 @@ CATALOGO = [
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
         "tratamiento": "relacion",
+    },
+    # ── 2026-11-25: cómo opera la tienda (endpoints: ["operacion"]) ───────
+    # `GET /api/plataforma/clientes/{slug}/operacion`
+    # (`app/plataforma_operacion.py`): sólo conteos y días, nunca nombres,
+    # correos, notas, códigos ni ids.
+    {
+        "clave": "montajes_de_contratos",
+        "nombre": "Montaje de lo que vendiste",
+        "definicion": "De los contratos vigentes (o que empiezan en 7 días o menos), cuántos están montados y verificados, montados sin verificar, montados que no coinciden con lo pedido, sin montar, esperando su planometría o «no se pudo» (con el motivo de la lista: falta material, falta producto, espacio ocupado u otro). Y cuánto se tarda, en días, del inicio del contrato al primer montaje y del montaje a su verificación (la mitad de los casos tarda eso o menos), con los contratos que empezaron en los últimos 12 meses. Sin nombres de quien montó o verificó, sin notas ni fotos.",
+        "fuente": "space_leases, mount_confirmations (estado, motivo y fecha), verificaciones_de_montaje (resultado y fecha), montajes_pendientes",
+        "finalidad": "asesoria",
+        "endpoints": ["operacion"],
+        "tratamiento": "conteo",
+    },
+    {
+        "clave": "uso_por_rol",
+        "nombre": "Cómo usa RECABRA tu equipo, por rol",
+        "definicion": "Por cada rol (dueño, administración, tienda y el enlace de montaje sin cuenta): cuántas personas tienen acceso, cuántas entraron en los últimos 30 días y cuántas acciones de cada tipo se anotaron en la bitácora de tu supermercado en esos 30 días (ingresos, contratos, plano, montajes y planogramas, equipo y ajustes, otras). Sólo cantidades: nunca quién, ni el correo, ni el detalle de la línea, ni la IP.",
+        "fuente": "membresias, usuarios.ultimo_login, audit_log (sólo el rol, el tipo de acción y la fecha)",
+        "finalidad": "asesoria",
+        "endpoints": ["operacion"],
+        "tratamiento": "conteo",
+    },
+    {
+        "clave": "planogramas_de_la_tienda",
+        "nombre": "Planogramas de los muebles que no se venden",
+        "definicion": "Por sede, cuántas caras de muebles no comercializables tiene el plano, cuántas tienen un planograma publicado y cuántas no, y cómo está la guía de la versión que rige: montada y revisada, montada sin revisar, no coincide, no se pudo o sin montar.",
+        "fuente": "layout_snapshots, planogramas, versiones_de_planograma, montajes_de_planograma (estado), revisiones_de_planograma (resultado)",
+        "finalidad": "asesoria",
+        "endpoints": ["operacion"],
+        "tratamiento": "conteo",
+    },
+    {
+        "clave": "renovaciones",
+        "nombre": "Con cuánta anticipación renuevas",
+        "definicion": "De los contratos que ya terminaron y siguieron con el mismo proveedor en el mismo espacio, cuántos días antes del vencimiento se firmó el siguiente (el día en que se anotó en la bitácora; la mitad de los casos y por tramos). Y de lo que vence en los próximos 60 días, cuánto ya tiene el siguiente firmado (del mismo proveedor o de otro) y cuánto no.",
+        "fuente": "space_leases, audit_log (sólo la fecha de «contrato creado» de cada contrato)",
+        "finalidad": "asesoria",
+        "endpoints": ["operacion"],
+        "tratamiento": "conteo",
+    },
+    {
+        "clave": "salidas_de_proveedores",
+        "nombre": "Por qué terminaron los contratos",
+        "definicion": "En los últimos 12 meses, cuántos contratos terminaron y por qué, con el canon mensual que se fue: venció sin otro después, se canceló antes de terminar o se borró su sede; y cuántos siguieron con el mismo proveedor o con otro. La causa es una lista fija del sistema: no hay un texto escrito por nadie. Nunca el nombre del proveedor.",
+        "fuente": "space_leases, bajas_de_contrato (motivo de la lista y fecha), contratos_reemplazados",
+        "finalidad": "asesoria",
+        "endpoints": ["operacion"],
+        "tratamiento": "conteo",
     },
 ]
 
@@ -638,6 +696,8 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
       (``periodo="<slug>:<desde>..<hasta>"``).
     * ``detalle`` (Fase 8) -- el detalle de espacios y contratos de ESTE
       cliente (``periodo="<slug>:<YYYY-MM>"``).
+    * ``operacion`` (2026-11-25) -- cómo opera la tienda de ESTE cliente
+      (``periodo="<slug>:<YYYY-MM>"``).
     * ``renombre``, ``archivo``, ``reactivacion``, ``borrado``, ``traspaso`` (2026-09-23) --
       lo que el operador le HIZO a este cliente desde la consola, con la misma
       forma de ``periodo`` que ``detalle``. El borrado no llega a verse en
@@ -737,6 +797,10 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
         elif f.accion == "titulares":
             # La lista de constancias: barre las de todos, como `clientes`.
             alcanza = True
+        elif f.accion == "operacion":
+            # 2026-11-25: cómo opera la tienda de ESTE cliente (montajes,
+            # equipo, planogramas, renovaciones, salidas), `"<slug>:<YYYY-MM>"`.
+            alcanza = periodo.startswith(f"{slug}:")
         elif f.accion == "detalle":
             # Fase 8: `GET /api/plataforma/clientes/{slug}/detalle` anota
             # `periodo="<slug>:<YYYY-MM>"` -- alcanza SÓLO al cliente cuyo slug

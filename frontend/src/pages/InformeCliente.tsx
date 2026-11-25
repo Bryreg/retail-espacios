@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { OperacionInforme } from "../components/plataforma/sesion-operacion";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import {
   getDetalleCliente,
+  getOperacionCliente,
+  type OperacionCliente,
   getTendencia,
   type DetalleCliente as DetalleClienteShape,
   type PuntoTendencia,
@@ -162,11 +165,21 @@ export default function InformeCliente() {
   const periodo = periodoDeUrl(params.get("periodo"));
   const [detalle, setDetalle] = useState<DetalleClienteShape | null>(null);
   const [tendencia, setTendencia] = useState<Tendencia | null>(null);
+  const [operacion, setOperacion] = useState<OperacionCliente | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!slug) return;
     let vivo = true;
+    /* Cómo va la operación de su tienda (2026-11-25): opcional; si no se deja
+       leer, el informe sale sin esa parte. Deja «operacion» en el registro. */
+    getOperacionCliente(slug, periodo)
+      .then((o) => {
+        if (vivo) setOperacion(o);
+      })
+      .catch(() => {
+        if (vivo) setOperacion(null);
+      });
     getDetalleCliente(slug, periodo)
       .then((d) => {
         if (vivo) setDetalle(d);
@@ -246,7 +259,7 @@ export default function InformeCliente() {
 
           {error ? <div className="plat-aviso">{error}</div> : null}
           {!detalle && !error ? <p className="plat-nota">Armando el informe…</p> : null}
-          {detalle && der ? <Hoja detalle={detalle} der={der} tendencia={tendencia} /> : null}
+          {detalle && der ? <Hoja detalle={detalle} der={der} tendencia={tendencia} operacion={operacion} /> : null}
         </main>
       </div>
     </div>
@@ -259,10 +272,12 @@ function Hoja({
   detalle,
   der,
   tendencia,
+  operacion,
 }: {
   detalle: DetalleClienteShape;
   der: Derivado;
   tendencia: Tendencia | null;
+  operacion: OperacionCliente | null;
 }) {
   const ctx: Contexto = { detalle, der };
   const serie = tendencia?.serie ?? [];
@@ -373,15 +388,16 @@ function Hoja({
           ]}
         />
         <Kpi
-          rotulo="Ocupación"
-          valor={der.ocupacionPct === null ? "sin dato" : pct(der.ocupacionPct)}
+          rotulo="Ocupación con contrato"
+          valor={der.ocupacionContratadaPct === null ? "sin dato" : pct(der.ocupacionContratadaPct)}
           contexto={[
             <>
-              {num(der.espacios.length - der.libres)} de {num(der.espacios.length)} espacios
+              {num(der.ocupados + der.seLiberan)} de {num(der.espacios.length)} espacios
+              {der.reservados > 0 ? <> · más {num(der.reservados)} reservados</> : null}
             </>,
-            anterior && anterior.ocupacion_pct !== null && der.ocupacionPct !== null ? (
+            anterior && anterior.ocupacion_pct !== null && der.ocupacionContratadaPct !== null ? (
               <>
-                {mesNombre(anterior.periodo)}: {pct(anterior.ocupacion_pct)} ({puntos(der.ocupacionPct - anterior.ocupacion_pct)})
+                {mesNombre(anterior.periodo)}: {pct(anterior.ocupacion_pct)} ({puntos(der.ocupacionContratadaPct - anterior.ocupacion_pct)})
               </>
             ) : (
               <>sin mes anterior con que compararla</>
@@ -418,6 +434,12 @@ function Hoja({
       {/* ══ 2 · QUÉ ENCONTRAMOS ══ */}
       <h3 id="i-2">2 · Qué encontramos</h3>
       <Hallazgos ctx={ctx} peorSede={peorSede} tipoConMasVacio={tipoConMasVacio} />
+      {operacion ? (
+        <>
+          <h4 style={{ margin: "var(--s5) 0 var(--s2)" }}>Cómo va la operación de la tienda</h4>
+          <OperacionInforme op={operacion} />
+        </>
+      ) : null}
 
       {detalle.resumen_por_tipo.some(
         (t) => t.canon_promedio !== null && typeof detalle.benchmark_plataforma[t.tipo] === "number"

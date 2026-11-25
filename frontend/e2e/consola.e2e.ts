@@ -181,6 +181,11 @@ test("E · la asesoría: la pestaña, «Para asesorarlo» en la ficha y la sesi�
   // Lo que deja de ganar: la cifra y su desglose, con la línea de cómo se calcula.
   await expect(bloque.locator("[data-hallazgos] [data-deja-de-ganar]")).toContainText("Lo que deja de ganar al mes");
   await expect(bloque.locator("[data-hallazgos] [data-deja-de-ganar]")).toContainText("Cómo se calcula");
+  // Cómo opera su tienda (2026-11-25): con el mismo botón, en conteos y sin un correo.
+  const resumen = bloque.locator("[data-operacion-resumen]");
+  await expect(resumen.locator("[data-lectura='montajes']")).toContainText("Montajes:");
+  await expect(resumen.locator("[data-lectura='equipo']")).toContainText("Su equipo:");
+  await expect(resumen).not.toContainText("@");
   expect(await graves(page, "[data-para-asesorarlo]")).toEqual([]);
   expect(await accionesDetalle()).toBe(antes + 1);
 
@@ -205,7 +210,8 @@ test("E · la asesoría: la pestaña, «Para asesorarlo» en la ficha y la sesi�
 });
 
 test("D · quien no opera la plataforma no ve la consola", async ({ page, request }) => {
-  for (const ruta of ["/api/plataforma/pendientes", "/api/plataforma/ajustes", `/api/plataforma/clientes/${slug}/ficha`])
+  for (const ruta of ["/api/plataforma/pendientes", "/api/plataforma/ajustes", `/api/plataforma/clientes/${slug}/ficha`,
+    `/api/plataforma/clientes/${slug}/operacion`, `/api/plataforma/clientes/${slug}/reporte`])
     expect((await request.get(ruta, { headers: cabecera(duenia) })).status()).toBe(403);
   await sesionDeCuenta(page, duenia);
   await page.goto("/plataforma");

@@ -2442,6 +2442,75 @@ export function BarrasAntiguedad({
   );
 }
 
+/** Una fila de `BarrasConteo`: la palabra, la cantidad y, opcional, lo que se
+ *  escribe al final (otra unidad, escrita, no dibujada: «$ 1.800.000 al mes»). */
+export interface FilaConteo {
+  t: string;
+  n: number;
+  extra?: string;
+  /** En la tinta fuerte: lo que pide atención («no se pudo», «sin planograma»). */
+  fuerte?: boolean;
+}
+
+/** Cuántos hay en cada categoría (2026-11-25, la operación de la tienda): un
+ *  renglón por categoría, el largo en la MISMA unidad para todos (contratos,
+ *  caras, acciones), la cifra escrita al lado y, si hace falta, otra unidad
+ *  escrita al final (nunca dos ejes). Una categoría en cero se ve como un
+ *  guion: que no haya no es que no se mire. Todo en cero: se dice con
+ *  palabras. Es `BarrasAntiguedad` sin la regla de «el más viejo». */
+export function BarrasConteo({
+  filas,
+  unidad,
+  ancho = 520,
+  ancho_rotulo = 170,
+  titulo,
+  vacio = "Nada que contar todavía.",
+}: {
+  filas: FilaConteo[];
+  /** [singular, plural] de lo que se cuenta: ["contrato", "contratos"]. */
+  unidad: [string, string];
+  ancho?: number;
+  ancho_rotulo?: number;
+  titulo?: string;
+  vacio?: string;
+}) {
+  const total = filas.reduce((s, f) => s + f.n, 0);
+  if (total === 0) return <p className="plat-nota" style={{ margin: 0 }}>{vacio}</p>;
+  const W = ancho;
+  const fila = 22;
+  const L = ancho_rotulo;
+  const conExtra = filas.some((f) => f.extra);
+  // Lo que va escrito al final de la barra más larga tiene que entrar en la caja.
+  const X1 = W - (conExtra ? 300 : 120);
+  const max = Math.max(...filas.map((f) => f.n), 1);
+  const H = filas.length * fila + 6;
+  const texto = (f: FilaConteo) => `${plural(f.n, unidad[0], unidad[1])}${f.extra && f.n > 0 ? ` · ${f.extra}` : ""}`;
+  const tit = titulo ?? filas.map((f) => `${f.t}: ${texto(f)}`).join("; ");
+  return (
+    <LienzoChico w={W} h={H} titulo={tit}>
+      {filas.map((f, i) => {
+        const y = 4 + i * fila;
+        const w = (f.n / max) * (X1 - L);
+        return (
+          <g key={`${f.t}-${i}`}>
+            <T x={L - 10} y={y + 11} voz="peq" ancla="end" fill="var(--ink-2)">
+              {f.t}
+            </T>
+            {f.n > 0 ? (
+              <rect x={L} y={y + 1} width={Math.max(w, 3)} height={13} rx={2} fill={f.fuerte ? "var(--ink-1)" : "var(--dato)"} />
+            ) : (
+              <line x1={L} y1={y + 7.5} x2={L + 6} y2={y + 7.5} stroke="var(--ink-4)" strokeWidth={1} />
+            )}
+            <T x={L + Math.max(w, 6) + 8} y={y + 11} voz="peq" fill="var(--ink-2)" mono>
+              {texto(f)}
+            </T>
+          </g>
+        );
+      })}
+    </LienzoChico>
+  );
+}
+
 /** Una barrita dentro de una celda: el valor de ESTA fila contra una escala
  *  que es la misma para toda la columna (el 100 % de la ocupación, o el
  *  ingreso más alto de la lista). La cifra va escrita al lado: la barra sólo

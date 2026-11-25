@@ -36,6 +36,7 @@ const entrada = `
   export * as SesionDatos from ${JSON.stringify(join(src, "components", "plataforma", "sesion-datos.ts"))};
   export * as Graficos from ${JSON.stringify(join(src, "components", "plataforma", "graficos.tsx"))};
   export * as Piezas from ${JSON.stringify(join(src, "components", "plataforma", "sesion-piezas.tsx"))};
+  export * as Operacion from ${JSON.stringify(join(src, "components", "plataforma", "sesion-operacion.tsx"))};
 `;
 const { outputFiles } = await build({
   stdin: { contents: entrada, resolveDir: src, loader: "ts" },
@@ -366,6 +367,88 @@ try {
       const e = r(G.EstadoMarca, { tono, palabra: "Palabra" });
       assert.ok(e.includes("<b>Palabra</b>") && e.includes('aria-hidden="true"'), `el estado «${tono}» lleva su palabra`);
     }
+  });
+
+  console.log("\n[6] Las lecturas nuevas de la asesoría (2026-11-25)");
+  const SD6 = M.SesionDatos;
+  probar("un contrato que vence con el siguiente firmado no cuenta como «se va»; la ocupación contratada no suma lo reservado", () => {
+    const renovado = JSON.parse(JSON.stringify(detalle));
+    const gon03 = renovado.espacios.find((e) => e.codigo === "NAVE-GON-03");
+    gon03.contrato.renovacion = { inicio: "2026-12-06", mismo_proveedor: true };
+    const der = SD6.derivar(renovado);
+    assert.equal(der.porVencer.find((x) => x.espacio.codigo === "NAVE-GON-03").renovado, true);
+    const r = SD6.dejaDeGanar(renovado, der);
+    assert.equal(r.partes.find((p) => p.clave === "vencen"), undefined, "ya no hay nada que «se va»");
+    assert.equal(r.total, r.partes.reduce((s, p) => s + p.monto, 0));
+    // 6 espacios: 3 ocupados + 1 que se libera con contrato; 1 reservado; 1 libre.
+    assert.equal(der.ocupacionContratadaPct, (4 / 6) * 100, "la misma cuenta de la cartera y la cola");
+    assert.equal(der.ocupacionPct, (5 / 6) * 100, "lo tomado, con el reservado");
+  });
+  const op = (extra = {}) => ({
+    cliente: { slug: "x", nombre: "X" }, periodo: "2026-11", desde: "2026-11-01", hasta: "2026-11-30", hoy: "2026-11-25", generado_en: "",
+    montajes: {
+      contratos: 6, por_estado: { verificado: 2, no_coincide: 0, sin_verificar: 1, no_se_pudo: 1, sin_montar: 2, esperando_planometria: 0 },
+      motivos_no_se_pudo: { sin_material: 1 },
+      dias_hasta_montaje: { mediana: 2, contratos: 3, tramos: [{ tramo: "0", contratos: 1 }, { tramo: "1_3", contratos: 2 }, { tramo: "4_7", contratos: 0 }, { tramo: "mas_7", contratos: 0 }] },
+      dias_hasta_verificacion: { mediana: 1, contratos: 2, tramos: [{ tramo: "0", contratos: 0 }, { tramo: "1_3", contratos: 2 }, { tramo: "4_7", contratos: 0 }, { tramo: "mas_7", contratos: 0 }] },
+    },
+    equipo: { dias: 30, roles: [
+      { rol: "owner", personas: 1, entraron: 1, acciones: { ingresos: 2, contratos: 1 } },
+      { rol: "worker", personas: 3, entraron: 1, acciones: { montajes: 4 } },
+      { rol: "montaje", personas: null, entraron: null, acciones: { montajes: 1 } },
+    ] },
+    planogramas: { caras: 8, con_planograma: 3, sin_planograma: 5, guia: { coincide: 1, por_revisar: 0, no_coincide: 0, no_se_pudo: 1, sin_montar: 1, no_rige: 0 },
+      por_sede: [{ sede: "NAVE", caras: 8, con_planograma: 3, sin_planograma: 5 }] },
+    renovaciones: { renovadas: 2, sin_fecha_de_firma: 0, mediana_dias_antes: 22.5,
+      tramos: [{ tramo: "despues", contratos: 0 }, { tramo: "0_15", contratos: 1 }, { tramo: "16_30", contratos: 0 }, { tramo: "31_60", contratos: 1 }, { tramo: "mas_60", contratos: 0 }],
+      vencen_60d: { total: 2, renovados: 1, reasignados: 0, sin_siguiente: 1 } },
+    salidas: { desde: "2025-12-01", hasta: "2026-11-30", renovados: 2, reasignados: 0, por_causa: {
+      vencio_sin_renovar: { contratos: 1, canon_mensual: 500_000 }, cancelado: { contratos: 1, canon_mensual: 400_000 }, sede_borrada: { contratos: 0, canon_mensual: 0 } } },
+    ...extra,
+  });
+  probar("la sesión dibuja las cinco preguntas, con sus números y sin nombres de personas", () => {
+    const html = renderToStaticMarkup(h(M.Operacion.OperacionSesion, { op: op() }));
+    for (const l of ["montajes", "equipo", "planogramas", "renovaciones", "salidas"]) assert.ok(html.includes(`data-lectura="${l}"`), l);
+    assert.ok(html.includes("De 6 contratos que ya deben estar montados, 3 están montados (2 verificados) y faltan 3."));
+    assert.ok(html.includes("falta material (1)"));
+    assert.ok(html.includes("se monta a 2 días del inicio del contrato y se verifica a 1 día del montaje"));
+    assert.ok(html.includes("De 8 caras de muebles que no se venden, 3 tienen planograma y 5 no."));
+    assert.ok(html.includes("lo típico es firmar la siguiente 23 días antes de vencer"));
+    assert.ok(html.includes("1 ya tiene la siguiente firmada y 1 no"));
+    assert.ok(html.includes("2 contratos terminaron sin seguir, por $ 900.000 al mes"));
+    assert.ok(html.includes("Enlace de montaje") && html.includes("sin cuenta"));
+    assert.ok(!html.includes("@"), "ni un correo");
+    assert.ok((html.match(/role="img"/g) ?? []).length >= 8, "cada lectura es un dibujo");
+  });
+  probar("con cero datos, cada lectura lo dice con palabras", () => {
+    const cero = op({
+      montajes: { contratos: 0, por_estado: { verificado: 0, no_coincide: 0, sin_verificar: 0, no_se_pudo: 0, sin_montar: 0, esperando_planometria: 0 },
+        motivos_no_se_pudo: {}, dias_hasta_montaje: { mediana: null, contratos: 0, tramos: [{ tramo: "0", contratos: 0 }] },
+        dias_hasta_verificacion: { mediana: null, contratos: 0, tramos: [{ tramo: "0", contratos: 0 }] } },
+      equipo: { dias: 30, roles: [] },
+      planogramas: { caras: 0, con_planograma: 0, sin_planograma: 0, guia: { coincide: 0, por_revisar: 0, no_coincide: 0, no_se_pudo: 0, sin_montar: 0, no_rige: 0 }, por_sede: [] },
+      renovaciones: { renovadas: 0, sin_fecha_de_firma: 0, mediana_dias_antes: null, tramos: [{ tramo: "0_15", contratos: 0 }], vencen_60d: { total: 0, renovados: 0, reasignados: 0, sin_siguiente: 0 } },
+      salidas: { desde: "", hasta: "", renovados: 0, reasignados: 0, por_causa: { vencio_sin_renovar: { contratos: 0, canon_mensual: 0 }, cancelado: { contratos: 0, canon_mensual: 0 }, sede_borrada: { contratos: 0, canon_mensual: 0 } } },
+    });
+    const html = renderToStaticMarkup(h(M.Operacion.OperacionSesion, { op: cero }));
+    for (const frase of ["No tiene contratos que ya deban estar montados.", "no se puede decir cuánto tarda", "Nadie tiene acceso a su cuenta.",
+      "no hay planogramas de la tienda que revisar", "No hay renovaciones anteriores que medir.", "no se le fue ningún contrato"]) {
+      assert.ok(html.includes(frase), frase);
+    }
+  });
+  probar("«Para asesorarlo» lee la operación con el MISMO botón: sin efectos y una sola llamada a cada lectura", () => {
+    const fuente = leer("components/plataforma/consola-asesoria.tsx");
+    assert.equal([...fuente.matchAll(/getOperacionCliente\(/g)].length, 1, "una sola llamada a /operacion");
+    assert.ok(!/useEffect/.test(fuente), "nada se pide al dibujar");
+    const dentro = fuente.slice(fuente.indexOf("const leerHallazgos"), fuente.indexOf("const leerHallazgos") + 700);
+    assert.ok(dentro.includes("getOperacionCliente(") && dentro.includes("getDetalleCliente("), "las dos dentro del manejador del botón");
+  });
+  probar("BarrasConteo: con un dato, la barra y su cifra; en cero, un guion; todo en cero, palabras", () => {
+    const r = (p) => renderToStaticMarkup(h(G.BarrasConteo, p));
+    const uno = r({ filas: [{ t: "a", n: 1 }, { t: "b", n: 0 }], unidad: ["contrato", "contratos"] });
+    assert.ok(uno.includes("1 contrato") && uno.includes("0 contratos") && /role="img"/.test(uno));
+    assert.ok(r({ filas: [{ t: "a", n: 0 }], unidad: ["x", "xs"], vacio: "Nada." }).includes("Nada."));
+    assert.ok(r({ filas: [{ t: "a", n: 2, extra: "$ 900.000 al mes" }], unidad: ["c", "cs"] }).includes("$ 900.000 al mes"));
   });
 } finally {
   rmSync(salida, { force: true });

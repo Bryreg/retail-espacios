@@ -31,6 +31,8 @@ import { useMemo, useState } from "react";
 import { describeError } from "../../api/client";
 import {
   getDetalleCliente,
+  getOperacionCliente,
+  type OperacionCliente,
   type ClienteMetricas,
   type ClientePlataforma,
   type DetalleCliente,
@@ -54,6 +56,7 @@ import {
   unidadesPorTipo,
 } from "./graficos";
 import { DejaDeGanarFigura } from "./sesion-piezas";
+import { OperacionResumen } from "./sesion-operacion";
 import { hoyEnColombia } from "../../utils/canon";
 
 // ═══ La pestaña «Asesoría» ═══════════════════════════════════════════════════
@@ -330,9 +333,16 @@ export function ParaAsesorarlo({
   const [detalle, setDetalle] = useState<DetalleCliente | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const [errorDetalle, setErrorDetalle] = useState<string | null>(null);
+  /* Cómo opera su tienda (2026-11-25): otra lectura de su base, con el mismo
+     botón y su propia línea «operacion» en el registro de RECABRA. Si no se
+     deja leer, los hallazgos se muestran igual. */
+  const [operacion, setOperacion] = useState<OperacionCliente | null>(null);
   const leerHallazgos = () => {
     setLeyendo(true);
     setErrorDetalle(null);
+    getOperacionCliente(c.slug, periodo)
+      .then(setOperacion)
+      .catch(() => setOperacion(null));
     getDetalleCliente(c.slug, periodo)
       .then(setDetalle)
       .catch((err) => setErrorDetalle(describeError(err, "No se pudieron leer sus hallazgos.")))
@@ -437,11 +447,15 @@ export function ParaAsesorarlo({
 
       <div className="plat-bloque" data-asesorarlo="hallazgos">
         {detalle ? (
-          <Hallazgos detalle={detalle} />
+          <>
+            <Hallazgos detalle={detalle} />
+            {operacion ? <OperacionResumen op={operacion} /> : null}
+          </>
         ) : (
           <p className="plat-nota" style={{ margin: 0 }}>
-            Lo que vence, los hallazgos y lo que se le propone salen de su base, espacio por espacio: leerlos deja la línea
-            «detalle» en el registro de RECABRA, la misma que deja la sesión.{" "}
+            Lo que vence, los hallazgos, lo que se le propone y cómo opera su tienda (montajes, equipo, planogramas,
+            renovaciones) salen de su base: leerlos deja las líneas «detalle» y «operacion» en el registro de RECABRA, las
+            mismas que deja la sesión.{" "}
             <button type="button" className="plat-btn mini" onClick={leerHallazgos} disabled={leyendo}>
               {leyendo ? "Leyendo…" : "Leer sus hallazgos"}
             </button>
@@ -481,7 +495,9 @@ function Hallazgos({ detalle }: { detalle: DetalleCliente }) {
   const ctx: Contexto = { detalle, der };
   const primeras = [...der.recomendaciones.alta, ...der.recomendaciones.media, ...der.recomendaciones.baja].slice(0, 3);
   const vence = der.porVencer;
-  const enRiesgo = vence.reduce((s, x) => s + (x.espacio.contrato?.canon_mensual ?? 0), 0);
+  // Lo ya renovado no está en riesgo (2026-11-25).
+  const renovados = vence.filter((x) => x.renovado).length;
+  const enRiesgo = vence.filter((x) => !x.renovado).reduce((s, x) => s + (x.espacio.contrato?.canon_mensual ?? 0), 0);
   const top = der.proveedorTop;
   const pesoTop = top && der.ingresoMes > 0 ? (top.canon_total / der.ingresoMes) * 100 : null;
   return (
@@ -489,10 +505,11 @@ function Hallazgos({ detalle }: { detalle: DetalleCliente }) {
       <DejaDeGanarFigura calculo={dejaDeGanar(detalle, der)} ancho={860} />
 
       <p className="plat-frase" style={{ marginTop: "var(--s4)" }} data-hallazgo-bloque="ocupacion">
-        Ocupación: {num(der.espacios.length - der.libres)} de {plural(der.espacios.length, "espacio", "espacios")} no
-        están libres
-        {der.reservados > 0 ? ` (${plural(der.reservados, "reservado", "reservados")})` : ""}; {num(der.enOferta)} en
-        oferta.
+        Ocupación: {num(der.ocupados + der.seLiberan)} de {plural(der.espacios.length, "espacio", "espacios")} con
+        contrato ({der.ocupacionContratadaPct === null ? SIN_DATO : pct(der.ocupacionContratadaPct)}, la misma cuenta de
+        «Dónde está» y de la cola)
+        {der.reservados > 0 ? `, más ${plural(der.reservados, "reservado que no está", "reservados que no están")} en oferta` : ""};{" "}
+        {num(der.enOferta)} en oferta.
       </p>
       <Unidades
         grupos={unidadesPorTipo(der.espacios, detalle.resumen_por_tipo)}
@@ -505,7 +522,7 @@ function Hallazgos({ detalle }: { detalle: DetalleCliente }) {
         Lo que vence:{" "}
         {vence.length === 0
           ? "ningún contrato sobre el plano vence en los próximos 60 días."
-          : `${plural(vence.length, "contrato vence", "contratos vencen")} en los próximos 60 días, por ${plata(enRiesgo)} al mes; el primero, ${vence[0].espacio.codigo}, el ${fechaCorta(vence[0].espacio.contrato?.fin)}.`}
+          : `${plural(vence.length, "contrato vence", "contratos vencen")} en los próximos 60 días${renovados > 0 ? ` (${renovados} ya con el siguiente firmado)` : ""}; en riesgo, ${plata(enRiesgo)} al mes; el primero, ${vence[0].espacio.codigo}, el ${fechaCorta(vence[0].espacio.contrato?.fin)}.`}
       </p>
       {vence.length > 0 ? (
         <RielVencimientos

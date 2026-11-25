@@ -1383,6 +1383,42 @@ def detalle_de_negocio_del_cliente(
     return cuerpo
 
 
+# ─── Cómo opera la tienda de un cliente (2026-11-25) ────────────────────────
+#
+# Las lecturas nuevas de la asesoría: montajes, equipo por rol, planogramas de
+# la tienda, renovaciones y salidas (`app/plataforma_operacion.py`). Abre la
+# base de ESTE cliente una vez, sólo para leer, y anota «operacion» después de
+# armar, como `/detalle`. Al final del archivo: literal antes de paramétrica.
+
+@router.get("/clientes/{slug}/operacion")
+def operacion_del_cliente(
+    slug: str,
+    periodo: str | None = None,
+    email: str = Depends(require_operador),
+):
+    """Montajes, equipo, planogramas, renovaciones y salidas de UN cliente,
+    todo en conteos (ni nombres, ni correos, ni notas). Mismos 404/422/503 que
+    ``/detalle``; la línea ``accion="operacion"`` con
+    ``periodo="<slug>:<YYYY-MM>"`` se anota SIEMPRE después de armar."""
+    from app.plataforma_metricas import ERROR_BASE_ILEGIBLE, PeriodoInvalido, normalizar_periodo
+    from app.plataforma_operacion import BaseIlegible, ClienteDesconocido, armar_operacion
+
+    slug = (slug or "").strip().lower()
+    try:
+        anio_mes = normalizar_periodo(periodo)
+    except PeriodoInvalido as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    try:
+        cuerpo = armar_operacion(slug, anio_mes)
+    except ClienteDesconocido as e:
+        raise HTTPException(status_code=404, detail="No hay un cliente con ese código.") from e
+    except BaseIlegible as e:
+        raise HTTPException(status_code=503, detail=ERROR_BASE_ILEGIBLE) from e
+
+    _anotar_consulta(email, "operacion", f"{slug}:{anio_mes}")
+    return cuerpo
+
+
 # ─── La ficha de un cliente (2026-11-24) ────────────────────────────────────
 #
 # Al final del archivo, como `/detalle`: literal antes de paramétrica.

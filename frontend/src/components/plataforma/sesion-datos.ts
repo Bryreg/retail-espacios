@@ -175,8 +175,13 @@ export interface Derivado {
   /** Lo que puede vender hoy: libres + los que se liberan dentro del periodo. */
   enOferta: number;
   /** `null` con cero espacios comercializables — no es 0 %, es que no hay con
-   *  qué calcularla. */
+   *  qué calcularla. Todo lo TOMADO: lo que no está libre (reservado incluido),
+   *  como `SedeDetalle.ocupacion_pct` del backend. */
   ocupacionPct: number | null;
+  /** Sólo lo CONTRATADO (ocupado o se libera), sin lo reservado: la misma
+   *  cuenta de la cartera (`/metricas`), de «Dónde está» en la ficha y de la
+   *  cola (2026-11-25). Las dos dicen lo mismo cuando no hay reservados. */
+  ocupacionContratadaPct: number | null;
   /** Contratos vigentes del periodo, incluidos los que no tienen cara en el
    *  plano. Σ `proveedores[].espacios`. */
   contratos: number;
@@ -186,8 +191,9 @@ export interface Derivado {
   /** `null` con cero contratos: no existe el promedio de cero cosas. */
   canonPromedio: number | null;
   gruposOportunidad: GrupoOportunidad[];
-  /** Los espacios con contrato que vencen dentro de la ventana, por fecha. */
-  porVencer: Array<{ espacio: EspacioDetalle; dias: number }>;
+  /** Los espacios con contrato que vencen dentro de la ventana, por fecha.
+   *  `renovado`: ya tiene el siguiente firmado (2026-11-25): no «se va». */
+  porVencer: Array<{ espacio: EspacioDetalle; dias: number; renovado: boolean }>;
   valor: ValorEnJuego;
   recomendaciones: { alta: Recomendacion[]; media: Recomendacion[]; baja: Recomendacion[] };
   tiposSinTarifa: ResumenTipoDetalle[];
@@ -252,6 +258,7 @@ export function derivar(d: DetalleCliente): Derivado {
     enOferta: libres + seLiberan,
     // Todo lo que no está libre, como `SedeDetalle.ocupacion_pct` del backend.
     ocupacionPct: espacios.length === 0 ? null : ((espacios.length - libres) / espacios.length) * 100,
+    ocupacionContratadaPct: espacios.length === 0 ? null : ((ocupados + seLiberan) / espacios.length) * 100,
     contratos,
     // Las puertas vendidas son contratos sobre el plano, como las caras; y
     // las piezas (la bahía de una caja, el forro de una columna) también,
@@ -265,7 +272,7 @@ export function derivar(d: DetalleCliente): Derivado {
     // (negativo) no «vence»: su espacio está en oferta.
     porVencer: contratosSobreElPlano(d)
       .filter((e) => e.contrato.dias_para_vencer >= 0 && e.contrato.dias_para_vencer <= VENTANA_VENCIMIENTO)
-      .map((e) => ({ espacio: e, dias: e.contrato!.dias_para_vencer }))
+      .map((e) => ({ espacio: e, dias: e.contrato!.dias_para_vencer, renovado: !!e.contrato!.renovacion }))
       .sort((a, b) => a.dias - b.dias),
     valor: {
       espaciosLibres,
@@ -325,7 +332,11 @@ export interface DejaDeGanar {
  *  Cada espacio se cuenta UNA vez, en ese orden: un contrato que vence no
  *  suma además su brecha, y un espacio en oferta no suma su contrato que se
  *  va. Por eso «bajo su promedio» puede ser menor que la recomendación del
- *  mismo nombre, que mira todos los contratos del tipo. */
+ *  mismo nombre, que mira todos los contratos del tipo.
+ *
+ *  Desde el 2026-11-25 un contrato que vence con el siguiente ya firmado
+ *  (`contrato.renovacion`) NO cuenta como «se va»: el detalle publica si lo
+ *  tiene, y el backend tampoco lo da por vencer. */
 export function dejaDeGanar(d: DetalleCliente, der: Derivado): DejaDeGanar {
   const partes: ParteDejaDeGanar[] = [];
   const porTipo = new Map<string, { monto: number; n: number }>();
@@ -343,7 +354,8 @@ export function dejaDeGanar(d: DetalleCliente, der: Derivado): DejaDeGanar {
       partes.push({ clave: `libres:${tipo}`, rotulo: `libres · ${tipoN(tipo)}`, monto: g.monto, n: g.n, grupo: "libres" })
     );
 
-  const vencen = der.porVencer.filter((x) => x.espacio.estado === "ocupado");
+  // Lo que ya tiene el siguiente firmado (renovado o reasignado) no se va.
+  const vencen = der.porVencer.filter((x) => x.espacio.estado === "ocupado" && !x.renovado);
   const contados = new Set(vencen.map((x) => x.espacio.codigo));
   const montoVencen = vencen.reduce((s, x) => s + (x.espacio.contrato?.canon_mensual ?? 0), 0);
 

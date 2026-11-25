@@ -45,6 +45,7 @@ espacio**: la tinta de dato y el gris.
 | Partes de un total chico (clientes activos / sin uso / archivados) o en pesos (lo que deja de ganar) | ¿de qué está hecho? | una barra partida, la clave con la cifra de cada parte | `<BarraPartes partes cifra tabla>` | el total (el largo de la barra) |
 | Lo que se debe, **por antigüedad** (Hoy › Pagos, Cobros y planes) | ¿cuánto se debe y desde cuándo? | un renglón por tramo de atraso; el largo en CLIENTES, la plata escrita al final (nunca dos ejes); el tramo más viejo con dato en la tinta fuerte | `<BarrasAntiguedad tramos>` + `tramosDeAntiguedad()` (`consola-hoy.tsx`) | los otros tramos |
 | Un valor de una fila contra los de su columna (la ocupación y el ingreso de cada cliente en Asesoría; el dinero en juego de la cola) | ¿quién está más arriba? | una barrita de ancho fijo dentro de la celda, con la cifra al lado (o encima) | `<MarcaFila valor max texto>` | la misma escala para toda la columna: 100 % o el máximo de la lista |
+| Cuántos hay en cada categoría (2026-11-25, «Cómo opera su tienda»: el montaje de los contratos por estado, los días hasta montar y hasta verificar, la guía de los planogramas, cuándo se firmó la renovación, por qué terminaron los contratos) | ¿dónde se acumula? | un renglón por categoría, el largo en UNA unidad, la cifra al lado y otra unidad escrita al final si hace falta («$ 500.000 al mes»); lo que pide atención en la tinta fuerte; una categoría en cero es un guion | `<BarrasConteo filas unidad>` (`FilaConteo {t, n, extra?, fuerte?}`) | las otras categorías, en la misma escala |
 
 Lo que sigue **sin** gráfico, a propósito: las tablas con acciones (Activar plan,
 Registrar pago, Cambiar estado…: el dibujo no reemplaza un botón), el texto de
@@ -52,6 +53,12 @@ Registrar pago, Cambiar estado…: el dibujo no reemplaza un botón), el texto d
 las listas de nombres (a quién llamar, cuentas sin uso), que siguen siendo listas
 con su enlace a la ficha. **Cientos de clientes**: ninguna de estas formas pide
 datos por fila; `MarcaFila` dibuja lo que la fila ya trae.
+
+Dónde se usan las de la operación (`sesion-operacion.tsx`): `BarrasConteo` para los conteos por
+categoría; `MedidorChico` para «entraron de las personas con cuenta» por rol y «caras con
+planograma de todas»; `BarraPartes` para las acciones de cada rol por tipo y para lo que vence en
+60 días (ya renovado / con otro proveedor / sin nada firmado). Con cero datos, cada lectura lo dice
+con su frase (lo vigila `probar-consola` [6]).
 
 `EstadoMarca`: «bien» es un visto relleno en `--dato`; «mal», una cruz en un aro
 en `--ink-1`; «atención», un triángulo con «!»; «sin dato», un aro punteado. La

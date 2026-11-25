@@ -830,6 +830,10 @@ export interface ContratoEspacioDetalle {
   fin: string; // "YYYY-MM-DD"
   dias_para_vencer: number;
   arranca_en_periodo: boolean;
+  /** Sólo si ya tiene el siguiente firmado sobre el mismo espacio
+   *  (2026-11-25): desde cuándo y si es del mismo proveedor (renovación) o de
+   *  otro (reasignado). Un contrato así no «se va». */
+  renovacion?: { inicio: string; mismo_proveedor: boolean };
 }
 
 /** Un espacio comercializable del plano (cara `-B` incluida). `codigo` es el
@@ -1029,6 +1033,62 @@ export interface DetalleCliente {
 export const getDetalleCliente = (slug: string, periodo?: string): Promise<DetalleCliente> =>
   client
     .get<DetalleCliente>(`/plataforma/clientes/${encodeURIComponent(slug)}/detalle`, {
+      params: periodo ? { periodo } : undefined,
+    })
+    .then((r) => r.data);
+
+// ─── Cómo opera la tienda de un cliente (2026-11-25) ────────────────────────
+//
+// `GET /plataforma/clientes/{slug}/operacion` (`app/plataforma_operacion.py`):
+// sólo conteos y días. Deja la línea «operacion» en el registro de RECABRA.
+
+export interface TramoOperacion { tramo: string; contratos: number }
+export interface TiempoOperacion { mediana: number | null; contratos: number; tramos: TramoOperacion[] }
+
+export interface OperacionCliente {
+  cliente: { slug: string; nombre: string };
+  periodo: string;
+  desde: string;
+  hasta: string;
+  hoy: string;
+  generado_en: string;
+  montajes: {
+    contratos: number;
+    por_estado: Record<"verificado" | "no_coincide" | "sin_verificar" | "no_se_pudo" | "sin_montar" | "esperando_planometria", number>;
+    motivos_no_se_pudo: Record<string, number>;
+    dias_hasta_montaje: TiempoOperacion;
+    dias_hasta_verificacion: TiempoOperacion;
+  };
+  equipo: {
+    dias: number;
+    roles: { rol: "owner" | "admin" | "worker" | "montaje"; personas: number | null; entraron: number | null; acciones: Record<string, number> }[];
+  };
+  planogramas: {
+    caras: number;
+    con_planograma: number;
+    sin_planograma: number;
+    guia: Record<"coincide" | "por_revisar" | "no_coincide" | "no_se_pudo" | "sin_montar" | "no_rige", number>;
+    por_sede: { sede: string; caras: number; con_planograma: number; sin_planograma: number }[];
+  };
+  renovaciones: {
+    renovadas: number;
+    sin_fecha_de_firma: number;
+    mediana_dias_antes: number | null;
+    tramos: TramoOperacion[];
+    vencen_60d: { total: number; renovados: number; reasignados: number; sin_siguiente: number };
+  };
+  salidas: {
+    desde: string;
+    hasta: string;
+    por_causa: Record<"vencio_sin_renovar" | "cancelado" | "sede_borrada", { contratos: number; canon_mensual: number }>;
+    renovados: number;
+    reasignados: number;
+  };
+}
+
+export const getOperacionCliente = (slug: string, periodo?: string): Promise<OperacionCliente> =>
+  client
+    .get<OperacionCliente>(`/plataforma/clientes/${encodeURIComponent(slug)}/operacion`, {
       params: periodo ? { periodo } : undefined,
     })
     .then((r) => r.data);

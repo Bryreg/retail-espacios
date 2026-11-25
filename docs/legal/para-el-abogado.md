@@ -326,6 +326,49 @@ publicidad. Nada de esto cambió el texto de la política ni su versión.
     aceptación registrada» de la versión vigente hasta que el dueño la acepte de nuevo. **No se
     subió la versión** en esta tanda (decisión que le toca al dueño, con el abogado).
 
+35. **Lo que RECABRA lee ahora para asesorar (2026-11-25).** El dueño pidió sumar a la sesión de
+    asesoría estas lecturas de la base de cada supermercado, todas de sólo lectura, anotadas en el
+    registro de RECABRA y declaradas en el catálogo del reporte de transparencia (que el cliente sí ve):
+    - **montaje de lo vendido**: cuántos contratos están montados, verificados, sin montar o «no se
+      pudo» (con el motivo, que es una lista fija), y cuántos días tarda el montaje y la verificación;
+    - **uso por rol**: por rol (dueño, administración, tienda, enlace de montaje), cuántas personas
+      tienen acceso, cuántas entraron en 30 días y cuántas acciones de cada tipo anotó la bitácora
+      del supermercado (sólo el rol, el tipo de acción y la fecha; nunca quién, su correo, su IP ni el
+      texto de la línea);
+    - **planogramas de los muebles que no se venden**: cuántas caras tienen planograma y cómo está su
+      guía;
+    - **renovaciones**: cuántos días antes del vencimiento se firmó la siguiente (la fecha sale de la
+      línea «contrato creado» de la bitácora del supermercado) y qué de lo que vence ya está renovado;
+      en el detalle, si el contrato vigente ya tiene el siguiente firmado (desde cuándo y si es del
+      mismo proveedor);
+    - **por qué terminaron los contratos**, en 12 meses y por causa (venció, se canceló, se borró su
+      sede), con el canon; nunca el nombre del proveedor. No hay un texto libre con el motivo;
+    - el detalle cuenta como **reservada** una cara con una reserva provisional de participación.
+
+    **Redacción propuesta** para §5.3 (a), al final de la lista del detalle de espacios y contratos
+    (no aplicada, por lo dicho en el punto 33):
+
+    > - **cómo opera la tienda**, en cantidades: cuántos contratos vigentes están montados,
+    >   verificados, sin montar o no se pudieron montar (con el motivo de la lista), cuántos días
+    >   tarda el montaje y su verificación, cuántas caras de los muebles que no se venden tienen
+    >   planograma y cómo está su guía, con cuánta anticipación se firman las renovaciones y por qué
+    >   causa terminaron los contratos de los últimos doce meses (vencimiento, cancelación o sede
+    >   borrada), con el canon que se fue; y, por rol, cuántas personas tienen acceso, cuántas
+    >   entraron en los últimos treinta días y cuántas acciones de cada tipo registró la bitácora
+    >   del supermercado —nunca quién, su correo, su dirección IP ni el texto de la línea—;
+    > - si el contrato vigente de un espacio **ya tiene el siguiente firmado**, desde cuándo y si
+    >   es del mismo proveedor. [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la
+    >   política; ver «Para el abogado», punto 35.]
+
+    Y en §5.3 (a), «si en el **período** consultado está **ocupado o libre**», sumar «o reservado
+    (por una reserva del espacio o una reserva provisional de participación)» (la reserva ya se leía
+    desde el 2026-11-25 y no se había escrito). **Lo que el abogado tiene que revisar:** (a) si el
+    **uso por rol** es un dato de la organización o, en un rol con UNA sola persona («1 de 1 persona
+    entró», «3 acciones de contratos»), un dato de esa persona determinable (la misma pregunta que ya
+    está abierta para la fecha del último acceso en §5.3); (b) si leer la fecha de las líneas de la
+    bitácora del supermercado para estas cuentas entra en la finalidad declarada de la bitácora (§3.5)
+    o hay que nombrarla en §3.6; (c) si estas lecturas caben en la versión vigente o piden una nueva.
+
 ### Anexo al punto 33: la redacción preparada, párrafo por párrafo
 
 

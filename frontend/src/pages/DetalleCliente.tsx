@@ -4,7 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import {
   getDetalleCliente,
   getMetricasPlataforma,
+  getOperacionCliente,
   getTendencia,
+  type OperacionCliente,
   type ClienteMetricas,
   type DetalleCliente as DetalleClienteShape,
   type EspacioDetalle,
@@ -61,6 +63,7 @@ import {
   type Contexto,
   type Derivado,
 } from "../components/plataforma/sesion-datos";
+import { OperacionSesion } from "../components/plataforma/sesion-operacion";
 import {
   Aviso,
   Bloque,
@@ -423,6 +426,11 @@ export default function DetalleCliente() {
   const [detalle, setDetalle] = useState<DetalleClienteShape | null>(null);
   const [tendencia, setTendencia] = useState<Tendencia | null>(null);
   const [cartera, setCartera] = useState<MetricasPlataforma | null>(null);
+  /* Cómo opera su tienda (2026-11-25): otra lectura de su base, con su línea
+     «operacion» en el registro de RECABRA. Si no se deja leer, la sesión sigue
+     y el capítulo lo dice. */
+  const [operacion, setOperacion] = useState<OperacionCliente | null>(null);
+  const [errorOperacion, setErrorOperacion] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
 
@@ -459,6 +467,15 @@ export default function DetalleCliente() {
       .catch(() => {
         if (vivo) setCartera(null);
       });
+    setOperacion(null);
+    setErrorOperacion(null);
+    getOperacionCliente(slug, periodo)
+      .then((o) => {
+        if (vivo) setOperacion(o);
+      })
+      .catch((err) => {
+        if (vivo) setErrorOperacion(describeError(err, "No se pudo leer cómo opera su tienda."));
+      });
     return () => {
       vivo = false;
     };
@@ -477,10 +494,11 @@ export default function DetalleCliente() {
     ["s-cap1", "1 · Dónde está"],
     ["s-cap2", "2 · Qué encontramos"],
     ["s-cap3", "3 · Qué proponemos"],
-    ["s-cap4", "4 · Los datos detrás"],
-    ["s-cap5", "5 · De dónde sale"],
+    ["s-cap-op", "4 · Cómo opera su tienda"],
+    ["s-cap4", "5 · Los datos detrás"],
+    ["s-cap5", "6 · De dónde sale"],
   ];
-  const DOS: Array<[string, string]> = [CINCO[0], CINCO[4]];
+  const DOS: Array<[string, string]> = [CINCO[0], CINCO[5]];
   const capitulos: Array<[string, string]> = error ? DOS : detalle && der ? (der.espacios.length === 0 ? DOS : CINCO) : [];
 
   return (
@@ -519,6 +537,8 @@ export default function DetalleCliente() {
               tendencia={tendencia}
               cartera={cartera}
               fila={filaCartera}
+              operacion={operacion}
+              errorOperacion={errorOperacion}
               onInforme={() =>
                 navigate(
                   `/plataforma/clientes/${encodeURIComponent(slug)}/informe?periodo=${encodeURIComponent(periodo)}`
@@ -663,7 +683,7 @@ function SesionParcial({
         )}
       </Capitulo>
 
-      <Capitulo id="s-cap5" numero="5" titulo="De dónde sale">
+      <Capitulo id="s-cap5" numero="6" titulo="De dónde sale">
         <Pie
           filas={[
             {
@@ -699,6 +719,8 @@ function Sesion({
   tendencia,
   cartera,
   fila,
+  operacion,
+  errorOperacion,
   onInforme,
 }: {
   detalle: DetalleClienteShape;
@@ -706,6 +728,8 @@ function Sesion({
   tendencia: Tendencia | null;
   cartera: MetricasPlataforma | null;
   fila: ClienteMetricas | null;
+  operacion: OperacionCliente | null;
+  errorOperacion: string | null;
   onInforme: () => void;
 }) {
   const ctx: Contexto = { detalle, der };
@@ -727,11 +751,16 @@ function Sesion({
     anterior && anterior.ingreso_contratado_mes !== null && anterior.ingreso_contratado_mes > 0
       ? (der.ingresoMes / anterior.ingreso_contratado_mes - 1) * 100
       : null;
+  /* La ocupación que se compara es la CONTRATADA (sin lo reservado): es la
+     que publican la cartera, la cola y «Dónde está» de la ficha, y la que
+     guarda la serie mes a mes. Lo reservado se dice aparte (2026-11-25). */
   const vsCartera =
-    der.ocupacionPct !== null && cons && cons.ocupacion_pct !== null ? der.ocupacionPct - cons.ocupacion_pct : null;
+    der.ocupacionContratadaPct !== null && cons && cons.ocupacion_pct !== null
+      ? der.ocupacionContratadaPct - cons.ocupacion_pct
+      : null;
   const vsMes =
-    der.ocupacionPct !== null && anterior && anterior.ocupacion_pct !== null
-      ? der.ocupacionPct - anterior.ocupacion_pct
+    der.ocupacionContratadaPct !== null && anterior && anterior.ocupacion_pct !== null
+      ? der.ocupacionContratadaPct - anterior.ocupacion_pct
       : null;
 
   const origenes = new Set(detalle.oportunidades.map((o) => o.origen_precio));
@@ -792,6 +821,16 @@ function Sesion({
       />
       <Cap2 ctx={ctx} fila={fila} />
       <Cap3 ctx={ctx} />
+      <Capitulo id="s-cap-op" numero="4" titulo="Cómo opera su tienda" der="montajes, equipo, planogramas, renovaciones y salidas">
+        {operacion ? (
+          <OperacionSesion op={operacion} />
+        ) : errorOperacion ? (
+          <Aviso rotulo="No se pudo leer">{errorOperacion}</Aviso>
+        ) : (
+          <Nota>Leyendo cómo opera su tienda…</Nota>
+        )}
+        <Fuente>GET /api/plataforma/clientes/{detalle.cliente.slug}/operacion · sólo conteos y días</Fuente>
+      </Capitulo>
       <Cap4 detalle={detalle} der={der} />
       <Cap5 detalle={detalle} cartera={cartera} />
     </>
@@ -953,8 +992,16 @@ function Cap1({
       <Frase>
         {detalle.cliente.nombre} factura <Cif>{plata(der.ingresoMes)}</Cif> este mes con {num(der.contratos)} contratos
         sobre {num(der.espacios.length)} espacios en {plural(detalle.sedes.length, "sede", "sedes")}:{" "}
-        <Cif>{der.ocupacionPct === null ? "sin ocupación calculable" : pct(der.ocupacionPct)}</Cif> de ocupación,{" "}
-        {contraCartera} y {contraMes}. Los <Cif>{num(der.enOferta)} espacios que puede vender hoy</Cif> —{num(der.libres)}{" "}
+        <Cif>{der.ocupacionContratadaPct === null ? "sin ocupación calculable" : pct(der.ocupacionContratadaPct)}</Cif> de
+        ocupación con contrato, {contraCartera} y {contraMes}
+        {der.reservados > 0 && der.ocupacionPct !== null ? (
+          <>
+            {" "}
+            (con {plural(der.reservados, "espacio reservado", "espacios reservados")}, lo tomado llega a{" "}
+            <Cif>{pct(der.ocupacionPct)}</Cif>: la cartera y la cola cuentan sólo lo contratado)
+          </>
+        ) : null}
+        . Los <Cif>{num(der.enOferta)} espacios que puede vender hoy</Cif> —{num(der.libres)}{" "}
         libres y {num(der.seLiberan)} que se liberan este mes— valen <Cif>{plata(der.valor.espaciosLibres)}</Cif>{" "}
         mensuales{comoSeValora}.
       </Frase>
@@ -990,11 +1037,12 @@ function Cap1({
             ]}
           />
           <Kpi
-            rotulo="Ocupación"
-            valor={der.ocupacionPct === null ? "sin dato" : pct(der.ocupacionPct)}
+            rotulo="Ocupación con contrato"
+            valor={der.ocupacionContratadaPct === null ? "sin dato" : pct(der.ocupacionContratadaPct)}
             contexto={[
               <>
-                {num(der.espacios.length - der.libres)} de {num(der.espacios.length)} espacios
+                {num(der.ocupados + der.seLiberan)} de {num(der.espacios.length)} espacios
+                {der.reservados > 0 ? <> · más {num(der.reservados)} reservados ({pct(der.ocupacionPct ?? 0)} tomado)</> : null}
               </>,
               <>
                 {vsCartera === null ? "sin referencia de cartera" : <b>{puntos(vsCartera)}</b>}
@@ -1307,6 +1355,16 @@ function Cap2({ ctx, fila }: { ctx: Contexto; fila: ClienteMetricas | null }) {
                     montoDentro
                   )}, y ya cambiaron de estado a «${ESTADO_TXT.se_libera}».`
                 : "Ninguno se cae dentro del periodo: todos los espacios siguen ocupados este mes."}
+              {der.porVencer.some((x) => x.renovado) ? (
+                <>
+                  {" "}
+                  <Cif>
+                    {plural(der.porVencer.filter((x) => x.renovado).length, "ya tiene", "ya tienen")} el siguiente
+                    contrato firmado
+                  </Cif>
+                  : no se van ni cuentan en lo que deja de ganar.
+                </>
+              ) : null}
             </Frase>
             <Fuente>detalle.espacios[].contrato.dias_para_vencer · detalle.espacios[].estado</Fuente>
             <Bloque>
@@ -1746,7 +1804,7 @@ function Cap4({ detalle, der }: { detalle: DetalleClienteShape; der: Derivado })
   return (
     <Capitulo
       id="s-cap4"
-      numero="4"
+      numero="5"
       titulo="Los datos detrás"
       der="plegados por defecto · cada cifra de arriba aterriza aquí"
     >
@@ -1997,7 +2055,7 @@ function Cap5({ detalle, cartera }: { detalle: DetalleClienteShape; cartera: Met
   const sinTarifa = detalle.resumen_por_tipo.filter((t) => !t.tarifa_configurada).map((t) => tipoN(t.tipo));
   const sinContratos = detalle.resumen_por_tipo.filter((t) => t.canon_promedio === null).map((t) => tipoN(t.tipo));
   return (
-    <Capitulo id="s-cap5" numero="5" titulo="De dónde sale">
+    <Capitulo id="s-cap5" numero="6" titulo="De dónde sale">
       <Pie
         filas={[
           {

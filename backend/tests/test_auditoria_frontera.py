@@ -238,6 +238,10 @@ def test_f01_solo_metricas_tendencia_y_adopcion_abren_una_base_de_cliente(client
         # demás como `/metricas`; lo que cruza de las otras es un promedio de
         # canon por tipo, un número, ver `test_detalle_ataques.py::d10/d11`.
         "GET /api/plataforma/clientes/galerias/detalle",
+        # 2026-11-25: cómo opera la tienda (montajes, equipo, planogramas,
+        # renovaciones, salidas) abre SÓLO la base del cliente pedido, en
+        # conteos; ver `test_asesoria_operacion.py`.
+        "GET /api/plataforma/clientes/galerias/operacion",
     }
     assert con_base <= permitidas, f"rutas que abrieron una base de cliente: {abiertas}"
     assert "GET /api/plataforma/metricas" in con_base, abiertas

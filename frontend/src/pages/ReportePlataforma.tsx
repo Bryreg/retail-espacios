@@ -119,6 +119,18 @@ const FUENTES_EN_PALABRAS: readonly [RegExp, string][] = [
   [/layout_snapshots/g, "los planos de las sedes"],
   [/space_leases/g, "los contratos"],
   [/reservas_de_espacio/g, "las reservas de espacios"],
+  [/participaciones/g, "las reservas de participación de una cara"],
+  [/mount_confirmations \(estado, motivo y fecha\)/g, "los reportes de montaje (estado, motivo y fecha)"],
+  [/verificaciones_de_montaje \(resultado y fecha\)/g, "las verificaciones de montaje (resultado y fecha)"],
+  [/montajes_pendientes/g, "los avisos de montaje que esperan la planometría"],
+  [/audit_log \(sólo el rol, el tipo de acción y la fecha\)/g, "la bitácora de tu supermercado (sólo el rol, el tipo de acción y la fecha)"],
+  [/audit_log \(sólo la fecha de «contrato creado» de cada contrato\)/g, "la bitácora de tu supermercado (sólo la fecha en que se creó cada contrato)"],
+  [/versiones_de_planograma/g, "las versiones publicadas"],
+  [/montajes_de_planograma \(estado\)/g, "los avisos de montaje de los planogramas (estado)"],
+  [/revisiones_de_planograma \(resultado\)/g, "las revisiones (resultado)"],
+  [/planogramas/g, "los planogramas"],
+  [/bajas_de_contrato \(motivo de la lista y fecha\)/g, "las bajas de contratos (motivo de la lista y fecha)"],
+  [/contratos_reemplazados/g, "los contratos que se reemplazaron al editarse"],
   [/suppliers/g, "los proveedores"],
   [/membresias/g, "las personas con acceso"],
   [/estados_cliente/g, "el estado de la cuenta"],
@@ -186,6 +198,7 @@ const ACCION_LABEL: Record<string, string> = {
   solicitud_descartada: "Cerró tu pedido de activación sin activar el plan",
   pendientes: "Vio lo que estaba por atender de todos los supermercados (pedidos de activación y pagos)",
   ficha: "Abrió la ficha de tu supermercado: estado, plan, pagos y uso",
+  operacion: "Vio cómo opera tu supermercado: montajes, equipo, planogramas y renovaciones",
 };
 export const etiquetaAccion = (a: string): string => ACCION_LABEL[a] ?? a;
 
