@@ -7,6 +7,10 @@
  *   C · El menú por el trabajo: Clientes, Sistema, Ajustes (sólo lectura, sin
  *       secretos) e Informe de cartera.
  *   D · Quien no opera la plataforma no ve la consola.
+ *   E · La asesoría (2026-11-25): la pestaña con la cola y la sesión de cada
+ *       cliente; en la ficha, «Para asesorarlo» sin abrir su base, y «Leer sus
+ *       hallazgos» deja la línea «detalle» en SU reporte (la misma de la
+ *       sesión); el botón nuevo abre la sesión.
  *
  * Va contra el servidor de las cuentas (`servidor.mjs` con `E2E_ALTAS=1`). Funda UN
  * supermercado para los cuatro (en serie): ese servidor tiene el tope de altas
@@ -41,7 +45,9 @@ test("A · «Hoy» muestra el pedido de activación y se activa ahí mismo", asy
   await expect(page.locator("[data-menu='hoy']")).toHaveAttribute("aria-current", "page");
   // El orden en que se atiende.
   const secciones = await page.locator("[data-consola-hoy] [data-hoy]").evaluateAll((ns) => ns.map((n) => n.getAttribute("data-hoy")));
-  expect(secciones).toEqual(["h-fallas", "h-activar", "h-pagos", "h-datos", "h-altas", "h-sin-uso"]);
+  expect(secciones).toEqual(["h-fallas", "h-activar", "h-pagos", "h-llamar", "h-datos", "h-altas", "h-sin-uso"]);
+  // «A quién llamar» no lee las cifras de todos al entrar: lo pide un botón.
+  await expect(page.locator("[data-hoy='h-llamar'] [data-armar-llamadas]")).toBeVisible();
 
   const pedido = page.locator(`[data-hoy='h-activar'] [data-solicitud="${slug}"]`);
   await expect(pedido).toContainText(`ana@${slug}.example`);
@@ -114,9 +120,57 @@ test("C · el menú por el trabajo: Sistema, Ajustes sin secretos e Informe", as
   expect(await graves(page, "[data-consola-ajustes]")).toEqual([]);
 
   await page.locator("[data-menu='informe']").click();
-  await expect(page.getByRole("heading", { level: 1, name: "¿Cómo va el negocio y a quién llamo primero?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "¿Cómo va el negocio?" })).toBeVisible();
   await expect(page.locator("#c-titular")).toBeVisible();
   await expect(page.getByLabel("Periodo")).toBeVisible();
+});
+
+test("E · la asesoría: la pestaña, «Para asesorarlo» en la ficha y la sesión desde su botón", async ({ page, request }) => {
+  const op = await entrarConCuenta(request, OPERADORA);
+  const accionesDetalle = async () => {
+    const r = await request.get(`/api/plataforma/clientes/${slug}/reporte?meses=1`, { headers: cabecera(op) });
+    expect(r.ok()).toBeTruthy();
+    const cuerpo = await r.json();
+    return (cuerpo.accesos.lineas as Array<{ accion: string }>).filter((l) => l.accion === "detalle").length;
+  };
+  await sesionDeCuenta(page, op);
+
+  // La pestaña: la cola (con su amarillo en la llamada #1) y la sesión de cada cliente.
+  await page.goto("/plataforma?ver=asesoria");
+  await expect(page.locator("[data-menu='asesoria']")).toHaveAttribute("aria-current", "page");
+  const asesoria = page.locator("[data-consola-asesoria]");
+  await expect(asesoria.locator("#a-cola .plat-fila-cli").first()).toBeVisible({ timeout: 30_000 });
+  await expect(asesoria.locator("#a-cola .btn-principal")).toHaveCount(1);
+  await expect(asesoria.locator("[data-sesion-de]").first()).toBeVisible();
+  const busca = asesoria.getByLabel("Buscar un cliente");
+  if (await busca.count()) await busca.fill(slug);
+  const fila = asesoria.locator(`[data-sesion-de="${slug}"]`);
+  await expect(fila.getByRole("button", { name: "Sesión" })).toBeVisible();
+  await expect(fila.getByRole("button", { name: "Informe" })).toBeVisible();
+  expect(await graves(page, "[data-consola-asesoria]")).toEqual([]);
+
+  // La ficha: «Para asesorarlo» se dibuja sin abrir su base.
+  const antes = await accionesDetalle();
+  await fila.locator(`[data-abrir-ficha="${slug}"]`).click();
+  const bloque = page.locator(`[data-ficha-cliente="${slug}"] [data-para-asesorarlo]`);
+  await expect(bloque.locator("[data-asesorarlo='donde']")).toBeVisible();
+  await expect(bloque.locator("[data-asesorarlo='cola']")).toContainText("Puesto");
+  await expect(bloque.locator("[data-asesorarlo='ultima']")).toBeVisible();
+  expect(await accionesDetalle()).toBe(antes);
+  expect(await graves(page, "[data-para-asesorarlo]")).toEqual([]);
+
+  // «Leer sus hallazgos» abre su base por el endpoint de la sesión y deja «detalle».
+  await bloque.getByRole("button", { name: "Leer sus hallazgos" }).click();
+  await expect(bloque.locator("[data-hallazgos]")).toBeVisible();
+  await expect(bloque.locator("[data-hallazgos]")).toContainText("Lo que vence.");
+  expect(await accionesDetalle()).toBe(antes + 1);
+
+  // El botón nuevo abre la sesión de asesoría de ESE cliente.
+  await bloque.locator(`[data-abrir-sesion="${slug}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/plataforma/clientes/${slug}\\?periodo=`));
+  await expect(page.locator("#s-cap1")).toBeVisible();
+  await page.getByRole("button", { name: "Asesoría" }).click();
+  await expect(page.locator("[data-consola-asesoria]")).toBeVisible();
 });
 
 test("D · quien no opera la plataforma no ve la consola", async ({ page, request }) => {

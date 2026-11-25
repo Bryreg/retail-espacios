@@ -1,10 +1,13 @@
 /* ============================================================================
    RECABRA · Plataforma — el informe de cartera (la pestaña «Informe»)
 
-   Es el documento de siempre («¿Cómo va el negocio y a quién llamo
-   primero?»), mudado de `pages/Plataforma.tsx` sin cambiarle una frase: el
-   titular con la corrección de composición, la tendencia anotada, la cola de
-   llamadas, quién cobra por debajo, la adopción y de dónde sale.
+   Es el documento de siempre, mudado de `pages/Plataforma.tsx`: el titular
+   con la corrección de composición, la tendencia anotada, quién cobra por
+   debajo, la adopción y de dónde sale.
+
+   La cola de llamadas ya no está aquí (2026-11-25): se mudó a la pestaña
+   «Asesoría» (`consola-asesoria.tsx`) con su amarillo, y este documento
+   pasó a contestar sólo «¿cómo va el negocio?».
 
    Lo que ya no está acá (2026-11-24, la consola por tareas): el capítulo «Lo
    operativo». Sus cajones —estados de cuenta, cobros, planes, supresiones,
@@ -37,18 +40,13 @@ import { mesCorto, mesLargo, num, pct, plata, plural, puntos, sig, SIN_DATO } fr
 import {
   anotacionIngreso,
   anotacionesDenominador,
-  armarCola,
   avisoDenominador,
   casiCero,
   fraseAdopcion,
   fraseSpread,
   movimiento,
-  urgentes,
   type Composicion,
-  type FilaCola,
-  type OrdenCola,
 } from "./cartera-datos";
-import { ColaLlamadas } from "./cartera-cola";
 import { diaEnColombia } from "../../utils/canon";
 
 /** Los capítulos del informe: el índice de la izquierda los nombra debajo de
@@ -56,10 +54,9 @@ import { diaEnColombia } from "../../utils/canon";
 export const CAPITULOS_INFORME: Array<{ id: string; num: string; titulo: string }> = [
   { id: "c-titular", num: "1.1", titulo: "El titular" },
   { id: "c-tendencia", num: "1.2", titulo: "La tendencia de 12 meses" },
-  { id: "c-cola", num: "1.3", titulo: "La cola de llamadas" },
-  { id: "c-spread", num: "1.4", titulo: "Quién cobra por debajo" },
-  { id: "c-adopcion", num: "1.5", titulo: "La adopción" },
-  { id: "c-fuente", num: "1.6", titulo: "De dónde sale" },
+  { id: "c-spread", num: "1.3", titulo: "Quién cobra por debajo" },
+  { id: "c-adopcion", num: "1.4", titulo: "La adopción" },
+  { id: "c-fuente", num: "1.5", titulo: "De dónde sale" },
 ];
 
 const haceMin = (iso: string): string => {
@@ -254,11 +251,7 @@ export function InformeDeCartera({
   adopcion,
   adopcionError,
   composicion,
-  cola,
-  orden,
-  setOrden,
-  abrirSesion,
-  revisarConexion,
+  irAsesoria,
 }: {
   periodo: string;
   /** El `<select>` del periodo: lo arma la página, que es quien lo guarda. */
@@ -272,19 +265,15 @@ export function InformeDeCartera({
   adopcion: Adopcion | null;
   adopcionError: string | null;
   composicion: Composicion | null;
-  cola: FilaCola[];
-  orden: OrdenCola;
-  setOrden: (o: OrdenCola) => void;
-  abrirSesion: (slug: string) => void;
-  revisarConexion: (slug: string) => void;
+  /** La cola de llamadas vive en «Asesoría». */
+  irAsesoria: () => void;
 }) {
   const cons = metricas?.consolidado ?? null;
-  const filasUrgentes = urgentes(cola);
   return (
     <>
             <div className="plat-tapa">
               <div className="rotulo">Informe de cartera</div>
-              <h1>¿Cómo va el negocio y a quién llamo primero?</h1>
+              <h1>¿Cómo va el negocio?</h1>
               <div className="plat-ctrl" style={{ margin: "var(--s2) 0" }}>{selectorDePeriodo}</div>
               <div className="cred">
                 <span>
@@ -426,45 +415,10 @@ export function InformeDeCartera({
               )}
             </Capitulo>
 
-            {/* ═══ 1.3 · La cola de llamadas ═══ */}
-            <Capitulo
-              id="c-cola"
-              numero="1.3"
-              titulo="La cola de llamadas"
-              der="la adopción es una columna, no un panel"
-            >
-              {metricas ? (
-                <>
-                  <Frase ruta="metricas.clientes[] · adopcion.clientes[] · orden calculado en el frontend">
-                    De {plural(cola.length, "cliente", "clientes")},{" "}
-                    <em>
-                      {filasUrgentes.length}{" "}
-                      {filasUrgentes.length === 1 ? "necesita una llamada" : "necesitan una llamada"} esta semana
-                    </em>
-                    {filasUrgentes.length > 0 ? `: ${resumenUrgentes(filasUrgentes)}.` : "."}
-                  </Frase>
-                  <ColaLlamadas
-                    filas={cola}
-                    orden={orden}
-                    onOrden={setOrden}
-                    onAbrirSesion={abrirSesion}
-                    onRevisarConexion={revisarConexion}
-                  />
-                  <p className="plat-nota">
-                    El orden por defecto es riesgo, no dinero: el número más grande de la tabla casi nunca es el que se
-                    va esta semana. El orden por dinero está a un clic y la regla se lee arriba de la lista.
-                    {adopcionError ? ` La adopción no se pudo leer (${adopcionError}), así que las señales de cuenta fantasma, dormida y sin cuentas no entran en este orden.` : ""}
-                  </p>
-                </>
-              ) : (
-                <p className="plat-nota">Cargando la cartera…</p>
-              )}
-            </Capitulo>
-
-            {/* ═══ 1.4 · El spread ═══ */}
+            {/* ═══ 1.3 · El spread ═══ */}
             <Capitulo
               id="c-spread"
-              numero="1.4"
+              numero="1.3"
               titulo="Quién cobra por debajo de lo que dice que vale"
               der="contra cero"
             >
@@ -487,8 +441,8 @@ export function InformeDeCartera({
               )}
             </Capitulo>
 
-            {/* ═══ 1.5 · La adopción ═══ */}
-            <Capitulo id="c-adopcion" numero="1.5" titulo="La adopción" der="quién no usa lo que paga">
+            {/* ═══ 1.4 · La adopción ═══ */}
+            <Capitulo id="c-adopcion" numero="1.4" titulo="La adopción" der="quién no usa lo que paga">
               {adopcionError && <Aviso rotulo="No se pudo leer la adopción">{adopcionError}</Aviso>}
               {adopcion ? (
                 <>
@@ -517,7 +471,11 @@ export function InformeDeCartera({
                   </div>
                   <p className="plat-nota">
                     La adopción no es un panel aparte: es la columna «señal» y la línea de días sin acceso de la cola
-                    de arriba. Un cliente fantasma no es una estadística, es una llamada.
+                    de llamadas, en{" "}
+                    <button type="button" className="plat-enlace" onClick={irAsesoria}>
+                      Asesoría
+                    </button>
+                    . Un cliente fantasma no es una estadística, es una llamada.
                   </p>
                 </>
               ) : (
@@ -525,8 +483,8 @@ export function InformeDeCartera({
               )}
             </Capitulo>
 
-            {/* ═══ 1.6 · De dónde sale ═══ */}
-            <Capitulo id="c-fuente" numero="1.6" titulo="De dónde sale">
+            {/* ═══ 1.5 · De dónde sale ═══ */}
+            <Capitulo id="c-fuente" numero="1.5" titulo="De dónde sale">
               <div className="plat-pie">
                 <div>
                   <b>Periodo</b>
@@ -756,23 +714,3 @@ function fraseTendencia(serie: PuntoTendencia[]): string {
     (sinDato > 0 ? ` ${plural(sinDato, "mes no tiene snapshot", "meses no tienen snapshot")} y van como hueco, no como recta entre vecinos.` : "")
   );
 }
-
-/** La enumeración de la frase de la cola: una razón por señal, sin repetir. */
-function resumenUrgentes(filas: ReturnType<typeof armarCola>): string {
-  const porSenal = new Map<string, number>();
-  filas.forEach((f) => porSenal.set(f.palabra, (porSenal.get(f.palabra) ?? 0) + 1));
-  const partes = [...porSenal].map(([palabra, n]) => `${n} ${n === 1 ? articulo(palabra) : articuloPlural(palabra)}`);
-  return partes.join(", ");
-}
-
-const FRASE_SENAL: Record<string, [string, string]> = {
-  "sin dato": ["no se deja leer", "no se dejan leer"],
-  fantasma: ["tiene contratos y nadie entra", "tienen contratos y nadie entra"],
-  dormida: ["tiene cuentas y no entra hace más de un mes", "tienen cuentas y no entran hace más de un mes"],
-  "sin cuentas": ["paga y no tiene ni una cuenta de usuario", "pagan y no tienen ni una cuenta de usuario"],
-  "cobra por debajo": ["cobra por debajo de su propia tarifa", "cobran por debajo de su propia tarifa"],
-};
-
-const articulo = (palabra: string) => FRASE_SENAL[palabra]?.[0] ?? palabra;
-const articuloPlural = (palabra: string) => FRASE_SENAL[palabra]?.[1] ?? palabra;
-

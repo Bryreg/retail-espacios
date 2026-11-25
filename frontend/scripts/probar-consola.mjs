@@ -12,7 +12,12 @@
  *   2 · «Ajustes» dice el valor vigente, el precio en pesos completos y de una
  *       clave sólo si está puesta; no tiene un campo que escriba;
  *   3 · el menú tiene un nombre por cosa y la dirección guarda dónde se está;
- *       las lecturas que barren a todos se piden recién en su pestaña.
+ *       las lecturas que barren a todos se piden recién en su pestaña;
+ *   4 · la asesoría (2026-11-25): «Hoy» dice a quién llamar con la cola de
+ *       siempre y sin el amarillo; la pestaña «Asesoría» tiene la cola (con su
+ *       amarillo) y la sesión e informe de cada cliente; la ficha muestra
+ *       «Para asesorarlo» sin abrir la base del cliente, y lo que la abre va
+ *       detrás de un botón y por el endpoint que deja «detalle».
  */
 import assert from "node:assert/strict";
 import { build } from "esbuild";
@@ -26,6 +31,8 @@ const salida = join(aqui, ".consola-bundle.mjs");
 const entrada = `
   export * as Hoy from ${JSON.stringify(join(src, "components", "plataforma", "consola-hoy.tsx"))};
   export * as Sistema from ${JSON.stringify(join(src, "components", "plataforma", "consola-sistema.tsx"))};
+  export * as Asesoria from ${JSON.stringify(join(src, "components", "plataforma", "consola-asesoria.tsx"))};
+  export * as Datos from ${JSON.stringify(join(src, "components", "plataforma", "cartera-datos.ts"))};
 `;
 const { outputFiles } = await build({
   stdin: { contents: entrada, resolveDir: src, loader: "ts" },
@@ -89,10 +96,10 @@ try {
   }));
 
   console.log("\n[1] «Hoy»");
-  probar("las seis secciones, en el orden en que se atienden", () => {
+  probar("las siete secciones, en el orden en que se atienden (lo que falla y lo que es dinero, antes de llamar)", () => {
     const html = hoy({});
     const orden = [...html.matchAll(/data-hoy="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(orden, ["h-fallas", "h-activar", "h-pagos", "h-datos", "h-altas", "h-sin-uso"]);
+    assert.deepEqual(orden, ["h-fallas", "h-activar", "h-pagos", "h-llamar", "h-datos", "h-altas", "h-sin-uso"]);
   });
   probar("cada cosa con su botón de siempre: Activar plan, Cuentas de cobro, Atender", () => {
     const html = hoy({});
@@ -116,6 +123,11 @@ try {
     assert.ok(html.includes("Nadie está esperando la activación.") && html.includes("Nadie debe"));
     assert.ok(html.includes("Nada falla") && html.includes("Nadie quedó en lista de espera."));
     assert.ok(!html.includes("<table"));
+  });
+  probar("sin las cifras leídas, «A quién llamar» no las pide solo: ofrece el botón y dice qué deja", () => {
+    const html = hoy({});
+    assert.ok(html.includes("data-armar-llamadas") && html.includes("Armar la lista de llamadas"));
+    assert.ok(html.includes("reporte de transparencia de cada uno"));
   });
   probar("«Hoy» reusa las tablas de la consola: no llama a la API que escribe", () => {
     const s = leer("components/plataforma/consola-hoy.tsx") + leer("components/plataforma/consola-ficha.tsx") + leer("components/plataforma/consola-sistema.tsx");
@@ -142,7 +154,7 @@ try {
   const pagina = leer("pages/Plataforma.tsx");
   probar("un nombre por cosa, en el orden del trabajo", () => {
     const titulos = [...pagina.matchAll(/\{ ver: "([a-z]+)", titulo: "([^"]+)"/g)].map((m) => m[2]);
-    assert.deepEqual(titulos, ["Hoy", "Clientes", "Cobros y planes", "Datos personales", "Sistema", "Ajustes", "Informe de cartera"]);
+    assert.deepEqual(titulos, ["Hoy", "Clientes", "Asesoría", "Cobros y planes", "Datos personales", "Sistema", "Ajustes", "Informe de cartera"]);
     assert.equal(new Set(titulos).size, titulos.length);
   });
   probar("dónde se está viaja en la dirección (Atrás vuelve) y la ficha tiene «Volver»", () => {
@@ -152,9 +164,100 @@ try {
   probar("cobros, planes, métricas y ajustes se piden recién en su pestaña", () => {
     assert.ok(/useCartera\(op && cobrosPedidos,/.test(pagina) && /usePlanes\(op && cobrosPedidos,/.test(pagina));
     assert.ok(/if \(ver === "cobros"\) setCobrosPedidos\(true\)/.test(pagina));
-    assert.ok(/if \(!op \|\| !informePedido\) return;/.test(pagina) && /if \(ver === "informe"\) setInformePedido\(true\)/.test(pagina));
+    // Las cifras (métricas y adopción): en Asesoría o el Informe, o con un botón.
+    assert.ok(/if \(!op \|\| !cifrasPedidas\) return;/.test(pagina));
+    assert.ok(/if \(ver === "informe" \|\| ver === "asesoria"\) setCifrasPedidas\(true\)/.test(pagina));
+    assert.ok(!/ver === "hoy"[^\n]*setCifrasPedidas/.test(pagina), "«Hoy» no lee las cifras de todos al entrar");
+    // La tendencia, sólo en el Informe.
+    assert.ok(/if \(!op \|\| version === 0 \|\| !informePedido\) return;/.test(pagina) && /if \(ver === "informe"\) setInformePedido\(true\)/.test(pagina));
     assert.ok(/if \(!op \|\| ver !== "ajustes" \|\| ajustes\) return;/.test(pagina));
     assert.ok(/if \(!op \|\| !pendientesPedidos\) return;/.test(pagina));
+  });
+
+  console.log("\n[4] la asesoría");
+  const met = (slug, m, extra = {}) => ({ slug, nombre: `Mercado ${slug}`, estado_cuenta: "activo", error: null, metricas: m ? {
+    sedes_con_plano: 1, espacios_comercializables: 20, ocupacion_pct: 50, ingreso_contratado_mes: 4000000,
+    canon_promedio_mensual: 400000, usuarios_con_cuenta: 2, ultimo_acceso: "2026-11-20T10:00:00Z", top_proveedores: [],
+    spread_pct: null, tarifa_configurada: true, contratos_sin_tarifa: 0, ...m } : null, ...extra });
+  const metricas = {
+    periodo: { anio_mes: "2026-11", desde: "2026-11-01", hasta: "2026-11-30" }, generado_en: "2026-11-25T10:00:00Z", de_cache: false,
+    consolidado: { clientes_total: 3, clientes_con_error: 0, sedes_con_plano: 3, espacios_comercializables: 60, ocupacion_pct: 50,
+      ingreso_contratado_mes: 12000000, canon_promedio_mensual: 400000, top_proveedores: [], spread_pct: null, clientes_con_tarifa: 3 },
+    clientes: [met("almendros", { spread_pct: -20 }), met("trebol", {}), met("acacias", {})],
+  };
+  const adopcion = { periodo: "2026-11", generado_en: "2026-11-25T10:00:00Z", cohortes: [], clientes: [
+    { slug: "trebol", clasificacion: "fantasma", cohorte: "2026-05", dias_sin_acceso: 45, con_contratos_activos: true, cuentas_activas: 1 },
+  ] };
+  const cola = M.Datos.armarCola(metricas, adopcion, "riesgo");
+  probar("«Hoy» lista las llamadas urgentes de la MISMA cola, con su motivo, sin amarillo", () => {
+    const html = hoy({ cola, cifrasPedidas: true });
+    const llamadas = [...html.matchAll(/data-llamar="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(llamadas, M.Datos.urgentes(cola).map((f) => f.slug));
+    assert.deepEqual(llamadas, ["trebol", "almendros"]);
+    assert.ok(html.includes("fantasma") && html.includes("cobra por debajo"));
+    assert.ok(!html.includes("btn-principal"), "el amarillo es de la cola de Asesoría, no de Hoy");
+    assert.ok(!html.includes("data-armar-llamadas"));
+  });
+  probar("«Asesoría» tiene la cola (un solo amarillo) y la sesión e informe de cada cliente activo", () => {
+    const html = renderToStaticMarkup(h(M.Asesoria.Asesoria, {
+      periodo: "2026-11", clientes: [cliente("almendros"), cliente("trebol"), cliente("acacias"), cliente("viejo", { activo: false })],
+      cola, cifrasError: null, adopcionError: null, orden: "riesgo", setOrden() {}, abrirSesion() {}, abrirInforme() {}, onFicha() {},
+    }));
+    assert.equal((html.match(/btn-principal/g) ?? []).length, 1);
+    assert.equal((html.match(/class="plat-fila-cli/g) ?? []).length, 3);
+    const sesiones = [...html.matchAll(/data-sesion-de="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(sesiones, cola.map((f) => f.slug), "la lista sigue el orden de la cola");
+    assert.ok(!sesiones.includes("viejo"), "un archivado no entra en el análisis");
+    assert.ok((html.match(/>Sesión</g) ?? []).length === 3 && (html.match(/>Informe</g) ?? []).length === 3);
+  });
+  const fichaDe = (extra = {}) => ({
+    cliente: cliente("almendros"), plan: { plan: "pago", fila: null, historial: [], solicitudes: [], precio: null },
+    cobro: null, cobranza_automatica: false, hoy: "2026-11-25",
+    personas: { duenos: 1, administradores: 0, trabajadores: 2, invitaciones_pendientes: 0 },
+    base_responde: true, correos_sin_salir: false, supresiones: [],
+    historia: { dias: 90, total: 2, lineas: [
+      { fecha: "2026-11-20", operador: "operadora@recabra.example", accion: "detalle", periodo: "almendros:2026-11" },
+      { fecha: "2026-11-19", operador: "operadora@recabra.example", accion: "ficha", periodo: "almendros:2026-11" },
+    ] },
+    ...extra,
+  });
+  const asesorarlo = (p) => renderToStaticMarkup(h(M.Asesoria.ParaAsesorarlo, {
+    ficha: fichaDe(), periodo: "2026-11", metricasDelCliente: null, enLaCola: null, totalCola: 0,
+    cifrasPedidas: false, onPedirCifras() {}, abrirSesion() {}, abrirInforme() {}, ...p,
+  }));
+  probar("«Para asesorarlo» sin cifras: lo del registro, la última sesión y los botones para leer más", () => {
+    const html = asesorarlo({});
+    assert.ok(html.includes("Leer sus cifras") && html.includes("Leer sus hallazgos"));
+    assert.ok(html.includes("Se abrió el") && html.includes("operadora@recabra.example"));
+    assert.ok(html.includes("Abrir la sesión de asesoría") && html.includes("Ver el informe para el cliente"));
+    assert.ok(html.includes("«detalle»"), "dice qué deja en su reporte");
+    assert.ok(!html.includes("data-hallazgos"), "los hallazgos no se pintan sin pedirlos");
+  });
+  probar("«Para asesorarlo» con cifras: dónde está, su puesto en la cola y lo que falta", () => {
+    const fila = cola.find((f) => f.slug === "almendros");
+    const html = asesorarlo({
+      metricasDelCliente: met("almendros", { spread_pct: -20, tarifa_configurada: true, contratos_sin_tarifa: 2 }),
+      enLaCola: { fila, puesto: cola.indexOf(fila) + 1 }, totalCola: cola.length, cifrasPedidas: true,
+    });
+    assert.ok(html.includes("50,0 %") && html.includes("$ 4.000.000"));
+    assert.ok(html.includes(`Puesto ${cola.indexOf(fila) + 1} de 3`) && html.includes("cobra por debajo"));
+    assert.ok(html.includes("2 contratos quedan sin tarifa aplicable"));
+    assert.ok(!html.includes("Leer sus cifras"));
+  });
+  probar("la ficha no abre la base del cliente sin un clic: `/detalle` sólo dentro de «Leer sus hallazgos»", () => {
+    const fuente = leer("components/plataforma/consola-asesoria.tsx");
+    assert.equal([...fuente.matchAll(/getDetalleCliente\(/g)].length, 1, "una sola llamada a /detalle");
+    const i = fuente.indexOf("const leerHallazgos");
+    assert.ok(i > 0 && /getDetalleCliente\(c\.slug, periodo\)/.test(fuente.slice(i, i + 400)), "la llamada vive en el manejador del botón");
+    assert.ok(!/useEffect/.test(fuente), "nada se pide solo al dibujarse");
+    assert.ok(!/\b(getMetricasPlataforma|getAdopcion|getTendencia|client\.(get|post|put|patch|delete))\b/.test(fuente));
+    assert.ok(!/\.explicacion\b/.test(fuente), "la explicación del backend no se imprime");
+    assert.ok(!/getDetalleCliente/.test(leer("components/plataforma/consola-ficha.tsx") + leer("components/plataforma/consola-hoy.tsx")));
+  });
+  probar("el Informe de cartera ya no tiene la cola: la cola y su amarillo viven en Asesoría", () => {
+    const informe = leer("components/plataforma/cartera-informe.tsx");
+    assert.ok(!/ColaLlamadas|btn-principal|c-cola/.test(informe));
+    assert.ok(/<ColaLlamadas/.test(leer("components/plataforma/consola-asesoria.tsx")));
   });
 } finally {
   rmSync(salida, { force: true });

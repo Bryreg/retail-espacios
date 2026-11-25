@@ -36,6 +36,7 @@ import { TablaCobros, mapaDeModos, useCartera } from "../components/plataforma/c
 import { TablaPlanes, usePlanes } from "../components/plataforma/cartera-planes";
 import { CAPITULOS_INFORME, InformeDeCartera } from "../components/plataforma/cartera-informe";
 import { Hoy, cuantasPendientes } from "../components/plataforma/consola-hoy";
+import { Asesoria } from "../components/plataforma/consola-asesoria";
 import { FichaDelCliente } from "../components/plataforma/consola-ficha";
 import { PanelAjustes, PanelSistema } from "../components/plataforma/consola-sistema";
 
@@ -47,14 +48,17 @@ import { PanelAjustes, PanelSistema } from "../components/plataforma/consola-sis
    lo operativo plegado en cajones al final; ahora el menú de la izquierda
    sigue el orden del trabajo, con un nombre por cosa:
 
-     Hoy · Clientes · Cobros y planes · Datos personales · Sistema · Ajustes ·
-     Informe de cartera
+     Hoy · Clientes · Asesoría · Cobros y planes · Datos personales · Sistema ·
+     Ajustes · Informe de cartera
 
    · **Hoy** es la entrada: lo que pide atención, en el orden en que se
      atiende, y cada cosa se resuelve ahí con las tablas de siempre.
    · **Clientes** lista a todos; tocar un nombre (o buscarlo arriba, en la
      barra) abre su **ficha**, con todo junto y las acciones a la mano.
-   · **Informe de cartera** es el documento de antes, sin cambiarle una frase
+   · **Asesoría** (2026-11-25) tiene la cola de llamadas —mudada del Informe,
+     con su amarillo— y la lista de clientes con su sesión y su informe
+     (`components/plataforma/consola-asesoria.tsx`).
+   · **Informe de cartera** es el documento de antes, sin la cola
      (`components/plataforma/cartera-informe.tsx`).
 
    Dónde se está viaja en la dirección (`?ver=…&cliente=…`): «Atrás» del
@@ -66,19 +70,21 @@ import { PanelAjustes, PanelSistema } from "../components/plataforma/consola-sis
      · al entrar: `/clientes`, `/supresiones` y `/salud` (ésta no deja línea);
      · en Hoy: `/pendientes` (activaciones y cobros, una sola lectura);
      · en Cobros y planes: `/planes` y `/cobros`;
-     · en el Informe (o «Leer sus cifras» de una ficha): `/metricas`,
-       `/tendencia`, `/adopcion`;
+     · en Asesoría, en el Informe, con «Leer sus cifras» de una ficha o con
+       «Armar la lista de llamadas» de Hoy: `/metricas` y `/adopcion` (las
+       «cifras»); la `/tendencia`, sólo en el Informe;
      · en Ajustes: `/ajustes` (no deja línea: no trae datos de nadie).
 
    El guard `soyOperador` y el manejo de 401/403/503 se conservan tal cual: el
    403 real lo tira el backend en cada endpoint.
    ========================================================================== */
 
-type Ver = "hoy" | "clientes" | "cobros" | "datos" | "sistema" | "ajustes" | "informe";
+type Ver = "hoy" | "clientes" | "asesoria" | "cobros" | "datos" | "sistema" | "ajustes" | "informe";
 
 const MENU: Array<{ ver: Ver; titulo: string; que: string }> = [
   { ver: "hoy", titulo: "Hoy", que: "lo que pide atención" },
   { ver: "clientes", titulo: "Clientes", que: "cada supermercado y su ficha" },
+  { ver: "asesoria", titulo: "Asesoría", que: "a quién llamar y la sesión de cada cliente" },
   { ver: "cobros", titulo: "Cobros y planes", que: "activaciones, suscripciones y pagos" },
   { ver: "datos", titulo: "Datos personales", que: "Ley 1581" },
   { ver: "sistema", titulo: "Sistema", que: "disponibilidad, mantenimiento y capacidad" },
@@ -213,10 +219,14 @@ export default function Plataforma() {
     };
   }, [op, ver, ajustes]);
 
-  // ── El informe: métricas, tendencia y adopción ──────────────────────────
+  // ── Las cifras (métricas y adopción) y el informe (más la tendencia) ────
+  // Las cifras barren a todos y dejan su línea en el reporte de cada uno: se
+  // piden al abrir Asesoría o el Informe, o con un botón (la ficha, Hoy).
+  const [cifrasPedidas, setCifrasPedidas] = useState(false);
   const [informePedido, setInformePedido] = useState(false);
   useEffect(() => {
     if (ver === "informe") setInformePedido(true);
+    if (ver === "informe" || ver === "asesoria") setCifrasPedidas(true);
   }, [ver]);
   const [periodo, setPeriodo] = useState(mesActual());
   const [metricas, setMetricas] = useState<MetricasPlataforma | null>(null);
@@ -228,7 +238,7 @@ export default function Plataforma() {
      mes actual como «sin dato». */
   const [version, setVersion] = useState(0);
   useEffect(() => {
-    if (!op || !informePedido) return;
+    if (!op || !cifrasPedidas) return;
     let vivo = true;
     setCargando(true);
     setMetricasError(null);
@@ -247,12 +257,12 @@ export default function Plataforma() {
     return () => {
       vivo = false;
     };
-  }, [op, informePedido, periodo, recarga]);
+  }, [op, cifrasPedidas, periodo, recarga]);
 
   const [tendencia, setTendencia] = useState<Tendencia | null>(null);
   const [tendenciaError, setTendenciaError] = useState<string | null>(null);
   useEffect(() => {
-    if (!op || version === 0) return;
+    if (!op || version === 0 || !informePedido) return;
     let vivo = true;
     setTendenciaError(null);
     getTendencia(CONSOLIDADO_SLUG, 12)
@@ -265,7 +275,7 @@ export default function Plataforma() {
     return () => {
       vivo = false;
     };
-  }, [op, version]);
+  }, [op, version, informePedido]);
 
   const [adopcion, setAdopcion] = useState<Adopcion | null>(null);
   const [adopcionError, setAdopcionError] = useState<string | null>(null);
@@ -294,7 +304,7 @@ export default function Plataforma() {
   );
   const claveIlegibles = ilegibles.join(",");
   useEffect(() => {
-    if (!op || ilegibles.length === 0) {
+    if (!op || !informePedido || ilegibles.length === 0) {
       setSeriesIlegibles(new Map());
       return;
     }
@@ -317,7 +327,7 @@ export default function Plataforma() {
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [op, claveIlegibles]);
+  }, [op, informePedido, claveIlegibles]);
 
   const [orden, setOrden] = useState<OrdenCola>("riesgo");
   const [editandoEstado, setEditandoEstado] = useState<string | null>(null);
@@ -333,6 +343,12 @@ export default function Plataforma() {
   const abrirSesion = useCallback(
     (slug: string) => {
       navigate(`/plataforma/clientes/${encodeURIComponent(slug)}?periodo=${encodeURIComponent(periodo)}`);
+    },
+    [navigate, periodo]
+  );
+  const abrirInforme = useCallback(
+    (slug: string) => {
+      navigate(`/plataforma/clientes/${encodeURIComponent(slug)}/informe?periodo=${encodeURIComponent(periodo)}`);
     },
     [navigate, periodo]
   );
@@ -369,6 +385,8 @@ export default function Plataforma() {
 
   const totalHoy = cuantasPendientes(pendientes, capacidad.salud, supresiones.filas);
   const metricasDelCliente = fichaDe ? metricas?.clientes.find((c) => c.slug === fichaDe) ?? null : null;
+  const puestoEnLaCola = fichaDe && metricas ? cola.findIndex((f) => f.slug === fichaDe) : -1;
+  const colaLista = metricas ? cola : null;
 
   return (
     <div className="plat plat-pagina">
@@ -470,6 +488,11 @@ export default function Plataforma() {
                 onEstadoMovido={alMoverEstado}
                 onFicha={abrirFicha}
                 irA={irA}
+                cola={colaLista}
+                cifrasPedidas={cifrasPedidas}
+                cifrasError={metricasError}
+                onPedirCifras={() => setCifrasPedidas(true)}
+                abrirSesion={abrirSesion}
               />
             )}
 
@@ -480,12 +503,31 @@ export default function Plataforma() {
                 volver={TITULO[desde]}
                 onVolver={() => irA(desde)}
                 metricasDelCliente={metricasDelCliente}
-                metricasPedidas={informePedido}
-                onPedirMetricas={() => setInformePedido(true)}
+                metricasPedidas={cifrasPedidas}
+                onPedirMetricas={() => setCifrasPedidas(true)}
                 onCambioEnLaLista={alMoverEstado}
                 onBorrado={(slug) => setClientes((prev) => (prev ? prev.filter((x) => x.slug !== slug) : prev))}
                 enlaceReporte={enlaceReporte}
                 abrirSesion={abrirSesion}
+                abrirInforme={abrirInforme}
+                periodo={periodo}
+                enLaCola={puestoEnLaCola >= 0 ? { fila: cola[puestoEnLaCola], puesto: puestoEnLaCola + 1 } : null}
+                totalCola={cola.length}
+              />
+            )}
+
+            {ver === "asesoria" && (
+              <Asesoria
+                periodo={periodo}
+                clientes={clientes}
+                cola={colaLista}
+                cifrasError={metricasError}
+                adopcionError={adopcionError}
+                orden={orden}
+                setOrden={setOrden}
+                abrirSesion={abrirSesion}
+                abrirInforme={abrirInforme}
+                onFicha={abrirFicha}
               />
             )}
 
@@ -671,11 +713,7 @@ export default function Plataforma() {
                 adopcion={adopcion}
                 adopcionError={adopcionError}
                 composicion={composicion}
-                cola={cola}
-                orden={orden}
-                setOrden={setOrden}
-                abrirSesion={abrirSesion}
-                revisarConexion={abrirFicha}
+                irAsesoria={() => irA("asesoria")}
               />
             )}
           </main>

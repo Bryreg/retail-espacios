@@ -487,7 +487,7 @@ export default function DetalleCliente() {
         periodo={periodo}
         periodos={periodos}
         onPeriodo={setPeriodo}
-        onVolver={() => navigate("/plataforma")}
+        onVolver={() => navigate("/plataforma?ver=asesoria")}
       />
 
       <div className="plat-shell">
@@ -550,7 +550,7 @@ function Barra({
   return (
     <header className="plat-barra no-imprime">
       <button type="button" className="plat-btn mini" onClick={onVolver}>
-        <ArrowLeft size={13} /> Cartera
+        <ArrowLeft size={13} /> Asesoría
       </button>
       <div className="plat-marca">
         RECABRA <span>· sesión de asesoría · {titulo}</span>

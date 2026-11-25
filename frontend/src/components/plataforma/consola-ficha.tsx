@@ -19,6 +19,12 @@
    Lee `/clientes/{slug}/ficha`, que deja la línea «ficha» sólo en el reporte
    de transparencia de ESTE cliente, y no abre su base de negocio. Sus sedes y
    su ocupación salen de las métricas, que leen a todos: se piden con un botón.
+
+     · Para asesorarlo (2026-11-25, `consola-asesoria.tsx`): dónde está, su
+       lugar en la cola, lo que falta para asesorarlo y su última sesión, con
+       lo que la consola ya tiene; sus hallazgos, sólo con «Leer sus
+       hallazgos» (deja «detalle», como la sesión). Y los dos botones: la
+       sesión y el informe para el cliente.
    ========================================================================== */
 
 import { useCallback, useEffect, useState } from "react";
@@ -33,6 +39,8 @@ import type { SolicitudSupresion } from "../../api/derechos";
 import { TablaEstados, TablaSupresiones } from "./cartera-operativo";
 import { TablaPlanes } from "./cartera-planes";
 import { TablaCobros, mapaDeModos } from "./cartera-cobros";
+import { ParaAsesorarlo } from "./consola-asesoria";
+import type { FilaCola } from "./cartera-datos";
 import { ESTADO_CUENTA_TXT, fechaCorta, num, pct, plata, plural, SIN_DATO } from "./formato";
 import { etiquetaAccion } from "../../pages/ReportePlataforma";
 import { diaEnColombia } from "../../utils/canon";
@@ -60,6 +68,10 @@ export function FichaDelCliente({
   onBorrado,
   enlaceReporte,
   abrirSesion,
+  abrirInforme,
+  periodo,
+  enLaCola,
+  totalCola,
 }: {
   slug: string;
   /** A dónde lleva «← Volver» (el nombre de la pestaña de la que se vino). */
@@ -74,6 +86,11 @@ export function FichaDelCliente({
   onBorrado: (slug: string) => void;
   enlaceReporte: (slug: string) => void;
   abrirSesion: (slug: string) => void;
+  abrirInforme: (slug: string) => void;
+  /** El periodo de la consola: el de la sesión, el informe y los hallazgos. */
+  periodo: string;
+  enLaCola: { fila: FilaCola; puesto: number } | null;
+  totalCola: number;
 }) {
   const [ficha, setFicha] = useState<FichaCliente | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -180,6 +197,18 @@ export function FichaDelCliente({
         </ul>
       </div>
 
+      <ParaAsesorarlo
+        ficha={ficha}
+        periodo={periodo}
+        metricasDelCliente={metricasDelCliente}
+        enLaCola={enLaCola}
+        totalCola={totalCola}
+        cifrasPedidas={metricasPedidas}
+        onPedirCifras={onPedirMetricas}
+        abrirSesion={abrirSesion}
+        abrirInforme={abrirInforme}
+      />
+
       <Bloque id="f-cuenta" titulo="Su cuenta" der="estado, ciclo de vida y uso">
         <TablaEstados
           clientes={[c]}
@@ -271,23 +300,12 @@ export function FichaDelCliente({
           </div>
           {!m && (
             <p className="plat-nota" style={{ margin: 0 }}>
-              {metricasPedidas ? (
-                "Leyendo las cifras de los supermercados…"
-              ) : (
-                <>
-                  Sus sedes, espacios e ingreso salen de las cifras de todos los supermercados (dejan una línea en el reporte
-                  de cada uno).{" "}
-                  <button type="button" className="plat-btn mini" onClick={onPedirMetricas}>Leer sus cifras</button>
-                </>
-              )}
+              {metricasPedidas
+                ? "Leyendo las cifras de los supermercados…"
+                : "Sus sedes, espacios e ingreso se leen con «Leer sus cifras», en «Para asesorarlo»."}
             </p>
           )}
         </div>
-        <p className="plat-nota">
-          El detalle espacio por espacio está en la{" "}
-          <button type="button" className="plat-enlace" onClick={() => abrirSesion(c.slug)}>sesión de asesoría</button>{" "}
-          (deja la línea «detalle» en su reporte).
-        </p>
       </Bloque>
 
       <Bloque id="f-paso" titulo="Lo último que pasó" der={`últimos ${ficha.historia.dias} días`}>

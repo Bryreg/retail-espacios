@@ -198,6 +198,7 @@ const PIEZAS = [
   "src/components/plataforma/cartera-informe.tsx",
   "src/components/plataforma/consola-hoy.tsx",
   "src/components/plataforma/consola-ficha.tsx",
+  "src/components/plataforma/consola-asesoria.tsx",
   "src/components/plataforma/consola-sistema.tsx",
   "src/components/plataforma/sesion-datos.ts",
   "src/components/plataforma/sesion-piezas.tsx",
@@ -1010,7 +1011,7 @@ if (!URL_DEV || !TOKEN_OP) {
     const cerrar = async () => { try { await nav.close(); } catch { /* ya cerró */ } };
 
     const RUTAS = [
-      { nombre: "cartera", url: "/plataforma" },
+      { nombre: "cartera", url: "/plataforma?ver=asesoria" },
       { nombre: "sesión", url: `/plataforma/clientes/${CLIENTE}` },
       { nombre: "informe", url: `/plataforma/clientes/${CLIENTE}/informe` },
     ];

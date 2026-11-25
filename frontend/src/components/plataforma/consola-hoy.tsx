@@ -8,9 +8,12 @@
         la última vuelta de mantenimiento, el disco de la base);
      2. quién pidió activar el plan;
      3. los pagos: cuentas de cobro vencidas o por vencer;
-     4. los pedidos de supresión de datos;
-     5. las altas que quedaron en lista de espera;
-     6. las cuentas sin uso.
+     4. a quién llamar hoy (2026-11-25): las llamadas urgentes de la cola de
+        Asesoría, con su motivo —la MISMA cola y la misma regla, sin el
+        amarillo, que es de la cola—;
+     5. los pedidos de supresión de datos;
+     6. las altas que quedaron en lista de espera;
+     7. las cuentas sin uso.
 
    Cada cosa se resuelve AQUÍ, con las mismas tablas y ventanas de siempre
    (`TablaPlanes`, `TablaCobros`, `TablaSupresiones`, `PanelCapacidad`): no se
@@ -18,7 +21,10 @@
 
    Lo que lee: `/pendientes` (activaciones y cobros, una lectura que deja la
    línea «pendientes» en la transparencia de todos), `/salud` (no deja línea),
-   y la lista de clientes y de supresiones que la consola ya tiene.
+   y la lista de clientes y de supresiones que la consola ya tiene. La cola
+   necesita las cifras de todos (`/metricas` y `/adopcion`, que dejan su línea
+   en el reporte de cada uno): si la consola todavía no las leyó, se piden con
+   «Armar la lista de llamadas», nunca solas al entrar.
    ========================================================================== */
 
 import type { ClientePlataforma, PendientesDeHoy, SaludPlataforma } from "../../api/plataforma";
@@ -27,6 +33,10 @@ import { PanelCapacidad, TablaSupresiones } from "./cartera-operativo";
 import { TablaPlanes } from "./cartera-planes";
 import { TablaCobros } from "./cartera-cobros";
 import { fechaCorta, plural, SIN_DATO } from "./formato";
+import { urgentes, type FilaCola } from "./cartera-datos";
+
+/** Cuántas llamadas de la cola se muestran en «Hoy»; el resto, en Asesoría. */
+const LLAMADAS_EN_HOY = 5;
 
 /** Cuántas cosas piden atención: lo que dice el menú al lado de «Hoy». */
 export function cuantasPendientes(
@@ -83,6 +93,11 @@ export function Hoy({
   onEstadoMovido,
   onFicha,
   irA,
+  cola = null,
+  cifrasPedidas = false,
+  cifrasError = null,
+  onPedirCifras = () => undefined,
+  abrirSesion = () => undefined,
 }: {
   pendientes: PendientesDeHoy | null;
   pendientesError: string | null;
@@ -96,8 +111,15 @@ export function Hoy({
   onRecargar: () => void;
   onEstadoMovido: (slug: string, patch: Partial<ClientePlataforma>) => void;
   onFicha: (slug: string) => void;
-  irA: (ver: "sistema" | "clientes" | "datos") => void;
+  irA: (ver: "sistema" | "clientes" | "datos" | "asesoria") => void;
+  /** La cola de llamadas, si las cifras ya se leyeron. */
+  cola?: FilaCola[] | null;
+  cifrasPedidas?: boolean;
+  cifrasError?: string | null;
+  onPedirCifras?: () => void;
+  abrirSesion?: (slug: string) => void;
 }) {
+  const llamadas = cola ? urgentes(cola) : [];
   const nombre = (slug: string) => clientes?.find((c) => c.slug === slug)?.nombre ?? slug;
   const activos = clientes?.filter((c) => c.activo) ?? null;
   const sinUso = (clientes ?? []).filter((c) => c.sin_uso);
@@ -153,7 +175,8 @@ export function Hoy({
             <b>Pendiente</b> {total === null ? "cargando…" : total === 0 ? "nada" : plural(total, "cosa", "cosas")}
           </span>
           <span>
-            <b>Orden</b> lo que falla, quién pide activar, los pagos, los datos personales, las altas y las cuentas sin uso
+            <b>Orden</b> lo que falla, quién pide activar, los pagos, a quién llamar, los datos personales, las altas y las
+            cuentas sin uso
           </span>
         </div>
       </div>
@@ -259,7 +282,63 @@ export function Hoy({
         )}
       </Seccion>
 
-      <Seccion id="h-datos" numero="4" titulo="Pedidos de supresión de datos" cuenta={supresiones ? plural(supPendientes.length, "pendiente", "pendientes") : SIN_DATO}>
+      <Seccion
+        id="h-llamar"
+        numero="4"
+        titulo="A quién llamar hoy"
+        cuenta={cola ? plural(llamadas.length, "llamada", "llamadas") : SIN_DATO}
+      >
+        {cifrasError ? (
+          <div className="plat-aviso" role="alert">
+            <span className="rotulo">No se pudieron leer las cifras</span>
+            {cifrasError}
+          </div>
+        ) : !cola ? (
+          <p className="plat-nota">
+            {cifrasPedidas ? (
+              "Leyendo las cifras de los supermercados…"
+            ) : (
+              <>
+                La lista sale de la cola de llamadas, que lee las cifras de todos los supermercados: deja una línea en el
+                reporte de transparencia de cada uno, la misma que Asesoría y el Informe.{" "}
+                <button type="button" className="plat-btn mini" onClick={onPedirCifras} data-armar-llamadas>
+                  Armar la lista de llamadas
+                </button>
+              </>
+            )}
+          </p>
+        ) : llamadas.length === 0 ? (
+          <p className="plat-nota">
+            Nadie necesita una llamada esta semana: ningún cliente está sin leer, sin uso con contratos ni cobra por debajo
+            de su tarifa.
+          </p>
+        ) : (
+          <ul className="plat-lista-hoy">
+            {llamadas.slice(0, LLAMADAS_EN_HOY).map((f) => (
+              <li key={f.slug} data-llamar={f.slug}>
+                <BotonFicha slug={f.slug} nombre={f.nombre} onFicha={onFicha} />{" "}
+                <span className={`plat-chip plat-chip--${f.enfasis}`}>{f.palabra}</span> · {f.razon}
+                {f.plata.valor !== null ? <> <b>{f.plata.texto}</b> {f.plata.sub}</> : null}{" "}·{" "}
+                {f.accion === "sesion" ? (
+                  <button type="button" className="plat-enlace" onClick={() => abrirSesion(f.slug)}>
+                    Abrir la sesión
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="plat-nota">
+          {cola && llamadas.length > LLAMADAS_EN_HOY ? `Se ven ${LLAMADAS_EN_HOY} de ${llamadas.length}. ` : ""}
+          Es la cola de Asesoría con su regla: primero lo que no se puede ver, después el dinero que se puede ir este mes,
+          después el que no está entrando.{" "}
+          <button type="button" className="plat-enlace" onClick={() => irA("asesoria")}>
+            Ver la cola entera
+          </button>
+        </p>
+      </Seccion>
+
+      <Seccion id="h-datos" numero="5" titulo="Pedidos de supresión de datos" cuenta={supresiones ? plural(supPendientes.length, "pendiente", "pendientes") : SIN_DATO}>
         {supresiones && supPendientes.length === 0 ? (
           <p className="plat-nota">
             No hay pedidos de supresión pendientes. Si una persona escribe pidiendo sus datos o que se borren, se atiende en{" "}
@@ -286,7 +365,7 @@ export function Hoy({
         )}
       </Seccion>
 
-      <Seccion id="h-altas" numero="5" titulo="Altas en lista de espera" cuenta={salud ? plural(salud.altas_en_espera.length, "en espera", "en espera") : SIN_DATO}>
+      <Seccion id="h-altas" numero="6" titulo="Altas en lista de espera" cuenta={salud ? plural(salud.altas_en_espera.length, "en espera", "en espera") : SIN_DATO}>
         {salud && salud.altas_en_espera.length === 0 ? (
           <p className="plat-nota">Nadie quedó en lista de espera.</p>
         ) : (
@@ -300,7 +379,7 @@ export function Hoy({
         )}
       </Seccion>
 
-      <Seccion id="h-sin-uso" numero="6" titulo="Cuentas sin uso" cuenta={clientes ? plural(sinUso.length, "cuenta", "cuentas") : SIN_DATO}>
+      <Seccion id="h-sin-uso" numero="7" titulo="Cuentas sin uso" cuenta={clientes ? plural(sinUso.length, "cuenta", "cuentas") : SIN_DATO}>
         {clientes && sinUso.length === 0 ? (
           <p className="plat-nota">Todas las cuentas activas tuvieron un ingreso en los últimos días.</p>
         ) : (
