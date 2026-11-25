@@ -402,8 +402,9 @@ def test_la_cara_A_de_la_gondola_doble(client, monkeypatch):
         "canon_mensual": 1_000_000.0,
         "inicio": "2026-01-01",
         "fin": "2026-12-31",
-        # 2026-12-31 menos el primer día del período.
-        "dias_para_vencer": 121,
+        # 2026-12-31 menos HOY (el reloj de la prueba: 15 sep en Colombia),
+        # no menos el primer día del período (eso daba 121).
+        "dias_para_vencer": 107,
         "arranca_en_periodo": False,
     }
 
@@ -438,7 +439,8 @@ def test_el_contrato_que_vence_dentro_del_periodo_se_libera(client, monkeypatch)
     assert e["cara"] is None
     assert e["estado"] == "se_libera"
     assert e["contrato"]["fin"] == "2026-09-20"
-    assert e["contrato"]["dias_para_vencer"] == 19
+    # Desde hoy (15 sep), no desde el 1 sep: vence en 5 días, no en 19.
+    assert e["contrato"]["dias_para_vencer"] == 5
     assert e["contrato"]["canon_mensual"] == 2_000_000.0
 
 
@@ -540,7 +542,7 @@ def test_contrato_sin_mueble_en_el_plano_no_es_un_espacio(client, monkeypatch):
 
     por_vencer = _por(cuerpo["recomendaciones"], "id", "contrato_por_vencer:FANTASMA-01")
     assert por_vencer["datos"]["tipo"] == "fuera_del_plano"
-    assert por_vencer["datos"]["dias_para_vencer"] == 29
+    assert por_vencer["datos"]["dias_para_vencer"] == 15   # 30 sep − 15 sep
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -711,7 +713,7 @@ def test_recomendaciones_de_la_siembra_ordenadas_por_prioridad_y_valor(client, m
 
     assert [(r["id"], r["prioridad"], r["valor_estimado_mensual"]) for r in recomendaciones] == [
         ("espacio_libre:punta", "alta", 4_000_000.0),            # 2 puntas × 2.000.000
-        ("contrato_por_vencer:NAVE-PUN-01", "alta", 2_000_000.0),  # vence en 19 días
+        ("contrato_por_vencer:NAVE-PUN-01", "alta", 2_000_000.0),  # vence en 5 días
         ("sede_subutilizada:SUR", "alta", 2_000_000.0),
         ("concentracion_proveedor:Alpina", "alta", 1_600_000.0),   # 66,7 % >= 60
         ("espacio_libre:nevera_refrescos", "media", BENCH_NEVERA),
@@ -737,7 +739,7 @@ def test_los_datos_que_sustentan_cada_recomendacion(client, monkeypatch):
     vence = _por(recomendaciones, "id", "contrato_por_vencer:NAVE-PUN-01")
     assert vence["datos"] == {
         "codigo": "NAVE-PUN-01", "tipo": "punta", "proveedor": NUTRESA,
-        "canon_mensual": 2_000_000.0, "fin": "2026-09-20", "dias_para_vencer": 19,
+        "canon_mensual": 2_000_000.0, "fin": "2026-09-20", "dias_para_vencer": 5,
     }
 
     # El promedio del propio cliente para ese tipo, nunca la tarifa de
@@ -778,7 +780,7 @@ def test_las_explicaciones_son_texto_corto_sin_PII(client, monkeypatch):
         "a unos $ 400.000 mensuales cada uno (promedio de la plataforma).")
     assert textos["contrato_por_vencer:NAVE-PUN-01"] == (
         f"El contrato de {NUTRESA} en NAVE-PUN-01 (punta) vence el 2026-09-20 "
-        "(en 19 días): renovar o reasignar; canon en juego $ 2.000.000."
+        "(en 5 días): renovar o reasignar; canon en juego $ 2.000.000."
     )
     assert textos["precio_bajo_tarifa:gondola"] == (
         "1 contrato(s) de gondola cobran por debajo del promedio del cliente para ese "
@@ -1189,3 +1191,103 @@ def test_una_participacion_de_cara_es_un_tipo_propio_fuera_del_promedio(client, 
     metricas = next(c for c in r.json()["clientes"] if c["slug"] == "detpc")["metricas"]
     assert metricas["ocupacion_pct"] == 75.0
     assert metricas["contratos_sin_tarifa"] == 1
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# (9) Reservas vivas y días para vencer contados desde hoy (2026-11-25)
+# ════════════════════════════════════════════════════════════════════════════
+
+def _reservar(slug, codigo, proveedor, desde, hasta, caduca, estado="viva"):
+    """Una reserva de cara entera (`ReservaDeEspacio`) en la base del cliente,
+    como la deja «Reservar hasta…» de Vender."""
+    from app.clientes import buscar, sesion_de
+    from app.models.models import Space, Supplier
+    from app.models.vender import ReservaDeEspacio
+
+    db = sesion_de(buscar(slug))
+    try:
+        espacio = db.query(Space).filter(Space.code == codigo).first()
+        if espacio is None:
+            espacio = Space(code=codigo, svg_id=f"svg-{codigo}", name=codigo, zone="Zona",
+                            sede=codigo.split("-")[0], area_m2=4.0)
+            db.add(espacio)
+            db.flush()
+        prov = db.query(Supplier).filter(Supplier.name == proveedor).first()
+        if prov is None:
+            prov = Supplier(name=proveedor)
+            db.add(prov)
+            db.flush()
+        db.add(ReservaDeEspacio(space_id=espacio.id, supplier_id=prov.id, desde=date.fromisoformat(desde),
+                                hasta=date.fromisoformat(hasta), caduca=date.fromisoformat(caduca),
+                                estado=estado, notas=NOTA_SEMBRADA))
+        db.commit()
+    finally:
+        db.close()
+
+
+def test_un_espacio_con_reserva_viva_no_es_libre_ni_oportunidad(client, monkeypatch):
+    """Error de la sesión (2026-11-25): el detalle no miraba las reservas y una
+    punta reservada salía libre, entraba en «oportunidades» y se le ofrecía a
+    otro proveedor. Con la reserva viva (no caducada, no cancelada) sale
+    «reservado»; una caducada o cancelada no reserva nada. Hoy es 15 sep."""
+    _ids, cab = _escenario(client, monkeypatch)
+    # Viva: caduca el 30 sep.
+    _reservar("detcli", "SUR-PUN-01", "Postobón", "2026-09-15", "2026-12-31", "2026-09-30")
+    # Caducada el 10 sep, y otra cancelada: no cuentan.
+    _reservar("detcli", "NAVE-NEV-01", "Postobón", "2026-09-01", "2026-12-31", "2026-09-10")
+    _reservar("detcli", "NAVE-NEV-01", "Postobón", "2026-09-01", "2026-12-31", "2026-10-30", estado="cancelada")
+    _limpiar_caches()
+    cuerpo = _detalle(client, cab)
+
+    sur = _espacio(cuerpo, "SUR-PUN-01")
+    assert sur["estado"] == "reservado"
+    assert sur["contrato"] is None
+    assert _espacio(cuerpo, "NAVE-NEV-01")["estado"] == "libre"
+
+    assert "SUR-PUN-01" not in [o["codigo"] for o in cuerpo["oportunidades"]]
+    punta = _por(cuerpo["recomendaciones"], "id", "espacio_libre:punta")
+    assert punta["datos"]["espacios"] == ["NAVE-PUN-01"]
+    assert punta["valor_estimado_mensual"] == 2_000_000.0
+    sedes = {s["sede"]: s for s in cuerpo["sedes"]}
+    assert (sedes["SUR"]["libres"], sedes["SUR"]["ocupados"]) == (0, 1)
+    assert _por(cuerpo["resumen_por_tipo"], "tipo", "punta")["libres"] == 0
+    # De la reserva sólo sale que existe: ni su proveedor, ni sus notas.
+    textos = _textos(cuerpo)
+    assert not any("Postobón" in t for t in textos)
+    assert not any(NOTA_SEMBRADA in t for t in textos)
+
+
+def test_los_dias_para_vencer_se_cuentan_desde_hoy(client, monkeypatch):
+    """Error de la sesión (2026-11-25): `dias_para_vencer` se contaba desde el
+    primer día del período. Hoy es 15 sep (Colombia): un contrato que vence el
+    23 sep vence en 8 días (antes decía 22); uno que ya venció el 10 sep tiene
+    días negativos, no «vence», no cuenta para su proveedor y su espacio está
+    en oferta."""
+    ids = Identidades(client)
+    _fundar(ids, "uid-dvh", "duena@dvh.co", "detvence", "Detalle Vence")
+    _sembrar(
+        "detvence",
+        {"UNO": [{"code": "PUN-01", "type": "punta", "sede": "UNO"},
+                 {"code": "PUN-02", "type": "punta", "sede": "UNO"},
+                 {"code": "PUN-03", "type": "punta", "sede": "UNO"}]},
+        [
+            ("UNO-PUN-01", "Alpina", None, "2026-01-01", "2026-09-23", 1_000_000.0, True),
+            ("UNO-PUN-02", "Bimbo", None, "2026-01-01", "2026-09-10", 900_000.0, True),
+            ("UNO-PUN-03", "Colanta", None, "2026-01-01", "2027-06-30", 1_100_000.0, True),
+        ],
+    )
+    cab = _operador_sin_membresias(ids, monkeypatch)
+    _limpiar_caches()
+    cuerpo = _detalle(client, cab, "detvence")
+
+    assert _espacio(cuerpo, "UNO-PUN-01")["contrato"]["dias_para_vencer"] == 8
+    assert _espacio(cuerpo, "UNO-PUN-02")["contrato"]["dias_para_vencer"] == -5
+    assert _espacio(cuerpo, "UNO-PUN-02")["estado"] == "se_libera"
+
+    vencen = [r for r in cuerpo["recomendaciones"] if r["tipo"] == "contrato_por_vencer"]
+    assert [r["id"] for r in vencen] == ["contrato_por_vencer:UNO-PUN-01"]
+    assert vencen[0]["prioridad"] == "alta"
+    assert "(en 8 días)" in vencen[0]["explicacion"]
+    assert _por(cuerpo["proveedores"], "nombre", "Alpina")["contratos_por_vencer_60d"] == 1
+    assert _por(cuerpo["proveedores"], "nombre", "Bimbo")["contratos_por_vencer_60d"] == 0
+    assert "UNO-PUN-02" in [o["codigo"] for o in cuerpo["oportunidades"]]

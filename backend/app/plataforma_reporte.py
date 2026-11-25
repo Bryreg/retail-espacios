@@ -361,8 +361,8 @@ CATALOGO = [
     {
         "clave": "espacio_estado",
         "nombre": "Estado del espacio en el período",
-        "definicion": "Si el espacio está ocupado, libre o se libera dentro del período consultado (el contrato que lo ocupa vence antes de que termine).",
-        "fuente": "layout_snapshots, space_leases",
+        "definicion": "Si el espacio está ocupado, libre, se libera dentro del período consultado (el contrato que lo ocupa vence antes de que termine) o está reservado (tiene una reserva vigente: ni vencida ni cancelada). De la reserva sólo se mira que existe y hasta cuándo vale; nunca a quién se le reservó, por cuánto ni sus notas.",
+        "fuente": "layout_snapshots, space_leases, reservas_de_espacio",
         "finalidad": "asesoria",
         "endpoints": ["detalle"],
         "tratamiento": "exacto",

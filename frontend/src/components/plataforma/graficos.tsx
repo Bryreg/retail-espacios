@@ -355,6 +355,9 @@ function Anotaciones({
 const COL_ESTADO: Record<EspacioDetalle["estado"], string> = {
   ocupado: "var(--ocupado)",
   se_libera: "var(--entra)",
+  /* «Reservado» va en el azul de la app (`--reservado`, Supervisar y el
+     Plano de la sede): una reserva viva, que no es libre ni es contrato. */
+  reservado: "var(--reservado)",
   libre: "var(--libre)",
 };
 
@@ -418,6 +421,7 @@ interface EstadoSede {
   sede: string;
   ocupado: number;
   se_libera: number;
+  reservado: number;
   libre: number;
   total: number;
 }
@@ -427,7 +431,7 @@ function estadosPorSede(espacios: EspacioDetalle[]): EstadoSede[] {
   for (const e of espacios) {
     let o = m.get(e.sede);
     if (!o) {
-      o = { sede: e.sede, ocupado: 0, se_libera: 0, libre: 0, total: 0 };
+      o = { sede: e.sede, ocupado: 0, se_libera: 0, reservado: 0, libre: 0, total: 0 };
       m.set(e.sede, o);
     }
     o[e.estado]++;
@@ -437,9 +441,10 @@ function estadosPorSede(espacios: EspacioDetalle[]): EstadoSede[] {
 }
 
 /** La misma definición que `SedeDetalle.ocupacion_pct` del backend: un espacio
- *  que se libera dentro del periodo está OCUPADO hoy. */
+ *  que se libera dentro del periodo está OCUPADO hoy, y uno reservado tampoco
+ *  está libre. Es todo lo que no es «libre». */
 function ocupacionSede(a: EstadoSede): number {
-  return a.total === 0 ? 0 : ((a.ocupado + a.se_libera) / a.total) * 100;
+  return a.total === 0 ? 0 : ((a.total - a.libre) / a.total) * 100;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -970,6 +975,7 @@ export function BarrasSedes({
                 { k: "t", t: "Espacios", num: true },
                 { k: "o", t: "Ocupado", num: true },
                 { k: "l", t: "Se libera", num: true },
+                { k: "r", t: "Reservado", num: true },
                 { k: "f", t: "Libre", num: true },
                 { k: "p", t: "Ocupación", num: true },
               ],
@@ -978,6 +984,7 @@ export function BarrasSedes({
                 t: num(a.total),
                 o: num(a.ocupado),
                 l: num(a.se_libera),
+                r: num(a.reservado),
                 f: num(a.libre),
                 p: pct(ocupacionSede(a)),
               })),
@@ -990,7 +997,7 @@ export function BarrasSedes({
           const y = 10 + i * fila;
           const h = 20;
           let x = X0;
-          const tramos = (["ocupado", "se_libera", "libre"] as const).map((k) => {
+          const tramos = (["ocupado", "se_libera", "reservado", "libre"] as const).map((k) => {
             const w = esc(a[k]);
             const t = { k, x, w };
             x += w;
@@ -1022,6 +1029,7 @@ export function BarrasSedes({
           items={[
             { t: ESTADO_TXT.ocupado, c: "var(--ocupado)" },
             { t: ESTADO_TXT.se_libera, c: "var(--entra)" },
+            ...(arr.some((a) => a.reservado > 0) ? [{ t: ESTADO_TXT.reservado, c: "var(--reservado)" }] : []),
             { t: ESTADO_TXT.libre, c: "var(--libre)" },
             ...(promedioPct !== null
               ? [
@@ -1052,12 +1060,13 @@ export function BarrasSedes({
 //     marcas señalan un lugar: el bloque verde de la góndola ES el hallazgo.
 // ═══════════════════════════════════════════════════════════════════════════
 
-type TonoUnidad = "libre" | "se_libera" | "ocupado" | "dato" | "dato-hueco" | "resto";
+type TonoUnidad = "libre" | "se_libera" | "ocupado" | "reservado" | "dato" | "dato-hueco" | "resto";
 
 const COL_UNIDAD: Record<TonoUnidad, { fill: string; hueco?: boolean }> = {
   libre: { fill: "var(--libre)" },
   se_libera: { fill: "var(--entra)" },
   ocupado: { fill: "var(--ocupado)" },
+  reservado: { fill: "var(--reservado)" },
   dato: { fill: "var(--dato)" },
   "dato-hueco": { fill: "var(--dato)", hueco: true },
   resto: { fill: "var(--resto)" },
@@ -1075,7 +1084,7 @@ interface GrupoUnidades {
 /** `DetalleCliente.espacios` + `resumen_por_tipo` → un grupo por tipo, lo
  *  ocupado primero, los tipos más grandes arriba. */
 export function unidadesPorTipo(espacios: EspacioDetalle[], resumen: ResumenTipoDetalle[]): GrupoUnidades[] {
-  const orden: Record<EspacioDetalle["estado"], number> = { ocupado: 0, se_libera: 1, libre: 2 };
+  const orden: Record<EspacioDetalle["estado"], number> = { ocupado: 0, se_libera: 1, reservado: 2, libre: 3 };
   return resumen
     .slice()
     .sort((a, b) => b.total - a.total)
@@ -1732,16 +1741,13 @@ export function RielVencimientos({
   /** `DetalleCliente.hasta` (`"YYYY-MM-DD"`): el fin del periodo. */
   hasta: string;
   /** El día que representa el CERO del riel, `"YYYY-MM-DD"`. Tiene que ser el
-   *  mismo desde el que el backend cuenta `dias_para_vencer`, que es
-   *  `(contrato.fin − desde).days` — o sea `DetalleCliente.desde`, el primer
-   *  día del periodo, NO la fecha de hoy. Con la fecha de hoy el corte de fin
-   *  de periodo cae unos días antes de donde va y un contrato que vence dentro
-   *  del mes aparece del lado de afuera. Sin este dato el corte no se dibuja
-   *  (nunca se adivina). */
+   *  mismo desde el que el backend cuenta `dias_para_vencer`, que desde el
+   *  2026-11-25 es HOY en Colombia (`(contrato.fin − hoy).days`; antes era el
+   *  primer día del periodo, y un contrato que vencía en 8 días salía «a 32»).
+   *  Quien llama pasa `hoyEnColombia()` (`utils/canon.ts`). Sin este dato el
+   *  corte de fin de periodo no se dibuja (nunca se adivina). */
   hoy?: string;
-  /** Cómo se rotula ese cero. El default es «hoy» para no cambiarle el dibujo
-   *  a nadie; con el cero en el primer día del periodo, quien llama pasa esa
-   *  fecha («1 sep»), que es lo que el eje dice de verdad. */
+  /** Cómo se rotula ese cero: «hoy». */
   etiquetaOrigen?: string;
   dias?: number;
   titulo?: string;
@@ -1753,7 +1759,8 @@ export function RielVencimientos({
   tablaAbierta?: boolean;
 }) {
   const vencen = espacios
-    .filter((e) => e.contrato !== null && e.contrato.dias_para_vencer <= dias)
+    // Lo ya vencido (días negativos) no «vence»: no entra al riel.
+    .filter((e) => e.contrato !== null && e.contrato.dias_para_vencer >= 0 && e.contrato.dias_para_vencer <= dias)
     .map((e) => ({
       codigo: e.codigo,
       sede: e.sede,
@@ -2045,11 +2052,19 @@ export function BarrasDivergentes({
 
 /** Las claves de estado y de adopción, para pasarlas a `Unidades`. La palabra
  *  siempre acompaña al color: el color no lleva un dato solo. */
-export const CLAVE_ESTADOS: Array<{ t: string; c: string; forma?: "rect" | "hueco" }> = [
+const CLAVE_ESTADOS: Array<{ t: string; c: string; forma?: "rect" | "hueco" }> = [
   { t: ESTADO_TXT.ocupado, c: "var(--ocupado)" },
   { t: ESTADO_TXT.se_libera, c: "var(--entra)" },
   { t: ESTADO_TXT.libre, c: "var(--libre)" },
 ];
+
+/** La clave de estados con «reservado», para cuando alguno lo está: sin
+ *  reservas la clave no nombra un color que no se ve. */
+export function claveEstados(espacios: EspacioDetalle[]): Array<{ t: string; c: string; forma?: "rect" | "hueco" }> {
+  return espacios.some((e) => e.estado === "reservado")
+    ? [...CLAVE_ESTADOS.slice(0, 2), { t: ESTADO_TXT.reservado, c: "var(--reservado)" }, CLAVE_ESTADOS[2]]
+    : CLAVE_ESTADOS;
+}
 
 export const CLAVE_ADOPCION: Array<{ t: string; c: string; forma?: "rect" | "hueco" }> = [
   { t: "entró en los últimos 30 días", c: "var(--dato)" },

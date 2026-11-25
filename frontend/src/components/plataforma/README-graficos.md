@@ -78,7 +78,7 @@ partir la barra en los tres estados.
 <Unidades
   grupos={GrupoUnidades[]}                   // {etiqueta, sub?, detalle?, marcas: TonoUnidad[]}
   disposicion={"filas" | "columnas"}         // filas: 254 espacios · columnas: 6 clientes
-  clave={CLAVE_ESTADOS | CLAVE_ADOPCION | …}
+  clave={claveEstados(espacios) | CLAVE_ADOPCION | …}   // claveEstados suma «reservado» sólo si hay alguno
 />
 unidadesPorTipo(espacios, resumen_por_tipo) → GrupoUnidades[]
 unidadesAdopcion(adopcion.clientes)         → GrupoUnidades[]

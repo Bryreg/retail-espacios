@@ -837,7 +837,9 @@ export interface EspacioDetalle {
   tipo: string;
   zona: string | null;
   area_m2: number | null;
-  estado: "ocupado" | "libre" | "se_libera";
+  /** `reservado` (2026-11-25): sin contrato todo el periodo y con una reserva viva
+   *  (no caducada, no cancelada). No está libre ni es una oportunidad. */
+  estado: "ocupado" | "libre" | "se_libera" | "reservado";
   contrato: ContratoEspacioDetalle | null;
   /** Vender por partes: las puertas de esta cara con contrato en el período
    *  (`NAVE-NEV-03-PU2`), cada una con el suyo. Ausente si no hay ninguna.

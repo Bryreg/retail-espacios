@@ -751,7 +751,7 @@ console.log("\n[5] `--libre / --entra / --ocupado` no codifican nada que no sea 
      Para buscar la palabra se limpian antes los `var(--…)` y los hex, si no
      `var(--ocupado)` se anclaría a sí mismo. */
   const limpiar = (t) => t.replace(/var\(--[a-z0-9-]+\)/g, " ").replace(/#[0-9A-Fa-f]{6}\b/g, " ");
-  const PALABRA_ESTADO = /\b(libre|se_libera|se libera|ocupado|ocupados|ESTADO_TXT|MarcaEstado|CLAVE_ESTADOS?)\b|\bestado\b(?!_cuenta)/;
+  const PALABRA_ESTADO = /\b(libre|se_libera|se libera|ocupado|ocupados|ESTADO_TXT|MarcaEstado|CLAVE_ESTADOS?|claveEstados)\b|\bestado\b(?!_cuenta)/;
   const NO_ES_ESTADO = /prioridad|se[nñ]al|clasificacion|estado_cuenta|fantasma|dormida|adopci|cobra_debajo|urgencia/i;
 
   /* La única excepción declarada, con su razón. «Mes en curso · parcial»

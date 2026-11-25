@@ -418,8 +418,8 @@ function Hallazgos({ detalle }: { detalle: DetalleCliente }) {
       <li>
         <b>Lo que vence.</b>{" "}
         {vence.length === 0
-          ? "Ningún contrato sobre el plano vence en la ventana de 60 días del periodo."
-          : `${plural(vence.length, "contrato vence", "contratos vencen")} en la ventana de 60 días del periodo, por ${plata(enRiesgo)} al mes; el primero, ${vence[0].espacio.codigo}, el ${fechaCorta(vence[0].espacio.contrato?.fin)}.`}
+          ? "Ningún contrato sobre el plano vence en los próximos 60 días."
+          : `${plural(vence.length, "contrato vence", "contratos vencen")} en los próximos 60 días, por ${plata(enRiesgo)} al mes; el primero, ${vence[0].espacio.codigo}, el ${fechaCorta(vence[0].espacio.contrato?.fin)}.`}
       </li>
       {primeras.length === 0 ? (
         <li>Sin hallazgos este periodo.</li>

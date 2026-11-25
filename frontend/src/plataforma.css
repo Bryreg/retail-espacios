@@ -377,6 +377,7 @@ html[data-tema="oscuro"] .plat {
 .plat-pt--libre { background: var(--libre); }
 .plat-pt--se-libera { background: var(--entra); }
 .plat-pt--ocupado { background: var(--ocupado); }
+.plat-pt--reservado { background: var(--reservado); }
 .plat-pt--dato { background: var(--dato); }
 .plat-pt--dato-tenue { background: var(--dato-tenue); }
 .plat-pt--resto { background: var(--resto); }

@@ -346,16 +346,23 @@ def _rango(anio_mes=None):
 def _contratos_a(desde: date):
     """``(codigo, proveedor, marca, ini, fin, canon, activo)``.
 
-    Tres del período (uno que se libera adentro, con 15 días para vencer) y uno
-    histórico ya vencido, que sólo existe para que los movimientos de los 12
-    meses tengan algo que contar.
+    Tres del período (uno que se libera adentro y vence dentro de 15 días
+    CONTADOS DESDE HOY, como cuenta el detalle desde 2026-11-25: el fin es
+    el menor entre hoy + 15 y el último día del período, así que se libera
+    adentro y todavía no venció, sea el día del mes que sea) y uno histórico
+    ya vencido, que sólo existe para que los movimientos de los 12 meses
+    tengan algo que contar.
     """
+    from app.fechas import hoy
+
+    hasta = _rango()[1]
+    fin_gondola = min(hasta, max(hoy(), desde) + timedelta(days=15))
     return [
         (f"{SLUG_A.upper()}-PUN-01".replace(f"{SLUG_A.upper()}-", "ALFA-"),
          PROVEEDOR_A, MARCA_A, desde - timedelta(days=200), desde + timedelta(days=400),
          CANON_A_PUNTA, True),
         ("ALFA-GON-01-B", PROVEEDOR_A, MARCA_A,
-         desde - timedelta(days=40), desde + timedelta(days=15), CANON_A_GONDOLA, True),
+         desde - timedelta(days=40), fin_gondola, CANON_A_GONDOLA, True),
         ("ALFA-NEV-01", PROVEEDOR_A2, None,
          desde - timedelta(days=100), desde + timedelta(days=300), CANON_A_NEVERA, True),
         # Vencido hace medio año: fuera del período, adentro de los movimientos.

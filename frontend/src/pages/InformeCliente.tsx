@@ -377,7 +377,7 @@ function Hoja({
           valor={der.ocupacionPct === null ? "sin dato" : pct(der.ocupacionPct)}
           contexto={[
             <>
-              {num(der.ocupados + der.seLiberan)} de {num(der.espacios.length)} espacios
+              {num(der.espacios.length - der.libres)} de {num(der.espacios.length)} espacios
             </>,
             anterior && anterior.ocupacion_pct !== null && der.ocupacionPct !== null ? (
               <>

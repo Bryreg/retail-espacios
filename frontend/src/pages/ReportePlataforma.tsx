@@ -117,6 +117,7 @@ const FUENTES_EN_PALABRAS: readonly [RegExp, string][] = [
   [/suppliers\.name/g, "el nombre del proveedor"],
   [/layout_snapshots/g, "los planos de las sedes"],
   [/space_leases/g, "los contratos"],
+  [/reservas_de_espacio/g, "las reservas de espacios"],
   [/suppliers/g, "los proveedores"],
   [/membresias/g, "las personas con acceso"],
   [/estados_cliente/g, "el estado de la cuenta"],

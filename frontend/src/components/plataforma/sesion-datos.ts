@@ -127,7 +127,7 @@ interface RepartoSede {
 function repartoPorSede(espacios: EspacioDetalle[], tipo: string): RepartoSede[] {
   const m = new Map<string, RepartoSede>();
   for (const e of espacios) {
-    if (e.tipo !== tipo || e.estado === "ocupado") continue;
+    if (e.tipo !== tipo || e.estado === "ocupado" || e.estado === "reservado") continue;
     let g = m.get(e.sede);
     if (!g) {
       g = { sede: e.sede, libres: 0, seLiberan: 0, total: 0 };
@@ -168,6 +168,9 @@ export interface Derivado {
   espacios: EspacioDetalle[];
   ocupados: number;
   seLiberan: number;
+  /** Con una reserva viva y sin contrato todo el periodo: no está libre ni en
+   *  oferta (desde 2026-11-25; antes salía libre). */
+  reservados: number;
   libres: number;
   /** Lo que puede vender hoy: libres + los que se liberan dentro del periodo. */
   enOferta: number;
@@ -231,6 +234,7 @@ export function derivar(d: DetalleCliente): Derivado {
   const ocupados = espacios.filter((e) => e.estado === "ocupado").length;
   const seLiberan = espacios.filter((e) => e.estado === "se_libera").length;
   const libres = espacios.filter((e) => e.estado === "libre").length;
+  const reservados = espacios.filter((e) => e.estado === "reservado").length;
   const contratos = d.proveedores.reduce((s, p) => s + p.espacios, 0);
   const ingresoMes = d.proveedores.reduce((s, p) => s + p.canon_total, 0);
   const recsDe = (t: TipoRecomendacion) => d.recomendaciones.filter((r) => r.tipo === t);
@@ -243,9 +247,11 @@ export function derivar(d: DetalleCliente): Derivado {
     espacios,
     ocupados,
     seLiberan,
+    reservados,
     libres,
     enOferta: libres + seLiberan,
-    ocupacionPct: espacios.length === 0 ? null : ((ocupados + seLiberan) / espacios.length) * 100,
+    // Todo lo que no está libre, como `SedeDetalle.ocupacion_pct` del backend.
+    ocupacionPct: espacios.length === 0 ? null : ((espacios.length - libres) / espacios.length) * 100,
     contratos,
     // Las puertas vendidas son contratos sobre el plano, como las caras; y
     // las piezas (la bahía de una caja, el forro de una columna) también,
@@ -255,8 +261,10 @@ export function derivar(d: DetalleCliente): Derivado {
     canonPromedio: contratos === 0 ? null : ingresoMes / contratos,
     gruposOportunidad: agruparOportunidades(d.oportunidades),
     // Con las puertas y las piezas vendidas: cada una vence por su lado, con su código.
+    // `dias_para_vencer` se cuenta desde HOY (2026-11-25); lo que ya venció
+    // (negativo) no «vence»: su espacio está en oferta.
     porVencer: contratosSobreElPlano(d)
-      .filter((e) => e.contrato.dias_para_vencer <= VENTANA_VENCIMIENTO)
+      .filter((e) => e.contrato.dias_para_vencer >= 0 && e.contrato.dias_para_vencer <= VENTANA_VENCIMIENTO)
       .map((e) => ({ espacio: e, dias: e.contrato!.dias_para_vencer }))
       .sort((a, b) => a.dias - b.dias),
     valor: {

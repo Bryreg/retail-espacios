@@ -2083,6 +2083,31 @@ salud), `frontend/scripts/probar-consola.mjs` (Hoy, Ajustes, el menú y cuándo 
 `probar-plataforma` suma las piezas nuevas al área (y declara el correo de quien pidió activar).
 Paso a paso de dónde está cada cosa: `docs/operacion.md` §18.
 
+#### Dos correcciones de la asesoría (2026-11-25, aprobadas por el dueño)
+
+- **Una reserva viva ya no sale libre.** El detalle (`app/plataforma_detalle.py`) no miraba las
+  reservas: una punta reservada en Vender salía «libre», entraba en `oportunidades` y en
+  `espacio_libre`, y se le ofrecía a otro proveedor. Ahora `reservas_vivas_por_codigo` lee de
+  `reservas_de_espacio` **sólo el código del espacio** de las reservas vivas (`estado = "viva"`,
+  `caduca ≥ hoy`, `hasta ≥ hoy`: la misma noción de `GET /spaces/comercial` y de
+  `services/reservas.es_viva`), y un espacio sin contrato todo el periodo con una reserva viva sale
+  **`estado: "reservado"`** (valor nuevo del enum; `contrato: null`). No es libre, no es oportunidad,
+  cuenta en `ocupados` de su sede (`ocupados` = todo lo que no es `libre`) y se dibuja con el azul de
+  «Reservado» de la app (`--reservado`, `claveEstados`). Una reserva sobre una puerta reserva su cara.
+  **Es una lectura nueva de la base del cliente**: el catálogo del reporte lo declara en
+  `espacio_estado` (definición y fuente `…, reservas_de_espacio`; `ReportePlataforma` lo traduce «las
+  reservas de espacios»). **La política no se tocó** (§5.3 (a) dice «ocupado o libre»): decisión
+  pendiente del dueño. No entran las reservas provisionales de una participación (reservan un %, no
+  la cara).
+- **Los días para vencer se cuentan desde hoy.** `dias_para_vencer` era `(fin − desde).days`, con
+  `desde` el primer día del periodo: el 25 de noviembre, un contrato que vencía en 8 días salía «en 32
+  días». Ahora es `(fin − hoy).days` con `hoy` de `app.fechas` (Colombia), negativo si ya venció. La
+  recomendación `contrato_por_vencer` y `contratos_por_vencer_60d` miran `0 ≤ días ≤ 60`: lo que ya
+  venció dentro del periodo no «vence» (su espacio está en oferta, `se_libera`). En la sesión el riel
+  pone su cero en hoy (`hoyEnColombia()`), con los mismos contratos que `der.porVencer` (caras,
+  puertas y piezas). Pruebas: `test_plataforma_detalle.py` (sección 9), y los números de vencimiento
+  de la siembra corregidos (15 sep: 107, 5 y 15 días).
+
 ### Organización por rol (2026-11-24)
 
 Pedido del dueño: «que cada persona tenga a mano lo que necesita para su trabajo». Quien administra

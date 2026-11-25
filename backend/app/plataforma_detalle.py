@@ -74,6 +74,7 @@ from app.plataforma_metricas import (
 # no está en el registro tiene que dar el mismo 404 con el mismo texto fijo en
 # los cuatro endpoints que hoy miran un cliente por su código.
 from app.plataforma_tendencia import ClienteDesconocido
+from app.fechas import hoy as hoy_en_colombia
 from app.services.layout_lookup import _huella
 from app.services.partes import es_division, es_participacion, es_pieza, partir_codigo
 
@@ -237,6 +238,34 @@ def _zona_y_area(db) -> dict[str, tuple]:
 
     filas = fuera_el_ejemplo(db, db.query(Space.code, Space.zone, Space.area_m2)).all()
     return {(codigo or "").strip().upper(): (zona, area) for codigo, zona, area in filas}
+
+
+def reservas_vivas_por_codigo(db, dia: date) -> set[str]:
+    """Los códigos (``SEDE-CODE``, en mayúsculas) con una reserva VIVA de una
+    cara entera o de una parte: ``estado = "viva"``, ``caduca ≥ hoy`` y
+    ``hasta ≥ hoy`` — la misma noción con que ``GET /spaces/comercial`` da la
+    cara tomada y ``services/reservas.es_viva`` la deja confirmar (no
+    caducada, no cancelada ni confirmada).
+
+    SÓLO el código del espacio: ni el proveedor de la reserva, ni su valor,
+    ni sus notas, ni su correo, ni ids. Se declara en el catálogo del reporte
+    (``espacio_estado``, fuente ``reservas_de_espacio``). Las reservas
+    provisionales de una PARTICIPACIÓN de cara no entran: reservan un
+    porcentaje, no la cara.
+    """
+    from app.models.models import Space
+    from app.models.vender import ReservaDeEspacio
+
+    from app.services.sede_de_ejemplo import fuera_el_ejemplo
+
+    filas = fuera_el_ejemplo(
+        db,
+        db.query(Space.code)
+        .join(ReservaDeEspacio, ReservaDeEspacio.space_id == Space.id)
+        .filter(ReservaDeEspacio.estado == "viva", ReservaDeEspacio.caduca >= dia,
+                ReservaDeEspacio.hasta >= dia),
+    ).all()
+    return {(codigo or "").strip().upper() for (codigo,) in filas if codigo}
 
 
 # ─── El benchmark de plataforma ───────────────────────────────────────────────
@@ -465,10 +494,15 @@ def _contrato_publicado(contratos: list) -> "_Contrato | None":
     return max(contratos, key=lambda c: (c.fin, c.canon, c.proveedor))
 
 
-def _contrato_publico(contrato: "_Contrato", desde: date) -> dict:
+def _contrato_publico(contrato: "_Contrato", desde: date, dia: date) -> dict:
     """El contrato tal como sale al JSON. Nombre SANEADO, marca saneada por el
     mismo camino (es el otro texto libre que el cliente teclea), plata
-    redondeada y fechas en ISO. Ni ``notes``, ni ids, ni la fila."""
+    redondeada y fechas en ISO. Ni ``notes``, ni ids, ni la fila.
+
+    ``dias_para_vencer`` se cuenta desde ``dia`` —HOY, el día de Colombia
+    (``app.fechas.hoy``)—, no desde el primer día del período: contado desde
+    ``desde``, un contrato que vencía en 8 días salía «en 32 días» a fin de mes
+    (2026-11-25). Negativo si ya venció."""
     marca = sanear_nombre_proveedor(contrato.marca) if contrato.marca else ""
     return {
         "proveedor": sanear_nombre_proveedor(contrato.proveedor),
@@ -476,14 +510,15 @@ def _contrato_publico(contrato: "_Contrato", desde: date) -> dict:
         "canon_mensual": _plata(contrato.canon),
         "inicio": contrato.inicio.isoformat(),
         "fin": contrato.fin.isoformat(),
-        "dias_para_vencer": (contrato.fin - desde).days,
+        "dias_para_vencer": (contrato.fin - dia).days,
         "arranca_en_periodo": contrato.inicio >= desde,
     }
 
 
 def _armar_espacios(mapa_tipos: dict, fixtures: dict, geo: dict,
                     publicados: dict, desde: date, hasta: date,
-                    partes: dict | None = None) -> list[dict]:
+                    partes: dict | None = None, dia: date | None = None,
+                    reservados: set | None = None) -> list[dict]:
     """Un objeto por CARA comercializable del plano, ordenado por sede y código.
 
     El universo de espacios son las claves de ``mapa_tipos`` —las mismas caras
@@ -502,8 +537,17 @@ def _armar_espacios(mapa_tipos: dict, fixtures: dict, geo: dict,
     vendida hasta el 15 con la puerta 2 vendida desde el 16 no «se libera» el
     15 —el servidor no deja venderla entera hasta que termine la puerta—, así
     que no es una oportunidad ni se le ofrece a nadie.
+
+    ``reservados``: los códigos con una reserva VIVA (``reservas_vivas_por_codigo``).
+    Un espacio que no está ocupado todo el período y tiene una reserva viva
+    sale ``reservado``: no está libre (la app lo da tomado) y no es una
+    oportunidad. Una reserva viva sobre una puerta reserva su cara: no se le
+    ofrece entera a nadie.
     """
     partes = partes or {}
+    dia = dia or desde
+    reservados = reservados or set()
+    caras_reservadas = {partir_codigo(c).cara_entera for c in reservados} | set(reservados)
     por_cara: dict[str, list] = {}
     for codigo in partes:
         p = partir_codigo(codigo)
@@ -532,6 +576,8 @@ def _armar_espacios(mapa_tipos: dict, fixtures: dict, geo: dict,
             estado = "se_libera"
         else:
             estado = "ocupado"
+        if estado != "ocupado" and codigo in caras_reservadas:
+            estado = "reservado"
         espacio = {
             "codigo": codigo,
             "sede": sede,
@@ -541,7 +587,7 @@ def _armar_espacios(mapa_tipos: dict, fixtures: dict, geo: dict,
             "zona": _zona_de(codigo, geo),
             "area_m2": _area_de(codigo, fixture, geo),
             "estado": estado,
-            "contrato": _contrato_publico(contrato, desde) if contrato is not None else None,
+            "contrato": _contrato_publico(contrato, desde, dia) if contrato is not None else None,
         }
         # Sólo si hay puertas con contrato: una cara sin partes sale con las
         # mismas claves de siempre (`test_detalle_ataques` las fija).
@@ -551,7 +597,7 @@ def _armar_espacios(mapa_tipos: dict, fixtures: dict, geo: dict,
                     "parte": p.parte.sufijo,
                     "codigo": c,
                     "codigo_corto": f"{_codigo_corto(codigo, sede)}{c[len(p.base):]}",
-                    "contrato": _contrato_publico(publicados[c], desde),
+                    "contrato": _contrato_publico(publicados[c], desde, dia),
                 }
                 for c, p in vendidas
             ]
@@ -561,7 +607,8 @@ def _armar_espacios(mapa_tipos: dict, fixtures: dict, geo: dict,
 
 def _armar_sedes(espacios: list[dict]) -> list[dict]:
     """Una fila por sede CON PLANO, alfabética. ``ocupados`` incluye a los que
-    se liberan dentro del período: durante el período están tomados."""
+    se liberan dentro del período (durante el período están tomados) y a los
+    reservados: lo que no es ``libre``. ``libres`` es sólo lo libre."""
     por_sede: dict[str, list] = {}
     for e in espacios:
         por_sede.setdefault(e["sede"], []).append(e)
@@ -583,7 +630,8 @@ def _armar_sedes(espacios: list[dict]) -> list[dict]:
 def _armar_resumen_por_tipo(espacios: list[dict], mapa_tipos: dict, tarifas: dict,
                             partes: dict | None = None,
                             publicados: dict | None = None,
-                            por_ventas: set | None = None) -> list[dict]:
+                            por_ventas: set | None = None,
+                            reservados: set | None = None) -> list[dict]:
     """Total, ocupados, libres y la estadística de canon por tipo de espacio.
 
     ``canon_promedio`` / ``canon_minimo`` / ``canon_maximo`` salen de los
@@ -601,6 +649,7 @@ def _armar_resumen_por_tipo(espacios: list[dict], mapa_tipos: dict, tarifas: dic
     entra a la estadística: no tienen un valor fijo que promediar.
     """
     por_ventas = por_ventas or set()
+    reservados = reservados or set()
     sedes_por_tipo: dict[str, set] = {}
     for sede, tipo in mapa_tipos.values():
         sedes_por_tipo.setdefault(tipo, set()).add(sede)
@@ -628,7 +677,8 @@ def _armar_resumen_por_tipo(espacios: list[dict], mapa_tipos: dict, tarifas: dic
         tapada = es_division(partida.parte) and partida.cara_entera in publicados
         por_tipo.setdefault(clase, []).append({
             "codigo": codigo,
-            "estado": "ocupado" if (propio is not None or tapada) else "libre",
+            "estado": ("ocupado" if (propio is not None or tapada)
+                       else "reservado" if codigo in reservados else "libre"),
             "contrato": {"canon_mensual": _plata(propio.canon)} if propio is not None else None,
         })
 
@@ -654,7 +704,7 @@ def _armar_resumen_por_tipo(espacios: list[dict], mapa_tipos: dict, tarifas: dic
     return salida
 
 
-def _armar_piezas(partes: dict, publicados: dict, desde: date) -> list[dict]:
+def _armar_piezas(partes: dict, publicados: dict, desde: date, dia: date | None = None) -> list[dict]:
     """Las PIEZAS con contrato en el período (la bahía de impulso de una caja,
     el forro de una columna), con su contrato público.
 
@@ -676,7 +726,7 @@ def _armar_piezas(partes: dict, publicados: dict, desde: date) -> list[dict]:
             "codigo_corto": _codigo_corto(codigo, sede),
             "sede": sede,
             "tipo": clase,
-            "contrato": _contrato_publico(contrato, desde),
+            "contrato": _contrato_publico(contrato, desde, dia or desde),
         })
     return salida
 
@@ -684,7 +734,8 @@ def _armar_piezas(partes: dict, publicados: dict, desde: date) -> list[dict]:
 # ─── Los proveedores del cliente ──────────────────────────────────────────────
 
 def _indice_de_proveedores(del_periodo: list, historicos: list, mapa_tipos: dict,
-                           desde: date, por_ventas: set | None = None) -> list[dict]:
+                           desde: date, por_ventas: set | None = None,
+                           dia: date | None = None) -> list[dict]:
     """Un registro por proveedor con contratos en el período.
 
     **Se agrupa por el nombre CRUDO y se publica el saneado**, exactamente como
@@ -702,6 +753,7 @@ def _indice_de_proveedores(del_periodo: list, historicos: list, mapa_tipos: dict
     sólo tiene de ésos).
     """
     por_ventas = por_ventas or set()
+    dia = dia or desde
     indice: dict[str, dict] = {}
     for c in del_periodo:
         if not c.proveedor:
@@ -730,7 +782,8 @@ def _indice_de_proveedores(del_periodo: list, historicos: list, mapa_tipos: dict
         else:
             registro["sedes"].add(entrada[0])
             registro["tipos"].add(entrada[1])
-        if (c.fin - desde).days <= DIAS_POR_VENCER:
+        # Desde HOY, como `dias_para_vencer`: lo que ya venció no «vence».
+        if 0 <= (c.fin - dia).days <= DIAS_POR_VENCER:
             registro["por_vencer"] += 1
 
     primeros: dict[str, date] = {}
@@ -880,7 +933,7 @@ def _armar_oportunidades(espacios: list[dict], precios: dict, indice: list[dict]
     juego al que menos."""
     salida = []
     for e in espacios:
-        if e["estado"] == "ocupado":
+        if e["estado"] in ("ocupado", "reservado"):
             continue
         precio, origen = precios.get(e["tipo"], (None, None))
         salida.append({
@@ -932,7 +985,7 @@ def _rec_espacio_libre(espacios, precios, indice, ingreso) -> list[dict]:
     se le vende "tres puntas", no tres veces "una punta"."""
     por_tipo: dict[str, list] = {}
     for e in espacios:
-        if e["estado"] != "ocupado":
+        if e["estado"] not in ("ocupado", "reservado"):
             por_tipo.setdefault(e["tipo"], []).append(e)
 
     salida = []
@@ -969,8 +1022,11 @@ def _rec_espacio_libre(espacios, precios, indice, ingreso) -> list[dict]:
     return salida
 
 
-def _rec_por_vencer(publicados: dict, mapa_tipos: dict, desde: date, ingreso: float) -> list[dict]:
-    """Una por espacio cuyo contrato del período vence dentro de la ventana.
+def _rec_por_vencer(publicados: dict, mapa_tipos: dict, dia: date, ingreso: float) -> list[dict]:
+    """Una por espacio cuyo contrato del período vence dentro de la ventana,
+    contada desde HOY (``dia``): de 0 a ``DIAS_POR_VENCER`` días. Lo que ya
+    venció dentro del período no «vence»: su espacio ya está en oferta
+    (``se_libera``) y cuenta como oportunidad.
 
     Los códigos FUERA del plano entran también: el espacio no está dibujado,
     pero el contrato existe y la plata se pierde igual si nadie lo renueva.
@@ -978,8 +1034,8 @@ def _rec_por_vencer(publicados: dict, mapa_tipos: dict, desde: date, ingreso: fl
     salida = []
     for codigo in sorted(publicados):
         contrato = publicados[codigo]
-        dias = (contrato.fin - desde).days
-        if dias > DIAS_POR_VENCER:
+        dias = (contrato.fin - dia).days
+        if dias < 0 or dias > DIAS_POR_VENCER:
             continue
         tipo = mapa_tipos.get(codigo, (None, TIPO_FUERA_DEL_PLANO))[1]
         proveedor = sanear_nombre_proveedor(contrato.proveedor)
@@ -1170,7 +1226,7 @@ def _rec_arranque(espacios: list[dict], benchmark: dict) -> list[dict]:
 
 
 def _armar_recomendaciones(espacios, sedes, resumen, indice, publicados, precios,
-                           benchmark, mapa_tipos, del_periodo, desde) -> list[dict]:
+                           benchmark, mapa_tipos, del_periodo, dia) -> list[dict]:
     """La lista priorizada: qué proponerle HOY a este cliente.
 
     Orden final: prioridad (alta, media, baja), después lo que más plata pone
@@ -1183,7 +1239,7 @@ def _armar_recomendaciones(espacios, sedes, resumen, indice, publicados, precios
 
     recomendaciones = []
     recomendaciones += _rec_espacio_libre(espacios, precios, indice, ingreso)
-    recomendaciones += _rec_por_vencer(publicados, mapa_tipos, desde, ingreso)
+    recomendaciones += _rec_por_vencer(publicados, mapa_tipos, dia, ingreso)
     recomendaciones += _rec_precio_bajo(espacios, resumen, ingreso)
     recomendaciones += _rec_concentracion(indice, len(del_periodo))
     recomendaciones += _rec_sede_subutilizada(sedes, espacios, precios, ingreso)
@@ -1216,6 +1272,9 @@ def armar_detalle(slug: str, anio_mes: str) -> dict:
         raise ClienteDesconocido(slug)
 
     desde, hasta = rango_del_periodo(anio_mes)
+    # El día de hoy en Colombia (`app.fechas.hoy`, como el resto del servidor):
+    # desde acá se cuentan los días para vencer y se miran las reservas vivas.
+    dia = hoy_en_colombia()
 
     try:
         db = sesion_de(cliente)
@@ -1226,6 +1285,7 @@ def armar_detalle(slug: str, anio_mes: str) -> dict:
             crudos = _contratos_del_cliente(db)
             ventas = _contratos_por_ventas_del_cliente(db, desde, hasta)
             tarifas = _tarifas_limpias(db)
+            reservados = reservas_vivas_por_codigo(db, dia)
         finally:
             # Sólo se leyó: nada que comitear ni que revertir.
             db.close()
@@ -1248,14 +1308,16 @@ def armar_detalle(slug: str, anio_mes: str) -> dict:
     publicados = {codigo: _contrato_publicado(lista) for codigo, lista in por_codigo.items()}
     codigos_por_ventas = {codigo for codigo, c in publicados.items() if _clave_de_contrato(c) in ventas}
 
-    espacios = _armar_espacios(mapa_tipos, fixtures, geo, publicados, desde, hasta, partes)
+    espacios = _armar_espacios(mapa_tipos, fixtures, geo, publicados, desde, hasta, partes,
+                               dia, reservados)
     sedes = _armar_sedes(espacios)
-    resumen = _armar_resumen_por_tipo(espacios, mapa_tipos, tarifas, partes, publicados, codigos_por_ventas)
-    piezas = _armar_piezas(partes, publicados, desde)
+    resumen = _armar_resumen_por_tipo(espacios, mapa_tipos, tarifas, partes, publicados, codigos_por_ventas,
+                                      reservados)
+    piezas = _armar_piezas(partes, publicados, desde, dia)
     # Lo que puede tener contrato: las caras y las partes. El universo de
     # espacios sigue siendo `mapa_tipos`.
     tipos = _tipos_de_contrato(mapa_tipos, partes, (c.codigo for c in historicos))
-    indice = _indice_de_proveedores(del_periodo, historicos, tipos, desde, set(ventas))
+    indice = _indice_de_proveedores(del_periodo, historicos, tipos, desde, set(ventas), dia)
     benchmark = benchmark_por_tipo(anio_mes)
     precios = _precios_sugeridos(resumen, benchmark)
 
@@ -1283,7 +1345,7 @@ def armar_detalle(slug: str, anio_mes: str) -> dict:
         "oportunidades": _armar_oportunidades(espacios, precios, indice),
         "recomendaciones": _armar_recomendaciones(
             espacios, sedes, resumen, indice, publicados, precios, benchmark,
-            tipos, del_periodo, desde,
+            tipos, del_periodo, dia,
         ),
     }
     # Sólo si hay piezas con contrato: un cliente sin bahías ni forros

@@ -17,7 +17,7 @@ import {
   BarrasDivergentes,
   BarrasSedes,
   CLAVE_ADOPCION,
-  CLAVE_ESTADOS,
+  claveEstados,
   DosLineasConteo,
   Dumbbell,
   EjeSpread,
@@ -150,7 +150,7 @@ function Banco({ d }: { d: Ejemplo }) {
         </Caso>
 
         <Caso id="5" titulo="Unidades · una marca por espacio, agrupadas por tipo">
-          <Unidades grupos={unidadesPorTipo(det.espacios, det.resumen_por_tipo)} clave={CLAVE_ESTADOS} tabla />
+          <Unidades grupos={unidadesPorTipo(det.espacios, det.resumen_por_tipo)} clave={claveEstados(det.espacios)} tabla />
         </Caso>
 
         <Caso id="6" titulo="Unidades · una marca por cliente, agrupadas por clase de adopción">
@@ -189,7 +189,7 @@ function Banco({ d }: { d: Ejemplo }) {
           <Enfasis proveedores={nuevo.proveedores} tabla />
         </Caso>
         <Caso id="15" titulo="Cliente nuevo · unidades, todo libre">
-          <Unidades grupos={unidadesPorTipo(nuevo.espacios, nuevo.resumen_por_tipo)} clave={CLAVE_ESTADOS} tabla />
+          <Unidades grupos={unidadesPorTipo(nuevo.espacios, nuevo.resumen_por_tipo)} clave={claveEstados(nuevo.espacios)} tabla />
         </Caso>
         <Caso id="16" titulo="Medidor sin ocupación · «no es 0 %, es que no hay con qué»">
           <Medidor ocupacionPct={null} espaciosComercializables={34} tabla />

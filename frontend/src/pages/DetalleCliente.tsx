@@ -14,11 +14,12 @@ import {
   type Tendencia,
 } from "../api/plataforma";
 import { describeError } from "../api/client";
+import { hoyEnColombia } from "../utils/canon";
 import { TemaToggle } from "../tema";
 import {
   BarrasDivergentes,
   BarrasSedes,
-  CLAVE_ESTADOS,
+  claveEstados,
   DosLineasConteo,
   Dumbbell,
   Enfasis,
@@ -991,7 +992,7 @@ function Cap1({
             valor={der.ocupacionPct === null ? "sin dato" : pct(der.ocupacionPct)}
             contexto={[
               <>
-                {num(der.ocupados + der.seLiberan)} de {num(der.espacios.length)} espacios
+                {num(der.espacios.length - der.libres)} de {num(der.espacios.length)} espacios
               </>,
               <>
                 {vsCartera === null ? "sin referencia de cartera" : <b>{puntos(vsCartera)}</b>}
@@ -1138,7 +1139,7 @@ function Cap2({ ctx, fila }: { ctx: Contexto; fila: ClienteMetricas | null }) {
             </Titulillo>
             <Unidades
               grupos={unidadesPorTipo(der.espacios, detalle.resumen_por_tipo)}
-              clave={CLAVE_ESTADOS}
+              clave={claveEstados(der.espacios)}
               tabla={false}
             />
             <TablaEq rotulo={`Ver la tabla de los ${detalle.resumen_por_tipo.length} tipos de espacio`}>
@@ -1173,7 +1174,7 @@ function Cap2({ ctx, fila }: { ctx: Contexto; fila: ClienteMetricas | null }) {
                 total={{
                   t: "total",
                   n: num(der.espacios.length),
-                  o: num(der.ocupados + der.seLiberan),
+                  o: num(der.espacios.length - der.libres),
                   l: num(der.libres),
                 }}
               />
@@ -1307,19 +1308,23 @@ function Cap2({ ctx, fila }: { ctx: Contexto; fila: ClienteMetricas | null }) {
                 Riel de 60 días, no de 90: el backend mira 60. Un tercio de riel vacío se leería como «no hay
                 vencimientos», y no es cierto: es que no se miran.
               </Titulillo>
-              {/* El cero del riel es `desde`, no la fecha de hoy: el backend
-                  cuenta `dias_para_vencer` como `(fin − desde).days`. Con hoy
-                  el corte de fin de periodo cae antes de donde va y un
-                  contrato que vence dentro del mes salta al otro tramo. */}
+              {/* El cero del riel es HOY (el día de Colombia): desde el
+                  2026-11-25 el backend cuenta `dias_para_vencer` como
+                  `(fin − hoy).days`. Antes lo contaba desde el primer día del
+                  periodo y el riel ponía ahí su cero: a fin de mes, un
+                  contrato que vencía en 8 días se dibujaba «a 32». Con los
+                  mismos contratos que cuenta `der.porVencer` (caras, puertas
+                  y piezas), para que el riel y la lista no difieran. */}
               {/* La lista va DENTRO de la figura, en su `<details>`: es la
                   tabla equivalente del riel, no una tabla aparte. Las columnas
                   y el total son de acá —el riel arma otras—, así que entra por
                   `tablaNodo`. */}
+              <div data-riel-sesion>
               <RielVencimientos
-                espacios={der.espacios}
+                espacios={der.porVencer.map((x) => x.espacio)}
                 hasta={detalle.hasta}
-                hoy={detalle.desde}
-                etiquetaOrigen={fechaCorta(detalle.desde)}
+                hoy={hoyEnColombia()}
+                etiquetaOrigen="hoy"
                 resumenTabla={`Ver la lista de ${plural(der.porVencer.length, "contrato", "contratos")}, por fecha`}
                 tablaNodo={
                   <Tabla
@@ -1349,6 +1354,7 @@ function Cap2({ ctx, fila }: { ctx: Contexto; fila: ClienteMetricas | null }) {
                   />
                 }
               />
+              </div>
             </Bloque>
           </Hallazgo>
         );

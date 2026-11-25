@@ -211,8 +211,8 @@ export function tipoP(tipo: string, n: number): string {
 }
 
 /** La palabra del estado de espacio. El color NUNCA va solo (guion §3.5.7). */
-export const ESTADO_TXT: Record<"libre" | "se_libera" | "ocupado", string> = {
-  libre: "libre", se_libera: "se libera", ocupado: "ocupado",
+export const ESTADO_TXT: Record<"libre" | "se_libera" | "ocupado" | "reservado", string> = {
+  libre: "libre", se_libera: "se libera", ocupado: "ocupado", reservado: "reservado",
 };
 
 /** La palabra de la clase de adopción. Misma regla: palabra siempre. */

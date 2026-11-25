@@ -282,7 +282,7 @@ export function Cajon({
  *  Es el único lugar del documento donde el rojo, el ámbar y el verde
  *  aparecen fuera de un dibujo — y dicen exactamente lo que dicen adentro. Un
  *  chip gris acá perdería el único dato que esos tres colores codifican. */
-export function MarcaEstado({ estado, texto }: { estado: "libre" | "se_libera" | "ocupado"; texto: string }) {
+export function MarcaEstado({ estado, texto }: { estado: "libre" | "se_libera" | "ocupado" | "reservado"; texto: string }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
       <span aria-hidden className={`plat-pt plat-pt--${estado === "se_libera" ? "se-libera" : estado}`} />
