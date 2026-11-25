@@ -286,6 +286,97 @@ export function derivar(d: DetalleCliente): Derivado {
   };
 }
 
+// ─── Lo que deja de ganar al mes (2026-11-25) ──────────────────────────────
+
+interface ParteDejaDeGanar {
+  clave: string;
+  /** «Espacios libres · góndola», «Por debajo de su propio promedio», … */
+  rotulo: string;
+  monto: number;
+  /** Cuántos espacios o contratos hay detrás de la parte. */
+  n: number;
+  grupo: "libres" | "bajo_promedio" | "vencen";
+}
+
+export interface DejaDeGanar {
+  /** La suma EXACTA de `partes[].monto`, y de nada más. */
+  total: number;
+  partes: ParteDejaDeGanar[];
+  /** Espacios en oferta de un tipo sin precio de referencia: cuentan cero. */
+  sinPrecio: number;
+  /** Contratos fuera del plano que vencen: no son un espacio, quedan fuera. */
+  fueraDelPlano: number;
+}
+
+/** UNA cifra con su desglose: lo que el cliente deja de ganar al mes, con lo
+ *  que el detalle ya trae (sin la tarifa de referencia y sin datos nuevos).
+ *
+ *   · **espacios libres, por tipo**: cada espacio en oferta (libre o que se
+ *     libera en el periodo; un reservado no) a su precio sugerido
+ *     (`oportunidades[].valor_estimado_mensual`: el promedio que el cliente
+ *     ya cobra por ese tipo o, si no cobra ninguno, el de la plataforma);
+ *   · **lo que se va al vencer sin renovar**: el canon de los contratos que
+ *     vencen en los próximos 60 días (desde hoy) sobre espacios que siguen
+ *     ocupados todo el periodo (los que se liberan ya están en «libres»);
+ *   · **por debajo de su propio promedio**: en los tipos con dos contratos o
+ *     más, lo que cada contrato restante cobra por debajo del promedio de su
+ *     tipo (`resumen_por_tipo[].canon_promedio`, nunca la tarifa).
+ *
+ *  Cada espacio se cuenta UNA vez, en ese orden: un contrato que vence no
+ *  suma además su brecha, y un espacio en oferta no suma su contrato que se
+ *  va. Por eso «bajo su promedio» puede ser menor que la recomendación del
+ *  mismo nombre, que mira todos los contratos del tipo. */
+export function dejaDeGanar(d: DetalleCliente, der: Derivado): DejaDeGanar {
+  const partes: ParteDejaDeGanar[] = [];
+  const porTipo = new Map<string, { monto: number; n: number }>();
+  let sinPrecio = 0;
+  for (const o of d.oportunidades) {
+    const g = porTipo.get(o.tipo) ?? { monto: 0, n: 0 };
+    g.monto += o.valor_estimado_mensual;
+    g.n += 1;
+    porTipo.set(o.tipo, g);
+    if (o.precio_sugerido === null) sinPrecio += 1;
+  }
+  [...porTipo.entries()]
+    .sort((a, b) => b[1].monto - a[1].monto || a[0].localeCompare(b[0]))
+    .forEach(([tipo, g]) =>
+      partes.push({ clave: `libres:${tipo}`, rotulo: `libres · ${tipoN(tipo)}`, monto: g.monto, n: g.n, grupo: "libres" })
+    );
+
+  const vencen = der.porVencer.filter((x) => x.espacio.estado === "ocupado");
+  const contados = new Set(vencen.map((x) => x.espacio.codigo));
+  const montoVencen = vencen.reduce((s, x) => s + (x.espacio.contrato?.canon_mensual ?? 0), 0);
+
+  let montoBajo = 0;
+  let nBajo = 0;
+  for (const t of d.resumen_por_tipo) {
+    if (t.canon_promedio === null || t.tipo === "participacion") continue;
+    const conContrato = der.espacios.filter((e) => e.tipo === t.tipo && e.contrato !== null);
+    if (conContrato.length < 2) continue;
+    for (const e of conContrato) {
+      if (e.estado !== "ocupado" || contados.has(e.codigo)) continue;
+      const brecha = t.canon_promedio - e.contrato!.canon_mensual;
+      if (brecha > 0) {
+        montoBajo += brecha;
+        nBajo += 1;
+      }
+    }
+  }
+  if (nBajo > 0)
+    partes.push({ clave: "bajo_promedio", rotulo: "por debajo de su promedio", monto: montoBajo, n: nBajo, grupo: "bajo_promedio" });
+  if (vencen.length > 0)
+    partes.push({ clave: "vencen", rotulo: "vence en 60 días sin renovar", monto: montoVencen, n: vencen.length, grupo: "vencen" });
+
+  // Los contratos fuera del plano que vencen (`contrato_por_vencer` con un
+  // código sin espacio): son dinero, pero no un espacio con estado.
+  const sobreElPlano = new Set(contratosSobreElPlano(d).map((e) => e.codigo));
+  const fueraDelPlano = d.recomendaciones.filter(
+    (r) => r.tipo === "contrato_por_vencer" && !sobreElPlano.has(claveRec(r))
+  ).length;
+
+  return { total: partes.reduce((s, p) => s + p.monto, 0), partes, sinPrecio, fueraDelPlano };
+}
+
 // ─── La acción y la evidencia de una recomendación ─────────────────────────
 //
 // Una recomendación es una ACCIÓN con un valor, no una descripción. La acción

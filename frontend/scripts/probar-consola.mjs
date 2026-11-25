@@ -33,6 +33,9 @@ const entrada = `
   export * as Sistema from ${JSON.stringify(join(src, "components", "plataforma", "consola-sistema.tsx"))};
   export * as Asesoria from ${JSON.stringify(join(src, "components", "plataforma", "consola-asesoria.tsx"))};
   export * as Datos from ${JSON.stringify(join(src, "components", "plataforma", "cartera-datos.ts"))};
+  export * as SesionDatos from ${JSON.stringify(join(src, "components", "plataforma", "sesion-datos.ts"))};
+  export * as Graficos from ${JSON.stringify(join(src, "components", "plataforma", "graficos.tsx"))};
+  export * as Piezas from ${JSON.stringify(join(src, "components", "plataforma", "sesion-piezas.tsx"))};
 `;
 const { outputFiles } = await build({
   stdin: { contents: entrada, resolveDir: src, loader: "ts" },
@@ -258,6 +261,84 @@ try {
     const informe = leer("components/plataforma/cartera-informe.tsx");
     assert.ok(!/ColaLlamadas|btn-principal|c-cola/.test(informe));
     assert.ok(/<ColaLlamadas/.test(leer("components/plataforma/consola-asesoria.tsx")));
+  });
+
+  console.log("\n[5] el dinero que deja de ganar, la dependencia en dinero y las formas de la consola (2026-11-25)");
+  const { SesionDatos: SD, Graficos: G } = M;
+  const contrato = (canon, dias, fin = "2026-12-31") => ({
+    proveedor: "Lácteos", marca: null, canon_mensual: canon, inicio: "2026-01-01", fin, dias_para_vencer: dias, arranca_en_periodo: false,
+  });
+  const esp = (codigo, tipo, estado, c = null) => ({
+    codigo, sede: "NAVE", codigo_corto: codigo.slice(5), cara: null, tipo, zona: null, area_m2: null, estado, contrato: c,
+  });
+  const detalle = {
+    cliente: { slug: "x", nombre: "X", estado_cuenta: "activo" }, periodo: "2026-11", desde: "2026-11-01", hasta: "2026-11-30",
+    generado_en: "", sedes_con_plano: 1, sedes: [], contratos_fuera_del_plano: 0, movimientos: [], benchmark_plataforma: {},
+    espacios: [
+      esp("NAVE-GON-01", "gondola", "libre"),
+      esp("NAVE-PUN-01", "punta", "se_libera", contrato(1_500_000, 5, "2026-11-30")),
+      esp("NAVE-GON-02", "gondola", "ocupado", contrato(600_000, 200)),
+      esp("NAVE-GON-03", "gondola", "ocupado", contrato(600_000, 10)),
+      esp("NAVE-GON-04", "gondola", "ocupado", contrato(1_200_000, 300)),
+      esp("NAVE-PUN-02", "punta", "reservado"),
+    ],
+    resumen_por_tipo: [
+      { tipo: "gondola", total: 4, ocupados: 3, libres: 1, canon_promedio: 800_000, canon_minimo: 600_000, canon_maximo: 1_200_000, tarifa_configurada: true },
+      { tipo: "punta", total: 2, ocupados: 2, libres: 0, canon_promedio: 1_500_000, canon_minimo: 1_500_000, canon_maximo: 1_500_000, tarifa_configurada: true },
+    ],
+    proveedores: [
+      { nombre: "Lácteos", espacios: 3, tipos: ["gondola"], sedes: ["NAVE"], canon_total: 3_000_000, canon_promedio: 1_000_000, participacion_pct: 75, desde: null, contratos_por_vencer_60d: 2 },
+      { nombre: "Granos", espacios: 1, tipos: ["punta"], sedes: ["NAVE"], canon_total: 1_000_000, canon_promedio: 1_000_000, participacion_pct: 25, desde: null, contratos_por_vencer_60d: 0 },
+    ],
+    oportunidades: [
+      { codigo: "NAVE-PUN-01", sede: "NAVE", tipo: "punta", estado: "se_libera", precio_sugerido: 1_500_000, origen_precio: "cliente", valor_estimado_mensual: 1_500_000, candidatos: [] },
+      { codigo: "NAVE-GON-01", sede: "NAVE", tipo: "gondola", estado: "libre", precio_sugerido: 800_000, origen_precio: "cliente", valor_estimado_mensual: 800_000, candidatos: [] },
+    ],
+    recomendaciones: [],
+  };
+  probar("«lo que deja de ganar» es la suma exacta de su desglose y cuenta cada espacio una vez", () => {
+    const der = SD.derivar(detalle);
+    const r = SD.dejaDeGanar(detalle, der);
+    const por = Object.fromEntries(r.partes.map((p) => [p.clave, p.monto]));
+    // libres a su precio sugerido (el que se libera incluido); el reservado no.
+    assert.equal(por["libres:punta"], 1_500_000);
+    assert.equal(por["libres:gondola"], 800_000);
+    // vence en 60 días sobre un espacio ocupado todo el periodo: GON-03 (el que se libera ya está en libres).
+    assert.equal(por.vencen, 600_000);
+    // bajo su promedio: GON-02 (800.000 − 600.000); GON-03 no, ya cuenta como «vence».
+    assert.equal(por.bajo_promedio, 200_000);
+    assert.equal(r.total, 3_100_000);
+    assert.equal(r.total, r.partes.reduce((s, p) => s + p.monto, 0));
+    assert.equal(der.reservados, 1);
+    assert.equal(der.ocupacionPct, (5 / 6) * 100, "el reservado no está libre");
+  });
+  probar("la figura del dinero dice la cifra, el desglose y cómo se calcula; sin nada, lo dice con palabras", () => {
+    const der = SD.derivar(detalle);
+    const html = renderToStaticMarkup(h(M.Piezas.DejaDeGanarFigura, { calculo: SD.dejaDeGanar(detalle, der) }));
+    assert.ok(html.includes("$ 3.100.000") && html.includes("Cómo se calcula") && html.includes("vence en 60 días sin renovar"));
+    assert.ok(/<svg[^>]*role="img"[^>]*aria-label="Lo que deja de ganar al mes: \$ 3\.100\.000/.test(html), "el dibujo tiene su texto alternativo");
+    assert.ok(html.includes("Ver la tabla"), "y su tabla equivalente");
+    const vacio = renderToStaticMarkup(h(M.Piezas.DejaDeGanarFigura, { calculo: { total: 0, partes: [], sinPrecio: 0, fueraDelPlano: 0 } }));
+    assert.ok(vacio.includes("No deja de ganar nada") && !vacio.includes("<svg"));
+  });
+  probar("la dependencia de proveedores se lee también en dinero, sin cambiar el umbral de contratos", () => {
+    const con = renderToStaticMarkup(h(G.Enfasis, { proveedores: detalle.proveedores, lecturaDinero: true, tabla: true }));
+    assert.ok(con.includes("75,0 % del dinero") && con.includes("su parte del dinero") && con.includes("Del dinero"));
+    assert.ok(con.includes("umbral de concentración · 40 %"));
+    const sin = renderToStaticMarkup(h(G.Enfasis, { proveedores: detalle.proveedores }));
+    assert.ok(!sin.includes("del dinero"));
+  });
+  probar("las formas nuevas con cero datos no se ven rotas: lo dicen con palabras", () => {
+    const r = (c, p) => renderToStaticMarkup(h(c, p));
+    assert.ok(r(G.BarraPartes, { partes: [], vacio: "Nada que contar." }).includes("Nada que contar."));
+    assert.ok(r(G.BarraPartes, { partes: [{ t: "a", v: 0 }], vacio: "Nada." }).includes("Nada."));
+    assert.ok(r(G.MedidorChico, { valor: null, total: 1024, cifra: "x", sub: "Sin medición." }).includes("Sin medición."));
+    const uno = r(G.BarraPartes, { partes: [{ t: "activos", v: 1 }], cifra: "1 cliente" });
+    assert.ok(/role="img"/.test(uno) && uno.includes("1 · activos"), "con un solo dato, la barra entera y su palabra");
+    for (const tono of ["bien", "mal", "atencion", "sin_dato"]) {
+      const e = r(G.EstadoMarca, { tono, palabra: "Palabra" });
+      assert.ok(e.includes("<b>Palabra</b>") && e.includes('aria-hidden="true"'), `el estado «${tono}» lleva su palabra`);
+    }
   });
 } finally {
   rmSync(salida, { force: true });

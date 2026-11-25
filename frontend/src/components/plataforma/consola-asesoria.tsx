@@ -40,8 +40,11 @@ import type { FilaCola, OrdenCola } from "./cartera-datos";
 import { urgentes } from "./cartera-datos";
 import { ColaLlamadas } from "./cartera-cola";
 import { useListaLarga } from "./lista-larga";
-import { accionRec, derivar, TITULO_HALLAZGO, type Contexto } from "./sesion-datos";
+import { accionRec, dejaDeGanar, derivar, TITULO_HALLAZGO, type Contexto } from "./sesion-datos";
 import { ESTADO_CUENTA_TXT, fechaCorta, mesLargo, num, pct, plata, plural, SIN_DATO } from "./formato";
+import { claveEstados, Enfasis, EstadoMarca, MedidorChico, RielVencimientos, Unidades, unidadesPorTipo } from "./graficos";
+import { DejaDeGanarFigura } from "./sesion-piezas";
+import { hoyEnColombia } from "../../utils/canon";
 
 // ═══ La pestaña «Asesoría» ═══════════════════════════════════════════════════
 
@@ -330,6 +333,19 @@ export function ParaAsesorarlo({
                   ? " y cobra lo mismo que su propia tarifa"
                   : ` y cobra ${pct(Math.abs(m.spread_pct))} ${m.spread_pct < 0 ? "menos" : "más"} que su propia tarifa`}
               .
+              {/* La ocupación como medidor, antes de leer sus espacios (con
+                  los hallazgos leídos, abajo, va una marca por espacio). */}
+              {!detalle ? (
+                <div style={{ marginTop: "var(--s2)" }} data-asesorarlo="medidor">
+                  <MedidorChico
+                    valor={m.ocupacion_pct}
+                    total={100}
+                    cifra={m.ocupacion_pct === null ? SIN_DATO : `${pct(m.ocupacion_pct)} ocupado`}
+                    sub={`de ${plural(m.espacios_comercializables, "espacio comercializable", "espacios comercializables")}`}
+                    ancho={340}
+                  />
+                </div>
+              ) : null}
             </>
           ) : metricasDelCliente?.error ? (
             "su base no se dejó leer en las cifras de este periodo."
@@ -355,11 +371,17 @@ export function ParaAsesorarlo({
         )}
         <li data-asesorarlo="falta">
           <b>Lo que falta para poder asesorarlo.</b>{" "}
-          {falta.length === 0
-            ? m
-              ? "Nada: tiene plano, tarifa, contratos que leer y un equipo que entra."
-              : "Por su cuenta, nada; lo del negocio (plano, tarifa) se ve con sus cifras."
-            : falta.join("; ") + "."}
+          {falta.length === 0 ? (
+            <EstadoMarca tono="bien" palabra="Nada">
+              {m
+                ? "tiene plano, tarifa, contratos que leer y un equipo que entra."
+                : "por su cuenta; lo del negocio (plano, tarifa) se ve con sus cifras."}
+            </EstadoMarca>
+          ) : (
+            <EstadoMarca tono="atencion" palabra={plural(falta.length, "cosa", "cosas")}>
+              {falta.join("; ") + "."}
+            </EstadoMarca>
+          )}
         </li>
         <li data-asesorarlo="ultima">
           <b>La última sesión.</b>{" "}
@@ -404,33 +426,73 @@ export function ParaAsesorarlo({
   );
 }
 
-/** Lo principal de la sesión, en pocas líneas: lo que vence y las tres
- *  primeras recomendaciones (hallazgo y propuesta). Con las MISMAS funciones
- *  de la sesión, así que no pueden contar dos cosas distintas. */
+/** Lo principal de la sesión, en dibujos (2026-11-25): lo que deja de ganar
+ *  al mes con su desglose, la ocupación (una marca por espacio), lo que
+ *  vence (el riel de 60 días desde hoy), de quién depende (en contratos y en
+ *  dinero) y las tres primeras recomendaciones como hallazgo y propuesta. Con
+ *  las MISMAS funciones y los mismos dibujos de la sesión, así que no pueden
+ *  contar dos cosas distintas. Todo sale del detalle ya leído. */
 function Hallazgos({ detalle }: { detalle: DetalleCliente }) {
   const der = derivar(detalle);
   const ctx: Contexto = { detalle, der };
   const primeras = [...der.recomendaciones.alta, ...der.recomendaciones.media, ...der.recomendaciones.baja].slice(0, 3);
   const vence = der.porVencer;
   const enRiesgo = vence.reduce((s, x) => s + (x.espacio.contrato?.canon_mensual ?? 0), 0);
+  const top = der.proveedorTop;
+  const pesoTop = top && der.ingresoMes > 0 ? (top.canon_total / der.ingresoMes) * 100 : null;
   return (
-    <ul className="plat-lista-hoy" style={{ margin: 0 }} data-hallazgos>
-      <li>
-        <b>Lo que vence.</b>{" "}
+    <div data-hallazgos>
+      <DejaDeGanarFigura calculo={dejaDeGanar(detalle, der)} ancho={860} />
+
+      <p className="plat-frase" style={{ marginTop: "var(--s4)" }} data-hallazgo-bloque="ocupacion">
+        Ocupación: {num(der.espacios.length - der.libres)} de {plural(der.espacios.length, "espacio", "espacios")} no
+        están libres
+        {der.reservados > 0 ? ` (${plural(der.reservados, "reservado", "reservados")})` : ""}; {num(der.enOferta)} en
+        oferta.
+      </p>
+      <Unidades
+        grupos={unidadesPorTipo(der.espacios, detalle.resumen_por_tipo)}
+        clave={claveEstados(der.espacios)}
+        titulo={`Una marca por espacio, por tipo: ${num(der.espacios.length)} espacios, ${num(der.libres)} libres`}
+        tabla
+      />
+
+      <p className="plat-frase" style={{ marginTop: "var(--s4)" }} data-hallazgo-bloque="vence">
+        Lo que vence:{" "}
         {vence.length === 0
-          ? "Ningún contrato sobre el plano vence en los próximos 60 días."
+          ? "ningún contrato sobre el plano vence en los próximos 60 días."
           : `${plural(vence.length, "contrato vence", "contratos vencen")} en los próximos 60 días, por ${plata(enRiesgo)} al mes; el primero, ${vence[0].espacio.codigo}, el ${fechaCorta(vence[0].espacio.contrato?.fin)}.`}
-      </li>
-      {primeras.length === 0 ? (
-        <li>Sin hallazgos este periodo.</li>
-      ) : (
-        primeras.map((r) => (
-          <li key={r.id} data-hallazgo={r.tipo}>
-            <b>{TITULO_HALLAZGO[r.tipo]}.</b> Se le propone: {accionRec(r, ctx)}
-            {r.valor_estimado_mensual > 0 ? ` (≈ ${plata(r.valor_estimado_mensual)} al mes)` : ""}.
-          </li>
-        ))
-      )}
-    </ul>
+      </p>
+      {vence.length > 0 ? (
+        <RielVencimientos
+          espacios={vence.map((x) => x.espacio)}
+          hasta={detalle.hasta}
+          hoy={hoyEnColombia()}
+          etiquetaOrigen="hoy"
+          tabla
+        />
+      ) : null}
+
+      <p className="plat-frase" style={{ marginTop: "var(--s4)" }} data-hallazgo-bloque="proveedores">
+        De quién depende:{" "}
+        {top
+          ? `${top.nombre}, con ${pct(top.participacion_pct)} de los contratos${pesoTop !== null ? ` y ${pct(pesoTop)} del dinero` : ""}.`
+          : "no tiene proveedores con contratos este periodo."}
+      </p>
+      {top ? <Enfasis proveedores={detalle.proveedores} lecturaDinero tabla /> : null}
+
+      <ul className="plat-lista-hoy" style={{ margin: "var(--s4) 0 0" }}>
+        {primeras.length === 0 ? (
+          <li>Sin hallazgos este periodo.</li>
+        ) : (
+          primeras.map((r) => (
+            <li key={r.id} data-hallazgo={r.tipo}>
+              <b>{TITULO_HALLAZGO[r.tipo]}.</b> Se le propone: {accionRec(r, ctx)}
+              {r.valor_estimado_mensual > 0 ? ` (≈ ${plata(r.valor_estimado_mensual)} al mes)` : ""}.
+            </li>
+          ))
+        )}
+      </ul>
+    </div>
   );
 }

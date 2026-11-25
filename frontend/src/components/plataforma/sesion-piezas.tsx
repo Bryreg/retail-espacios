@@ -24,6 +24,9 @@
 
 import type { ReactNode } from "react";
 import type { PrioridadRecomendacion } from "../../api/plataforma";
+import { BarraPartes } from "./graficos";
+import { plata, plural } from "./formato";
+import type { DejaDeGanar } from "./sesion-datos";
 
 // ─── Capítulo ──────────────────────────────────────────────────────────────
 
@@ -439,6 +442,44 @@ export function Pie({ filas }: { filas: Array<{ t: string; v: ReactNode }> }) {
           {f.v}
         </div>
       ))}
+    </div>
+  );
+}
+
+// ─── Lo que deja de ganar al mes (2026-11-25) ──────────────────────────────
+
+/** UNA cifra y su desglose (`dejaDeGanar` de `sesion-datos.ts`), con la línea
+ *  que dice cómo se calcula. La cifra grande es la suma EXACTA de las partes
+ *  de la barra; la tabla equivalente las lista con su monto. La usan la
+ *  sesión y «Para asesorarlo» de la ficha: los dos dicen el mismo número. */
+export function DejaDeGanarFigura({ calculo, ancho = 900 }: { calculo: DejaDeGanar; ancho?: number }) {
+  const { total, partes, sinPrecio, fueraDelPlano } = calculo;
+  return (
+    <div className="plat-deja" data-deja-de-ganar>
+      <div className="plat-deja-cab">
+        <span className="et">Lo que deja de ganar al mes</span>
+        <span className="v tab" data-deja-total>{plata(total)}</span>
+      </div>
+      <BarraPartes
+        partes={partes.map((p) => ({
+          t: `${p.rotulo} (${p.n})`,
+          v: p.monto,
+          texto: plata(p.monto),
+          tono: p.grupo === "libres" ? "dato" : p.grupo === "bajo_promedio" ? "dato-tenue" : "hueco",
+        }))}
+        ancho={ancho}
+        titulo={`Lo que deja de ganar al mes: ${plata(total)}, ${partes.map((p) => `${p.rotulo} ${plata(p.monto)}`).join(", ")}`}
+        vacio="No deja de ganar nada que se pueda medir: no tiene espacios en oferta, contratos por debajo de su promedio ni contratos que venzan en 60 días."
+        tabla
+        columnaValor="Al mes"
+      />
+      <p className="plat-nota">
+        Cómo se calcula: cada espacio en oferta a su precio sugerido, más lo que cada contrato cobra por debajo del
+        promedio de su tipo, más el canon de los contratos que vencen en los próximos 60 días; cada espacio cuenta una
+        sola vez.
+        {sinPrecio > 0 ? ` ${plural(sinPrecio, "espacio en oferta no tiene", "espacios en oferta no tienen")} precio de referencia y cuenta cero.` : ""}
+        {fueraDelPlano > 0 ? ` ${plural(fueraDelPlano, "contrato fuera del plano vence", "contratos fuera del plano vencen")} y no entra: no es un espacio.` : ""}
+      </p>
     </div>
   );
 }

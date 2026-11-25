@@ -25,6 +25,28 @@ El CSS vive en `src/plataforma.css` (clase raíz `.plat`, importada desde
 | **Proveedores**: participación % | ¿de quién depende? | partes de un total, ranking | énfasis (1 + 4 + «los otros N») con umbral rotulado | `<Enfasis>` | el umbral de concentración |
 | **Contratos por vencer** | ¿qué se cae y cuándo? | hechos con fecha | riel de 60 días con hoy y el fin del periodo | `<RielVencimientos>` | hoy y el fin del periodo |
 | **Movimientos** entradas/salidas | ¿qué se ganó y qué se perdió? | flujo con signo en el tiempo | barras divergentes en pesos + saldo neto | `<BarrasDivergentes>` | la línea del cero |
+| **Proveedores**: lo mismo **en dinero** (2026-11-25) | ¿de quién depende el ingreso? | partes de un total, otra lectura | un rombo por fila en `canon_total ÷ Σ canon_total`, sobre la misma escala de % | `<Enfasis lecturaDinero>` | la barra (contratos) de la misma fila; el umbral sigue siendo de contratos |
+| **Lo que deja de ganar** al mes (2026-11-25) | ¿cuánto se le va y por dónde? | partes de un total en pesos | una cifra + una barra partida, la palabra y el monto de cada parte | `<DejaDeGanarFigura>` (`sesion-piezas.tsx`) sobre `<BarraPartes>` + `dejaDeGanar()` | la suma: la cifra grande es la suma exacta de las partes |
+
+### Las formas de la consola por tareas (2026-11-25)
+
+Para las pantallas de quien opera («Hoy», Asesoría, la ficha, Cobros y planes,
+Sistema), donde había cifras sueltas y párrafos. Mismo contrato que las diez:
+puras, sin librerías, título y `aria-label`, palabra al lado de cada color,
+`null` no es cero y con cero datos se dice con palabras (nunca un lienzo vacío).
+Son **angostas y de ancho fijo** (`LienzoChico`: el texto no escala; si la caja
+es más chica, el dibujo se desliza), y **no usan los colores de estado de
+espacio**: la tinta de dato y el gris.
+
+| Dato | Pregunta | Forma | Componente | Contra qué |
+|---|---|---|---|---|
+| Un sí/no de un cliente o del sistema (¿puede entrar?, ¿responden las bases?) | ¿está bien? | ícono de forma propia + la palabra («Sí», «No», «En orden») + el texto que sigue | `<EstadoMarca tono="bien\|mal\|atencion\|sin_dato" palabra>` | — (es un estado, no una cantidad) |
+| Un valor contra su límite en una caja chica (disco contra la cuota, la ocupación de UN cliente antes de leer sus espacios) | ¿cuánto queda? | pista = límite, relleno = lo usado, marca rotulada = el umbral | `<MedidorChico valor total cifra sub umbral>` | el límite y su umbral de alerta |
+| Partes de un total chico (clientes activos / sin uso / archivados) o en pesos (lo que deja de ganar) | ¿de qué está hecho? | una barra partida, la clave con la cifra de cada parte | `<BarraPartes partes cifra tabla>` | el total (el largo de la barra) |
+
+`EstadoMarca`: «bien» es un visto relleno en `--dato`; «mal», una cruz en un aro
+en `--ink-1`; «atención», un triángulo con «!»; «sin dato», un aro punteado. La
+palabra siempre va escrita: el ícono es `aria-hidden`.
 
 Lo que **no** es un gráfico y por eso no tiene componente: cohortes de adopción
 (cinco filas, tabla), estado de cuenta y prioridad (chip con la palabra),
@@ -102,7 +124,7 @@ Sólo dibuja a los que tienen `spread_pct`. Los de `spread_pct: null` y los de
 se dibujan en cero.
 
 ```tsx
-<Enfasis proveedores={ProveedorDetalle[]} top={5} umbralPct={40} />
+<Enfasis proveedores={ProveedorDetalle[]} top={5} umbralPct={40} lecturaDinero? />
 <RielVencimientos espacios={EspacioDetalle[]} hasta={"YYYY-MM-DD"} hoy={"YYYY-MM-DD"} dias={60} />
 <BarrasDivergentes movimientos={MovimientoMes[]} />
 ```
@@ -121,9 +143,11 @@ porque 60 es la ventana que mira el backend.
    no se achica. Es lo que mantiene el cuerpo de la letra en su medida real.
 3. **`tabla` es la accesibilidad del gráfico**, no un extra. Si una cifra sólo
    se puede leer del dibujo, falta la tabla.
-4. **Los tres colores de estado sólo dicen estado de espacio.** Para señal,
-   estado de cuenta y prioridad están `.plat-chip--fuerte/medio/suave`, en
-   tinta gris con la palabra.
+4. **Los colores de estado sólo dicen estado de espacio** (ocupado, se
+   libera, libre y, desde 2026-11-25, reservado en el azul `--reservado` de la
+   app: `claveEstados(espacios)` lo suma a la clave sólo si hay alguno). Para
+   señal, estado de cuenta y prioridad están `.plat-chip--fuerte/medio/suave`,
+   en tinta gris con la palabra; para un sí/no, `<EstadoMarca>`.
 5. **Un solo amarillo por pantalla**, y es `.btn-principal` de `index.css`.
    Esta hoja no pinta ni un fondo con `--signal`.
 

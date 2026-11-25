@@ -1291,3 +1291,38 @@ def test_los_dias_para_vencer_se_cuentan_desde_hoy(client, monkeypatch):
     assert _por(cuerpo["proveedores"], "nombre", "Alpina")["contratos_por_vencer_60d"] == 1
     assert _por(cuerpo["proveedores"], "nombre", "Bimbo")["contratos_por_vencer_60d"] == 0
     assert "UNO-PUN-02" in [o["codigo"] for o in cuerpo["oportunidades"]]
+
+
+def test_las_cuentas_del_dinero_que_deja_de_ganar_y_de_la_dependencia_cierran(client, monkeypatch):
+    """«Lo que deja de ganar al mes» y la dependencia en dinero (2026-11-25)
+    se calculan en la consola SÓLO con lo que el detalle ya trae. Lo que esa
+    cuenta necesita del backend, y que tiene que cerrar:
+
+    * los espacios en oferta, por tipo: Σ `oportunidades[].valor_estimado_mensual`
+      de un tipo es el valor de su `espacio_libre`, y un reservado no está;
+    * la dependencia en dinero: Σ `proveedores[].canon_total` es el ingreso del
+      período (3.600.000), así que las partes del dinero suman 100 %, y la
+      participación en CONTRATOS no cambió (Alpina 66,7 %, el hallazgo sigue);
+    * la tarifa de referencia no hace falta para nada de esto: ninguna clave
+      con «tarifa» salvo el sí/no.
+    """
+    _ids, cab = _escenario(client, monkeypatch)
+    _reservar("detcli", "SUR-PUN-01", "Postobón", "2026-09-15", "2026-12-31", "2026-09-30")
+    _limpiar_caches()
+    cuerpo = _detalle(client, cab)
+
+    por_tipo: dict = {}
+    for o in cuerpo["oportunidades"]:
+        por_tipo[o["tipo"]] = por_tipo.get(o["tipo"], 0.0) + o["valor_estimado_mensual"]
+    for r in cuerpo["recomendaciones"]:
+        if r["tipo"] == "espacio_libre":
+            assert por_tipo[r["datos"]["tipo"]] == r["valor_estimado_mensual"]
+    assert por_tipo == {"punta": 2_000_000.0, "nevera_refrescos": BENCH_NEVERA}
+
+    canon = {p["nombre"]: p["canon_total"] for p in cuerpo["proveedores"]}
+    assert sum(canon.values()) == INGRESO
+    assert round(sum(v / INGRESO * 100 for v in canon.values()), 6) == 100.0
+    assert _por(cuerpo["proveedores"], "nombre", "Alpina")["participacion_pct"] == 66.7
+    assert round(canon["Alpina"] / INGRESO * 100, 1) == 44.4     # en dinero: otra lectura
+    assert any(r["id"] == "concentracion_proveedor:Alpina" for r in cuerpo["recomendaciones"])
+    assert {k for k in _claves(cuerpo) if "tarifa" in k} == {"tarifa_configurada"}

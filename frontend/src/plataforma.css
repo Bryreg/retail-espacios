@@ -822,6 +822,33 @@ html[data-tema="oscuro"] .plat {
 .plat-lista-hoy li + li { margin-top: var(--s2); }
 .plat-vistazo { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 
+/* ── Las formas de la consola por tareas (2026-11-25, `graficos.tsx`) ─────────
+   `EstadoMarca`: ícono + palabra; el tono lo da la forma del ícono y la tinta
+   (dato para «sí», la tinta fuerte para «no» y «atención»), nunca un color de
+   estado de espacio. El texto que sigue, en la tinta de siempre.            */
+.plat-estado { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; line-height: 1.45; }
+.plat-estado > svg { flex: none; align-self: center; }
+.plat-estado > b { font-weight: 700; color: var(--ink-1); }
+.plat-estado--sin_dato > b { color: var(--ink-3); font-weight: 600; }
+.plat-estado-txt { color: var(--ink-2); font-weight: 400; }
+/* Las cuatro preguntas de la ficha: una fila por pregunta, el estado al lado. */
+.plat-preguntas { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.plat-pregunta { border-left: 3px solid var(--line-strong); padding-left: var(--s3); }
+.plat-pregunta[data-tono="bien"] { border-left-color: var(--dato); }
+.plat-pregunta[data-tono="mal"], .plat-pregunta[data-tono="atencion"] { border-left-color: var(--ink-1); }
+.plat-pregunta .q { font-size: var(--t-2xs); color: var(--ink-3); margin-bottom: 4px; }
+.plat-pregunta .d { font-size: var(--t-2xs); color: var(--ink-3); margin-top: 4px; line-height: 1.5; }
+/* `MarcaFila`: la barrita de una celda y su cifra al lado. */
+.plat-marca-fila { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.plat-marca-fila > svg { flex: none; }
+/* «Lo que deja de ganar al mes»: la cifra grande arriba y su desglose. */
+.plat-deja-cab { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s2); }
+.plat-deja-cab .et { font-size: var(--t-2xs); color: var(--ink-3); }
+.plat-deja-cab .v { font-family: var(--f-mono); font-weight: 700; font-size: var(--t-lg); letter-spacing: -0.03em; color: var(--ink-1); }
+/* Un mosaico de lecturas chicas (la ficha antes de leer, Sistema). */
+.plat-mosaico { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.plat-mosaico .et { font-size: var(--t-2xs); color: var(--ink-3); margin-bottom: 4px; }
+
 /* ── 1366×768 y más angosto ────────────────────────────────────────────────
    Escritorio primero; el celular razonable, no perfecto.                    */
 @media (max-width: 1400px) {

@@ -256,7 +256,7 @@ function Clave({
 }: {
   x: number;
   y: number;
-  items: Array<{ t: string; c: string; forma?: "rect" | "punto" | "linea" | "hueco" | "anillo" }>;
+  items: Array<{ t: string; c: string; forma?: "rect" | "punto" | "linea" | "hueco" | "anillo" | "rombo" }>;
 }) {
   let cx = x;
   return (
@@ -268,6 +268,8 @@ function Clave({
             <circle cx={cx + 5} cy={y} r={4.5} fill={it.c} />
           ) : forma === "anillo" ? (
             <circle cx={cx + 5} cy={y} r={4.5} fill="var(--surface)" stroke={it.c} strokeWidth={2} />
+          ) : forma === "rombo" ? (
+            <path d={`M${cx + 5} ${y - 6} L${cx + 11} ${y} L${cx + 5} ${y + 6} L${cx - 1} ${y} Z`} fill="var(--surface)" stroke={it.c} strokeWidth={2} />
           ) : forma === "linea" ? (
             <rect x={cx} y={y - 1.5} width={14} height={3} rx={1.5} fill={it.c} />
           ) : forma === "hueco" ? (
@@ -1602,6 +1604,7 @@ export function Enfasis({
   proveedores,
   top = 5,
   umbralPct = 40,
+  lecturaDinero = false,
   titulo,
   tabla,
   tablaAbierta,
@@ -1610,6 +1613,11 @@ export function Enfasis({
   proveedores: ProveedorDetalle[];
   top?: number;
   umbralPct?: number;
+  /** La lectura POR DINERO al lado (2026-11-25): un rombo en la parte del
+   *  canon de cada fila (`canon_total ÷ Σ canon_total`), sobre la MISMA
+   *  escala de porcentaje. La barra y el umbral siguen siendo de contratos:
+   *  el hallazgo de concentración no cambia. */
+  lecturaDinero?: boolean;
   titulo?: string;
   tabla?: boolean;
   tablaAbierta?: boolean;
@@ -1618,34 +1626,46 @@ export function Enfasis({
 
   const cab = proveedores.slice(0, top);
   const resto = proveedores.slice(top);
+  const totalDinero = proveedores.reduce((a, p) => a + p.canon_total, 0);
+  const enDinero = (canon: number): number | null =>
+    totalDinero > 0 ? Math.round((canon / totalDinero) * 1000) / 10 : null;
   const filas = cab.map((p, i) => ({
     n: p.nombre,
     v: p.participacion_pct,
     c: p.espacios,
     plataV: p.canon_total,
+    dinero: enDinero(p.canon_total),
     color: i === 0 ? "var(--dato)" : "var(--dato-tenue)",
   }));
   if (resto.length > 0) {
+    const plataResto = resto.reduce((a, p) => a + p.canon_total, 0);
     filas.push({
       n: `otros ${resto.length} proveedores`,
       v: Math.round(resto.reduce((a, p) => a + p.participacion_pct, 0) * 10) / 10,
       c: resto.reduce((a, p) => a + p.espacios, 0),
-      plataV: resto.reduce((a, p) => a + p.canon_total, 0),
+      plataV: plataResto,
+      dinero: enDinero(plataResto),
       color: "var(--resto)",
     });
   }
+  const conDinero = lecturaDinero && totalDinero > 0;
 
   const W = 940;
   const fila = 30;
   const H = filas.length * fila + 66;
   const L = 206;
   const X0 = L;
-  const X1 = 690;
-  const MAX = Math.max(umbralPct + 5, Math.ceil(Math.max(...filas.map((f) => f.v)) / 5) * 5 + 5);
+  const X1 = conDinero ? 600 : 690;
+  const mayor = Math.max(...filas.map((f) => Math.max(f.v, conDinero ? f.dinero ?? 0 : 0)));
+  const MAX = Math.max(umbralPct + 5, Math.ceil(mayor / 5) * 5 + 5);
   const esc = (v: number) => (v / MAX) * (X1 - X0);
   const xu = X0 + esc(umbralPct);
 
-  const tit = titulo ?? `Participación de los proveedores sobre los contratos del cliente, con el umbral de concentración del ${pct(umbralPct, 0)}`;
+  const tit =
+    titulo ??
+    `Participación de los proveedores sobre los contratos del cliente, con el umbral de concentración del ${pct(umbralPct, 0)}${
+      conDinero ? "; el rombo es su parte del dinero" : ""
+    }`;
 
   return (
     <Figura
@@ -1659,6 +1679,7 @@ export function Enfasis({
                 { k: "n", t: "Proveedor" },
                 { k: "e", t: "Espacios", num: true },
                 { k: "p", t: "Participación", num: true },
+                ...(conDinero ? [{ k: "m", t: "Del dinero", num: true }] : []),
                 { k: "c", t: "Canon total", num: true },
                 { k: "v", t: "Vencen a 60 d", num: true },
                 { k: "d", t: "Desde" },
@@ -1667,6 +1688,7 @@ export function Enfasis({
                 n: p.nombre,
                 e: num(p.espacios),
                 p: pct(p.participacion_pct),
+                m: pct(enDinero(p.canon_total)),
                 c: plata(p.canon_total),
                 v: num(p.contratos_por_vencer_60d),
                 d: p.desde ?? SIN_DATO,
@@ -1682,11 +1704,15 @@ export function Enfasis({
         </T>
         {filas.map((f, i) => {
           const y = 32 + i * fila;
-          const et = `${pct(f.v)} · ${plural(f.c, "espacio", "espacios")} · ${plata(f.plataV)}`;
-          /* La cifra va al final de su barra, salvo que ahí la cruce la línea
-             del umbral: entonces arranca del otro lado. Una etiqueta partida
-             en dos por una guía se lee mal y la guía deja de guiar. */
-          let ex = X0 + esc(f.v) + 10;
+          const et = conDinero
+            ? `${pct(f.v)} de contratos · ${pct(f.dinero)} del dinero · ${plata(f.plataV)}`
+            : `${pct(f.v)} · ${plural(f.c, "espacio", "espacios")} · ${plata(f.plataV)}`;
+          /* La cifra va al final de su barra (o de su rombo, si está más
+             lejos), salvo que ahí la cruce la línea del umbral: entonces
+             arranca del otro lado. Una etiqueta partida en dos por una guía se
+             lee mal y la guía deja de guiar. */
+          const xd = conDinero && f.dinero !== null ? X0 + esc(f.dinero) : null;
+          let ex = Math.max(X0 + esc(f.v), xd === null ? 0 : xd + 6) + 10;
           if (ex < xu + 6 && ex + anchoAprox(et, VOZ.peq.px) > xu - 6) ex = xu + 7;
           return (
             <g key={f.n}>
@@ -1694,6 +1720,14 @@ export function Enfasis({
                 {f.n}
               </T>
               <rect x={X0} y={y} width={Math.max(esc(f.v), 2)} height={19} rx={3} fill={f.color} />
+              {xd !== null ? (
+                <path
+                  d={`M${xd} ${y + 2.5} L${xd + 7} ${y + 9.5} L${xd} ${y + 16.5} L${xd - 7} ${y + 9.5} Z`}
+                  fill="var(--surface)"
+                  stroke="var(--ink-1)"
+                  strokeWidth={2}
+                />
+              ) : null}
               <T x={ex} y={y + 14} voz="peq" fill="var(--ink-2)">
                 {et}
               </T>
@@ -1707,6 +1741,7 @@ export function Enfasis({
             { t: "el proveedor del que más depende", c: "var(--dato)" },
             { t: `los ${Math.max(0, cab.length - 1)} siguientes`, c: "var(--dato-tenue)" },
             ...(resto.length > 0 ? [{ t: `los otros ${resto.length}, juntos`, c: "var(--resto)" }] : []),
+            ...(conDinero ? [{ t: "su parte del dinero", c: "var(--ink-1)", forma: "rombo" as const }] : []),
           ]}
         />
       </Lienzo>
@@ -2071,3 +2106,273 @@ export const CLAVE_ADOPCION: Array<{ t: string; c: string; forma?: "rect" | "hue
   { t: "tiene cuentas y no entró", c: "var(--dato)", forma: "hueco" },
   { t: "sin cuentas: nadie entra todavía", c: "var(--resto)" },
 ];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LAS FORMAS DE LA CONSOLA POR TAREAS (2026-11-25)
+//
+//   Las pantallas de quien opera («Hoy», la ficha, Sistema, Cobros, Asesoría)
+//   tenían cifras sueltas y párrafos. Estas cinco formas son las que esos
+//   datos piden; viven acá con el mismo contrato de las diez de arriba
+//   (puras, sin librerías, `<title>` y `aria-label`, clave adentro, palabra
+//   al lado del color, `null` no es cero, tabla equivalente donde la cifra
+//   sólo se leería del dibujo). Ninguna pide datos: dibujan lo que la
+//   pantalla ya tiene.
+//
+//   · `EstadoMarca`   — un sí/no (o «atención») con forma, palabra y color.
+//   · `MedidorChico`  — un valor contra su límite, en una caja angosta (el
+//                        disco contra la cuota, la ocupación de UN cliente
+//                        antes de leer sus espacios).
+//   · `BarraPartes`   — partes de un total en una barra, con la palabra y la
+//                        cifra de cada parte (clientes activos / sin uso /
+//                        archivados; el dinero que deja de ganar y su
+//                        desglose).
+//   · `BarrasAntiguedad` — lo que se debe, por antigüedad: cuántos y cuánto
+//                        en cada tramo de atraso.
+//   · `MarcaFila`     — una barrita dentro de una celda: el valor de la fila
+//                        contra una escala común a toda la columna.
+//
+//   Los colores: la tinta de dato (`--dato`, `--dato-tenue`) y el gris de
+//   `--resto`. Los tres colores de estado de espacio NO se usan acá: un «no»
+//   rojo enseñaría que rojo = malo, y en la ficha rojo = ocupado = dinero
+//   entrando (README §3.4). El «sí» va en la tinta de dato con un visto
+//   relleno, el «no» en la tinta más oscura con una cruz en un aro, y
+//   «atención» con un signo de admiración: forma + palabra + tono.
+// ═══════════════════════════════════════════════════════════════════════════
+
+type TonoEstado = "bien" | "mal" | "atencion" | "sin_dato";
+
+/** Un estado que se lee de un vistazo: el ícono (forma distinta para cada
+ *  tono), la palabra en negrita y, si hace falta, lo que sigue en texto. No
+ *  es un `<svg role="img">`: el ícono es decorativo (`aria-hidden`) y la
+ *  palabra es el dato, así que un lector de pantalla lee «Sí: …». */
+export function EstadoMarca({
+  tono,
+  palabra,
+  children,
+}: {
+  tono: TonoEstado;
+  /** La palabra que dice el estado: «Sí», «No», «En orden», «Con fallas». */
+  palabra: string;
+  children?: ReactNode;
+}) {
+  const icono =
+    tono === "bien" ? (
+      <>
+        <circle cx={8} cy={8} r={7.5} fill="var(--dato)" />
+        <path d="M4.6 8.3 7 10.6 11.6 5.6" fill="none" stroke="var(--surface)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ) : tono === "mal" ? (
+      <>
+        <circle cx={8} cy={8} r={6.6} fill="none" stroke="var(--ink-1)" strokeWidth={1.8} />
+        <path d="M5.4 5.4 10.6 10.6 M10.6 5.4 5.4 10.6" stroke="var(--ink-1)" strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ) : tono === "atencion" ? (
+      <>
+        <path d="M8 1.2 15 14.4H1Z" fill="none" stroke="var(--ink-1)" strokeWidth={1.6} strokeLinejoin="round" />
+        <path d="M8 6v4" stroke="var(--ink-1)" strokeWidth={1.8} strokeLinecap="round" />
+        <circle cx={8} cy={12.2} r={1} fill="var(--ink-1)" />
+      </>
+    ) : (
+      <circle cx={8} cy={8} r={6.6} fill="none" stroke="var(--ink-3)" strokeWidth={1.6} strokeDasharray="2.5 2.5" />
+    );
+  return (
+    <span className={`plat-estado plat-estado--${tono}`} data-estado={tono}>
+      <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden focusable="false">
+        {icono}
+      </svg>
+      <b>{palabra}</b>
+      {children ? <span className="plat-estado-txt">{children}</span> : null}
+    </span>
+  );
+}
+
+/** Un `<svg>` angosto de ancho FIJO: en una caja chica el texto no puede
+ *  escalar (ni crecer ni bajar de 10 px). Si la caja es más angosta, se
+ *  desliza dentro de `.plat-fig-cuerpo`, como las figuras grandes. */
+function LienzoChico({ w, h, titulo, children }: { w: number; h: number; titulo: string; children: ReactNode }) {
+  return (
+    <div className="plat-fig-cuerpo">
+      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={titulo} width={w} height={h} style={{ display: "block" }}>
+        <title>{titulo}</title>
+        {children}
+      </svg>
+    </div>
+  );
+}
+
+/** Un valor contra su límite, angosto: la pista es el límite, el relleno lo
+ *  usado, y una marca rotulada el umbral de alerta. La cifra va escrita
+ *  arriba («0,9 de 1.024 MB»), así que el dibujo no es el único camino.
+ *  `valor === null` o `total <= 0`: no se dibuja una pista vacía, se dice. */
+export function MedidorChico({
+  valor,
+  total,
+  cifra,
+  sub,
+  umbral,
+  ancho = 280,
+  titulo,
+}: {
+  valor: number | null;
+  total: number;
+  /** Lo que se lee primero: «0,9 de 1.024 MB», «33,3 % ocupado». */
+  cifra: string;
+  /** El «contra qué», en palabras, debajo de la pista. */
+  sub?: string;
+  /** La marca de alerta, en la misma unidad que `valor`. */
+  umbral?: { valor: number; rotulo: string } | null;
+  ancho?: number;
+  titulo?: string;
+}) {
+  if (valor === null || !(total > 0)) {
+    return <p className="plat-nota" style={{ margin: 0 }}>{sub ?? "Sin medición: no hay con qué dibujarlo."}</p>;
+  }
+  const W = ancho;
+  const H = sub ? 58 : 40;
+  const y = 22;
+  const alto = 10;
+  const X = (v: number) => (W - 2) * Math.max(0, Math.min(1, v / total)) + 1;
+  const tit = titulo ?? `${cifra}${sub ? ` · ${sub}` : ""}`;
+  const pasa = umbral ? valor >= umbral.valor : false;
+  return (
+    <LienzoChico w={W} h={H} titulo={tit}>
+      <T x={0} y={14} voz="peq" peso={700} fill="var(--ink-1)" mono>
+        {cifra}
+      </T>
+      <rect x={1} y={y} width={W - 2} height={alto} rx={3} fill="var(--dato-tenue)" opacity={0.45} />
+      <rect x={1} y={y} width={Math.max(X(valor) - 1, valor > 0 ? 2 : 0)} height={alto} rx={3} fill={pasa ? "var(--ink-1)" : "var(--dato)"} />
+      {umbral ? <line x1={X(umbral.valor)} y1={y - 4} x2={X(umbral.valor)} y2={y + alto + 4} stroke="var(--ink-1)" strokeWidth={1.5} /> : null}
+      {sub ? (
+        <T x={0} y={y + alto + 18} voz="lbl" fill="var(--ink-3)">
+          {sub}
+        </T>
+      ) : null}
+    </LienzoChico>
+  );
+}
+
+interface ParteDeBarra {
+  /** La palabra de la parte («sin uso», «espacios libres: góndola»). */
+  t: string;
+  v: number;
+  /** Cómo se escribe la cifra de la parte (por defecto, `num`). */
+  texto?: string;
+  tono?: "dato" | "dato-tenue" | "resto" | "hueco";
+}
+
+const TONO_PARTE: Record<NonNullable<ParteDeBarra["tono"]>, { fill: string; hueco?: boolean }> = {
+  dato: { fill: "var(--dato)" },
+  "dato-tenue": { fill: "var(--dato-tenue)" },
+  resto: { fill: "var(--resto)" },
+  hueco: { fill: "var(--dato)", hueco: true },
+};
+
+/** Partes de un total en UNA barra, con la clave adentro: cada parte con su
+ *  marca, su palabra y su cifra. El total no se dibuja aparte: es el largo
+ *  de la barra, y se escribe en `cifra`. Una parte en cero no dibuja tramo
+ *  pero sí sale en la clave («0 archivados»): que no esté no es que no se
+ *  mire. Todo en cero: se dice con palabras. */
+export function BarraPartes({
+  partes,
+  cifra,
+  ancho = 280,
+  titulo,
+  vacio = "Nada que contar todavía.",
+  tabla,
+  columnaValor = "Cuánto",
+}: {
+  partes: ParteDeBarra[];
+  /** El total, escrito arriba de la barra. Opcional en una caja chica. */
+  cifra?: string;
+  ancho?: number;
+  titulo?: string;
+  vacio?: string;
+  /** La tabla equivalente plegada (para las barras anchas, con muchas partes). */
+  tabla?: boolean;
+  columnaValor?: string;
+}) {
+  const total = partes.reduce((s, p) => s + Math.max(0, p.v), 0);
+  if (partes.length === 0 || total <= 0) return <p className="plat-nota" style={{ margin: 0 }}>{vacio}</p>;
+  const W = ancho;
+  const yb = cifra ? 22 : 4;
+  const alto = 12;
+  /* La clave: una línea por parte en una caja chica; en una ancha, envuelve. */
+  const items = partes.map((p) => ({ ...p, et: `${p.texto ?? num(p.v)} · ${p.t}` }));
+  const filasClave: Array<Array<{ x: number; i: number }>> = [[]];
+  let cx = 0;
+  items.forEach((it, i) => {
+    const w = 15 + anchoAprox(it.et, VOZ.lbl.px) + 18;
+    if (cx > 0 && cx + w > W) {
+      filasClave.push([]);
+      cx = 0;
+    }
+    filasClave[filasClave.length - 1].push({ x: cx, i });
+    cx += w;
+  });
+  const H = yb + alto + 8 + filasClave.length * 16;
+  const tit = titulo ?? `${cifra ? `${cifra}: ` : ""}${items.map((it) => it.et).join(", ")}`;
+  let x = 1;
+  const tramos = partes.map((p) => {
+    const w = (Math.max(0, p.v) / total) * (W - 2);
+    const t = { p, x, w };
+    x += w;
+    return t;
+  });
+  const dibujo = (
+    <LienzoChico w={W} h={H} titulo={tit}>
+      {cifra ? (
+        <T x={0} y={14} voz="peq" peso={700} fill="var(--ink-1)" mono>
+          {cifra}
+        </T>
+      ) : null}
+      {tramos.map((t, i) => {
+        if (t.w <= 0) return null;
+        const c = TONO_PARTE[t.p.tono ?? (i === 0 ? "dato" : "dato-tenue")];
+        return c.hueco ? (
+          <rect key={i} x={t.x + 1} y={yb + 1} width={Math.max(t.w - 4, 1)} height={alto - 2} rx={2} fill="none" stroke={c.fill} strokeWidth={2} />
+        ) : (
+          <rect key={i} x={t.x} y={yb} width={Math.max(t.w - 2, 1)} height={alto} rx={2} fill={c.fill} />
+        );
+      })}
+      {filasClave.map((fila, fi) =>
+        fila.map(({ x: kx, i }) => {
+          const it = items[i];
+          const c = TONO_PARTE[it.tono ?? (i === 0 ? "dato" : "dato-tenue")];
+          const ky = yb + alto + 18 + fi * 16;
+          return (
+            <g key={i}>
+              {c.hueco ? (
+                <rect x={kx + 1} y={ky - 8} width={8} height={8} rx={2} fill="none" stroke={c.fill} strokeWidth={2} />
+              ) : (
+                <rect x={kx} y={ky - 9} width={10} height={10} rx={2} fill={c.fill} />
+              )}
+              <T x={kx + 15} y={ky} voz="lbl" fill="var(--ink-2)">
+                {it.et}
+              </T>
+            </g>
+          );
+        })
+      )}
+    </LienzoChico>
+  );
+  if (!tabla) return dibujo;
+  return (
+    <figure className="plat-fig" style={{ marginTop: 0 }}>
+      {dibujo}
+      <details className="plat-tabla-eq">
+        <summary>Ver la tabla · {plural(partes.length, "parte", "partes")}</summary>
+        <div>
+          <TablaDeFigura
+            tabla={{
+              cols: [
+                { k: "t", t: "Parte" },
+                { k: "v", t: columnaValor, num: true },
+              ],
+              filas: [...items.map((it) => ({ t: it.t, v: it.texto ?? num(it.v) })), ...(cifra ? [{ t: "Total", v: cifra }] : [])],
+            }}
+          />
+        </div>
+      </details>
+    </figure>
+  );
+}

@@ -52,6 +52,7 @@ import {
   accionRec,
   claveRec,
   contratosSobreElPlano,
+  dejaDeGanar,
   derivar,
   evidenciaRec,
   lista,
@@ -64,6 +65,7 @@ import {
   Aviso,
   Bloque,
   Cajon,
+  DejaDeGanarFigura,
   Capitulo,
   Chip,
   Cif,
@@ -1037,6 +1039,10 @@ function Cap1({
       </Bloque>
 
       <Bloque>
+        <DejaDeGanarFigura calculo={dejaDeGanar(detalle, der)} />
+      </Bloque>
+
+      <Bloque>
         {hayHistoria ? (
           <Titulillo>
             Doce meses en una sola rejilla de tiempo. Tres registros, tres paneles: nunca dos ejes en un mismo dibujo.
@@ -1266,7 +1272,7 @@ function Cap2({ ctx, fila }: { ctx: Contexto; fila: ClienteMetricas | null }) {
                   ? `Cinco nombres y un bloque: ${num(detalle.proveedores.length)} barras no contestan «¿de quién depende?», que tiene una sola respuesta.`
                   : `Los ${num(detalle.proveedores.length)} proveedores, ordenados, con el umbral de concentración marcado: la pregunta «¿de quién depende?» tiene una sola respuesta.`}
               </Titulillo>
-              <Enfasis proveedores={detalle.proveedores} tabla />
+              <Enfasis proveedores={detalle.proveedores} lecturaDinero tabla />
               <Aviso rotulo="Dos números, dos cosas">
                 La participación se cuenta <b>en contratos</b> ({pct(p.participacion_pct)}) y el peso en dinero es{" "}
                 <b>otro número</b> ({der.ingresoMes > 0 ? pct((p.canon_total / der.ingresoMes) * 100) : "—"}): este

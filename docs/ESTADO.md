@@ -2108,6 +2108,33 @@ Paso a paso de dónde está cada cosa: `docs/operacion.md` §18.
   puertas y piezas). Pruebas: `test_plataforma_detalle.py` (sección 9), y los números de vencimiento
   de la siembra corregidos (15 sep: 107, 5 y 15 días).
 
+#### «Lo que deja de ganar al mes» y la dependencia en dinero (2026-11-25)
+
+Sin tocar el backend ni la tarifa: todo sale del detalle ya leído (`dejaDeGanar` en
+`sesion-datos.ts`, dibujado por `DejaDeGanarFigura` de `sesion-piezas.tsx`, en la sesión —capítulo
+1, debajo de las cifras— y en «Para asesorarlo» de la ficha con los hallazgos leídos). **Una cifra,
+la suma exacta de su desglose**, con la línea de cómo se calcula:
+- **espacios en oferta, por tipo**: cada espacio libre o que se libera en el periodo a su precio
+  sugerido (`oportunidades[].valor_estimado_mensual`: el promedio que el cliente cobra por el tipo
+  o, si no cobra ninguno, el de la plataforma). Un reservado no cuenta;
+- **lo que se va al vencer sin renovar**: el canon de los contratos que vencen en 0–60 días sobre
+  espacios ocupados todo el periodo (los que se liberan ya están en «en oferta»);
+- **por debajo de su propio promedio**: en tipos con dos contratos o más, lo que cada contrato
+  restante cobra por debajo del `canon_promedio` de su tipo (nunca la tarifa).
+Cada espacio cuenta una vez y en ese orden, así que «bajo su promedio» puede ser menor que la
+recomendación `precio_bajo_tarifa` (que mira todos los contratos del tipo). **Queda fuera**, dicho
+en la nota: los espacios en oferta de un tipo sin precio de referencia (cuentan 0) y los contratos
+fuera del plano que vencen (no son un espacio). Un contrato que vence y ya tiene su renovación
+firmada (otro que arranca después) **igual cuenta como «se va»**: el detalle publica un contrato por
+espacio y la recomendación `contrato_por_vencer` tampoco mira el siguiente; decirlo pide publicar el
+próximo contrato (anotado, no hecho).
+
+**La dependencia en dinero** (`<Enfasis lecturaDinero>`): al lado de la barra de contratos, un rombo
+en la parte del canon de cada proveedor (`canon_total ÷ Σ canon_total`). El hallazgo
+`concentracion_proveedor` y su umbral (40 % / 60 % de CONTRATOS) **no cambiaron** (cambiarlos pide
+tocar la política). Pruebas: `probar-consola.mjs` [5] y
+`test_plataforma_detalle.py::test_las_cuentas_del_dinero_que_deja_de_ganar_y_de_la_dependencia_cierran`.
+
 ### Organización por rol (2026-11-24)
 
 Pedido del dueño: «que cada persona tenga a mano lo que necesita para su trabajo». Quien administra
