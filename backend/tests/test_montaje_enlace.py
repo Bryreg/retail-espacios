@@ -138,6 +138,9 @@ def test_el_token_no_abre_ningun_otro_endpoint(client, admin):
         # Fase 7: `GET /api/plataforma/clientes/{slug}/reporte` fue el primer GET
         # con `{slug}` en la ruta. El cliente de siempre del fixture.
         "slug": "galerias",
+        # El pago en línea (2026-11-25): la vuelta de Wompi pregunta por la
+        # referencia del intento.
+        "referencia": "RCB-0",
     }
     # Lo abierto a propósito, escrito acá para que agregar algo público sea una
     # decisión visible y no un test que se acomoda solo.
