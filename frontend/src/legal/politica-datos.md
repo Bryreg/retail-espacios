@@ -33,7 +33,7 @@ un abogado.** Mientras tenga corchetes sin llenar, no está lista para publicar.
 | **Dirección web donde se publica esta política** | [COMPLETAR: dirección web definitiva de `/politica-datos`] |
 
 El área encargada de atender consultas, reclamos y solicitudes de los titulares es
-el propio responsable, Brayan Moreno Gonzalez, por el canal de la sección 8.
+**Servicio al Cliente de RECABRA**, por el canal de la sección 8.
 
 > **[VALIDAR CON ABOGADO]** Si la empresa que opera RECABRA está obligada a inscribir sus
 > bases de datos en el **Registro Nacional de Bases de Datos (RNBD)** de la
