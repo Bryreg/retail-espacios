@@ -76,7 +76,7 @@ fila como «qué cambió».
    citas que empiezan con `> **BORRADOR PARA REVISIÓN DE ABOGADO**`), y **la nota «Antes de
    publicarla hay que completar los campos entre corchetes y hacerla revisar por un abogado…»** del
    comienzo. Hoy la página pública los muestra tal cual a cualquier visitante. Se sacan cuando
-   estén resueltos todos los **[COMPLETAR]** (hoy 32) y los **[VALIDAR CON ABOGADO]** (hoy 17).
+   estén resueltos todos los **[COMPLETAR]** (hoy 23) y los **[VALIDAR CON ABOGADO]** (hoy 17).
 
 9. **La «Nota técnica para quien mantiene el sistema»** del final de §11 (la de `VERSION_POLITICA`
    y `app/models/consentimiento.py`). Es una instrucción para programadores, no para el titular:

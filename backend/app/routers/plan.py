@@ -37,7 +37,11 @@ def _es_duena(sub, slug: str) -> bool:
 
 
 def _mi_plan(rol: str, sub, cliente: Cliente, db: Session) -> dict:
-    cuerpo = servicio.mi_plan(cliente.slug, es_admin=rol == "admin", es_duena=_es_duena(sub, cliente.slug))
+    from app.services.pago_en_linea import sedes_que_se_cobran
+
+    duena = _es_duena(sub, cliente.slug)
+    sedes = sedes_que_se_cobran(db) if duena and rol == "admin" else None
+    cuerpo = servicio.mi_plan(cliente.slug, es_admin=rol == "admin", es_duena=duena, sedes=sedes)
     # La sede de ejemplo la ven todos: es un rótulo, no plata.
     cuerpo["sede_de_ejemplo"] = sede_de_ejemplo.nombre(db)
     return cuerpo

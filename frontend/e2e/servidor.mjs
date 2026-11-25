@@ -19,13 +19,17 @@
  * de verdad con un verificador de identidad de prueba—, en `E2E_PORT_ALTAS`
  * (el puerto de siempre + 100), con su propia base y una operadora de la
  * plataforma. Nada de eso existe en el servidor de los demás recorridos.
+ *
+ * Con `E2E_WOMPI=1` levanta el TERCERO (2026-11-25): el mismo `app_e2e.py`, con
+ * el pago en línea encendido (llaves de Wompi ficticias de prueba y los dos
+ * precios), en el puerto de siempre + 200 (`pago-en-linea.e2e.ts`).
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_E2E, TRANSFERENCIA_E2E } from "./constantes.mjs";
+import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_E2E, PUERTO_WOMPI_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const backend = join(aqui, "..", "..", "backend");
@@ -36,8 +40,9 @@ if (!existsSync(dist)) {
 }
 
 const carpeta = mkdtempSync(join(process.env.E2E_TMP || tmpdir(), "recabra-e2e-"));
-const conAltas = process.env.E2E_ALTAS === "1";
-const puerto = String(conAltas ? PUERTO_ALTAS_E2E : PUERTO_E2E);
+const conWompi = process.env.E2E_WOMPI === "1";
+const conAltas = process.env.E2E_ALTAS === "1" || conWompi;
+const puerto = String(conWompi ? PUERTO_WOMPI_E2E : conAltas ? PUERTO_ALTAS_E2E : PUERTO_E2E);
 const python = process.env.E2E_PYTHON || "python3";
 // `--app-dir`: la carpeta de `app_e2e.py`; `app` (el backend) sale del `cwd`.
 const queApp = conAltas ? ["--app-dir", aqui, "app_e2e:app"] : ["app.main:app"];
@@ -61,6 +66,8 @@ const hijo = spawn(python, ["-m", "uvicorn", ...queApp, "--host", "127.0.0.1", "
     // el recorrido comprueba que la pantalla no inventa un número.
     ...(conAltas ? { OPERADOR_EMAILS: OPERADORA_E2E, PLAN_PRECIO_COP: "", PLAN_AL_FUNDAR: "", SEDE_DE_EJEMPLO: "",
       PLAN_MOSTRAR_TRANSFERENCIA: "", COBRO_INSTRUCCIONES_TRANSFERENCIA: TRANSFERENCIA_E2E } : {}),
+    // El del pago en línea: los dos precios y las llaves ficticias de prueba.
+    ...(conWompi ? WOMPI_E2E : {}),
   },
 });
 

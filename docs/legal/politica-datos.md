@@ -24,17 +24,16 @@ un abogado.** Mientras tenga corchetes sin llenar, no está lista para publicar.
 
 | | |
 |---|---|
-| **Razón social** | [COMPLETAR: razón social exacta como figura en el certificado de existencia y representación] |
-| **NIT** | [COMPLETAR: NIT con dígito de verificación] |
-| **Domicilio** | [COMPLETAR: dirección física, ciudad y país] |
-| **Correo de contacto para protección de datos** | [COMPLETAR: correo, p. ej. datos@…] |
-| **Teléfono** | [COMPLETAR: teléfono de atención] |
+| **Nombre del responsable** | Brayan Moreno Gonzalez, persona natural |
+| **NIT** | 1234198183-1 |
+| **Domicilio** | Cali, Valle del Cauca, Colombia |
+| **Correo de contacto para protección de datos** | bmgpersonal99@gmail.com |
+| **Teléfono** | +57 315 055 5633 |
 | **Nombre comercial de la plataforma** | RECABRA (gestión de espacios comerciales en supermercados) |
 | **Dirección web donde se publica esta política** | [COMPLETAR: dirección web definitiva de `/politica-datos`] |
 
 El área encargada de atender consultas, reclamos y solicitudes de los titulares es
-[COMPLETAR: nombre del área o del responsable designado, p. ej. "Atención al Cliente" o
-"Oficial de Protección de Datos"].
+**Servicio al Cliente de RECABRA**, por el canal de la sección 8.
 
 > **[VALIDAR CON ABOGADO]** Si la empresa que opera RECABRA está obligada a inscribir sus
 > bases de datos en el **Registro Nacional de Bases de Datos (RNBD)** de la
@@ -910,10 +909,10 @@ contractual de conservar.
 
 | | |
 |---|---|
-| **Correo** | [COMPLETAR: correo de atención al titular] |
-| **Dirección física** | [COMPLETAR: dirección para radicar por escrito] |
-| **Teléfono** | [COMPLETAR] |
-| **Horario de atención** | [COMPLETAR] |
+| **Correo** | bmgpersonal99@gmail.com |
+| **Dirección física** | No hay punto de atención física: las solicitudes escritas se radican por correo. Domicilio: Cali, Valle del Cauca, Colombia |
+| **Teléfono** | +57 315 055 5633 |
+| **Horario de atención** | Lunes a viernes, de 8:00 a. m. a 5:00 p. m. |
 
 Para identificar a quien pide, se solicita el correo con el que usa la plataforma y, si la
 solicitud es de un tercero, el documento que acredite la representación.

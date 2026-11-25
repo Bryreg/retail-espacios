@@ -186,13 +186,15 @@ def duenos_de(reg, slug: str) -> list[dict]:
     return [{"nombre": n, "email": e} for n, e in filas if e]
 
 
-def mi_plan(slug: str, *, es_admin: bool, es_duena: bool) -> dict:
+def mi_plan(slug: str, *, es_admin: bool, es_duena: bool, sedes: int | None = None) -> dict:
     """Lo que la pantalla necesita saber del plan, SEGÚN QUIÉN PREGUNTA.
 
     · **Trabajador**: el plan y nada más. Nunca un precio ni cómo se paga.
     · **Administrador que no es dueño**: que hay que activar, si ya se pidió y a
       quién pedírselo (los dueños). Sin precio y sin datos para pagar.
-    · **Dueño**: además el precio (si está configurado) y cómo se paga.
+    · **Dueño**: además el precio (si está configurado) y cómo se paga. Con
+      el pago en línea encendido (``services/pago_en_linea.py``), también el
+      precio en línea y el total para sus ``sedes`` (``como_se_paga.en_linea``).
     """
     from app.clientes import sesion_registro
 
@@ -219,12 +221,17 @@ def mi_plan(slug: str, *, es_admin: bool, es_duena: bool) -> dict:
     texto, al_pedir = _instrucciones_para(cuerpo["solicitud"] is not None)
     cuerpo["precio"] = precio()
     cuerpo["como_se_paga"] = {
-        # Hoy sólo transferencia. Con la pasarela conectada, acá viaja el medio
-        # nuevo y su enlace: la pantalla ya lee de este objeto.
         "medio": "transferencia",
         "instrucciones": texto,
         "instrucciones_al_pedir": al_pedir,
     }
+    from app.services import pago_en_linea
+
+    # El pago en línea con Wompi (2026-11-25): sólo con las cuatro variables
+    # cargadas; si no, la clave no viaja y la pantalla es la de antes.
+    conf = pago_en_linea.configuracion_para(slug)
+    if conf is not None:
+        cuerpo["como_se_paga"]["en_linea"] = pago_en_linea.para_la_pantalla(conf, sedes or 1)
     return cuerpo
 
 

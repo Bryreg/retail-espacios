@@ -56,6 +56,14 @@ export interface FacturaDeLaSuscripcion {
   dias_atraso: number | null;
   /** Factura electrónica (tiene CUFE) o cuenta de cobro. */
   electronica: boolean;
+  /** El descuento por transferencia (2026-11-25): 0 en las de antes. */
+  descuento_transferencia_cop: number;
+  /** Retenciones estimadas que todavía no se registraron en un pago. */
+  retenciones_pendientes_cop: number;
+  /** Lo que se paga hoy por transferencia: el saldo neto, menos el descuento. */
+  por_transferencia_cop: number;
+  /** Lo que se paga hoy en línea, sin descuento; `null` si lleva retenciones. */
+  en_linea_cop: number | null;
 }
 
 export interface ProximaFactura extends FacturaDeLaSuscripcion {
@@ -68,6 +76,10 @@ export interface PagoDeLaSuscripcion {
   recibido_el: string;
   factura_numero: string | null;
   valor_recibido_cop: number;
+  /** `transferencia`, `otro` o `en_linea` (Wompi). */
+  medio?: string;
+  /** El descuento por transferencia que aplicó este pago. */
+  descuento_cop?: number;
   /** Lo que el supermercado retuvo: cuenta como pagado. */
   retenciones_cop: number;
   certificado_recibido: boolean;
@@ -115,6 +127,8 @@ export interface MiSuscripcion {
   cambios: CambioDeEstado[];
   /** Los datos para transferir, o `null` si RECABRA no los dejó cargados. */
   instrucciones_transferencia: string | null;
+  /** Si se puede pagar en línea con Wompi (las cuatro variables cargadas). */
+  pago_en_linea?: boolean;
 }
 
 /** **Nunca se guarda en localStorage**: es plata, y la máquina puede ser
@@ -124,3 +138,22 @@ export const getMiSuscripcion = (): Promise<MiSuscripcion> =>
 
 export const guardarMiFacturacion = (datos: DatosDeFacturacion): Promise<DatosDeFacturacion> =>
   client.put<DatosDeFacturacion>("/clientes/mi-suscripcion/facturacion", datos).then((r) => r.data);
+
+/** «Pagar en línea» una cuenta de cobro: la dirección firmada del checkout. */
+export const pagarFacturaEnLinea = (facturaId: number): Promise<{ referencia: string; monto_cop: number; url: string }> =>
+  client.post("/clientes/mi-suscripcion/pago-en-linea", { factura_id: facturaId }).then((r) => r.data);
+
+export interface EstadoDelPagoEnLinea {
+  referencia: string;
+  concepto: "activacion" | "cuenta_de_cobro";
+  estado: "pendiente" | "aprobado" | "rechazado" | "anulado" | "error" | "monto_distinto";
+  monto_cop: number;
+  /** El plan quedó activo, o el pago quedó registrado contra la cuenta de cobro. */
+  aplicado: boolean;
+}
+
+/** La vuelta de Wompi: en qué quedó el pago. La dirección de vuelta NO se
+ *  cree: lo que vale es lo que dice el servidor, que lo supo por el evento
+ *  firmado de Wompi. */
+export const getPagoEnLinea = (referencia: string): Promise<EstadoDelPagoEnLinea> =>
+  client.get<EstadoDelPagoEnLinea>(`/clientes/mi-suscripcion/pagos-en-linea/${encodeURIComponent(referencia)}`).then((r) => r.data);

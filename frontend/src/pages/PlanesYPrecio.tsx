@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, CheckCircle2, Minus } from "lucide-react";
 import { describeError } from "../api/client";
-import { pedirActivacion, type MiPlan } from "../api/plan";
+import { pagarActivacionEnLinea, pedirActivacion, type MiPlan } from "../api/plan";
 import { AvisoSinLeer } from "../components/AvisoSinLeer";
-import { detalleDelPrecio, fechaCorta, leerPlan, unidadDelPrecio, usePlan } from "../components/Plan/usePlan";
+import { FormasDePago, porUnidad } from "../components/Plan/FormasDePago";
+import { detalleDelPrecio, fechaCorta, irAlCheckout, leerPlan, unidadDelPrecio, usePlan } from "../components/Plan/usePlan";
 import { useAuthStore } from "../store/authStore";
 import { usePlanStore } from "../store/planStore";
 import { pesos } from "../utils/indicadores";
@@ -24,11 +25,16 @@ import "../plan.css";
  * Con el plan ya activo no hay precio de lista que mostrar —cada supermercado
  * tiene lo que pactó—: dice que está activo y lleva a «Suscripción y
  * facturación», que es donde están sus cuentas de cobro.
+ *
+ * Con el pago en línea encendido (2026-11-25, `como_se_paga.en_linea`, sólo al
+ * dueño) muestra los dos precios —en línea y por transferencia, con
+ * descuento— y las dos formas de pagar (`FormasDePago`). Apagado, como antes.
  */
 export default function PlanesYPrecio({ onVerSuscripcion }: { onVerSuscripcion: () => void }) {
   const plan = usePlan();
   const [leyendo, setLeyendo] = useState(true);
   const [pidiendo, setPidiendo] = useState(false);
+  const [pagando, setPagando] = useState(false);
   const [error, setError] = useState("");
 
   // Al entrar se vuelve a preguntar: la operadora pudo activar el plan, o el
@@ -53,15 +59,29 @@ export default function PlanesYPrecio({ onVerSuscripcion }: { onVerSuscripcion: 
     }
   }
 
+  async function pagar() {
+    if (pagando) return;
+    setPagando(true);
+    setError("");
+    try {
+      irAlCheckout((await pagarActivacionEnLinea()).url);
+    } catch (e) {
+      setError(describeError(e, "No se pudo abrir el pago en línea. Prueba de nuevo en un rato."));
+      setPagando(false);
+    }
+  }
+
   return (
     <VistaDePlanes plan={plan} leyendo={leyendo} pidiendo={pidiendo} error={error}
-      onPedir={() => { void pedir(); }} onReintentar={leer} onVerSuscripcion={onVerSuscripcion} />
+      onPedir={() => { void pedir(); }} onReintentar={leer} onVerSuscripcion={onVerSuscripcion}
+      pagando={pagando} onPagar={() => { void pagar(); }} />
   );
 }
 
 /** Lo que se ve, dado el plan que mandó el servidor. Sin estado ni pedidos:
  *  es lo que dibuja `probar-plan.mjs` para cada rol. */
-export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReintentar, onVerSuscripcion }: {
+export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReintentar, onVerSuscripcion,
+  pagando = false, onPagar = () => {} }: {
   plan: MiPlan | null;
   leyendo: boolean;
   pidiendo: boolean;
@@ -69,12 +89,17 @@ export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReint
   onPedir: () => void;
   onReintentar: () => void;
   onVerSuscripcion: () => void;
+  pagando?: boolean;
+  onPagar?: () => void;
 }) {
   const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
   const activo = plan?.plan === "pago";
   const pedida = plan?.solicitud ?? null;
   const pago = plan?.como_se_paga;
-  const detalle = plan?.precio ? detalleDelPrecio(plan.precio, pesos) : null;
+  const enLinea = plan?.duena && plan.precio ? pago?.en_linea ?? null : null;
+  // Con el pago en línea, el descuento por sedes se dice una vez, debajo de
+  // las dos formas de pagar (`FormasDePago`).
+  const detalle = plan?.precio && !enLinea ? detalleDelPrecio(plan.precio, pesos) : null;
 
   return (
     <div className="planes-pagina" data-planes-y-precio data-rol={plan ? (plan.duena ? "duenio" : "admin") : undefined}>
@@ -125,7 +150,16 @@ export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReint
             <section className="planes-tarjeta" data-plan="pago" aria-label="Plan pago">
               <h2>Plan pago</h2>
               {/* El precio, sólo si el servidor lo mandó (al dueño). */}
-              {plan.duena ? (
+              {enLinea && plan.precio ? (
+                <>
+                  <p className="planes-precio" data-precio="si" data-plata>
+                    <span className="cifra">{pesos(enLinea.valor_cop)}</span> {porUnidad(enLinea.unidad)} en línea
+                  </p>
+                  <p className="planes-sub" data-plata>
+                    O {pesos(plan.precio.valor_cop)} {porUnidad(plan.precio.unidad)} por transferencia, con descuento.
+                  </p>
+                </>
+              ) : plan.duena ? (
                 <p className="planes-precio" data-precio={plan.precio ? "si" : "no"} data-plata>
                   {plan.precio
                     ? <><span className="cifra">{pesos(plan.precio.valor_cop)}</span> {unidadDelPrecio(plan.precio.unidad)}</>
@@ -145,7 +179,14 @@ export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReint
             </section>
           </div>
 
-          {plan.duena && pago && (
+          {enLinea && (
+            <section className="planes-como" aria-label="Cómo se activa y cómo se paga">
+              <h2>Cómo se activa y cómo se paga</h2>
+              <FormasDePago plan={plan} pidiendo={pidiendo} pagando={pagando} onPedir={onPedir} onPagar={onPagar} />
+            </section>
+          )}
+
+          {plan.duena && pago && !enLinea && (
             <section className="planes-como" aria-label="Cómo se activa y cómo se paga">
               <h2>Cómo se activa y cómo se paga</h2>
               <ol>
@@ -178,7 +219,7 @@ export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReint
           )}
           {error && <div className="plan-error" role="alert">{error}</div>}
 
-          {plan.duena && !pedida && (
+          {plan.duena && !pedida && !enLinea && (
             <div className="plan-acciones" style={{ justifyContent: "flex-start" }}>
               <button type="button" className="btn-principal" onClick={onPedir} disabled={pidiendo} data-pedir-activacion>
                 {pidiendo ? "Enviando…" : "Pedir la activación"}

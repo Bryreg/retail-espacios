@@ -304,19 +304,30 @@ export async function generarSitio(o = {}) {
   }
 
   /* 5 · las páginas de contenido */
-  const frasePlanPago = c.precio
-    ? `El plan pago cuesta ${c.precioTexto}${c.precioUnidad ? " " + c.precioUnidad : ""}.${c.precioDetalle ? " " + c.precioDetalle : ""}`
-    : "El valor del plan pago se informa al pedir la activación.";
+  const frasePlanPago = c.precioEnLinea
+    // Con el pago en línea (2026-11-25): los dos precios, como descuento por
+    // transferencia y nunca como recargo.
+    ? `El plan pago cuesta ${c.precioEnLineaTexto} ${c.precioUnidad} pagando en línea, con tarjeta, PSE o Bancolombia, ` +
+      `o ${c.precioTexto} ${c.precioUnidad} por transferencia, con descuento.${c.precioDetalle ? " " + c.precioDetalle : ""}`
+    : c.precio
+      ? `El plan pago cuesta ${c.precioTexto}${c.precioUnidad ? " " + c.precioUnidad : ""}.${c.precioDetalle ? " " + c.precioDetalle : ""}`
+      : "El valor del plan pago se informa al pedir la activación.";
+  /* `{{EN_LINEA|con el pago en línea|sin él}}`: lo que cambia de una página
+     cuando el pago en línea está encendido. Apagado, el texto de siempre. */
+  const segunElPago = (texto) =>
+    texto.replace(/\{\{EN_LINEA\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.precioEnLinea ? con : sin));
   const fraseContacto = c.correoContacto
     ? `Para cadenas con varias sedes, o para cualquier duda sobre el pago, el correo es [${c.correoContacto}](mailto:${c.correoContacto}).`
     : "";
   const paginas = CONTENIDOS.map((archivo) => {
     const fuente = readFileSync(join(raiz, "src", "publico", "contenido", archivo), "utf8");
-    const { datos, cuerpo } = partirCabecera(fuente);
+    const partes = partirCabecera(fuente);
+    const cuerpo = partes.cuerpo;
+    const datos = Object.fromEntries(Object.entries(partes.datos).map(([k, v]) => [k, typeof v === "string" ? segunElPago(v) : v]));
     for (const k of ["ruta", "titulo", "h1", "descripcion", "actualizada", "tipo"]) {
       if (!datos[k]) throw new Error(`sitio público: a ${archivo} le falta «${k}» en la cabecera`);
     }
-    const md = cuerpo
+    const md = segunElPago(cuerpo)
       .replace(/\{\{PLAN_PAGO_FRASE\}\}/g, frasePlanPago)
       .replace(/ ?\{\{CONTACTO_FRASE\}\}/g, fraseContacto ? " " + fraseContacto : "")
       .replace(/^\{\{VIDEO\}\}\n\n?/m, c.hayVideo ? "{{VIDEO}}\n\n" : "");

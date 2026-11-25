@@ -72,6 +72,10 @@ TABLAS_DEL_REGISTRO = frozenset({
     # El plan de cada cliente (gratis o pago), su historial y las solicitudes
     # de activación (2026-11-23, `models/plan.py`): de la plataforma.
     "planes_cliente", "cambios_de_plan", "solicitudes_de_activacion",
+    # Los intentos de pago en línea con Wompi (2026-11-25, `models/cobro.py`):
+    # de la plataforma, como `pagos_cobro`. Ni se copian ni se vacían, y se
+    # conservan al borrar el cliente (constancia contable).
+    "pagos_en_linea",
 })
 
 # Las de NEGOCIO de un supermercado: lo que se copia. Incluye la configuración

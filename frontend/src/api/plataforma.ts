@@ -191,8 +191,11 @@ export interface SuscripcionCobro {
 
 export interface PagoCobro {
   id: number;
-  medio: MedioPago;
+  /** `en_linea`: lo registró el sistema con un pago confirmado por Wompi. */
+  medio: MedioPago | "en_linea";
   valor_recibido_cop: number;
+  /** El descuento por transferencia que aplicó este pago (2026-11-25). */
+  descuento_cop: number;
   retefuente_cop: number;
   reteica_cop: number;
   reteiva_cop: number;
@@ -219,6 +222,10 @@ export interface FacturaCobro {
   total_cop: number;
   retenciones_estimadas_cop: number;
   neto_esperado_cop: number;
+  /** El descuento por transferencia (2026-11-25); 0 en las de antes. */
+  descuento_transferencia_cop: number;
+  /** Lo que se paga hoy por transferencia: el saldo neto menos el descuento. */
+  por_transferencia_cop: number;
   estado: EstadoFactura;
   en_disputa: boolean;
   motivo_disputa: string | null;
@@ -267,7 +274,69 @@ export interface CarteraCobros {
    *  apagado, sólo lo ensaya. */
   cobranza_automatica: boolean;
   clientes: ClienteCartera[];
+  /** El pago en línea con Wompi (2026-11-25): lo que llegó y lo que le toca
+   *  a la operadora. */
+  pagos_en_linea?: PagosEnLineaDeConsola;
+  /** Los dos precios, con el pago en línea encendido; `null` apagado. */
+  precios?: {
+    en_linea_cop: number;
+    valor_cop: number;
+    unidad: UnidadCobro;
+    descuento?: DescuentoPorSedes | null;
+    cotizar_mas_de_sedes?: number | null;
+    /** Con llaves de PRUEBA, los únicos clientes con pago en línea; `null`: todos. */
+    solo_para?: string[] | null;
+  } | null;
 }
+
+/** Con cuántas sedes baja el precio de todas, cuánto y a cuánto queda cada una. */
+export interface DescuentoPorSedes {
+  desde_sede: number;
+  pct: number;
+  valor_cop: number;
+}
+
+export interface PagoEnLineaDeConsola {
+  id: number;
+  referencia: string;
+  cliente_slug: string;
+  cliente_nombre: string | null;
+  concepto: "activacion" | "cuenta_de_cobro";
+  factura_id: number | null;
+  sedes: number | null;
+  monto_cop: number;
+  estado: "pendiente" | "aprobado" | "rechazado" | "anulado" | "error" | "monto_distinto" | "no_aplicado";
+  ambiente: "test" | "prod";
+  transaccion_id: string | null;
+  medio_wompi: string | null;
+  resultado: string | null;
+  pendiente_operadora: boolean;
+  factura_registrada_id: number | null;
+  atendido_por: string | null;
+  atendido_en: string | null;
+  creado_en: string | null;
+  resuelto_en: string | null;
+}
+
+export interface PagosEnLineaDeConsola {
+  encendido: boolean;
+  ambiente: "test" | "prod" | null;
+  precio_en_linea_cop: number | null;
+  /** Con llaves de prueba, los clientes que lo ven (`WOMPI_PRUEBAS_PARA`). */
+  pruebas_para?: string[] | null;
+  pagos: PagoEnLineaDeConsola[];
+}
+
+/** La cuenta de cobro de una activación pagada en línea (emitida fuera de
+ *  RECABRA): queda registrada por el monto pagado y pagada con ese pago. */
+export const registrarCuentaDePagoEnLinea = (
+  id: number, datos: { numero: string; periodo: string | null; cufe: string | null },
+): Promise<PagoEnLineaDeConsola> =>
+  client.post<PagoEnLineaDeConsola>(`/plataforma/pagos-en-linea/${id}/cuenta-de-cobro`, datos).then((r) => r.data);
+
+/** Lo que había con ese pago se resolvió a mano (una devolución, un abono). */
+export const marcarPagoEnLineaAtendido = (id: number): Promise<PagoEnLineaDeConsola> =>
+  client.post<PagoEnLineaDeConsola>(`/plataforma/pagos-en-linea/${id}/atendido`).then((r) => r.data);
 
 /** La cartera de cobros. **Nunca se guarda en localStorage**, igual que la
  *  lista de clientes: son datos de facturación de toda la plataforma. */
@@ -305,6 +374,8 @@ export interface FacturaPayload {
   /** `null`: lo pactado por los meses del período. */
   subtotal_cop: number | null;
   iva_cop: number;
+  /** El descuento por transferencia (2026-11-25). 0: nada cambia. */
+  descuento_transferencia_cop?: number;
 }
 
 export const emitirFactura = (slug: string, payload: FacturaPayload): Promise<FacturaCobro> =>

@@ -261,9 +261,23 @@ def cartera_de_cobros(email: str = Depends(require_operador)):
     barre a todos, así que alcanza el reporte de transparencia de todos.
     """
     from app.plataforma_metricas import periodo_actual
+    from app.services import pago_en_linea
     from app.services.cobranza import cartera
 
     cuerpo = cartera()
+    # El pago en línea (2026-11-25): los pagos que llegaron por Wompi y lo que
+    # le toca a la operadora con cada uno; y los dos precios, para proponer el
+    # descuento por transferencia al registrar una cuenta de cobro.
+    cuerpo["pagos_en_linea"] = pago_en_linea.para_la_consola()
+    conf = pago_en_linea.configuracion()
+    cuerpo["precios"] = (
+        {"en_linea_cop": conf["en_linea_cop"], **{k: conf["precio"].get(k) for k in
+                                                  ("valor_cop", "unidad", "descuento", "cotizar_mas_de_sedes")},
+         # Con llaves de PRUEBA el pago en línea es sólo de esos clientes: el
+         # descuento por transferencia se propone sólo a ellos. `None`: todos.
+         "solo_para": sorted(pago_en_linea.clientes_de_prueba()) if conf["ambiente"] == "test" else None}
+        if conf else None
+    )
     _anotar_consulta(email, "cobros", periodo_actual())
     return cuerpo
 
@@ -906,6 +920,10 @@ class FacturaIn(BaseModel):
     # Sin subtotal, lo pactado por los meses del período.
     subtotal_cop: int | None = None
     iva_cop: int = 0
+    # El descuento por transferencia (2026-11-25): la cuenta de cobro va por el
+    # precio de lista y por transferencia se salda con esto menos. 0 = nada
+    # cambia (las de un precio pactado propio).
+    descuento_transferencia_cop: int = 0
 
 
 class PagoIn(BaseModel):
@@ -997,6 +1015,52 @@ def registrar_pago(
     slug = _slug_de_la_factura(factura_id)
     _anotar_consulta(email, "pago_manual", f"{slug}:{periodo_actual()}")
     tareas.add_task(_escalera_de_la_factura, cuerpo["factura"]["id"], "un pago")
+    return cuerpo
+
+
+class CuentaDeCobroEnLineaIn(BaseModel):
+    numero: str
+    periodo: str | None = None
+    cufe: str | None = None
+
+
+def _pago_en_linea(hacer):
+    from app.services.pago_en_linea import ErrorDePago
+
+    try:
+        return _cobranza(hacer)
+    except ErrorDePago as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from e
+
+
+@router.post("/pagos-en-linea/{pago_id}/cuenta-de-cobro")
+def registrar_cuenta_de_un_pago_en_linea(
+    pago_id: int,
+    payload: CuentaDeCobroEnLineaIn,
+    tareas: BackgroundTasks,
+    email: str = Depends(require_operador),
+):
+    """Lo que queda de una activación pagada en línea: la cuenta de cobro de
+    ese pago, emitida fuera de RECABRA. Queda registrada por el monto pagado y
+    pagada con ese pago (medio ``en_linea``)."""
+    from app.plataforma_metricas import periodo_actual
+    from app.services import pago_en_linea
+
+    cuerpo = _pago_en_linea(lambda: pago_en_linea.registrar_cuenta_de_cobro(pago_id, payload.model_dump(), email))
+    _anotar_consulta(email, "factura", f"{cuerpo['cliente_slug']}:{periodo_actual()}")
+    tareas.add_task(_escalera_de_la_factura, cuerpo["factura_registrada_id"], "la cuenta de un pago en línea")
+    return cuerpo
+
+
+@router.post("/pagos-en-linea/{pago_id}/atendido")
+def marcar_pago_en_linea_atendido(pago_id: int, email: str = Depends(require_operador)):
+    """La operadora resolvió a mano lo que había con ese pago en línea (una
+    devolución, tomarlo como abono): sale de «por hacer»."""
+    from app.plataforma_metricas import periodo_actual
+    from app.services import pago_en_linea
+
+    cuerpo = _pago_en_linea(lambda: pago_en_linea.marcar_atendido(pago_id, email))
+    _anotar_consulta(email, "pago_en_linea", f"{cuerpo['cliente_slug']}:{periodo_actual()}")
     return cuerpo
 
 

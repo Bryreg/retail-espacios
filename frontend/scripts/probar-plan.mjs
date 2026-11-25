@@ -17,7 +17,11 @@
  *     `if` de rol, sólo dibuja lo que llega; ningún monto escrito a mano;
  *   · el plan no se guarda en el navegador (lleva precio y datos para pagar);
  *   · un solo amarillo por archivo y `var(--signal)` sólo en `.btn-principal`;
- *   · el diálogo es un diálogo de verdad y baja recién cuando se abre.
+ *   · el diálogo es un diálogo de verdad y baja recién cuando se abre;
+ *   · el pago en línea con Wompi (2026-11-25) en sus dos modos: apagado (el
+ *     servidor no manda `como_se_paga.en_linea`), todo como antes —un precio,
+ *     sólo transferencia, «No se usa pasarela»—; encendido, los dos precios y
+ *     las dos formas de pagar, con los textos que aprobó el dueño.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -46,8 +50,11 @@ const { P } = await import("data:text/javascript;base64," + Buffer.from(r.output
 const ARCHIVOS = [
   "src/components/Plan/ActivarElPlan.tsx", "src/components/Plan/PlanEnPantalla.tsx", "src/components/Plan/usePlan.ts",
   "src/store/planStore.ts", "src/api/plan.ts", "src/api/porElPlan.ts", "src/components/plataforma/cartera-planes.tsx",
-  "src/pages/PlanesYPrecio.tsx",
+  "src/pages/PlanesYPrecio.tsx", "src/components/Plan/FormasDePago.tsx", "src/pages/PagoEnLineaVuelta.tsx",
 ];
+/** Las dos formas de pagar tienen un botón principal cada una (lo aprobó el
+ *  dueño en el dibujo del 2026-11-25): «Pagar en línea» y «Pedir la activación». */
+const DOS_PRINCIPALES = new Set(["src/components/Plan/FormasDePago.tsx"]);
 
 console.log("plan · el 402 del plan gratis");
 
@@ -104,11 +111,14 @@ console.log("\nplan · quién ve qué");
 
 await prueba("la pantalla dibuja lo que manda el servidor: el precio y cómo se paga sólo si llegaron", () => {
   const d = sinComentarios(leer("src/components/Plan/ActivarElPlan.tsx"));
-  assert.match(d, /\{plan\?\.duena && pago && \(\s*<dl className="plan-datos" data-plata>/, "la plata se dibuja sin que el servidor la haya mandado");
+  assert.match(d, /\{plan\?\.duena && pago && !enLinea && \(\s*<dl className="plan-datos" data-plata>/, "la plata se dibuja sin que el servidor la haya mandado");
+  // Con el pago en línea: las dos formas, sólo si el servidor mandó `en_linea` (sólo al dueño).
+  assert.match(d, /const enLinea = !!\(plan\?\.duena && pago\?\.en_linea && plan\.precio\);/, "las dos formas de pagar se dibujan sin que el servidor las mande");
+  assert.match(d, /\{enLinea && plan && \(\s*<FormasDePago/, "con el pago en línea no se dibujan las dos formas");
   assert.match(d, /plan\.precio\s*\? <>\s*<span className="cifra">\{pesos\(plan\.precio\.valor_cop\)\}<\/span>/, "el precio no sale de `plan.precio`");
   assert.match(d, /: "Todavía no está publicado\. Al pedir la activación, RECABRA te escribe con el valor antes de cobrarte nada\."/, "sin precio no se dice que RECABRA escribe con el valor");
   assert.match(d, /\{plan && !plan\.duena && \(\s*<p data-pedirselo>/, "al administrador no se le dice a quién pedírselo");
-  assert.match(d, /\{!activo && plan\?\.duena && !pedida && \(\s*<button type="button" className="btn-principal"/, "«Pedir la activación» es sólo del dueño y sólo si no se pidió");
+  assert.match(d, /\{!activo && plan\?\.duena && !pedida && !enLinea && \(\s*<button type="button" className="btn-principal"/, "«Pedir la activación» es sólo del dueño y sólo si no se pidió");
   // El servidor es quien recorta por rol.
   const py = leerPy("services/plan.py");
   assert.match(py, /if not es_admin or plan != PLAN_GRATIS:\s*return cuerpo/, "al trabajador le llega algo más que el plan");
@@ -145,7 +155,7 @@ console.log("\nplan · la pantalla");
 await prueba("un solo amarillo por archivo, y el color de señal sólo en `.btn-principal`", () => {
   for (const a of [...ARCHIVOS, "src/plan.css"]) {
     const t = sinComentarios(leer(a));
-    assert.ok((t.match(/btn-principal/g) ?? []).length <= 1 || a === "src/plan.css", `${a} tiene más de un btn-principal`);
+    assert.ok((t.match(/btn-principal/g) ?? []).length <= (DOS_PRINCIPALES.has(a) ? 2 : 1) || a === "src/plan.css", `${a} tiene más de un btn-principal`);
     assert.ok(!/var\(--signal/.test(t), `${a} usa var(--signal) fuera de btn-principal`);
     assert.ok(!/#fff\b|#ffffff\b/i.test(t), `${a} escribe blanco a mano (va --accent-ink)`);
   }
@@ -200,6 +210,7 @@ const paquete = await build({
   stdin: { contents: `
     export { VistaDePlanes } from "./src/pages/PlanesYPrecio.tsx";
     export { LineaDelPlanEnContratos } from "./src/components/Plan/PlanEnPantalla.tsx";
+    export { FormasDePago } from "./src/components/Plan/FormasDePago.tsx";
     export { RUTA_DE, NOMBRE_DE, moduloDeRuta, puedeAbrir } from "./src/modulos.ts";
   `, resolveDir: raiz, loader: "ts" },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic", logLevel: "silent",
@@ -295,6 +306,72 @@ await prueba("en Contratos el precio aparece otra vez mientras se arma el contra
   const tablero = leer("src/pages/Dashboard.tsx");
   assert.match(tablero, /\{efectivo === "contratos" && <PlanEnContratos esAdmin=\{isAdmin\} onVerPlanes=\{\(\) => ir\("planes"\)\} \/>\}\s*\{\/\*[^*]*\*\/\}\s*<main/, "la línea no está montada en Contratos, antes del área (adentro le robaría alto a la pantalla)");
   assert.match(tablero, /onVerPlanes=\{efectivo === "planes" \? undefined : \(\) => \{ usePlanStore\.getState\(\)\.cerrar\(\); ir\("planes"\); \}\}/, "«Activar el plan» no lleva al módulo");
+});
+
+console.log("plan · el pago en línea con Wompi (2026-11-25), encendido");
+
+// Lo que manda el servidor con las cuatro variables cargadas (sólo al dueño).
+const EN_LINEA = { valor_cop: 507000, unidad: "sede_mes", ahorro_cop: 17000, sedes: 1, total_cop: 507000,
+  descuento: { desde_sede: 6, pct: 20, valor_cop: 405600 } };
+const DUENIO_EN_LINEA = { ...DUENIO, como_se_paga: { ...PAGO, en_linea: EN_LINEA } };
+const formas = (plan, mas = {}) => texto(renderToStaticMarkup(h(PL.FormasDePago, {
+  plan, pidiendo: false, pagando: false, onPedir: nada, onPagar: nada, ...mas,
+})));
+
+await prueba("apagado (sin `en_linea`), todo como antes: un precio, sólo transferencia y «No se usa pasarela»", () => {
+  assert.equal(formas(DUENIO), "", "las dos formas se dibujan sin el pago en línea");
+  const t = pagina(DUENIO);
+  assert.match(t, /No se usa pasarela ni se piden datos de tarjeta\./);
+  assert.doesNotMatch(t, /en línea|Wompi|507/);
+  const d = sinComentarios(leer("src/components/Plan/ActivarElPlan.tsx"));
+  assert.match(d, /Por transferencia\. Cuando llega el pago, RECABRA activa tu plan y te avisa por correo\. No se usa\s+pasarela ni se piden datos de tarjeta\./);
+});
+
+await prueba("encendido: las dos tarjetas con los textos aprobados, palabra por palabra", () => {
+  const t = formas(DUENIO_EN_LINEA);
+  assert.match(t, /^Pagar en línea \$ 507\.000 por sede al mes Tarjeta, PSE o Bancolombia\. Tu plan se activa al instante\. Pagar en línea /);
+  assert.match(t, /Pagar por transferencia \$ 490\.000 por sede al mes Ahorras \$ 17\.000 por sede\. RECABRA activa tu plan cuando ve el pago en el banco\. Pedir la activación/);
+  assert.match(t, /Con 6 sedes o más, 20 % menos en las dos formas de pago: cada sede cuesta \$ 405\.600 en línea o \$ 392\.000 por transferencia\. Con más de 10 sedes, el valor se cotiza\.$/);
+  assert.doesNotMatch(t, /recargo|pasarela/i);
+  // Después de pedir la activación: los datos para transferir en la tarjeta, y en línea se sigue pudiendo pagar.
+  const pedida = formas({ ...DUENIO_EN_LINEA, solicitud: { enviada_en: "2026-11-25T15:00:00Z", enviada_el: "2026-11-25" },
+    como_se_paga: { ...PAGO, instrucciones: "Banco de ejemplo · 000-000000-00", en_linea: EN_LINEA } });
+  assert.match(pedida, /Banco de ejemplo · 000-000000-00/);
+  assert.match(pedida, /Pagar en línea/);
+  assert.doesNotMatch(pedida, /Pedir la activación/);
+  // Con más sedes de las que se cotizan, no hay botón de pago en línea.
+  const cotiza = formas({ ...DUENIO_EN_LINEA, como_se_paga: { ...PAGO, en_linea: { ...EN_LINEA, sedes: 12, total_cop: null } } });
+  assert.match(cotiza, /Con tus 12 sedes, el valor se cotiza: pide la activación\./);
+  assert.doesNotMatch(cotiza, /Abriendo Wompi|Pagar en línea Pagar/);
+  // Con varias sedes, el total que se paga en línea.
+  assert.match(formas({ ...DUENIO_EN_LINEA, como_se_paga: { ...PAGO, en_linea: { ...EN_LINEA, sedes: 3, total_cop: 1521000 } } }),
+    /Por tus 3 sedes: \$ 1\.521\.000 al mes\./);
+});
+
+await prueba("encendido: «Planes y precio» con los dos precios y sin «sin pasarela»; el administrador, sin plata", () => {
+  const t = pagina(DUENIO_EN_LINEA);
+  assert.match(t, /Plan pago \$ 507\.000 por sede al mes en línea O \$ 490\.000 por sede al mes por transferencia, con descuento\./);
+  assert.match(t, /Ahorras \$ 17\.000 por sede\./);
+  assert.doesNotMatch(t, /No se usa pasarela/);
+  assert.equal((t.match(/Con 6 sedes o más/g) ?? []).length, 1, "el descuento por sedes se dice una sola vez");
+  const admin = pagina(ADMIN);
+  assert.doesNotMatch(admin, /\$|en línea|transfer/i);
+});
+
+await prueba("encendido: en Contratos los dos precios; al administrador, ninguno", () => {
+  assert.equal(linea(DUENIO_EN_LINEA), "Plan gratis Puedes armar el contrato y ver el total. Para guardarlo hace falta el plan pago: $ 507.000 por sede al mes en línea o $ 490.000 por transferencia. Ver planes y precio");
+  assert.equal(linea(ADMIN), "Plan gratis Puedes armar el contrato y ver el total. Para guardarlo hace falta el plan pago. Ver planes y precio");
+});
+
+await prueba("«Pagar en línea» va al checkout de Wompi y la vuelta no se cree: le pregunta al servidor", () => {
+  // Sin quitar comentarios: la expresión de la dirección lleva «//».
+  const u = leer("src/components/Plan/usePlan.ts");
+  assert.ok(u.includes("^https:\\/\\/checkout\\.wompi\\.co\\/") && /\.test\(url\)\) throw new Error/.test(u), "se navega a una dirección que no es la de Wompi");
+  const v = sinComentarios(leer("src/pages/PagoEnLineaVuelta.tsx"));
+  assert.match(v, /getPagoEnLinea\(referencia\)/, "la vuelta no le pregunta al servidor");
+  assert.doesNotMatch(v, /searchParams\.get\("id"\)|get\("status"\)|\.get\("id"\)/, "la vuelta lee el id o el estado de la dirección");
+  assert.match(v, /Estamos confirmando tu pago/);
+  assert.ok(leer("scripts/sitio/rutas.mjs").includes('"pago-en-linea"'), "recargar la vuelta daría 404");
 });
 
 console.log(`\n${hechas} pruebas del plan pasaron${process.exitCode ? ", hay fallas" : ""}.`);

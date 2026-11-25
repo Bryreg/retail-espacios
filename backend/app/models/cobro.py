@@ -46,7 +46,12 @@ from app.database import Base
 MODOS_COBRO = ("manual", "automatico")
 UNIDADES_COBRO = ("supermercado_mes", "sede_mes")
 ESTADOS_FACTURA = ("borrador", "emitida", "pagada", "anulada")
-MEDIOS_PAGO = ("transferencia", "otro")
+MEDIOS_PAGO = ("transferencia", "otro", "en_linea")
+#: Los medios que la operadora elige en la consola. ``en_linea`` lo escribe
+#: sólo el sistema, cuando Wompi confirma un pago (``services/pago_en_linea.py``).
+MEDIOS_DE_LA_CONSOLA = ("transferencia", "otro")
+#: El medio que se lleva el «descuento por transferencia» de una cuenta de cobro.
+MEDIO_CON_DESCUENTO = "transferencia"
 ESTADOS_PAGO = ("aprobado", "anulado")
 # Los correos de la escalera (C2), en el orden en que llegan. `pago_recibido`
 # va aparte: no es un escalón, es la constancia de que se pagó.
@@ -165,6 +170,12 @@ class FacturaCobro(Base):
     total_cop = Column(BigInteger, nullable=False)
     retenciones_estimadas_cop = Column(BigInteger, nullable=False, default=0)
     neto_esperado_cop = Column(BigInteger, nullable=False)
+    # El «descuento por transferencia» (2026-11-25): la cuenta de cobro va por
+    # el precio de lista (el de pagar en línea) y, si se paga por transferencia,
+    # queda saldada con esto menos. 0 en todas las de antes y en las de un
+    # precio pactado propio: para ellas nada cambia. Columna agregada por la
+    # migración 0004 (`server_default` 0).
+    descuento_transferencia_cop = Column(BigInteger, nullable=False, default=0, server_default=text("0"))
     estado = Column(String, nullable=False, default="emitida")  # borrador | emitida | pagada | anulada
     # En disputa no cuenta para el atraso: no se cobra lo que se está discutiendo.
     en_disputa = Column(Boolean, nullable=False, default=False)
@@ -195,8 +206,13 @@ class PagoCobro(Base):
 
     id = Column(Integer, primary_key=True)
     factura_id = Column(Integer, nullable=False, index=True)  # sin FK, como la factura
+    # transferencia | otro | en_linea (este último sólo lo escribe el sistema).
     medio = Column(String, nullable=False)  # transferencia | otro
     valor_recibido_cop = Column(BigInteger, nullable=False)
+    # El descuento por transferencia que este pago aplicó: cuenta como pagado,
+    # igual que una retención. Sólo lo lleva el pago por transferencia que deja
+    # la cuenta de cobro saldada (``cobranza.registrar_pago``). Migración 0004.
+    descuento_cop = Column(BigInteger, nullable=False, default=0, server_default=text("0"))
     retefuente_cop = Column(BigInteger, nullable=False, default=0)
     reteica_cop = Column(BigInteger, nullable=False, default=0)
     reteiva_cop = Column(BigInteger, nullable=False, default=0)
@@ -269,3 +285,73 @@ class AvisoCobro(Base):
     hito = Column(String, nullable=False)  # HITOS_DE_ATRASO | pago_recibido
     enviado_en = Column(DateTime(timezone=True), nullable=False, default=_ahora)
     destinatarios_n = Column(Integer, nullable=False, default=0)
+
+
+#: Por qué se paga en línea: activar el plan (desde el plan gratis) o una cuenta
+#: de cobro que ya está registrada.
+CONCEPTOS_EN_LINEA = ("activacion", "cuenta_de_cobro")
+#: ``pendiente`` hasta que Wompi avisa. Los demás son finales y no cambian más.
+#: ``monto_distinto``: llegó una transacción aprobada que no coincide con lo
+#: guardado (monto, moneda o ambiente): no produce efectos y queda para la
+#: operadora.
+#: ``no_aplicado``: un pago de pruebas para un cliente fuera de
+#: ``WOMPI_PRUEBAS_PARA``.
+ESTADOS_EN_LINEA = ("pendiente", "aprobado", "rechazado", "anulado", "error", "monto_distinto", "no_aplicado")
+
+
+class PagoEnLinea(Base):
+    """Un intento de pago con Wompi (2026-11-25), de la base registro.
+
+    Lo crea la dueña del supermercado al tocar «Pagar en línea»; lo cierra el
+    evento firmado de Wompi (``transaction.updated``), nunca la vuelta del
+    navegador. ``referencia`` es la que viaja a Wompi: aleatoria (no se deduce
+    de otra) y única. ``monto_cop`` se guarda al crearlo y el evento tiene que
+    traer EXACTAMENTE ese monto en centavos y en COP: si no, no hace nada.
+
+    ``transaccion_id`` (el id de Wompi) es único: el mismo evento que llega
+    dos veces encuentra el intento ya cerrado y no activa ni registra otra vez.
+
+    Cuelga del cliente por ``cliente_slug`` **y** ``cliente_creado`` (la marca de
+    fundación del cliente cuando se creó el intento): si el cliente se borra y
+    otro funda el mismo código, un pago viejo no le activa nada al nuevo. Y de
+    la cuenta de cobro por ``factura_id``, que cuelga de su suscripción. Se
+    CONSERVA al borrar el cliente, como los pagos (constancia contable).
+
+    Sin datos de tarjeta, nunca: Wompi no los manda y acá no hay dónde
+    guardarlos. Quién lo inició va como ``usuario_id`` (el número de la cuenta),
+    no como correo.
+    """
+
+    __tablename__ = "pagos_en_linea"
+    __table_args__ = (
+        UniqueConstraint("referencia", name="uq_pago_en_linea_referencia"),
+        UniqueConstraint("transaccion_id", name="uq_pago_en_linea_transaccion"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id = Column(Integer, primary_key=True)
+    referencia = Column(String, nullable=False)
+    cliente_slug = Column(String, nullable=False, index=True)
+    cliente_creado = Column(DateTime(timezone=True), nullable=True)
+    concepto = Column(String, nullable=False)  # activacion | cuenta_de_cobro
+    factura_id = Column(Integer, nullable=True, index=True)  # sin FK, como el pago
+    sedes = Column(Integer, nullable=True)  # activación: cuántas sedes se cobran
+    valor_por_sede_cop = Column(BigInteger, nullable=True)  # activación: el precio en línea por sede
+    monto_cop = Column(BigInteger, nullable=False)
+    moneda = Column(String, nullable=False, default="COP")
+    ambiente = Column(String, nullable=False)  # test | prod (de la llave pública)
+    estado = Column(String, nullable=False, default="pendiente")
+    transaccion_id = Column(String, nullable=True)
+    medio_wompi = Column(String, nullable=True)  # CARD, PSE, BANCOLOMBIA_TRANSFER… (sin datos del medio)
+    # Lo que hizo el sistema al aprobarse: `plan_activado`, `pago_registrado`,
+    # o por qué no pudo (`cuenta_no_recibe_pagos`, `sin_cliente`…).
+    resultado = Column(String, nullable=True)
+    # Lo que le queda a una persona: emitir y registrar la cuenta de cobro de
+    # una activación, o revisar un pago que no se pudo aplicar solo.
+    pendiente_operadora = Column(Boolean, nullable=False, default=False)
+    factura_registrada_id = Column(Integer, nullable=True)  # la cuenta de cobro que la operadora le registró
+    atendido_por = Column(String, nullable=True)
+    atendido_en = Column(DateTime(timezone=True), nullable=True)
+    usuario_id = Column(Integer, nullable=True)
+    creado_en = Column(DateTime(timezone=True), nullable=False, default=_ahora)
+    resuelto_en = Column(DateTime(timezone=True), nullable=True)

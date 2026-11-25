@@ -21,6 +21,7 @@ from app.routers import derechos as derechos_routes
 from app.routers import copia as copia_routes
 from app.routers import suscripcion as suscripcion_routes
 from app.routers import plan as plan_routes
+from app.routers import pago_en_linea as pago_en_linea_routes
 from app.routers import plataforma as plataforma_routes
 from app.routers import participaciones as participaciones_routes
 from app.routers import planogramas as planogramas_routes
@@ -796,6 +797,11 @@ app.include_router(suscripcion_routes.router, prefix="/api")
 # El plan (gratis o pago) visto por el supermercado, «Pedir la activación» y
 # «Borrar la sede de ejemplo» (`routers/plan.py`). Mismo prefix, rutas literales.
 app.include_router(plan_routes.router,        prefix="/api")
+# El pago en línea con Wompi (2026-11-25, `routers/pago_en_linea.py`): «Pagar
+# en línea» del dueño y el evento firmado de Wompi, la única ruta pública que
+# escribe (la autenticidad la da la firma). Con el pago en línea apagado,
+# contestan 404.
+app.include_router(pago_en_linea_routes.router, prefix="/api")
 # Alta self-service (funda su cliente y nace owner) y panel del operador de
 # plataforma (estado de cuenta por cliente). Fase 2 -- las tablas nuevas ya
 # quedan registradas en Base.metadata porque `app/plataforma_estado.py` las

@@ -34,6 +34,7 @@ const Plataforma = lazy(() => import("./pages/Plataforma"));
 const ReportePlataforma = lazy(() => import("./pages/ReportePlataforma"));
 const DetalleCliente = lazy(() => import("./pages/DetalleCliente"));
 const Renumerar = lazy(() => import("./pages/Renumerar"));
+const PagoEnLineaVuelta = lazy(() => import("./pages/PagoEnLineaVuelta"));
 const TallerMuebles = lazy(() => import("./pages/TallerMuebles"));
 const InformeCliente = lazy(() => import("./pages/InformeCliente"));
 
@@ -342,6 +343,9 @@ export default function App() {
             tabla. Es de administrador (la pantalla lo dice y el backend lo
             exige con 403); el guard de sesión de arriba ya la cubre. */}
         <Route path="/renumerar" element={<Renumerar />} />
+        {/* La vuelta del pago en línea con Wompi (2026-11-25): sólo pregunta al
+            servidor en qué quedó; la dirección de vuelta no se cree. */}
+        <Route path="/pago-en-linea" element={<PagoEnLineaVuelta />} />
         {/* El banco de pruebas del mobiliario 3D: un mueble solo, girable,
             con luz neutra y nada alrededor. No es una pantalla de negocio —
             es donde se le mira la FORMA a una pieza antes de meterla en el

@@ -139,12 +139,49 @@ def _fecha_humana(d: date) -> str:
 
 def abonado(pagos) -> int:
     """Lo que cuenta como pagado de una factura: lo recibido más lo que el
-    supermercado retuvo, de los pagos aprobados."""
+    supermercado retuvo y el descuento por transferencia que aplicó un pago
+    (2026-11-25), de los pagos aprobados."""
     return sum(
         (p.valor_recibido_cop or 0) + (p.retefuente_cop or 0) + (p.reteica_cop or 0) + (p.reteiva_cop or 0)
+        + (getattr(p, "descuento_cop", 0) or 0)
         for p in pagos
         if p.estado == "aprobado"
     )
+
+
+def retenido(pagos) -> int:
+    """Las retenciones que ya se registraron en los pagos aprobados."""
+    return sum(
+        (p.retefuente_cop or 0) + (p.reteica_cop or 0) + (p.reteiva_cop or 0) for p in pagos if p.estado == "aprobado"
+    )
+
+
+def lo_que_se_paga(factura, pagos) -> dict:
+    """Cuánto se paga HOY de una cuenta de cobro emitida, por cada camino
+    (2026-11-25). PURA.
+
+    · ``retenciones_pendientes``: las estimadas que todavía no se registraron
+      en un pago. Mientras haya, el supermercado las descuenta él mismo: se
+      paga el NETO.
+    · ``por_transferencia_cop``: el saldo, menos esas retenciones, menos el
+      descuento por transferencia (que se aplica entero al pago que la salda).
+    · ``en_linea_cop``: el saldo, sin descuento. ``None`` si quedan
+      retenciones por registrar: un pago con tarjeta o PSE no trae el
+      certificado ni el detalle de lo retenido, y la cuenta no cerraría
+      (decisión de esta sesión, dicha en el informe: con retenciones, se paga
+      por transferencia).
+    """
+    if factura.estado != "emitida":
+        return {"retenciones_pendientes_cop": 0, "por_transferencia_cop": 0, "en_linea_cop": None}
+    saldo = max(factura.total_cop - abonado(pagos), 0)
+    pendientes = max((factura.retenciones_estimadas_cop or 0) - retenido(pagos), 0)
+    neto = max(saldo - pendientes, 0)
+    descuento = getattr(factura, "descuento_transferencia_cop", 0) or 0
+    return {
+        "retenciones_pendientes_cop": pendientes,
+        "por_transferencia_cop": max(neto - descuento, 0),
+        "en_linea_cop": saldo if pendientes == 0 and saldo > 0 else None,
+    }
 
 
 def factura_saldada(factura, pagos) -> bool:
@@ -391,6 +428,7 @@ def mover_estado(
     de_la_suscripcion: int | None = None,
     hoy: date | None = None,
     ensayo: bool = False,
+    nunca_desde_suspendido: bool = False,
 ) -> dict:
     """El único camino que cambia ``estados_cliente``.
 
@@ -471,6 +509,10 @@ def mover_estado(
                 .with_for_update().first()
             )
             antes = fila.estado if fila is not None else "activo"
+            if nunca_desde_suspendido and antes == "suspendido":
+                # El pago en línea (2026-11-25): deja al día, pero levantar una
+                # suspensión lo decide siempre una persona.
+                return _fila_estado(slug, fila, movido=False, de=antes, razon="suspendido")
 
             nuevo, texto = estado, motivo
             if calcular:
@@ -529,7 +571,8 @@ def mover_estado(
     return resultado
 
 
-def levantar_si_corresponde(slug: str, *, de_la_suscripcion: int | None = None, hoy: date | None = None) -> dict:
+def levantar_si_corresponde(slug: str, *, de_la_suscripcion: int | None = None, hoy: date | None = None,
+                            nunca_desde_suspendido: bool = False) -> dict:
     """Después de un pago, si la operadora lo pidió: si el cliente quedó AL DÍA,
     el estado vuelve a ``activo``; si no, no se toca (``no_queda_al_dia``). Es
     lo que dice la casilla —«si con este pago queda al día»—: un abono parcial
@@ -539,7 +582,7 @@ def levantar_si_corresponde(slug: str, *, de_la_suscripcion: int | None = None, 
     return mover_estado(
         slug, EL_QUE_CORRESPONDE, None, ACTOR_SISTEMA,
         solo_mejorar=True, mejorar_sobre_una_persona=True, solo_a_activo=True,
-        de_la_suscripcion=de_la_suscripcion, hoy=hoy,
+        de_la_suscripcion=de_la_suscripcion, hoy=hoy, nunca_desde_suspendido=nunca_desde_suspendido,
     )
 
 
@@ -627,6 +670,7 @@ def _pago_dict(p) -> dict:
         "id": p.id,
         "medio": p.medio,
         "valor_recibido_cop": p.valor_recibido_cop,
+        "descuento_cop": p.descuento_cop or 0,
         "retefuente_cop": p.retefuente_cop,
         "reteica_cop": p.reteica_cop,
         "reteiva_cop": p.reteiva_cop,
@@ -653,6 +697,8 @@ def _factura_dict(f, pagos, hoy: date) -> dict:
         "total_cop": f.total_cop,
         "retenciones_estimadas_cop": f.retenciones_estimadas_cop,
         "neto_esperado_cop": f.neto_esperado_cop,
+        "descuento_transferencia_cop": f.descuento_transferencia_cop or 0,
+        **lo_que_se_paga(f, pagos),
         "estado": f.estado,
         "en_disputa": bool(f.en_disputa),
         "motivo_disputa": f.motivo_disputa,
@@ -867,6 +913,7 @@ def emitir_factura(slug: str, datos: dict, actor: str, *, hoy: date | None = Non
     cufe = _texto(datos.get("cufe"), 200, "El CUFE")
     emitida_el = datos.get("emitida_el") or dia
     iva = _entero(datos.get("iva_cop") or 0, 0, 1_000_000_000, "El IVA")
+    descuento = _entero(datos.get("descuento_transferencia_cop") or 0, 0, TOPE_COP, "El descuento por transferencia")
 
     slug = (slug or "").strip().lower()
     reg = sesion_registro()
@@ -892,6 +939,8 @@ def emitir_factura(slug: str, datos: dict, actor: str, *, hoy: date | None = Non
         total = subtotal + iva
         if total <= 0:
             raise DatoInvalido("Una cuenta de cobro por cero pesos no se registra.")
+        if descuento >= total:
+            raise DatoInvalido("El descuento por transferencia tiene que ser menor que el total de la cuenta de cobro.")
         vence_el = datos.get("vence_el") or (emitida_el + timedelta(days=sus.plazo_pago_dias))
         if vence_el < emitida_el:
             raise DatoInvalido("La cuenta de cobro no puede vencer antes de emitirse.")
@@ -933,6 +982,7 @@ def emitir_factura(slug: str, datos: dict, actor: str, *, hoy: date | None = Non
             total_cop=total,
             retenciones_estimadas_cop=retenciones,
             neto_esperado_cop=total - retenciones,
+            descuento_transferencia_cop=descuento,
             estado="emitida",
             en_disputa=False,
             creado_por=actor,
@@ -953,7 +1003,8 @@ def emitir_factura(slug: str, datos: dict, actor: str, *, hoy: date | None = Non
         reg.close()
 
 
-def registrar_pago(factura_id: int, datos: dict, actor: str, *, hoy: date | None = None) -> dict:
+def registrar_pago(factura_id: int, datos: dict, actor: str, *, hoy: date | None = None,
+                   en_linea: bool = False) -> dict:
     """Un pago manual contra UNA factura: lo recibido, lo que el supermercado
     retuvo y la referencia del banco (obligatoria, y repetible: la misma
     transferencia puede pagar varias cuentas de cobro, una parte en cada una).
@@ -962,14 +1013,27 @@ def registrar_pago(factura_id: int, datos: dict, actor: str, *, hoy: date | None
     marcó ``levantar_estado`` y el cliente quedó al día, el estado de cuenta
     vuelve a ``activo`` firmado por ``sistema:cobranza``; si no quedó al día, o
     no lo marcó, el estado no se toca.
+
+    **El descuento por transferencia** (2026-11-25): un pago por
+    ``transferencia`` que, sumándole el descuento de la cuenta de cobro, la deja
+    saldada, lleva ese descuento (``descuento_cop``, lo que haga falta hasta el
+    total y no más) y cuenta como pagado. Un abono que no la salda no lleva
+    descuento; el pago que la cierre, sí. ``otro`` y ``en_linea`` no llevan
+    descuento: es por transferencia.
+
+    ``en_linea=True`` lo usa sólo el pago confirmado por Wompi
+    (``services/pago_en_linea.py``): es la única manera de registrar el medio
+    ``en_linea``; la consola no puede elegirlo.
     """
     from app.clientes import sesion_registro
-    from app.models.cobro import MEDIOS_PAGO, FacturaCobro, PagoCobro
+    from app.models.cobro import MEDIO_CON_DESCUENTO, MEDIOS_DE_LA_CONSOLA, FacturaCobro, PagoCobro
 
     dia = hoy or hoy_en_colombia()
     medio = (datos.get("medio") or "transferencia").strip().lower()
-    if medio not in MEDIOS_PAGO:
-        raise DatoInvalido(f"Medio inválido: debe ser uno de {', '.join(MEDIOS_PAGO)}.")
+    if en_linea:
+        medio = "en_linea"
+    elif medio not in MEDIOS_DE_LA_CONSOLA:
+        raise DatoInvalido(f"Medio inválido: debe ser uno de {', '.join(MEDIOS_DE_LA_CONSOLA)}.")
     recibido = _entero(datos.get("valor_recibido_cop"), 0, TOPE_COP, "El valor recibido")
     retefuente = _entero(datos.get("retefuente_cop") or 0, 0, TOPE_COP, "La retefuente")
     reteica = _entero(datos.get("reteica_cop") or 0, 0, TOPE_COP, "La reteICA")
@@ -992,7 +1056,12 @@ def registrar_pago(factura_id: int, datos: dict, actor: str, *, hoy: date | None
             raise Conflicto(f"Esta cuenta de cobro está {factura.estado}: no recibe pagos.")
         previos = reg.query(PagoCobro).filter(PagoCobro.factura_id == factura.id).all()
         falta = factura.total_cop - abonado(previos)
-        if recibido + retefuente + reteica + reteiva > falta + TOLERANCIA_COP:
+        cubre = recibido + retefuente + reteica + reteiva
+        descuento = 0
+        if medio == MEDIO_CON_DESCUENTO and (factura.descuento_transferencia_cop or 0) > 0:
+            if cubre + factura.descuento_transferencia_cop >= falta - TOLERANCIA_COP:
+                descuento = max(0, min(factura.descuento_transferencia_cop, falta - cubre))
+        if cubre > falta + TOLERANCIA_COP:
             raise Conflicto(
                 f"El pago supera lo que falta de esta cuenta de cobro ({_miles(falta)} pesos). Si la "
                 "transferencia pagó varias, registra en cada una la parte que le toca, con la misma "
@@ -1005,6 +1074,7 @@ def registrar_pago(factura_id: int, datos: dict, actor: str, *, hoy: date | None
             retefuente_cop=retefuente,
             reteica_cop=reteica,
             reteiva_cop=reteiva,
+            descuento_cop=descuento,
             certificado_recibido=bool(datos.get("certificado_recibido")),
             ref_externa=ref,
             estado="aprobado",
@@ -1147,6 +1217,7 @@ def _factura_para_la_duena(f, pagos, hoy: date) -> dict:
             "id", "numero", "periodo", "emitida_el", "vence_el", "subtotal_cop", "iva_cop",
             "total_cop", "retenciones_estimadas_cop", "neto_esperado_cop", "estado", "en_disputa",
             "pagada_el", "abonado_cop", "saldo_cop", "vencida", "dias_atraso",
+            "descuento_transferencia_cop", "retenciones_pendientes_cop", "por_transferencia_cop", "en_linea_cop",
         )
     } | {"electronica": bool(f.cufe)}
 
@@ -1219,9 +1290,15 @@ def mi_suscripcion(slug: str, *, hoy: date | None = None) -> dict:
                 for c in cambios
             ],
             "instrucciones_transferencia": None,
+            # Si se puede pagar en línea con Wompi (2026-11-25): sólo con las
+            # cuatro variables cargadas. Apagado, la pantalla es la de antes.
+            "pago_en_linea": False,
         }
         if sus is None:
             return cuerpo
+        from app.services.pago_en_linea import configuracion_para
+
+        cuerpo["pago_en_linea"] = configuracion_para(slug) is not None
         cuerpo["instrucciones_transferencia"] = instrucciones_de_transferencia()
 
         cuerpo["suscripcion"] = {
@@ -1260,6 +1337,8 @@ def mi_suscripcion(slug: str, *, hoy: date | None = None) -> dict:
                 "recibido_el": p.recibido_el,
                 "factura_numero": numeros.get(p.factura_id),
                 "valor_recibido_cop": p.valor_recibido_cop,
+                "medio": p.medio,
+                "descuento_cop": p.descuento_cop or 0,
                 "retenciones_cop": (p.retefuente_cop or 0) + (p.reteica_cop or 0) + (p.reteiva_cop or 0),
                 "certificado_recibido": bool(p.certificado_recibido),
                 "ref_externa": p.ref_externa,

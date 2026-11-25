@@ -635,8 +635,8 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
    vacía: una base de 1 GB alcanza para unas 80. Y el plan pago del servicio web (el gratuito se
    duerme). Ver `docs/operacion.md` §15.
 6. **Cómo factura** (cuenta de cobro o factura electrónica, con su contador) y
-   `COBRO_INSTRUCCIONES_TRANSFERENCIA`. La pasarela (Wompi) quedó para después: el enganche es
-   `services/plan.activar_plan(origen="pasarela")`.
+   `COBRO_INSTRUCCIONES_TRANSFERENCIA`. El pago en línea con Wompi está programado y apagado:
+   se enciende con sus cuatro variables (`docs/operacion.md` §18).
 7. **Operación del plan gratis:** cuando llega «RECABRA · piden activar el plan», esperar la
    transferencia y activar en Consola › Lo operativo › Planes (`docs/operacion.md` §13).
 
@@ -654,11 +654,42 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
 - **La mudanza de P2-4 se hace ya.** Está programada, con su botón en la consola; **falta
   ejecutarla en producción**, que lo hace el dueño (`docs/operacion.md` §16).
 
-**Decisiones abiertas** (preguntar, no asumir): los datos de persona natural para completar los
-textos legales (el dueño pidió completarlos con sus datos, no con una sociedad; dijo que los pasa
-después: la lista de lo que hace falta está en la conversación del 2026-11-23 y se resume en
-`docs/legal/para-el-abogado.md`); si el precio lleva IVA (depende de su RUT, lo ve con su contador);
-cuándo se vacía el respaldo que deja la mudanza en la base principal.
+**Decisiones del dueño del 2026-11-25** (ya no se preguntan):
+
+- **Quién cobra y quién responde por los datos: el dueño, como persona natural** (no una sociedad).
+  La política vigente (sus dos copias) y el borrador de términos ya llevan su nombre, NIT, «Cali,
+  Valle del Cauca» (no hay punto físico), correo, teléfono y horario (lunes a viernes, 8:00 a. m. a
+  5:00 p. m.; los días los supuso la sesión, el dueño dijo «de 8am a 5pm»). El correo es provisional:
+  dijo «por ahora ese». **No se subió `VERSION_POLITICA`**: completar quién es el responsable no cambia
+  qué se hace con los datos; que lo confirme el abogado.
+- **Se factura con cuenta de cobro.** Su RUT tiene la actividad 6311 (agregada ese día) y la 7010.
+  En responsabilidades sólo dice «20 – Obtención NIT»: no figura «49 – No responsable de IVA», y se
+  le dijo que lo vea con su contador, igual que el tope de 3.500 UVT de ingresos al año.
+- **Los datos para transferir** se le entregaron listos para `COBRO_INSTRUCCIONES_TRANSFERENCIA`
+  (nunca van en el repo) junto con `SITIO_RAZON_SOCIAL`, `SITIO_NIT` y `SITIO_CIUDAD`. Los carga él en
+  Render. En ese texto no va su celular: no quiere mostrar su número personal donde se pueda evitar.
+- **Quiere un chat de servicio al cliente dentro de RECABRA, con adjuntos** (para el comprobante de
+  pago y la ayuda). No está diseñado ni programado: es función nueva, guarda mensajes y archivos
+  (toca la política) y necesita su bandeja en la consola.
+- **Se va a ofrecer pago en línea con Wompi, además de la transferencia.** La cuenta de Wompi la crea
+  el dueño a su nombre; las llaves nunca van en el chat ni en el repo. **Dos precios por sede al
+  mes: $ 507.000 en línea (precio de lista) y $ 490.000 por transferencia (con descuento).** La
+  diferencia (3,5 %) cubre la comisión publicada de Wompi; se presenta como descuento por
+  transferencia y no como recargo, porque no se pudo confirmar que Wompi permita recargos. El 20 %
+  por seis sedes o más se aplica igual sobre los dos. **Programado y APAGADO** (2026-11-25, rama
+  local `wompi-local`, ver *Pago en línea con Wompi* en «Qué está hecho»): se enciende cuando el
+  dueño cargue las cuatro variables en Render (`docs/operacion.md` §18). Falta del lado del dueño:
+  las variables, la URL de eventos en el panel de Wompi y aprobar el párrafo de la política y de
+  los términos que nombra a Wompi (propuesto, sin tocar los textos legales).
+- **El rediseño de la consola quedó en pausa** («dejemos esto para después»). Hay un lienzo con la
+  misma pantalla de Inicio en tres estilos (A · Libro mayor, B · Sala de control, C · De la casa)
+  esperando que elija: https://claude.ai/artifact/FAGG3FxMNoSB6CxjkNGC6w. La rama
+  `claude/consola-recabra` sigue sin mergear: no le gustó su diseño.
+
+**Decisiones abiertas** (preguntar, no asumir): si el precio lleva IVA (lo ve con su contador; ver
+arriba); el correo definitivo de RECABRA para la política; la dirección web definitiva donde se
+publica la política (falta el dominio); cuándo se vacía el respaldo que deja la mudanza en la base
+principal.
 
 **Pendientes técnicos conocidos, ninguno bloquea:** ejecutar la mudanza de Galerías en producción y,
 después, vaciar el respaldo que deja en la base principal (no está programado: ver *La mudanza de
@@ -1971,6 +2002,119 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Pago en línea con Wompi (2026-11-25)
+
+Decisión del dueño: además de la transferencia, pago en línea con Wompi. **Dos precios por sede al
+mes: $ 507.000 en línea (precio de lista) y $ 490.000 por transferencia (con descuento)**; se dice
+«descuento por transferencia», nunca «recargo». El 20 % por 6 sedes o más vale igual para los dos;
+con más de 10 sedes se cotiza (sin botón en línea). Las pantallas son las del dibujo que aprobó el
+dueño (activar el plan antes y después de pedir la activación; Suscripción › «Cómo pagar»).
+
+**El interruptor.** Existe sólo con las CUATRO variables: `WOMPI_PUBLIC_KEY` (`pub_test_…` = pruebas,
+`pub_prod_…` = producción: el ambiente sale de ahí), `WOMPI_INTEGRITY_SECRET`, `WOMPI_EVENTS_SECRET`
+y `PLAN_PRECIO_EN_LINEA_COP` (no menor que `PLAN_PRECIO_COP`, que sigue siendo el de
+transferencia). Si falta una, la app, la consola y la página pública son EXACTAMENTE las de antes y
+`POST /api/pagos/wompi/eventos` contesta 404. En `render.yaml` las cuatro con `sync: false`. La
+página pública se entera en el BUILD sólo de la llave pública y el precio en línea (los secretos no
+entran al build): por eso se cargan las cuatro juntas. No se usa la llave privada de Wompi.
+
+**El candado de las llaves de PRUEBA** (`WOMPI_PRUEBAS_PARA`, `sync: false`): con `pub_test_` la
+tarjeta de prueba de Wompi se aprueba sola, así que el pago en línea existe SÓLO para los códigos
+de cliente de esa lista (`pago_en_linea.configuracion_para`): para los demás es exactamente como
+apagado —un precio, sin botón, y crear el intento da 404—, y con la lista vacía o ausente no lo ve
+nadie. El evento tampoco aplica un pago de pruebas a un cliente fuera de la lista (estado
+`no_aplicado`, pendiente para la operadora). Con `pub_prod_` la variable no tiene efecto. La página
+pública se enciende sólo con `pub_prod_`. La prueba, entonces: llaves de prueba +
+`WOMPI_PRUEBAS_PARA=<el supermercado de prueba>`, probar, y después pasar a las de producción y
+borrar esa variable (`docs/operacion.md` §18). La consola propone el descuento por transferencia,
+con llaves de prueba, sólo a los clientes de la lista.
+
+**Dos pagos, sólo el dueño** (`require_owner`; el administrador sigue viendo «a quién pedírselo» y
+el trabajador nada de dinero):
+
+- **Activar el plan** en gratis: sedes × precio en línea (sedes dibujadas sin la de ejemplo; con el
+  20 % si corresponde). Aprobado: `activar_plan(origen="pasarela", referencia_pago=<id de la
+  transacción>)`, la suscripción **manual** por el precio de lista y las sedes si no tenía (lo que
+  registra la operadora al activar a mano), y queda **pendiente para la operadora** —con correo por
+  la cola de correos— emitir la cuenta de cobro de ese pago (fuera de RECABRA) y registrarla en
+  Consola › Cobros › Pagos en línea: queda por el monto pagado y pagada con ese pago (medio
+  `en_linea`).
+- **Una cuenta de cobro** desde Suscripción › «Cómo pagar»: en línea, el saldo sin descuento; por
+  transferencia, el saldo neto menos el descuento. Aprobado: `cobranza.registrar_pago(…, en_linea=
+  True)` (medio `en_linea`, referencia = id de la transacción, registrado por `sistema:pasarela`) y,
+  si queda al día, se levanta gracia o sólo lectura con `levantar_si_corresponde(…,
+  nunca_desde_suspendido=True)`. **Un «suspendido» nunca se levanta**: queda pendiente para la
+  operadora. Después corre la escalera de ese cliente, como tras un pago de la consola.
+- **Con retenciones estimadas sin registrar no hay pago en línea** (decisión de esta sesión, a
+  confirmar con el dueño): un pago con tarjeta no trae el certificado ni el detalle de lo retenido y
+  la cuenta no cerraría. Esa cuenta se paga por transferencia, como siempre.
+
+**El descuento por transferencia.** Columnas nuevas, aditivas, con `server_default` 0 (migración
+`0004_descuento_transferencia`): `facturas_cobro.descuento_transferencia_cop` y
+`pagos_cobro.descuento_cop`. Las cuentas de antes y las de un precio pactado propio no cambian
+nada. La consola propone total (lo pactado) y descuento (diferencia de los dos precios por las
+sedes) sólo si lo pactado es el precio de lista en línea; los dos se editan. El pago **por
+transferencia** que deja la cuenta saldada lleva el descuento (lo que haga falta hasta el total y no
+más) y cuenta como pagado, igual que una retención (`cobranza.abonado`); un abono no lo lleva; el
+que cierra, sí; `otro` y `en_linea`, nunca. Anular sigue igual (una cuenta con pagos no se anula);
+la disputa y la escalera no cambian; los correos de cobranza dicen el descuento y lo que se paga por
+transferencia. El medio `en_linea` sólo lo escribe el sistema: la consola no puede elegirlo (422).
+
+**La tabla** `pagos_en_linea` (registro, `create_all`, en `TABLAS_DEL_REGISTRO` como `pagos_cobro`:
+ni se copia ni se vacía, y se conserva al borrar el cliente). Referencia `RCB-` + 24 hex al azar,
+única; cliente y **su fecha de fundación** (un pago viejo no activa a quien funde el mismo código);
+concepto, cuenta de cobro, sedes, monto en pesos, moneda, ambiente, estado, id de la transacción
+(único), medio de Wompi, resultado, «pendiente para la operadora», quién lo inició (`usuario_id`, sin
+correo) y marcas de tiempo. Freno: 10 intentos por supermercado y hora (429).
+
+**El evento** (`services/pago_en_linea.procesar_evento`, ruta pública sin sesión): 404 apagado; la
+firma (`signature.checksum` y `X-Event-Checksum`) se compara en tiempo constante y tiene que cubrir
+`transaction.id`, `transaction.status` y `transaction.amount_in_cents` (401 si no); 64 KB de tope.
+El cambio de estado es un UPDATE condicionado (`WHERE estado='pendiente'`): un evento repetido, o dos
+a la vez, aplican UNA vez; y el id de la transacción es único. Sólo `APPROVED` produce efectos, y
+sólo si el monto en centavos, la moneda (COP) y el ambiente coinciden con lo guardado (si no:
+`monto_distinto`, nada se aplica y queda para la operadora). `DECLINED`/`VOIDED`/`ERROR` se guardan y
+nada más; `PENDING` se ignora. Una referencia que no es de RECABRA: 200 y nada. Bitácora de la
+plataforma `pago_en_linea` y `plan_activado` firmadas `sistema:pasarela` (llegan al reporte de
+transparencia del cliente); la del supermercado, `plan.pago_en_linea` al abrir el pago. Nada de
+secretos ni cuerpos en el log.
+
+**La vuelta** (`/pago-en-linea?ref=…`, `pages/PagoEnLineaVuelta.tsx`): no cree la dirección; dice
+«Estamos confirmando tu pago» y pregunta al servidor (`GET /api/clientes/mi-suscripcion/
+pagos-en-linea/{ref}`, sólo el dueño de ese supermercado) cada 2,5 s durante un minuto. «Pagar en
+línea» navega (no un formulario: la CSP tiene `form-action 'self'`) sólo a `https://checkout.wompi.co/`.
+
+**Contrato de Wompi verificado en docs.wompi.co** (2026-11-25): Web Checkout por GET a
+`https://checkout.wompi.co/p/` con `public-key`, `currency`, `amount-in-cents`, `reference`,
+`signature:integrity` (SHA-256 de referencia + monto en centavos + moneda + secreto de integridad) y
+`redirect-url` (Wompi le agrega `id`); evento `transaction.updated` con `signature.properties`,
+`checksum` (SHA-256 de los valores + `timestamp` + secreto de eventos; probado con el ejemplo de la
+documentación), estados finales APPROVED/DECLINED/VOIDED/ERROR, 200 para que no reintente (3 veces
+en 24 h), una URL de eventos por ambiente; datos de prueba del sandbox. No verificado: el menú exacto
+del panel donde se registra la URL de eventos.
+
+**Pantallas** (encendido): «Activar el plan» y «Planes y precio» con las dos tarjetas
+(`components/Plan/FormasDePago.tsx`, textos aprobados palabra por palabra); la franja de Contratos
+con los dos precios; Suscripción › «Cómo pagar» con «En línea» y «Por transferencia, con
+descuento»; la consola con «Pagos en línea (Wompi)» arriba de la cartera y el campo «Descuento por
+transferencia» al registrar una cuenta de cobro; la página pública (portada, `precios.md`,
+`preguntas-frecuentes.md`, `que-es-recabra.md`) con los dos precios y sin «sin pasarela» (marcador
+`{{EN_LINEA|encendido|apagado}}` en el Markdown). El `Dockerfile` pasa al build la llave pública, el
+precio en línea y, de paso, las tres variables del descuento por sedes, que antes no llegaban a la
+página pública.
+
+**Pruebas**: `tests/test_pago_en_linea.py` (25: interruptor, firmas con el ejemplo de la
+documentación, evento repetido, monto/moneda/ambiente distintos, referencia desconocida, rechazada,
+activación una sola vez, cuenta de cobro al día, suspendido que no se levanta, aislamiento,
+retenciones, descuento por transferencia); `probar-plan.mjs` y `probar-sitio.mjs` en los dos modos;
+`e2e/pago-en-linea.e2e.ts` contra un TERCER servidor (`E2E_WOMPI=1`, puerto +200, llaves
+ficticias) que simula a Wompi interceptando el checkout y mandando el evento firmado.
+
+**Lo que falta**: que el dueño cargue las variables y registre la URL de eventos (§18), que apruebe
+el párrafo legal (política y términos: Wompi como encargado del pago; los textos legales no se
+tocaron) y saber si el precio lleva IVA. Anular un pago (también uno en línea) sigue sin vuelta
+atrás desde la consola; una devolución se hace en el panel de Wompi y se marca «Resuelto».
 
 ### Organización por rol (2026-11-24)
 
@@ -4717,7 +4861,8 @@ lo que falta.
 
 **Lo que decidió la dueña, y manda sobre cualquier plan:**
 
-- **Sin pasarela por ahora.** Nada de Wompi, enlaces de pago, webhooks ni datos de
+- *(Cambió el 2026-11-25: hay pago en línea con Wompi, programado y apagado hasta cargar sus
+  variables; ver «Pago en línea con Wompi».)* **Sin pasarela por ahora.** Nada de Wompi, enlaces de pago, webhooks ni datos de
   tarjeta: el supermercado paga por transferencia y la operadora registra el pago en
   la consola. La landing sigue siendo cierta («no se usa pasarela ni se piden datos de
   tarjeta»).

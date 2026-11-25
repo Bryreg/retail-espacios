@@ -640,7 +640,8 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
     * ``cobranza`` (C2) -- «Correr cobranza» desde la consola (ensayo o de
       verdad): recorre a todos los clientes con cobro automático, así que
       alcanza siempre, como ``cobros``.
-    * ``suscripcion``, ``factura``, ``pago_manual``, ``anulacion``, ``disputa``
+    * ``suscripcion``, ``factura``, ``pago_manual``, ``anulacion``, ``disputa``,
+      ``pago_en_linea`` (un pago con Wompi aplicado, o revisado por la operadora)
       (C1) -- lo que la operadora registró de lo que le cobra a ESTE cliente,
       con ``periodo="<slug>:<YYYY-MM>"``. La línea dice qué se hizo, nunca el
       monto. Y sólo las de DESPUÉS de que este cliente se fundó: si se borró
@@ -700,7 +701,7 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
             alcanza = periodo.startswith(f"{slug}:")
         elif f.accion in ("renombre", "archivo", "reactivacion", "borrado", "traspaso", "mudanza"):
             alcanza = periodo.startswith(f"{slug}:")
-        elif f.accion in ("suscripcion", "factura", "pago_manual", "anulacion", "disputa"):
+        elif f.accion in ("suscripcion", "factura", "pago_manual", "anulacion", "disputa", "pago_en_linea"):
             # C1: la cobranza a mano. Mismo `periodo="<slug>:<YYYY-MM>"` que el
             # ciclo de vida: lo que la operadora registró de ESTE cliente, y no
             # del que tuvo el mismo slug antes de que éste se fundara.

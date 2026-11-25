@@ -215,6 +215,38 @@ services:
         value: "20"
       - key: PLAN_COTIZAR_MAS_DE_SEDES
         value: "10"
+      # El pago en línea con Wompi (decisión del dueño del 2026-11-25). Existe
+      # SÓLO con las cuatro cargadas; si falta una, la app, la consola y la
+      # página pública quedan como siempre (un precio, sólo transferencia).
+      # Nunca van valores en este archivo: se cargan a mano en Render →
+      # Environment. Ver docs/operacion.md §18.
+      #   WOMPI_PUBLIC_KEY        la llave pública (pub_test_… = pruebas,
+      #                           pub_prod_… = producción: el ambiente sale de
+      #                           ahí). La lee también la página pública EN EL
+      #                           BUILD (cambiarla exige reconstruir).
+      #   WOMPI_INTEGRITY_SECRET  el secreto de integridad (firma del checkout).
+      #   WOMPI_EVENTS_SECRET     el secreto de eventos (firma del aviso que
+      #                           llega a /api/pagos/wompi/eventos).
+      #   PLAN_PRECIO_EN_LINEA_COP  el precio por sede al mes pagando en línea
+      #                           (el de lista; el dueño decidió 507000). El de
+      #                           transferencia sigue siendo PLAN_PRECIO_COP. No
+      #                           puede ser menor que él. También la lee la
+      #                           página pública en el build.
+      - key: WOMPI_PUBLIC_KEY
+        sync: false
+      - key: WOMPI_INTEGRITY_SECRET
+        sync: false
+      - key: WOMPI_EVENTS_SECRET
+        sync: false
+      - key: PLAN_PRECIO_EN_LINEA_COP
+        sync: false
+      # WOMPI_PRUEBAS_PARA: con llaves de PRUEBA (pub_test_…), los códigos de
+      # cliente (separados por coma) que pueden pagar en línea; para los demás
+      # es como apagado, y vacía no lo ve nadie (la tarjeta de prueba de Wompi
+      # se aprueba sola: sin esto, cualquiera activaría su plan sin pagar).
+      # Con llaves de producción no tiene efecto: se borra al pasar a ellas.
+      - key: WOMPI_PRUEBAS_PARA
+        sync: false
       # El acceso por clave compartida (POST /api/auth/login) está APAGADO
       # desde 2026-10-01: se entra sólo con Google/correo. LOGIN_LEGADO=1 lo
       # prende, sólo como emergencia si Firebase no deja entrar a nadie — con

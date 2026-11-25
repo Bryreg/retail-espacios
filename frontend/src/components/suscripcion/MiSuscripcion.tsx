@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import { describeError } from "../../api/client";
 import { diaEnColombia } from "../../utils/canon";
 import { fechaCorta } from "../../utils/propuesta";
+import { irAlCheckout } from "../Plan/usePlan";
 import {
   getMiSuscripcion,
   guardarMiFacturacion,
+  pagarFacturaEnLinea,
   type EstadoDeCuenta,
   type FacturaDeLaSuscripcion,
   type MiSuscripcion as Datos,
@@ -23,6 +25,12 @@ import {
    la pantalla de bloqueo DESPUÉS de un clic en «Ver suscripción». Nunca en la
    franja ni en la pantalla de bloqueo misma: esas se ven en Vender, delante
    de los proveedores. El backend contesta 403 a todo el que no es la dueña.
+
+   Con el pago en línea encendido (2026-11-25, `pago_en_linea`), «Cómo pagar»
+   tiene dos cajas: **En línea** (el saldo, sin descuento, con «Pagar en
+   línea» por Wompi) y **Por transferencia, con descuento** (el saldo menos el
+   descuento por transferencia, con los datos para transferir). Apagado, la
+   caja de siempre.
    ========================================================================== */
 
 const ESTADO_TXT: Record<EstadoDeCuenta, string> = {
@@ -117,6 +125,62 @@ function Fila({ etiqueta, children }: { etiqueta: string; children: ReactNode })
     <div style={s.fila}>
       <span>{etiqueta}</span>
       <span style={s.cifra}>{children}</span>
+    </div>
+  );
+}
+
+/** Las dos cajas de «Cómo pagar», con el pago en línea encendido. */
+function DosFormasDePagar({ prox, instrucciones }: { prox: Datos["proxima_factura"]; instrucciones: string | null }) {
+  const [abriendo, setAbriendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!prox) return null;
+  const pagar = async () => {
+    if (abriendo) return;
+    setAbriendo(true);
+    setError(null);
+    try {
+      irAlCheckout((await pagarFacturaEnLinea(prox.id)).url);
+    } catch (err) {
+      setError(describeError(err, "No se pudo abrir el pago en línea. Prueba de nuevo en un rato."));
+      setAbriendo(false);
+    }
+  };
+  const caja: CSSProperties = { ...s.caja, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 };
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }} data-dos-formas>
+      <div style={caja} data-forma="en_linea">
+        <div style={{ ...s.titulo, marginBottom: 0 }}>En línea</div>
+        {prox.en_linea_cop !== null ? (
+          <>
+            <Fila etiqueta="A pagar">{pesos(prox.en_linea_cop)}</Fila>
+            <div>
+              <button type="button" className="btn-principal" onClick={() => { void pagar(); }} disabled={abriendo}
+                style={{ height: 32, padding: "0 14px", borderRadius: "var(--r-md)", fontSize: 12, fontWeight: 700, fontFamily: "inherit" }}
+                data-pagar-en-linea>
+                {abriendo ? "Abriendo Wompi…" : "Pagar en línea"}
+              </button>
+            </div>
+            <div style={s.nota}>Queda registrado al instante.</div>
+            {error && <div style={{ ...s.nota, color: "var(--danger)" }} role="alert">{error}</div>}
+          </>
+        ) : (
+          <div style={s.nota}>Esta cuenta de cobro lleva retenciones: se paga por transferencia.</div>
+        )}
+      </div>
+      <div style={caja} data-forma="transferencia">
+        <div style={{ ...s.titulo, marginBottom: 0 }}>Por transferencia, con descuento</div>
+        <Fila etiqueta="A pagar">{pesos(prox.por_transferencia_cop)}</Fila>
+        {instrucciones ? (
+          <div style={{ ...s.caja, ...s.nota, background: "var(--surface)", color: "var(--ink-2)", whiteSpace: "pre-wrap" }}>
+            {instrucciones}
+          </div>
+        ) : (
+          <div style={s.nota}>Para los datos de la transferencia, comunícate con RECABRA.</div>
+        )}
+        <div style={s.nota}>
+          RECABRA registra el pago cuando lo ve en el banco, y desde ahí sale de las cuentas pendientes.
+        </div>
+      </div>
     </div>
   );
 }
@@ -261,6 +325,9 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
                 <Fila etiqueta="Total">{pesos(prox.total_cop)}</Fila>
                 <Fila etiqueta="Retenciones estimadas">−{pesos(prox.retenciones_estimadas_cop)}</Fila>
                 <Fila etiqueta="Neto a pagar">{pesos(prox.neto_esperado_cop)}</Fila>
+                {prox.descuento_transferencia_cop > 0 && (
+                  <Fila etiqueta="Descuento por transferencia">−{pesos(prox.descuento_transferencia_cop)}</Fila>
+                )}
                 {prox.abonado_cop > 0 && <Fila etiqueta="Falta">{pesos(prox.saldo_cop)}</Fila>}
                 <Fila etiqueta="Vence">{fecha(prox.vence_el)}</Fila>
                 {prox.en_disputa && (
@@ -281,7 +348,14 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
         </>
       )}
 
-      {sus && (
+      {sus && datos.pago_en_linea && prox && (
+        <div style={s.bloque}>
+          <div style={s.titulo}>Cómo pagar</div>
+          <DosFormasDePagar prox={prox} instrucciones={datos.instrucciones_transferencia} />
+        </div>
+      )}
+
+      {sus && !(datos.pago_en_linea && prox) && (
         <div style={s.bloque}>
           <div style={s.titulo}>Cómo pagar</div>
           {datos.instrucciones_transferencia ? (
@@ -323,7 +397,8 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
                 <span>
                   {fecha(p.recibido_el)} · <span style={{ fontFamily: "var(--font-mono)" }}>{p.factura_numero ?? "—"}</span>
                   <div style={s.mut}>
-                    ref. {p.ref_externa}
+                    {p.medio === "en_linea" ? "en línea · " : ""}ref. {p.ref_externa}
+                    {(p.descuento_cop ?? 0) > 0 && ` · descuento por transferencia ${pesos(p.descuento_cop ?? 0)}`}
                     {p.retenciones_cop > 0 &&
                       ` · retenciones ${pesos(p.retenciones_cop)}${p.certificado_recibido ? "" : " (certificado pendiente)"}`}
                   </div>

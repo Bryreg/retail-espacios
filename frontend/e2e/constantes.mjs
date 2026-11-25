@@ -20,3 +20,27 @@ export const PUERTO_ALTAS_E2E = Number(process.env.E2E_PORT_ALTAS || PUERTO_E2E 
 export const OPERADORA_E2E = "operadora@recabra.example";
 /** Los «datos para transferir» de ese servidor: de prueba, no son de nadie. */
 export const TRANSFERENCIA_E2E = "Banco de Prueba · Cuenta de ahorros 000-000000-00 · Titular de prueba";
+
+/**
+ * El TERCER servidor (2026-11-25): el del pago en línea con Wompi encendido.
+ * Las mismas cuentas que el segundo (`app_e2e.py`), con los dos precios y
+ * unas llaves de Wompi FICTICIAS de prueba: nada sale de la máquina. Wompi se
+ * simula: el recorrido intercepta el checkout y manda él mismo el evento,
+ * firmado con este secreto de eventos (que sólo existe en esta base de prueba).
+ */
+export const PUERTO_WOMPI_E2E = Number(process.env.E2E_PORT_WOMPI || PUERTO_E2E + 200);
+export const WOMPI_E2E = {
+  WOMPI_PUBLIC_KEY: "pub_test_e2eLlavePublicaFicticia",
+  WOMPI_INTEGRITY_SECRET: "test_integrity_e2eSecretoFicticio",
+  WOMPI_EVENTS_SECRET: "test_events_e2eSecretoFicticio",
+  PLAN_PRECIO_EN_LINEA_COP: "507000",
+  PLAN_PRECIO_COP: "490000",
+  PLAN_PRECIO_UNIDAD: "sede_mes",
+  PLAN_DESCUENTO_DESDE_SEDE: "6",
+  PLAN_DESCUENTO_PCT: "20",
+  PLAN_COTIZAR_MAS_DE_SEDES: "10",
+  // El candado de las llaves de prueba: sólo este supermercado paga en línea.
+  WOMPI_PRUEBAS_PARA: "wompiprueba",
+};
+/** El supermercado de prueba de ese servidor (el único de `WOMPI_PRUEBAS_PARA`). */
+export const SLUG_WOMPI_E2E = "wompiprueba";

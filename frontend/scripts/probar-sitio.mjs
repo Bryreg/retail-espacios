@@ -565,6 +565,68 @@ prueba("ROBOTS_IA_ENTRENAMIENTO=bloquear cierra a los que entrenan y deja a los 
   assert.match(busqueda, /\nAllow: \/\n/);
 });
 
+/* ── el pago en línea con Wompi (2026-11-25), en los dos modos ──────────── */
+
+titulo("sitio · el pago en línea (Wompi)");
+const POR_SEDE = { PLAN_PRECIO_COP: "490000", PLAN_PRECIO_UNIDAD: "sede_mes", PLAN_DESCUENTO_DESDE_SEDE: "6", PLAN_DESCUENTO_PCT: "20", PLAN_COTIZAR_MAS_DE_SEDES: "10" };
+const EN_LINEA = { ...POR_SEDE, PLAN_PRECIO_EN_LINEA_COP: "507000", WOMPI_PUBLIC_KEY: "pub_prod_LLAVEDEPRODUCCION" };
+
+prueba("la configuración: el pago en línea sólo con el precio en línea y una llave pública", () => {
+  assert.equal(configDelSitio(EN_LINEA, "").precioEnLinea, 507000);
+  assert.equal(configDelSitio({ ...EN_LINEA, WOMPI_PUBLIC_KEY: "" }, "").precioEnLinea, null, "sin llave, apagado");
+  assert.equal(configDelSitio({ ...EN_LINEA, WOMPI_PUBLIC_KEY: "pub_test_LLAVE" }, "").precioEnLinea, null,
+    "con llaves de PRUEBA la página pública sigue como siempre");
+  assert.equal(configDelSitio({ ...EN_LINEA, WOMPI_PUBLIC_KEY: "prv_prod_X" }, "").precioEnLinea, null, "una llave privada no es la pública");
+  assert.equal(configDelSitio({ ...EN_LINEA, PLAN_PRECIO_EN_LINEA_COP: "" }, "").precioEnLinea, null);
+  assert.equal(configDelSitio({ ...EN_LINEA, PLAN_PRECIO_EN_LINEA_COP: "480000" }, "").precioEnLinea, null, "menor que el de transferencia: no");
+  assert.equal(configDelSitio({ ...EN_LINEA, PLAN_PRECIO_COP: "" }, "").precioEnLinea, null);
+  assert.equal(configDelSitio(EN_LINEA, "").precioDetalle,
+    "Con 6 sedes o más, 20 % menos en las dos formas de pago: cada sede cuesta $ 405.600 en línea o $ 392.000 por transferencia. Con más de 10 sedes, el valor se cotiza.");
+  assert.equal(configDelSitio(POR_SEDE, "").precioDetalle,
+    "Con 6 sedes o más, cada sede cuesta $ 392.000 al mes (20 % menos). Con más de 10 sedes, el valor se cotiza.", "apagado, la frase de siempre");
+});
+
+const sinWompi = await generar({ ...EN_LINEA, WOMPI_PUBLIC_KEY: "pub_test_LLAVEDEPRUEBA" });
+const W0 = revisarSitio(sinWompi, "apagado", SITIO_URL_POR_DEFECTO);
+const conWompi = await generar(EN_LINEA);
+const W1 = revisarSitio(conWompi, "con el pago en línea", SITIO_URL_POR_DEFECTO);
+const llano = (h) => sinEtiquetas(h).replace(/\s+/g, " ");
+
+prueba("apagado (con llaves de PRUEBA): un precio, sólo transferencia y «sin pasarela», como siempre", () => {
+  const portada = llano(sinWompi.leer("index.html"));
+  assert.ok(portada.includes("No se usa pasarela de pagos ni se piden datos de tarjeta."));
+  assert.ok(!/en línea|Wompi|507\.000/.test(portada));
+  const precios = llano(W0.html("/precios"));
+  assert.ok(precios.includes("El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos ni se piden datos de tarjeta."));
+  assert.ok(precios.includes("El plan pago cuesta $ 490.000 al mes por sede."));
+  assert.ok(!/Wompi|en línea/.test(precios));
+  assert.equal(metas(W0.html("/precios")).descripcion.endsWith("Se paga por transferencia, sin tarjeta."), true);
+  assert.ok(llano(W0.html("/preguntas-frecuentes")).includes("RECABRA no usa pasarela de pagos y no pide datos de tarjeta."));
+  assert.ok(llano(W0.html("/que-es-recabra")).includes("No cobra a los proveedores ni usa pasarela de pagos"));
+  const app = nodo(jsonLd(sinWompi.leer("index.html"))[0], "SoftwareApplication");
+  assert.equal(app.offers[1].price, "490000");
+});
+
+prueba("encendido: los dos precios en la portada y en las páginas, y ninguna dice «sin pasarela»", () => {
+  const portada = llano(conWompi.leer("index.html"));
+  assert.ok(portada.includes("$ 507.000") && portada.includes("O $ 490.000 por transferencia, con descuento."), "la portada no dice los dos precios");
+  assert.ok(portada.includes("Los datos de la tarjeta se escriben en Wompi: RECABRA no los recibe ni los guarda."));
+  for (const ruta of ["/", "/precios", "/preguntas-frecuentes", "/que-es-recabra"]) {
+    const t = llano(ruta === "/" ? conWompi.leer("index.html") : W1.html(ruta));
+    assert.ok(!/pasarela|recargo/i.test(t), `${ruta} todavía dice «pasarela» o habla de recargo`);
+  }
+  const precios = llano(W1.html("/precios"));
+  assert.ok(precios.includes("El plan pago cuesta $ 507.000 al mes por sede pagando en línea, con tarjeta, PSE o Bancolombia, o $ 490.000 al mes por sede por transferencia, con descuento."));
+  assert.ok(precios.includes("cada sede cuesta $ 405.600 en línea o $ 392.000 por transferencia"));
+  assert.ok(precios.includes("Los datos de la tarjeta se escriben en Wompi, no en RECABRA"));
+  assert.equal(metas(W1.html("/precios")).descripcion.endsWith("Se paga en línea o por transferencia, con descuento."), true);
+  assert.ok(llano(W1.html("/preguntas-frecuentes")).includes("En línea, con tarjeta, PSE o Bancolombia, por medio de Wompi"));
+  assert.ok(conWompi.leer("llms.txt").includes("$ 507.000"));
+  const app = nodo(jsonLd(conWompi.leer("index.html"))[0], "SoftwareApplication");
+  assert.deepEqual(app.offers.map((o) => [o.name, o.price]), [["Plan gratis", "0"], ["Plan pago", "507000"]]);
+  assert.ok(!conWompi.leer("index.html").includes("pub_prod_"), "la llave no tiene por qué ir en la página");
+});
+
 /* ── el video ────────────────────────────────────────────────────────────── */
 
 titulo("sitio · el video");

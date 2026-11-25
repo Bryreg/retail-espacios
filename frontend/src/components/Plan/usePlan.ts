@@ -85,3 +85,11 @@ export function fechaCorta(iso: string): string {
   if (!m) return iso;
   return `${Number(m[3])} ${MESES[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
 }
+
+/** Se va al checkout de Wompi (la dirección la arma y la firma el servidor).
+ *  Una navegación y no un formulario: la política de contenido no deja mandar
+ *  formularios a otro origen (`form-action 'self'`). */
+export function irAlCheckout(url: string): void {
+  if (!/^https:\/\/checkout\.wompi\.co\//.test(url)) throw new Error("La dirección del pago no es la de Wompi.");
+  window.location.assign(url);
+}

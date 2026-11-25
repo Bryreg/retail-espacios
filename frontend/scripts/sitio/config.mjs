@@ -21,6 +21,16 @@
  *                              sólo por sede: con cuántas sedes baja el precio
  *                              de TODAS y cuánto («6» y «20»), y con más de
  *                              cuántas se cotiza («10»). Las mismas tres de la app.
+ *   PLAN_PRECIO_EN_LINEA_COP, WOMPI_PUBLIC_KEY
+ *                              el pago en línea con Wompi (2026-11-25): con
+ *                              las dos (y la llave pública DE PRODUCCIÓN,
+ *                              `pub_prod_…`; con `pub_test_…`, como siempre), la página dice
+ *                              los dos precios —en línea, el de lista, y por
+ *                              transferencia, con descuento— y deja de decir
+ *                              «sin pasarela». Sin alguna, como siempre. Los
+ *                              dos SECRETOS de Wompi no entran al build: la app
+ *                              exige además esos dos para encenderlo, así que
+ *                              se cargan las cuatro juntas (docs/operacion.md).
  *   SITIO_CORREO_CONTACTO      correo comercial; vacío, no se nombra ninguno.
  *   SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD, SITIO_CORREO_DATOS
  *                              el pie legal; vacíos, quedan los `[COMPLETAR]`
@@ -100,12 +110,40 @@ export function detalleDelPrecio(env, precio) {
   return frases.join(" ");
 }
 
+/** El precio en línea por unidad (pesos enteros), o `null`: apagado. Sólo con
+ *  precio de transferencia, una llave pública de Wompi DE PRODUCCIÓN
+ *  (`pub_prod_…`) y un precio en línea que no sea menor que el de
+ *  transferencia. Con llaves de prueba (`pub_test_…`) la página pública sigue
+ *  como siempre: el pago en línea de pruebas es sólo de los clientes de
+ *  `WOMPI_PRUEBAS_PARA`, dentro de la app. */
+export function precioEnLinea(env, precio) {
+  const enLinea = precioEntero(env.PLAN_PRECIO_EN_LINEA_COP);
+  const llave = limpio(env.WOMPI_PUBLIC_KEY);
+  if (!precio || !enLinea || enLinea < precio || !/^pub_prod_\S+$/.test(llave)) return null;
+  return enLinea;
+}
+
+/** El descuento por cantidad de sedes dicho para las dos formas de pagar, con
+ *  las palabras que aprobó el dueño (las mismas de `FormasDePago.tsx`). */
+export function detalleDeLasDosFormas(env, precio, enLinea) {
+  if (!precio || !enLinea || limpio(env.PLAN_PRECIO_UNIDAD).toLowerCase() !== "sede_mes") return "";
+  const frases = [];
+  const desde = enteroEntre(env.PLAN_DESCUENTO_DESDE_SEDE, 2, 10000);
+  const pct = enteroEntre(env.PLAN_DESCUENTO_PCT, 1, 90);
+  const con = (v) => pesos(Math.round(v * (100 - pct) / 100));
+  if (desde && pct) frases.push(`Con ${desde} sedes o más, ${pct} % menos en las dos formas de pago: cada sede cuesta ${con(enLinea)} en línea o ${con(precio)} por transferencia.`);
+  const masDe = enteroEntre(env.PLAN_COTIZAR_MAS_DE_SEDES, 1, 100000);
+  if (masDe) frases.push(`Con más de ${masDe} sedes, el valor se cotiza.`);
+  return frases.join(" ");
+}
+
 /**
  * @param {Record<string,string|undefined>} env
  * @param {string} carpetaPublica  `frontend/public`: de ahí sale si hay video.
  */
 export function configDelSitio(env = process.env, carpetaPublica = "") {
   const precio = precioEntero(env.PLAN_PRECIO_COP);
+  const enLinea = precioEnLinea(env, precio);
   const hay = (rel) => !!carpetaPublica && esArchivo(join(carpetaPublica, rel));
   const video = {
     mp4: hay(ARCHIVOS_DEL_VIDEO.mp4),
@@ -119,7 +157,10 @@ export function configDelSitio(env = process.env, carpetaPublica = "") {
     precio,
     precioTexto: precio ? pesos(precio) : "",
     precioUnidad: precio ? unidadDelPrecio(env.PLAN_PRECIO_UNIDAD) : "",
-    precioDetalle: detalleDelPrecio(env, precio),
+    precioDetalle: enLinea ? detalleDeLasDosFormas(env, precio, enLinea) : detalleDelPrecio(env, precio),
+    /** El pago en línea: el precio de lista por unidad, o `null` (apagado). */
+    precioEnLinea: enLinea,
+    precioEnLineaTexto: enLinea ? pesos(enLinea) : "",
     correoContacto: limpio(env.SITIO_CORREO_CONTACTO),
     razonSocial: limpio(env.SITIO_RAZON_SOCIAL),
     nit: limpio(env.SITIO_NIT),
@@ -140,6 +181,7 @@ export function paraElNavegador(c) {
   return {
     precio: c.precioTexto,
     precioUnidad: c.precioUnidad,
+    precioEnLinea: c.precioEnLineaTexto,
     correoContacto: c.correoContacto,
     razonSocial: c.razonSocial,
     nit: c.nit,

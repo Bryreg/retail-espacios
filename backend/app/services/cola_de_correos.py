@@ -146,6 +146,13 @@ def encolar_correo(tareas, db: Session, enviar: Optional[Callable], destinatario
     tareas.add_task(_anotar_y_enviar, db.get_bind(), enviar, list(destinatarios or []), asunto, html)
 
 
+def encolar_en_motor(tareas, motor, enviar: Optional[Callable], destinatarios, asunto: str, html: str) -> None:
+    """``encolar_correo`` cuando no hay una sesión del pedido, sólo el motor de
+    la base del supermercado: el aviso del pago en línea, que llega en el
+    evento de Wompi, sin sesión de nadie (``services/pago_en_linea.py``)."""
+    tareas.add_task(_anotar_y_enviar, motor, enviar, list(destinatarios or []), asunto, html)
+
+
 def enviar_ya_y_anotar(db: Session, enviar: Optional[Callable], destinatarios, asunto: str,
                        html: str) -> bool:
     """Lo mismo que ``encolar_correo``, pero DENTRO del pedido: anota, manda y

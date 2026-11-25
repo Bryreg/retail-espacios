@@ -41,7 +41,7 @@ Tiene un plan gratis que incluye todo menos los contratos y las reservas: dibuja
 
 ### ¿Cómo se paga?
 
-Por transferencia bancaria contra cuenta de cobro. RECABRA no usa pasarela de pagos y no pide datos de tarjeta.
+{{EN_LINEA|En línea, con tarjeta, PSE o Bancolombia, por medio de Wompi, o por transferencia bancaria contra cuenta de cobro, con descuento. Los datos de la tarjeta se escriben en Wompi: RECABRA no los recibe ni los guarda.|Por transferencia bancaria contra cuenta de cobro. RECABRA no usa pasarela de pagos y no pide datos de tarjeta.}}
 
 ### ¿Qué pasa si una cuenta de cobro se vence?
 

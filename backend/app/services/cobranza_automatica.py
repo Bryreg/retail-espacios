@@ -623,8 +623,16 @@ def mensaje(
         filas += [
             ("Retenciones estimadas", _pesos(factura.retenciones_estimadas_cop)),
             ("Neto a pagar", _pesos(factura.neto_esperado_cop)),
-            ("Vence", _fecha(factura.vence_el)),
         ]
+        descuento = factura.descuento_transferencia_cop or 0
+        if descuento > 0:
+            # El descuento por transferencia (2026-11-25): se dice como
+            # descuento, nunca como recargo por pagar en línea.
+            filas += [
+                ("Descuento por transferencia", "−" + _pesos(descuento)),
+                ("Por transferencia", _pesos(max(factura.neto_esperado_cop - descuento, 0))),
+            ]
+        filas.append(("Vence", _fecha(factura.vence_el)))
     if frenada:
         despues = ""
     elif cortada:
