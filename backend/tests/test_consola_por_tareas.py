@@ -31,10 +31,12 @@ def _con_cuenta_vencida(client, op):
     assert r.status_code in (200, 201), r.text
 
 
-def _acciones(client, cabecera):
-    r = client.get("/api/clientes/mi-reporte-plataforma", headers=cabecera)
-    assert r.status_code == 200, r.text
-    return [(l["accion"], l["periodo"]) for l in r.json()["accesos"]["lineas"]]
+def _acciones(client, cabecera_op, slug):
+    """El registro de RECABRA de ``slug``, como lo lee el operador (desde el
+    2026-11-25 el reporte del dueño ya no trae los accesos)."""
+    from conftest import registro_de
+
+    return [(l["accion"], l["periodo"]) for l in registro_de(client, cabecera_op, slug)]
 
 
 def test_las_rutas_nuevas_son_solo_de_quien_opera(gratis, monkeypatch, admin):
@@ -66,8 +68,8 @@ def test_hoy_junta_las_activaciones_y_los_cobros_que_piden_atencion(gratis, monk
     assert vencidos["mercadonuevo"]["proxima_factura"]["numero"] == "CC-1"
 
     # Una línea «pendientes», que alcanza el reporte de todos.
-    for cabecera in (duena, otra):
-        assert "pendientes" in [a for a, _ in _acciones(gratis, cabecera)]
+    for slug in ("mercadonuevo", "otromercado"):
+        assert "pendientes" in [a for a, _ in _acciones(gratis, op, slug)]
 
 
 def test_al_dia_y_sin_pedidos_hoy_no_trae_nada(gratis, monkeypatch):
@@ -104,8 +106,8 @@ def test_la_ficha_trae_todo_junto_sin_abrir_la_base_ni_nombrar_a_la_gente(gratis
     assert "ana@mercado.example" not in json.dumps(sin_supresiones)
 
     # La línea «ficha» alcanza sólo el reporte de ese cliente.
-    assert any(a == "ficha" and p.startswith("mercadonuevo:") for a, p in _acciones(gratis, duena))
-    assert "ficha" not in [a for a, _ in _acciones(gratis, otra)]
+    assert any(a == "ficha" and p.startswith("mercadonuevo:") for a, p in _acciones(gratis, op, "mercadonuevo"))
+    assert "ficha" not in [a for a, _ in _acciones(gratis, op, "otromercado")]
 
 
 def test_la_ficha_de_un_cliente_que_no_existe_es_404(gratis, monkeypatch):

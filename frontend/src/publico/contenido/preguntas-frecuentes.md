@@ -125,7 +125,7 @@ Del supermercado. Los datos de cada supermercado se guardan separados de los de 
 
 ### ¿RECABRA mira los datos de un supermercado?
 
-El dueño de la cuenta tiene un reporte de transparencia que dice qué datos toma RECABRA, para qué, y qué persona de RECABRA los consultó y cuándo. Además, una bitácora registra durante un año quién hizo qué dentro de la cuenta.
+El dueño de la cuenta tiene un reporte de transparencia que dice qué datos toma RECABRA, cómo los calcula, para qué y sus valores mes a mes. Además, una bitácora registra durante un año quién hizo qué dentro de la cuenta.
 
 ### ¿Cómo se tratan los datos personales?
 

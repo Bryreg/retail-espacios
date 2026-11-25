@@ -2160,6 +2160,42 @@ datos, un dato, tramos de antigüedad, que Hoy/Sistema/la ficha no piden nada nu
 `e2e/consola.e2e.ts` B, C y E (las preguntas como estados, el dinero que deja de ganar, Sistema y
 Cobros con axe).
 
+#### El registro de accesos es sólo de RECABRA (2026-11-25)
+
+El dueño preguntó por qué cada consulta del operador «deja reporte en el cliente» y decidió:
+«déjalo con seguir guardando el registro pero sólo para mí».
+
+- **Se sigue guardando todo**, igual que antes: cada acceso del operador a los datos de un
+  cliente deja su línea en `bitacora_plataforma` (correo, acción, período, cliente), después de
+  armar. Ninguna regla de `_accesos_del_cliente` cambió.
+- **El cliente deja de verlo.** `armar_reporte(slug, meses, *, con_accesos)` (el argumento es
+  obligatorio: nadie se olvida de decidirlo). `GET /clientes/mi-reporte-plataforma` (el dueño)
+  pasa `con_accesos=False` y su JSON **no trae la clave `accesos`**; conserva el catálogo, los
+  valores, el spread y la política. `ReportePlataforma` en modo dueño ya no tiene «3. Quién lo
+  consultó»; «Tus derechos» pasa a ser la 3. La pantalla de Ajustes, la página pública
+  (preguntas frecuentes y glosario) y el informe para el cliente ya no prometen «quién lo consultó».
+- **El operador sí lo ve.** `GET /plataforma/clientes/{slug}/reporte` pasa `con_accesos=True` y
+  suma `accesos.por_operador` (`[{operador, accesos}]`); en modo operador la página termina en
+  **«Registro de RECABRA · quién consultó este supermercado»** (`data-registro-recabra`): una barra
+  por operador y la tabla con un filtro por operador. La ficha sigue con «Lo último que pasó» y
+  su nota enlaza al «reporte en modo operador».
+- Los textos de la consola que decían «deja una línea en su reporte de transparencia» dicen ahora
+  «en el registro de RECABRA».
+- **La política no se cambió** (sigue prometiendo los accesos en §5.3 y §7.1 c): la copia que
+  sirve la página pública (`frontend/src/legal/`) tiene que ser idéntica y no estaba en el
+  alcance de la tanda. La redacción nueva está preparada en `docs/legal/para-el-abogado.md`,
+  puntos 33 y 34 (con el anexo párrafo por párrafo); `VERSION_POLITICA` no subió.
+
+Pruebas: `tests/test_registro_de_recabra.py` (el dueño no trae accesos y conserva lo demás; el
+operador sí, por operador; nadie que no opere lo ve; cada lectura queda guardada). Las pruebas
+que contaban líneas en el reporte del dueño las cuentan ahora en el registro que lee el operador
+(`conftest.registro_de`), con la misma regla: `test_transparencia_ataques` (t07–t09, t19, t22,
+t26–t28, t52, t59: el dueño, además, sin una sola arroba), `test_plataforma_reporte`,
+`test_detalle_ataques::d32`, `test_titulares`, `test_cobranza_*`, `test_plan_gratis`,
+`test_traspaso`, `test_plataforma_ciclo`, `test_consola_por_tareas`. E2E: `equipo.e2e.ts` (el
+reporte de la dueña no muestra accesos aunque llegaran) y `consola.e2e.ts` E (el registro en modo
+operador, con axe, y el JSON del dueño sin `accesos`).
+
 ### Organización por rol (2026-11-24)
 
 Pedido del dueño: «que cada persona tenga a mano lo que necesita para su trabajo». Quien administra

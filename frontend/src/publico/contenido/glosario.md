@@ -179,7 +179,7 @@ El registro de quién hizo qué y cuándo dentro de la cuenta. Se guarda un año
 
 ### Reporte de transparencia
 
-El informe, disponible para el dueño, de qué datos del supermercado toma RECABRA, para qué, y quién de RECABRA los consultó.
+El informe, disponible para el dueño, de qué datos del supermercado toma RECABRA, cómo los calcula y para qué.
 
 ### Cuenta de cobro
 

@@ -19,15 +19,19 @@ from types import SimpleNamespace
 
 MENSAJE_NO_OWNER = "Esto lo puede hacer sólo el dueño del supermercado, con su cuenta."
 
+# El reporte del DUEÑO: sin `accesos` desde el 2026-11-25 (decisión del dueño
+# de RECABRA: el registro de accesos se sigue guardando, pero sólo lo ve
+# RECABRA). El del OPERADOR suma `accesos` (CLAVES_NIVEL1_OPERADOR).
 CLAVES_NIVEL1 = {
     "cliente", "generado_en", "ventana", "politica", "catalogo", "valores",
-    "spread_actual", "accesos", "derechos",
+    "spread_actual", "derechos",
 }
+CLAVES_NIVEL1_OPERADOR = CLAVES_NIVEL1 | {"accesos"}
 CLAVES_POLITICA = {
     "version_vigente", "version_aceptada", "aceptada_en", "base_legal", "url",
 }
 CLAVES_VENTANA = {"desde", "hasta", "meses"}
-CLAVES_ACCESOS = {"total", "lineas"}
+CLAVES_ACCESOS = {"total", "lineas", "por_operador"}
 CLAVES_LINEA_ACCESO = {"fecha", "operador", "accion", "periodo"}
 CLAVES_DERECHOS = {"export", "supresion", "reporte", "contacto"}
 CLAVES_CATALOGO_ITEM = {
@@ -191,7 +195,7 @@ def test_owner_200_con_las_claves_exactas_del_shape(client):
     assert set(body.keys()) == CLAVES_NIVEL1
     assert set(body["politica"].keys()) == CLAVES_POLITICA
     assert set(body["ventana"].keys()) == CLAVES_VENTANA
-    assert set(body["accesos"].keys()) == CLAVES_ACCESOS
+    assert "accesos" not in body, "el reporte del dueño no trae el registro de RECABRA"
     assert set(body["derechos"].keys()) == CLAVES_DERECHOS
     assert body["cliente"] == {"slug": "repshape", "nombre": "Rep Shape"}
     assert body["ventana"]["meses"] == 12
@@ -289,41 +293,51 @@ def test_meses_invalidos_da_422_en_los_dos_endpoints(client, monkeypatch):
 # El operador: mismo JSON, bitácora y 404
 # ════════════════════════════════════════════════════════════════════════════
 
-def test_operador_200_mismo_json_y_el_dueno_ve_el_acceso_despues(client, monkeypatch):
+def test_operador_200_mismo_json_y_el_operador_ve_el_acceso_despues(client, monkeypatch):
+    """Desde el 2026-11-25 el registro de accesos es sólo de RECABRA: el
+    reporte del operador lo trae (y el siguiente lista la consulta anterior);
+    el del dueño, nunca."""
     ids = Identidades(client)
     owner_cab = _fundar(ids, "uid-op1", "op1@x.co", "repoperador", "Rep Operador")
     cab_op = _operador_sin_membresias(ids, monkeypatch, uid="uid-consola", email="consola@recabra.co")
 
     r_dueno_antes = _pedir_dueno(client, owner_cab)
     assert r_dueno_antes.status_code == 200, r_dueno_antes.text
-    total_antes = r_dueno_antes.json()["accesos"]["total"]
+    assert "accesos" not in r_dueno_antes.json()
 
     r_op = _pedir_operador(client, cab_op, "repoperador")
     assert r_op.status_code == 200, r_op.text
     cuerpo_op = r_op.json()
-    assert set(cuerpo_op.keys()) == CLAVES_NIVEL1
+    assert set(cuerpo_op.keys()) == CLAVES_NIVEL1_OPERADOR
+    assert set(cuerpo_op["accesos"].keys()) == CLAVES_ACCESOS
+    total_antes = cuerpo_op["accesos"]["total"]
+    # Fuera de `accesos`, el mismo cuerpo que el del dueño.
+    sin_accesos = {k: v for k, v in cuerpo_op.items() if k not in ("accesos", "generado_en")}
+    assert sin_accesos == {k: v for k, v in r_dueno_antes.json().items() if k != "generado_en"}
     assert cuerpo_op["cliente"] == {"slug": "repoperador", "nombre": "Rep Operador"}
 
     desde, hasta = cuerpo_op["ventana"]["desde"], cuerpo_op["ventana"]["hasta"]
 
     r_dueno_despues = _pedir_dueno(client, owner_cab)
     assert r_dueno_despues.status_code == 200, r_dueno_despues.text
-    cuerpo_dueno = r_dueno_despues.json()
-    assert cuerpo_dueno["accesos"]["total"] == total_antes + 1
+    assert "accesos" not in r_dueno_despues.json()
+    assert "consola@recabra.co" not in r_dueno_despues.text
 
-    lineas_reporte = [l for l in cuerpo_dueno["accesos"]["lineas"] if l["accion"] == "reporte"]
-    assert len(lineas_reporte) == 1, cuerpo_dueno["accesos"]["lineas"]
+    cuerpo_op2 = _pedir_operador(client, cab_op, "repoperador").json()
+    assert cuerpo_op2["accesos"]["total"] == total_antes + 1
+
+    lineas_reporte = [l for l in cuerpo_op2["accesos"]["lineas"] if l["accion"] == "reporte"]
+    assert len(lineas_reporte) == 1, cuerpo_op2["accesos"]["lineas"]
     linea = lineas_reporte[0]
     assert linea["operador"] == "consola@recabra.co"
     assert linea["periodo"] == f"repoperador:{desde}..{hasta}"
     assert _FECHA_RE.match(linea["fecha"])
+    assert cuerpo_op2["accesos"]["por_operador"] == [
+        {"operador": "consola@recabra.co", "accesos": cuerpo_op2["accesos"]["total"]}]
 
-    # El GET del dueño que acabamos de hacer NO se anotó a sí mismo -- no es
-    # un acceso del operador.
-    total_tras_leer_de_nuevo = client.get(
-        "/api/clientes/mi-reporte-plataforma", headers=owner_cab,
-    ).json()["accesos"]["total"]
-    assert total_tras_leer_de_nuevo == total_antes + 1
+    # Los GET del dueño NO se anotaron -- no son accesos del operador.
+    cuerpo_op3 = _pedir_operador(client, cab_op, "repoperador").json()
+    assert cuerpo_op3["accesos"]["total"] == total_antes + 2  # sólo los dos reportes del operador
 
 
 def test_operador_404_con_slug_inexistente(client, monkeypatch):
@@ -367,17 +381,25 @@ def _anotar_bitacora_a_mano(email, accion, periodo):
         reg.close()
 
 
-def test_el_dueno_ve_la_consulta_de_detalle_de_su_cliente_y_no_la_de_otro(client):
+def test_el_registro_lista_la_consulta_de_detalle_de_su_cliente_y_no_la_de_otro(client, monkeypatch):
+    """El registro de RECABRA de un cliente (lo ve el operador desde el
+    2026-11-25) lista el detalle de ESE cliente y no el de otro; el reporte
+    del dueño no trae ninguno de los dos."""
     from app.plataforma_metricas import periodo_actual
 
     ids = Identidades(client)
     owner_cab = _fundar(ids, "uid-det", "det@x.co", "repdetalle", "Rep Detalle")
+    cab_op = _operador_sin_membresias(ids, monkeypatch)
 
     periodo = periodo_actual()
     _anotar_bitacora_a_mano("asesor@recabra.co", "detalle", f"repdetalle:{periodo}")
     _anotar_bitacora_a_mano("asesor@recabra.co", "detalle", f"otrocliente:{periodo}")
 
-    r = _pedir_dueno(client, owner_cab)
+    r_dueno = _pedir_dueno(client, owner_cab)
+    assert r_dueno.status_code == 200, r_dueno.text
+    assert "asesor@recabra.co" not in r_dueno.text
+
+    r = _pedir_operador(client, cab_op, "repdetalle")
     assert r.status_code == 200, r.text
     lineas = [l for l in r.json()["accesos"]["lineas"] if l["accion"] == "detalle"]
 
@@ -388,7 +410,7 @@ def test_el_dueno_ve_la_consulta_de_detalle_de_su_cliente_y_no_la_de_otro(client
     assert set(lineas[0]) == CLAVES_LINEA_ACCESO
 
 
-def test_las_fechas_del_reporte_son_el_dia_de_colombia_y_los_derechos_dicen_donde(client):
+def test_las_fechas_del_reporte_son_el_dia_de_colombia_y_los_derechos_dicen_donde(client, monkeypatch):
     """Recorrido del manual del dueño (2026-11-20): una aceptación de la noche
     de Colombia salía con el día de la marca UTC, y «4. Tus derechos» decía
     rutas de la API («GET /api/clientes/mi-export»)."""
@@ -415,7 +437,10 @@ def test_las_fechas_del_reporte_son_el_dia_de_colombia_y_los_derechos_dicen_dond
     cuerpo = _pedir_dueno(client, owner_cab).json()
     dia_1 = f"{anio:04d}-{mes:02d}-01"
     assert cuerpo["politica"]["aceptada_en"] == dia_1
-    assert [l["fecha"] for l in cuerpo["accesos"]["lineas"] if l["accion"] == "detalle"] == [dia_1]
+    # El día del acceso, en el registro que ve el operador (2026-11-25).
+    cab_op = _operador_sin_membresias(ids, monkeypatch)
+    del_operador = _pedir_operador(client, cab_op, "rephora").json()
+    assert [l["fecha"] for l in del_operador["accesos"]["lineas"] if l["accion"] == "detalle"] == [dia_1]
 
     for texto in cuerpo["derechos"].values():
         assert "/api/" not in texto and "GET " not in texto and "POST " not in texto, texto
@@ -546,7 +571,10 @@ def test_fechas_sin_hora_en_todo_el_reporte(client, monkeypatch):
     r = _pedir_dueno(client, owner_cab)
     body = r.json()
     assert _FECHA_RE.match(body["politica"]["aceptada_en"])
-    for linea in body["accesos"]["lineas"]:
+    # Las líneas del registro, en el reporte del operador (2026-11-25).
+    del_operador = _pedir_operador(client, cab_op, "repfechas").json()
+    assert del_operador["accesos"]["lineas"], "sin líneas: la prueba no probó nada"
+    for linea in del_operador["accesos"]["lineas"]:
         assert _FECHA_RE.match(linea["fecha"]), linea
 
 

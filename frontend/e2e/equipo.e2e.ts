@@ -204,7 +204,9 @@ test("reporte de transparencia: el día de la aceptación es el de Colombia y lo
         fuente: "derivado de ocupacion_pct", finalidad: "asesoria", endpoints: ["detalle"], tratamiento: "relacion" },
     ],
     valores: [], spread_actual: null,
-    accesos: { total: 3, lineas: [
+    // El servidor ya no manda `accesos` al dueño (2026-11-25: el registro es
+    // de RECABRA). Si llegara, la pantalla del dueño tampoco lo muestra.
+    accesos: { total: 3, por_operador: [{ operador: "op@recabra.example", accesos: 3 }], lineas: [
       { fecha: "2026-11-20", operador: "op@recabra.example", accion: "detalle", periodo: "galerias:2026-11" },
       { fecha: "2026-11-19", operador: "op@recabra.example", accion: "clientes", periodo: "2026-11" },
       { fecha: "2026-11-18", operador: "op@recabra.example", accion: "tendencia", periodo: "__consolidado__:2026-06..2026-11" },
@@ -217,7 +219,6 @@ test("reporte de transparencia: el día de la aceptación es el de Colombia y lo
   const cabecera = page.locator("header").filter({ hasText: "Reporte de transparencia" });
   await expect(cabecera).toContainText(new RegExp(`generado el ${dia20}`));
   await expect(cabecera).toContainText(new RegExp(`\\(${dia20}\\)`));
-  await expect(page.locator(".reporte-tabla tbody td").first()).toHaveText(new RegExp(`^${dia20}$`));
   // 1. En palabras: sin las rutas de la API, sin los nombres de las tablas ni el código interno.
   const catalogo = page.locator("[data-reporte-catalogo]");
   await expect(catalogo).toContainText("Salud de la cartera");
@@ -227,18 +228,13 @@ test("reporte de transparencia: el día de la aceptación es el de Colombia y lo
     await expect(catalogo).not.toContainText(tecnico);
   }
   await expect(cabecera).not.toContainText("galerias");
-  await expect(page.locator(".reporte-tabla tbody td").nth(3)).toHaveText("2026-11");
-  // 3. Qué hizo, en palabras: no el nombre de la pantalla de la consola («Listado de clientes»).
-  const accesos = page.locator("section").filter({ hasText: "3. Quién lo consultó" });
-  const filas = accesos.locator("tbody tr");
-  await expect(filas.nth(0).locator("td").nth(2)).toHaveText("Vio el detalle de tus espacios y contratos");
-  await expect(filas.nth(1).locator("td").nth(2)).toHaveText("Vio la lista de supermercados");
-  await expect(filas.nth(2).locator("td").nth(2)).toHaveText("Vio la evolución mes a mes");
-  await expect(filas.nth(2).locator("td").nth(3)).toHaveText("todos los supermercados · 2026-06..2026-11");
-  for (const jerga of ["Listado de clientes", "Detalle de espacios y contratos", "Consulta de", "__consolidado__"]) {
-    await expect(accesos).not.toContainText(jerga);
-  }
-  const tusDerechos = page.locator("section").filter({ hasText: "4. Tus derechos" });
+  // 3. Los accesos de RECABRA ya no están en el reporte del dueño (decisión del
+  // dueño de RECABRA, 2026-11-25): ni la sección, ni el correo, ni el conteo.
+  await expect(page.locator("section").filter({ hasText: "Quién lo consultó" })).toHaveCount(0);
+  await expect(page.locator("[data-registro-recabra]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("op@recabra.example");
+  await expect(page.locator("body")).not.toContainText("Vio el detalle de tus espacios y contratos");
+  const tusDerechos = page.locator("section").filter({ hasText: "3. Tus derechos" });
   await expect(tusDerechos).toContainText("Ajustes › Cuenta › Tus datos");
   await expect(tusDerechos).not.toContainText("/api/");
 });

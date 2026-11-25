@@ -169,11 +169,13 @@ cuando se publiquen. Cada punto dice qué hace hoy la aplicación.
     comercial») y a la de plazos de §6. [COMPLETAR: plazo de conservación de las solicitudes
     atendidas o descartadas; hoy no se borran por plazo.]
 
-20. **Política §5.3 y §7.1 c): el reporte de transparencia.** El reporte que ve el dueño suma
-    cinco líneas posibles: «Vio el plan de todos los supermercados y sus pedidos de activación»,
-    «Vio el plan de tu supermercado y su historial», «Cambió el plan de tu supermercado», «Activó el
-    plan pago de tu supermercado» y «Cerró tu pedido de activación sin activar el plan». Ninguna
-    lleva montos ni la referencia del pago. Si §5.3 enumera lo que RECABRA hace sobre cada
+20. **Política §5.3 y §7.1 c): el reporte de transparencia.** ~~El reporte que ve el dueño suma
+    cinco líneas posibles~~ **Desde el 2026-11-25 el reporte del dueño ya no trae ninguna línea de
+    acceso (ver el punto 33).** Las cinco líneas del plan («Vio el plan de todos los supermercados
+    y sus pedidos de activación», «Vio el plan de tu supermercado y su historial», «Cambió el plan
+    de tu supermercado», «Activó el plan pago de tu supermercado» y «Cerró tu pedido de activación
+    sin activar el plan») se siguen guardando en el registro de RECABRA, que ve el operador.
+    Ninguna lleva montos ni la referencia del pago. Si §5.3 enumera lo que RECABRA hace sobre cada
     supermercado, conviene sumar «consultar y cambiar su plan».
 
 21. **Política §6 y Términos: las cuentas gratis sin uso se eliminan.** **Decisión del dueño
@@ -207,7 +209,9 @@ salen ahora a buscadores y a asistentes de IA. No se tocó el texto de la polít
     «Los datos de cada supermercado se guardan separados de los de los demás», «El dueño de la cuenta
     puede descargar una copia de seguridad completa y los datos del supermercado, y puede solicitar su
     supresión», «un reporte de transparencia que dice qué datos toma RECABRA, para qué, y qué persona
-    de RECABRA los consultó y cuándo», «una bitácora registra durante un año quién hizo qué» y «Los
+    de RECABRA los consultó y cuándo» (**cambiado el 2026-11-25** a «…qué datos toma RECABRA,
+    cómo los calcula, para qué y sus valores mes a mes», porque el reporte ya no trae los
+    accesos: punto 33; lo mismo en el glosario público), «una bitácora registra durante un año quién hizo qué» y «Los
     datos no se eliminan por falta de pago». [VALIDAR CON ABOGADO: que coincidan con la política y
     con los términos, sobre todo la última frente a la retención de cuentas sin uso.]
 
@@ -263,4 +267,327 @@ publicidad. Nada de esto cambió el texto de la política ni su versión.
     queda anotado (correo, nombre del supermercado y código que quería) y la operadora lo ve en la
     consola. Ya se guardaba y ya se purga a los 90 días (`RETENCION_ALTAS_EN_ESPERA_DIAS`); lo
     nuevo es que se muestra en la pantalla del operador y no sólo en un correo.
+
+## 7. El registro de accesos es sólo de RECABRA (2026-11-25)
+
+33. **Decisión del dueño de RECABRA (2026-11-25): el reporte de transparencia del cliente ya no
+    trae los accesos del operador.** El dueño preguntó por qué cada consulta del operador «deja
+    reporte en el cliente» y decidió: «déjalo con seguir guardando el registro pero sólo para mí».
+    Lo que hace hoy la aplicación:
+    - **Se sigue guardando** cada acceso del operador a los datos de un cliente (la bitácora de la
+      plataforma: correo del operador, día y hora, acción, período y cliente), con el mismo plazo
+      de conservación (§6, 25 meses).
+    - **El cliente deja de verlo**: el reporte de transparencia que genera el dueño (Ajustes ›
+      Cuenta › Tus datos › «Reporte de transparencia») ya no trae la lista de accesos ni su conteo.
+      Conserva el catálogo de los datos que la plataforma toma de él (definición, fuente,
+      finalidad), los valores mes a mes y la versión de la política.
+    - **El operador sí lo ve**: en la ficha de cada cliente («Lo último que pasó») y en el reporte
+      en modo operador, con el conteo por operador.
+
+    **El texto de la política todavía no cambió.** Hoy promete lo contrario en §5.3 (primer
+    párrafo, «Qué cambió…», el cierre del detalle de espacios y contratos, la excepción de los
+    derechos de una persona, (c) y (d), y las dos notas [VALIDAR CON ABOGADO]), en la fila
+    «Bitácora de la plataforma» de la tabla de §6 y en §7.1 c). La redacción nueva está
+    preparada (abajo, párrafo por párrafo, cada uno marcado con «[VALIDAR CON ABOGADO: cambio del
+    2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]»), pero **no se
+    aplicó**: el documento tiene una copia que sirve la página pública
+    (`frontend/src/legal/politica-datos.md`) y las pruebas exigen que las dos sean idénticas
+    byte a byte; cambiar sólo una rompe esas pruebas, y la copia no estaba entre lo que se podía
+    tocar en esta tanda. Hay que aplicar la redacción en las dos a la vez.
+
+    **Lo que el abogado tiene que revisar:**
+    - (a) Si el reporte **sin la lista de accesos** sigue siendo «medida adecuada de información al
+      titular» (Ley 1581, art. 8 b), que es lo que la política afirma en la última nota de §5.3.
+      Hasta ahora el argumento era «el cliente puede comprobar, y no solamente creer, quién miró sus
+      cifras y cuándo» (§5.3 d); ese argumento desaparece. Lo que queda: el catálogo taxativo, los
+      valores exactos, la finalidad declarada y el registro interno, que RECABRA podría mostrar a
+      pedido (¿hay que decir que se entrega a pedido, por el canal de §8, como parte de una
+      consulta?).
+    - (b) Si el registro interno (correo del operador, fecha, acción, cliente) cambia de
+      finalidad: antes era **información al titular**; ahora es **control interno y rendición de
+      cuentas de RECABRA**. ¿Alcanza §3.5 («Bitácora y frenos de seguridad») o hay que nombrar esta
+      finalidad?
+    - (c) Si sacar una garantía que ya se prometía en la versión vigente (2026-11-v4) exige una
+      versión nueva y volver a pedir la aceptación (§4.1, §11). La política sigue marcada como
+      borrador y la aceptación de los Términos está apagada, pero la de la política **no**: el
+      sistema guarda aceptaciones de la política contra la versión `2026-11-v4` (punto 34).
+    - (d) La página pública (`preguntas-frecuentes.md`, `glosario.md`) y la pantalla de Ajustes
+      ya no prometen «quién lo consultó» (punto 23): confirmar la redacción nueva.
+
+34. **Versión y consentimientos guardados.** La política se le muestra a la gente desde
+    `frontend/src/legal/politica-datos.md` (la página `/politica-datos` y el aviso que pide volver
+    a aceptarla, que lee «qué cambió» de la fila de la versión en el historial de §11). Cada
+    aceptación queda en la tabla `consentimientos` del registro (`usuario_id`, `version`, fecha,
+    IP, origen: `alta`, `invitacion` o `login`), contra la constante `VERSION_POLITICA`
+    (`backend/app/models/consentimiento.py`, hoy `2026-11-v4`). El alta de un supermercado no se
+    hace sin aceptar, y al entrar se avisa a quien no aceptó la vigente. **Si la versión sube**, las
+    filas viejas no se tocan: quien aceptó la `2026-11-v4` queda sin fila para la nueva, el aviso
+    post-login se la vuelve a pedir (no bloquea) y el reporte de transparencia dice «sin
+    aceptación registrada» de la versión vigente hasta que el dueño la acepte de nuevo. **No se
+    subió la versión** en esta tanda (decisión que le toca al dueño, con el abogado).
+
+### Anexo al punto 33: la redacción preparada, párrafo por párrafo
+
+
+#### §5.3, primer párrafo
+
+**Antes:**
+
+```
+RECABRA opera una consola propia (`/plataforma`) para quien administra el servicio como
+negocio. Desde esa consola, el **operador de la plataforma** ve **agregados exactos** del
+negocio de cada supermercado cliente, **sin umbral** mínimo de contratos, y a cambio cada
+supermercado cliente puede pedir cuando quiera un **reporte de transparencia** con cada
+dato que la plataforma tomó de él, cómo lo calculó, para qué, y quién del operador lo
+consultó y cuándo. Las dos mitades son un solo trato y hay que leerlas juntas.
+```
+
+**Después:**
+
+```
+RECABRA opera una consola propia (`/plataforma`) para quien administra el servicio como
+negocio. Desde esa consola, el **operador de la plataforma** ve **agregados exactos** del
+negocio de cada supermercado cliente, **sin umbral** mínimo de contratos, y a cambio cada
+supermercado cliente puede pedir cuando quiera un **reporte de transparencia** con cada
+dato que la plataforma tomó de él, cómo lo calculó, para qué y sus valores mes a mes. Cada
+consulta del operador queda además anotada en un **registro interno de RECABRA** (punto d).
+Las dos mitades son un solo trato y hay que leerlas juntas. [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]
+```
+
+#### §5.3, «Qué cambió respecto de la versión anterior» (última oración)
+
+**Antes:**
+
+```
+diferencia la celda omitida— y, en su lugar, se le da al cliente algo que sí se puede
+verificar: la trazabilidad completa de lo que se tomó de él y de quién lo miró.
+```
+
+**Después:**
+
+```
+diferencia la celda omitida— y, en su lugar, se le da al cliente algo que sí se puede
+verificar: la trazabilidad completa de lo que se tomó de él, y RECABRA conserva el registro
+de quién lo miró. [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]
+```
+
+#### §5.3 (a), párrafo que cierra el detalle de espacios y contratos
+
+**Antes:**
+
+```
+Este detalle abre **una sola base de cliente por consulta**, es de **sólo lectura** —el
+operador no puede crear, modificar ni borrar nada del negocio de un cliente desde su
+consola— y **queda anotado en la bitácora** con el correo del operador, el día, el cliente
+y el período consultados, de modo que el propio cliente lo ve después en su reporte de
+transparencia.
+```
+
+**Después:**
+
+```
+Este detalle abre **una sola base de cliente por consulta**, es de **sólo lectura** —el
+operador no puede crear, modificar ni borrar nada del negocio de un cliente desde su
+consola— y **queda anotado en la bitácora** con el correo del operador, el día, el cliente
+y el período consultados. Esa anotación es un registro interno de RECABRA: el cliente no la
+ve en su reporte de transparencia (punto d). [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]
+```
+
+#### §5.3, «La única excepción: atender el derecho de una persona»
+
+**Antes:**
+
+```
+exportar lo que hay de ella o **anonimizarla**. Es lo único que el operador puede escribir en
+la base de un supermercado, y sólo para eso: queda una **constancia** (sin el correo de la
+persona: una huella que no se puede leer), una línea en la **bitácora de la plataforma** con
+el supermercado tocado —que el supermercado ve en su reporte de transparencia— y otra en la
+**bitácora del supermercado**.
+```
+
+**Después:**
+
+```
+exportar lo que hay de ella o **anonimizarla**. Es lo único que el operador puede escribir en
+la base de un supermercado, y sólo para eso: queda una **constancia** (sin el correo de la
+persona: una huella que no se puede leer), una línea en la **bitácora de la plataforma** con
+el supermercado tocado —registro interno de RECABRA— y otra en la **bitácora del
+supermercado**, que el supermercado sí lee. [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]
+```
+
+#### §5.3 (c), lista de lo que contiene el reporte (el punto de los accesos)
+
+**Antes:**
+
+```
+- los **accesos del operador** que alcanzaron a ese cliente en la ventana —incluidas las
+  consultas del **detalle de espacios y contratos** de ese cliente—: por cada uno, la
+  **fecha sin hora**, el **correo del operador** que consultó, la acción y el período, más
+  el conteo total;
+```
+
+**Después:**
+
+```
+(se quitó el punto entero)
+```
+
+#### §5.3 (c), cómo se pide
+
+**Antes:**
+
+```
+Se pide de dos maneras, y las dos devuelven exactamente el mismo contenido: el **dueño**
+del supermercado lo genera desde su propia sesión —en Ajustes › Cuenta › Tus datos ›
+«Reporte de transparencia»—, con las mismas garantías que la descarga de la sección 7: sólo
+el dueño, sólo su supermercado, con
+un límite de pedidos por hora—, o se lo pide al operador, que puede entregárselo en una
+asesoría. El reporte es **informativo**: no borra, no corrige y no cambia ningún dato; para
+eso están los derechos de la sección 7.
+```
+
+**Después:**
+
+```
+Se pide de dos maneras: el **dueño** del supermercado lo genera desde su propia sesión
+—en Ajustes › Cuenta › Tus datos › «Reporte de transparencia»—, con las mismas garantías que
+la descarga de la sección 7: sólo el dueño, sólo su supermercado, con un límite de pedidos
+por hora—, o se lo pide al operador, que puede entregárselo en una asesoría con el mismo
+catálogo, los mismos valores y la misma versión de la política. El reporte **no incluye**
+la lista de los accesos del operador ni su conteo: ese registro es interno de RECABRA (punto
+d). El reporte es **informativo**: no borra, no corrige y no cambia ningún dato; para eso
+están los derechos de la sección 7. [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]
+```
+
+#### §5.3 (d), la bitácora
+
+**Antes:**
+
+```
+**d) La bitácora.** Cada consulta del operador queda anotada —con el **correo del
+operador**, el momento y el período consultado— en la **bitácora** de la plataforma: las
+métricas, la tendencia histórica, la lectura de adopción, el listado de clientes, el panel
+de solicitudes de supresión, el **detalle de espacios y contratos** de un cliente, el
+propio reporte de transparencia y la atención de los **derechos de una persona** (exportar
+o anonimizar, con el supermercado tocado). Esa bitácora es lo que
+alimenta la lista de accesos del reporte: por eso el cliente puede comprobar, y no
+solamente creer, quién miró sus cifras y cuándo.
+```
+
+**Después:**
+
+```
+**d) La bitácora.** Cada consulta del operador queda anotada —con el **correo del
+operador**, el momento y el período consultado— en la **bitácora** de la plataforma: las
+métricas, la tendencia histórica, la lectura de adopción, el listado de clientes, el panel
+de solicitudes de supresión, el **detalle de espacios y contratos** de un cliente, el
+propio reporte de transparencia y la atención de los **derechos de una persona** (exportar
+o anonimizar, con el supermercado tocado). Esa bitácora es un **registro interno de
+RECABRA**: la consulta quien opera la plataforma, por cliente y por operador, para rendir
+cuentas de su propio uso y atender un reclamo, y no forma parte del reporte de
+transparencia del cliente. [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]
+```
+
+#### §5.3, nota [VALIDAR CON ABOGADO] sobre el cambio de esta versión, punto 1
+
+**Antes:**
+
+```
+>    visible para el operador pero acompañado de la trazabilidad completa del reporte de
+>    transparencia (catálogo, valores y accesos con fecha y correo del operador), es
+```
+
+**Después:**
+
+```
+>    visible para el operador pero acompañado del reporte de transparencia (catálogo y
+>    valores; desde el 2026-11-25, sin los accesos del operador, que quedan en un registro
+>    interno de RECABRA), es
+```
+
+#### §5.3, última nota [VALIDAR CON ABOGADO]
+
+**Antes:**
+
+```
+> **[VALIDAR CON ABOGADO]** Confirmar que estos agregados —conteos, porcentajes, promedios
+> y sumas de canon ya sin umbral, nombre comercial de un proveedor junto a un conteo de
+> contratos, una fecha de último acceso sin identidad y la lectura de adopción con su
+> clasificación— no constituyen, ni siquiera combinados entre sí, un dato personal en el
+> sentido del artículo 3 de la Ley 1581 (vinculable a una persona natural determinada o
+> determinable), y que el reporte de transparencia del punto (c) es una medida adecuada de
+> información al titular en los términos del artículo 8, literal b, de esa ley.
+```
+
+**Después:**
+
+```
+> **[VALIDAR CON ABOGADO]** Confirmar que estos agregados —conteos, porcentajes, promedios
+> y sumas de canon ya sin umbral, nombre comercial de un proveedor junto a un conteo de
+> contratos, una fecha de último acceso sin identidad y la lectura de adopción con su
+> clasificación— no constituyen, ni siquiera combinados entre sí, un dato personal en el
+> sentido del artículo 3 de la Ley 1581 (vinculable a una persona natural determinada o
+> determinable), y que el reporte de transparencia del punto (c) es una medida adecuada de
+> información al titular en los términos del artículo 8, literal b, de esa ley **ahora que
+> ya no trae la lista de los accesos del operador** (cambio del 2026-11-25: el registro se
+> sigue guardando, pero sólo lo ve RECABRA). Si no lo fuera, el camino es volver a mostrar
+> esa lista o informar los accesos de otra manera.
+```
+
+#### §6, fila «Bitácora de la plataforma (accesos del operador)» de la tabla de plazos
+
+**Antes:**
+
+```
+| Bitácora de la plataforma (accesos del operador) | **25 meses**: uno más que la ventana de 24 meses del reporte de transparencia, para que el reporte esté siempre completo [COMPLETAR: confirmar plazo] | Se borra sola |
+```
+
+**Después:**
+
+```
+| Bitácora de la plataforma (accesos del operador; registro interno de RECABRA, que el cliente no ve en su reporte) | **25 meses**: uno más que la ventana de 24 meses del reporte, para que el registro que consulta el operador esté siempre completo [COMPLETAR: confirmar plazo] [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.] | Se borra sola |
+```
+
+#### §7.1 c), Reporte de transparencia
+
+**Antes:**
+
+```
+El **dueño** del supermercado puede generar, cuando quiera, el reporte de transparencia
+descrito en el punto 5.3: el catálogo de los datos que la plataforma toma de su cuenta —con
+la definición, la fuente y la finalidad de cada uno—, los valores mes a mes de la ventana
+que pida (hasta 24 meses), la lista de los accesos del operador que alcanzaron a su cuenta
+—con la fecha, sin hora, y el correo del operador que consultó— y la versión de la política
+que aceptó. Es la forma de ejercer el derecho a **ser informado** sobre la lectura agregada
+que hace el operador de la plataforma.
+```
+
+**Después:**
+
+```
+El **dueño** del supermercado puede generar, cuando quiera, el reporte de transparencia
+descrito en el punto 5.3: el catálogo de los datos que la plataforma toma de su cuenta —con
+la definición, la fuente y la finalidad de cada uno—, los valores mes a mes de la ventana
+que pida (hasta 24 meses) y la versión de la política que aceptó. Es la forma de ejercer el
+derecho a **ser informado** sobre la lectura que hace el operador de la plataforma. Los
+accesos del operador no van en el reporte: quedan en el registro interno de RECABRA (punto
+5.3 d). [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]
+```
+
+#### §7.1 c), restricciones (última oración)
+
+**Antes:**
+
+```
+por hora. El reporte **no borra ni modifica nada** —es informativo—, y también se lo puede
+pedir al operador, que lo entrega con idéntico contenido.
+```
+
+**Después:**
+
+```
+por hora. El reporte **no borra ni modifica nada** —es informativo—, y también se lo puede
+pedir al operador, que lo entrega con el mismo catálogo, los mismos valores y la misma
+versión de la política. [VALIDAR CON ABOGADO: cambio del 2026-11-25, sin versión nueva de la política; ver «Para el abogado», punto 33.]
+```
 

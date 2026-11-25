@@ -325,3 +325,19 @@ def fin_de_un_mes(desde):
     from app.services.meses import _sumar_meses
 
     return _sumar_meses(desde, 1) - timedelta(days=1)
+
+
+def registro_de(client, cabecera_operador, slug: str) -> list[dict]:
+    """Las líneas del registro de RECABRA que alcanzan a ``slug``, leídas como
+    las lee el operador (``/plataforma/clientes/{slug}/reporte``).
+
+    Desde el 2026-11-25 (decisión del dueño) el reporte del DUEÑO ya no trae
+    los accesos del operador: el registro se sigue guardando, pero es sólo de
+    RECABRA. Las pruebas que vigilaban «cada acción deja su línea y alcanza a
+    quien corresponde» la cuentan ahora donde se ve: en el reporte del
+    operador, que arma la lista con la MISMA regla (``_accesos_del_cliente``).
+    Su propia línea «reporte» se anota después de armar: no aparece en lo que
+    devuelve."""
+    r = client.get(f"/api/plataforma/clientes/{slug}/reporte", headers=cabecera_operador)
+    assert r.status_code == 200, r.text
+    return r.json()["accesos"]["lineas"]

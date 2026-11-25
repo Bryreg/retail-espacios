@@ -1178,9 +1178,10 @@ def _slug_de_la_factura(factura_id: int) -> str:
 # a salvo por estar al final.
 #
 # Mismo JSON que `GET /api/clientes/mi-reporte-plataforma` -- las dos rutas
-# llaman a la MISMA función (`app.plataforma_reporte.armar_reporte`). La
-# diferencia es la bitácora: acá SÍ se anota (es un acceso del operador a
-# datos de un cliente), allá no (es el dueño mirando lo suyo).
+# llaman a la MISMA función (`app.plataforma_reporte.armar_reporte`) -- salvo
+# `accesos`, que desde el 2026-11-25 sólo trae ésta (el registro es de
+# RECABRA). Y la bitácora: acá SÍ se anota (es un acceso del operador a datos
+# de un cliente), allá no (es el dueño mirando lo suyo).
 
 # ─── El plan de cada cliente: gratis o pago (2026-11-23) ───────────────────
 #
@@ -1308,7 +1309,8 @@ def reporte_de_transparencia_del_cliente(
 
     slug = (slug or "").strip().lower()
     try:
-        cuerpo = armar_reporte(slug, meses)
+        # El operador SÍ ve los accesos (el registro es de RECABRA, 2026-11-25).
+        cuerpo = armar_reporte(slug, meses, con_accesos=True)
     except MesesInvalidos as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except ClienteDesconocido as e:

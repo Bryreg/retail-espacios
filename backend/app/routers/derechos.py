@@ -434,7 +434,9 @@ def mi_reporte_plataforma(meses: int = MESES_DEFAULT, dueno: tuple = Depends(req
     _chequear_y_anotar_freno_export(usuario_id, TIPO_REPORTE)
 
     try:
-        return armar_reporte(cliente.slug, meses)
+        # Sin los accesos del operador (decisión del dueño, 2026-11-25): el
+        # registro se sigue guardando, pero es sólo de RECABRA.
+        return armar_reporte(cliente.slug, meses, con_accesos=False)
     except MesesInvalidos as e:
         # Red de seguridad: `armar_reporte` valida `meses` de nuevo (y valida
         # otras formas inválidas, como un `meses` no convertible a int que

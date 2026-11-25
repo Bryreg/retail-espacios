@@ -448,17 +448,20 @@ def test_lo_que_hace_la_operadora_con_el_plan_sale_en_el_reporte_del_cliente(gra
     gratis.post("/api/plataforma/clientes/mercadonuevo/plan/activar", headers=op, json={"referencia_pago": "TRF-9"})
     gratis.put("/api/plataforma/clientes/mercadonuevo/plan", headers=op, json={"plan": "gratis", "motivo": "prueba"})
 
-    def acciones(cabecera):
-        r = gratis.get("/api/clientes/mi-reporte-plataforma", headers=cabecera)
-        assert r.status_code == 200, r.text
-        return [l["accion"] for l in r.json()["accesos"]["lineas"]]
+    def acciones(slug):
+        # El registro de RECABRA de ese cliente (lo lee el operador desde el
+        # 2026-11-25; el dueño ya no lo ve).
+        from conftest import registro_de
 
-    suyas = acciones(duena)
+        return [l["accion"] for l in registro_de(gratis, op, slug)]
+
+    suyas = acciones("mercadonuevo")
     assert {"planes", "plan_activado", "plan"} <= set(suyas)
-    ajenas = acciones(otra)
+    ajenas = acciones("otromercado")
     assert "planes" in ajenas and "plan_activado" not in ajenas and "plan" not in ajenas
     # Sin montos ni referencia del pago en la línea.
     assert "TRF-9" not in gratis.get("/api/clientes/mi-reporte-plataforma", headers=duena).text
+    assert "TRF-9" not in gratis.get("/api/plataforma/clientes/mercadonuevo/reporte", headers=op).text
 
 
 def test_borrar_el_cliente_se_lleva_su_plan_y_quien_funda_de_nuevo_nace_gratis(gratis, monkeypatch):

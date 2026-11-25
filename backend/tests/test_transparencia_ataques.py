@@ -88,10 +88,14 @@ SIEMPRE = ("2020-01-01", "2035-12-31")
 _FECHA_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 # La lista blanca EXACTA del shape VINCULANTE (spec, Parte B).
+# Desde el 2026-11-25 (decisión del dueño de RECABRA) el registro de accesos
+# es sólo de RECABRA: el reporte del DUEÑO no trae `accesos`; el del OPERADOR,
+# sí, con `por_operador`.
 CLAVES_NIVEL1 = {
     "cliente", "generado_en", "ventana", "politica", "catalogo", "valores",
-    "spread_actual", "accesos", "derechos",
+    "spread_actual", "derechos",
 }
+CLAVES_NIVEL1_OPERADOR = CLAVES_NIVEL1 | {"accesos"}
 CLAVES_CLIENTE = {"slug", "nombre"}
 CLAVES_VENTANA = {"desde", "hasta", "meses"}
 CLAVES_POLITICA = {"version_vigente", "version_aceptada", "aceptada_en", "base_legal", "url"}
@@ -103,12 +107,17 @@ CLAVES_VALOR = {
 }
 CLAVES_TOP = {"nombre", "contratos"}
 CLAVES_SPREAD = {"periodo", "tarifa_configurada", "spread_pct", "contratos_sin_tarifa"}
-CLAVES_ACCESOS = {"total", "lineas"}
+CLAVES_ACCESOS = {"total", "lineas", "por_operador"}
+CLAVES_POR_OPERADOR = {"operador", "accesos"}
 CLAVES_LINEA = {"fecha", "operador", "accion", "periodo"}
 CLAVES_DERECHOS = {"export", "supresion", "reporte", "contacto"}
 
 # Los ÚNICOS arreglos que el shape admite, por su ruta.
-ARREGLOS_PERMITIDOS = {"$.catalogo", "$.valores", "$.accesos.lineas"}
+ARREGLOS_PERMITIDOS = {"$.catalogo", "$.valores"}
+ARREGLOS_DEL_OPERADOR = {"$.accesos.lineas", "$.accesos.por_operador"}
+# Dónde puede ir el correo del operador: sólo en el registro, sólo en el
+# reporte del operador.
+RUTAS_DEL_CORREO_DEL_OPERADOR = {"$.accesos.lineas[].operador", "$.accesos.por_operador[].operador"}
 
 # Claves prohibidas en CUALQUIER nivel (spec: agregados, nunca filas; ninguna
 # PII de usuario final; jamás la tarifa ni su suma).
@@ -605,9 +614,12 @@ def test_t07_los_dos_endpoints_devuelven_el_mismo_cuerpo(client, monkeypatch):
     del_dueno = _ok(_reporte_dueno(client, cab_a))
     del_operador = _ok(_reporte_operador(client, cab_op, SLUG_A))
 
+    # El del dueño NO trae el registro (2026-11-25); fuera de eso, el mismo.
+    assert "accesos" not in del_dueno
+    assert "accesos" in del_operador
+    del_operador.pop("accesos")
     for cuerpo in (del_dueno, del_operador):
         cuerpo.pop("generado_en")
-        cuerpo.pop("accesos")
     assert del_dueno == del_operador
 
 
@@ -617,14 +629,17 @@ def test_t08_el_reporte_de_a_no_lista_accesos_que_no_lo_alcanzaron(client, monke
     en el reporte de A le contaría a A que existe un cliente llamado beta y
     cuándo lo miraron. La de ``__consolidado__`` sí alcanza a A (A es uno de
     los sumandos), y la de ``reporte`` de B no."""
-    _ids, cab_a, _cab_b, _cab_op, _a, _b = _campo(client, monkeypatch)
+    _ids, cab_a, _cab_b, cab_op, _a, _b = _campo(client, monkeypatch)
 
     _bitacora(CORREO_OPERADOR, "tendencia", f"{SLUG_B}:2026-01..2026-09")
     _bitacora(CORREO_OPERADOR, "reporte", f"{SLUG_B}:2026-01..2026-09")
     _bitacora(CORREO_OPERADOR, "tendencia", "__consolidado__:2026-01..2026-09")
     _bitacora(CORREO_OPERADOR, "tendencia", f"{SLUG_A}:2026-01..2026-09")
 
-    cuerpo = _ok(_reporte_dueno(client, cab_a))
+    # El dueño de A no ve ninguna línea (2026-11-25); el registro de A, que
+    # ve el operador, sigue la misma regla de qué alcanza a quién.
+    assert "accesos" not in _ok(_reporte_dueno(client, cab_a))
+    cuerpo = _ok(_reporte_operador(client, cab_op, SLUG_A))
     periodos = [l["periodo"] for l in cuerpo["accesos"]["lineas"]]
 
     assert f"{SLUG_B}:2026-01..2026-09" not in periodos, "la tendencia de B se filtró"
@@ -639,19 +654,20 @@ def test_t09_supresiones_solo_si_el_cliente_tiene_solicitud(client, monkeypatch)
     """Vector: ``/plataforma/supresiones`` lista las solicitudes de TODOS. Si
     su línea de bitácora apareciera en el reporte de un cliente que no pidió
     nada, le estaría contando que alguien más ejerció habeas data."""
-    _ids, cab_a, cab_b, _cab_op, alta_a, _b = _campo(client, monkeypatch)
+    _ids, cab_a, cab_b, cab_op, alta_a, _b = _campo(client, monkeypatch)
 
     _bitacora(CORREO_OPERADOR, "supresiones", "2026-09")
 
-    sin_solicitud = _ok(_reporte_dueno(client, cab_a))
+    # En el registro de cada cliente, que ve el operador (2026-11-25).
+    sin_solicitud = _ok(_reporte_operador(client, cab_op, SLUG_A))
     assert "supresiones" not in [l["accion"] for l in sin_solicitud["accesos"]["lineas"]]
 
     _supresion(SLUG_A, alta_a.get("usuario_id") or 1, CORREO_DUENA_A)
-    con_solicitud = _ok(_reporte_dueno(client, cab_a))
+    con_solicitud = _ok(_reporte_operador(client, cab_op, SLUG_A))
     assert "supresiones" in [l["accion"] for l in con_solicitud["accesos"]["lineas"]]
 
     # Y B, que no pidió nada, sigue sin verla.
-    de_b = _ok(_reporte_dueno(client, cab_b))
+    de_b = _ok(_reporte_operador(client, cab_op, SLUG_B))
     assert "supresiones" not in [l["accion"] for l in de_b["accesos"]["lineas"]]
 
 
@@ -806,11 +822,12 @@ def test_t18_el_periodo_de_la_bitacora_no_lleva_ningun_dato_de_negocio(client, m
         assert str(int(CANON_A)) not in (periodo or "")
 
 
-def test_t19_el_reporte_del_dueno_no_deja_linea_y_si_lista_la_del_operador(client, monkeypatch):
+def test_t19_el_reporte_del_dueno_no_deja_linea_y_el_registro_lista_la_del_operador(client, monkeypatch):
     """Vector doble: (a) el dueño mirando LO SUYO no es un acceso del operador,
-    anotarlo desvirtuaría la tabla; (b) el acceso del operador tiene que
-    aparecer después en el reporte del dueño, con el correo del operador — es
-    exactamente lo que el cliente compra a cambio de que le saquen el umbral."""
+    anotarlo desvirtuaría la tabla; (b) el acceso del operador se sigue
+    guardando y aparece después en el registro de RECABRA, con el correo del
+    operador. Desde el 2026-11-25 (decisión del dueño de RECABRA) ese registro
+    lo ve el operador, no el dueño: su reporte no lo trae."""
     _ids, cab_a, _cab_b, cab_op, _a, _b = _campo(client, monkeypatch)
 
     antes = _lineas_bitacora()
@@ -818,15 +835,19 @@ def test_t19_el_reporte_del_dueno_no_deja_linea_y_si_lista_la_del_operador(clien
     assert _lineas_bitacora() == antes, "el reporte del dueño anotó bitácora"
 
     _ok(_reporte_operador(client, cab_op, SLUG_A))
-    cuerpo = _ok(_reporte_dueno(client, cab_a))
+    assert len(_lineas_bitacora()) == len(antes) + 1, "el acceso del operador no quedó guardado"
+    del_dueno = _ok(_reporte_dueno(client, cab_a))
+    assert "accesos" not in del_dueno and CORREO_OPERADOR not in json.dumps(del_dueno)
+    cuerpo = _ok(_reporte_operador(client, cab_op, SLUG_A))
 
     lineas = [l for l in cuerpo["accesos"]["lineas"] if l["accion"] == "reporte"]
     assert len(lineas) == 1, lineas
     assert lineas[0]["operador"] == CORREO_OPERADOR
     assert _FECHA_RE.match(lineas[0]["fecha"]), lineas[0]["fecha"]
-    # Y el del dueño sigue sin anotar: el conteo no crece por mirarse a sí mismo.
-    de_nuevo = _ok(_reporte_dueno(client, cab_a))
-    assert de_nuevo["accesos"]["total"] == cuerpo["accesos"]["total"]
+    # Y el del dueño sigue sin anotar: el conteo sólo crece por el operador.
+    _ok(_reporte_dueno(client, cab_a))
+    de_nuevo = _ok(_reporte_operador(client, cab_op, SLUG_A))
+    assert de_nuevo["accesos"]["total"] == cuerpo["accesos"]["total"] + 1
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -876,9 +897,14 @@ def test_t22_ninguna_arroba_fuera_de_accesos_lineas_operador(client, monkeypatch
         ("operador", _ok(_reporte_operador(client, cab_op, SLUG_A))),
     ):
         con_arroba = [(r, v) for r, v in _textos(cuerpo) if "@" in v]
+        if quien == "dueño":
+            # Desde el 2026-11-25 ni siquiera el correo del operador: el
+            # registro es sólo de RECABRA.
+            assert con_arroba == [], con_arroba
+            continue
         assert con_arroba, "no hay ninguna línea de acceso: la prueba no probó nada"
         for ruta, valor in con_arroba:
-            assert _ruta_generica(ruta) == "$.accesos.lineas[].operador", (
+            assert _ruta_generica(ruta) in RUTAS_DEL_CORREO_DEL_OPERADOR, (
                 f"[{quien}] arroba fuera de la bitácora, en {ruta}: {valor!r}")
             assert valor == CORREO_OPERADOR, valor
         crudo = json.dumps(cuerpo, ensure_ascii=False)
@@ -953,6 +979,9 @@ def test_t26_todas_las_fechas_van_sin_hora(client, monkeypatch):
                 assert _FECHA_RE.match(v["capturado_en"]), (quien, v["capturado_en"])
                 vistas += 1
         assert vistas >= 1, f"[{quien}] ningún capturado_en: la prueba no probó nada"
+        if quien == "dueño":
+            assert "accesos" not in cuerpo  # el registro es sólo de RECABRA (2026-11-25)
+            continue
         assert cuerpo["accesos"]["lineas"], quien
         for l in cuerpo["accesos"]["lineas"]:
             assert _FECHA_RE.match(l["fecha"]), (quien, l["fecha"])
@@ -965,19 +994,23 @@ def test_t27_el_shape_es_exactamente_el_del_contrato(client, monkeypatch):
     """Vector: una clave de más. El shape es VINCULANTE y el frontend lo
     consume tal cual; cualquier campo extra es superficie nueva sin auditar."""
     for quien, cuerpo in _los_dos_reportes(client, monkeypatch):
-        assert set(cuerpo) == CLAVES_NIVEL1, quien
+        assert set(cuerpo) == (CLAVES_NIVEL1 if quien == "dueño" else CLAVES_NIVEL1_OPERADOR), quien
         assert set(cuerpo["cliente"]) == CLAVES_CLIENTE, quien
         assert set(cuerpo["ventana"]) == CLAVES_VENTANA, quien
         assert set(cuerpo["politica"]) == CLAVES_POLITICA, quien
-        assert set(cuerpo["accesos"]) == CLAVES_ACCESOS, quien
         assert set(cuerpo["derechos"]) == CLAVES_DERECHOS, quien
         assert set(cuerpo["spread_actual"]) == CLAVES_SPREAD, quien
         for it in cuerpo["catalogo"]:
             assert set(it) == CLAVES_CATALOGO, it
         for v in cuerpo["valores"]:
             assert set(v) == CLAVES_VALOR, v
+        if quien == "dueño":
+            continue
+        assert set(cuerpo["accesos"]) == CLAVES_ACCESOS, quien
         for l in cuerpo["accesos"]["lineas"]:
             assert set(l) == CLAVES_LINEA, l
+        for p in cuerpo["accesos"]["por_operador"]:
+            assert set(p) == CLAVES_POR_OPERADOR, p
 
 
 def test_t28_los_unicos_arreglos_son_los_del_contrato(client, monkeypatch):
@@ -988,6 +1021,8 @@ def test_t28_los_unicos_arreglos_son_los_del_contrato(client, monkeypatch):
         assert rutas, "el recorrido no encontró arreglos: la prueba no probó nada"
         permitidas = ARREGLOS_PERMITIDOS | {
             "$.valores[].top_proveedores", "$.catalogo[].endpoints"}
+        if quien == "operador":
+            permitidas |= ARREGLOS_DEL_OPERADOR
         assert rutas <= permitidas, f"[{quien}] arreglos inesperados: {rutas - permitidas}"
 
 
@@ -1422,21 +1457,22 @@ def test_t52_un_slug_que_es_prefijo_de_otro_no_cruza_la_bitacora(client, monkeyp
     admita—, ``alfa`` se llevaría los accesos de ``alfa2``. Se funda un cliente
     cuyo slug EMPIEZA por el de A y se comprueba que no se mezclan en ninguna
     de las dos direcciones."""
-    _ids, cab_a, _cab_b, _cab_op, _a, _b = _campo(client, monkeypatch)
+    _ids, cab_a, _cab_b, cab_op, _a, _b = _campo(client, monkeypatch)
     ids = Identidades(client)
     ids.mapa["uid-a"] = _claims("uid-a", CORREO_DUENA_A)
-    alta_a2 = _fundar(ids, "uid-a2", "duena@alfados.example", f"{SLUG_A}dos", "Alfa Dos")
+    _fundar(ids, "uid-a2", "duena@alfados.example", f"{SLUG_A}dos", "Alfa Dos")
 
     _bitacora(CORREO_OPERADOR, "tendencia", f"{SLUG_A}dos:2026-01..2026-09")
     _bitacora(CORREO_OPERADOR, "reporte", f"{SLUG_A}dos:2026-01..2026-09")
     _bitacora(CORREO_OPERADOR, "tendencia", f"{SLUG_A}:2026-01..2026-09")
 
-    de_a = _ok(_reporte_dueno(client, cab_a))
+    # El registro de cada uno, como lo ve el operador (2026-11-25).
+    de_a = _ok(_reporte_operador(client, cab_op, SLUG_A))
     periodos_a = [l["periodo"] for l in de_a["accesos"]["lineas"]]
     assert f"{SLUG_A}dos:2026-01..2026-09" not in periodos_a
     assert f"{SLUG_A}:2026-01..2026-09" in periodos_a
 
-    de_a2 = _ok(_reporte_dueno(client, _cab(alta_a2["token"])))
+    de_a2 = _ok(_reporte_operador(client, cab_op, f"{SLUG_A}dos"))
     periodos_a2 = [l["periodo"] for l in de_a2["accesos"]["lineas"]]
     assert f"{SLUG_A}:2026-01..2026-09" not in periodos_a2
     assert f"{SLUG_A}dos:2026-01..2026-09" in periodos_a2
@@ -1601,13 +1637,14 @@ def test_t58_la_tarifa_se_puede_despejar_del_spread_riesgo_ACEPTADO(client, monk
 def test_t59_la_ventana_de_accesos_sigue_a_meses(client, monkeypatch):
     """Vector: una ventana de accesos que no respeta ``meses`` mostraría (o
     escondería) accesos fuera del rango que el titular pidió."""
-    _ids, cab_a, _cab_b, _cab_op, _a, _b = _campo(client, monkeypatch)
+    _ids, _cab_a, _cab_b, cab_op, _a, _b = _campo(client, monkeypatch)
 
     viejo = datetime.now(timezone.utc) - timedelta(days=200)
     _bitacora(CORREO_OPERADOR, "metricas", "2026-01", cuando=viejo)
 
-    de_un_mes = _ok(_reporte_dueno(client, cab_a, meses=1))
-    de_doce = _ok(_reporte_dueno(client, cab_a, meses=12))
+    # En el registro que ve el operador (2026-11-25).
+    de_un_mes = _ok(_reporte_operador(client, cab_op, SLUG_A, meses=1))
+    de_doce = _ok(_reporte_operador(client, cab_op, SLUG_A, meses=12))
 
     assert "2026-01" not in [l["periodo"] for l in de_un_mes["accesos"]["lineas"]]
     assert "2026-01" in [l["periodo"] for l in de_doce["accesos"]["lineas"]]

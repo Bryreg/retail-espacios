@@ -495,7 +495,7 @@ export function TablaEstados({
                   type="button"
                   className="plat-btn mini"
                   onClick={() => enlaceReporte(c.slug)}
-                  title="Reporte de transparencia: qué toma la plataforma de este cliente, cómo lo calcula y quién lo consultó."
+                  title="Reporte de transparencia: qué toma la plataforma de este cliente, cómo lo calcula y, en modo operador, quién de RECABRA lo consultó."
                 >
                   Reporte
                 </button>

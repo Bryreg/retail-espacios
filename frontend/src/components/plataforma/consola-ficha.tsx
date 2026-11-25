@@ -356,8 +356,9 @@ export function FichaDelCliente({
           </div>
         )}
         <p className="plat-nota">
-          {plural(ficha.historia.total, "línea", "líneas")} en total: es lo mismo que el cliente lee en su{" "}
-          <button type="button" className="plat-enlace" onClick={() => enlaceReporte(c.slug)}>reporte de transparencia</button>.
+          {plural(ficha.historia.total, "línea", "líneas")} en total, del registro de RECABRA: el cliente ya no lo ve en su
+          reporte de transparencia (decisión del 2026-11-25). Todos los accesos, por operador, en el{" "}
+          <button type="button" className="plat-enlace" onClick={() => enlaceReporte(c.slug)}>reporte en modo operador</button>.
           Lo que pasa adentro del supermercado (contratos, montajes) está en su propia bitácora, que sólo ve él.
         </p>
         {supresiones && supresiones.length > 0 && (

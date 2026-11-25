@@ -762,9 +762,16 @@ export interface ReporteTransparencia {
    *  tarifa de referencia en sí NUNCA sale -- sólo la relación, igual que en
    *  `/metricas`. */
   spread_actual: SpreadActualReporte | null;
-  /** Cada línea de `bitacora_plataforma` que alcanzó a este cliente en la
-   *  ventana -- fecha SIN hora, correo del operador, acción y período. */
-  accesos: { total: number; lineas: LineaAccesoReporte[] };
+  /** SÓLO en el reporte que pide el operador (decisión del dueño,
+   *  2026-11-25: el registro de accesos es de RECABRA). Cada línea de
+   *  `bitacora_plataforma` que alcanzó a este cliente en la ventana -- fecha
+   *  SIN hora, correo del operador, acción y período -- y cuántas dejó cada
+   *  operador. El reporte del dueño no trae la clave. */
+  accesos?: {
+    total: number;
+    lineas: LineaAccesoReporte[];
+    por_operador: { operador: string; accesos: number }[];
+  };
   /** Los 4 derechos del titular, como texto ya armado para mostrar. */
   derechos: { export: string; supresion: string; reporte: string; contacto: string };
 }

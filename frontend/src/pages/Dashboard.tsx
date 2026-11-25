@@ -1174,7 +1174,7 @@ function TusDatosSection() {
           Reporte de transparencia
         </ActionButton>
         <div style={{ marginTop: 6, fontSize: 12, color: "var(--ink-3)", lineHeight: 1.4 }}>
-          Qué tomó RECABRA de tu supermercado, cómo lo calculó y quién lo consultó.
+          Qué toma RECABRA de tu supermercado, cómo lo calcula, para qué y sus valores mes a mes.
         </div>
       </div>
     </div>

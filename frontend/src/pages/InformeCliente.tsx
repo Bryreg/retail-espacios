@@ -525,7 +525,7 @@ function Hoja({
                 },
             {
               t: "Sus derechos sobre estos datos",
-              v: "Puede pedir el reporte de transparencia: qué datos toma RECABRA de su base, cómo los calcula y quién los consultó.",
+              v: "Puede pedir el reporte de transparencia: qué datos toma RECABRA de su base, cómo los calcula, para qué y sus valores mes a mes.",
             },
           ]}
         />

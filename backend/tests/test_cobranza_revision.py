@@ -236,9 +236,11 @@ def test_la_bitacora_de_cobros_de_un_cliente_borrado_no_le_llega_al_que_funda_el
                        json={"motivo": "cliente borrado"}).status_code == 200
 
     def acciones():
-        r = client.get("/api/clientes/mi-reporte-plataforma", headers=nueva)
-        assert r.status_code == 200, r.text
-        return {linea["accion"] for linea in r.json()["accesos"]["lineas"]}
+        # El registro de RECABRA de la Acme NUEVA (lo lee el operador desde el
+        # 2026-11-25): la regla de qué alcanza a quién es la misma.
+        from conftest import registro_de
+
+        return {linea["accion"] for linea in registro_de(client, op, "acme")}
 
     de_cobro = {"suscripcion", "factura", "pago_manual", "anulacion", "disputa"}
     assert not (acciones() & de_cobro), acciones()

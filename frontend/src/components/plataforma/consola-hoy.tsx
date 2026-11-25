@@ -385,7 +385,7 @@ export function Hoy({
             ) : (
               <>
                 La lista sale de la cola de llamadas, que lee las cifras de todos los supermercados: deja una línea en el
-                reporte de transparencia de cada uno, la misma que Asesoría y el Informe.{" "}
+                registro de RECABRA de cada uno, la misma que Asesoría y el Informe.{" "}
                 <button type="button" className="plat-btn mini" onClick={onPedirCifras} data-armar-llamadas>
                   Armar la lista de llamadas
                 </button>

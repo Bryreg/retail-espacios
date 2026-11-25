@@ -167,8 +167,8 @@ export function Asesoria({
           onFicha={onFicha}
         />
         <p className="plat-nota">
-          Abrir la sesión o el informe lee la base de ese cliente y deja la línea «detalle» en su reporte de
-          transparencia. Un cliente archivado no sale aquí: no entra en el análisis. Para lo de su cuenta (plan, cobros,
+          Abrir la sesión o el informe lee la base de ese cliente y deja la línea «detalle» en el registro de
+          RECABRA (sólo lo ve RECABRA). Un cliente archivado no sale aquí: no entra en el análisis. Para lo de su cuenta (plan, cobros,
           acceso), su nombre abre la ficha.
         </p>
       </section>
@@ -397,8 +397,8 @@ export function ParaAsesorarlo({
             "leyendo las cifras de los supermercados…"
           ) : (
             <>
-              sus sedes, ocupación e ingreso salen de las cifras de todos los supermercados (dejan una línea en el reporte
-              de cada uno).{" "}
+              sus sedes, ocupación e ingreso salen de las cifras de todos los supermercados (dejan una línea en el registro
+              de RECABRA de cada uno).{" "}
               <button type="button" className="plat-btn mini" onClick={onPedirCifras}>
                 Leer sus cifras
               </button>
@@ -441,7 +441,7 @@ export function ParaAsesorarlo({
         ) : (
           <p className="plat-nota" style={{ margin: 0 }}>
             Lo que vence, los hallazgos y lo que se le propone salen de su base, espacio por espacio: leerlos deja la línea
-            «detalle» en su reporte de transparencia, la misma que deja la sesión.{" "}
+            «detalle» en el registro de RECABRA, la misma que deja la sesión.{" "}
             <button type="button" className="plat-btn mini" onClick={leerHallazgos} disabled={leyendo}>
               {leyendo ? "Leyendo…" : "Leer sus hallazgos"}
             </button>
@@ -464,7 +464,7 @@ export function ParaAsesorarlo({
         </button>
       </div>
       <p className="plat-nota">
-        La sesión y el informe leen su base y dejan la línea «detalle» en su reporte de transparencia, como hoy.
+        La sesión y el informe leen su base y dejan la línea «detalle» en el registro de RECABRA, como hoy.
       </p>
     </section>
   );

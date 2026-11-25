@@ -131,9 +131,12 @@ def test_renombrar_pepito_a_galerias_pide_archivar_la_vieja_antes(client, operad
 
     # El dueño de Pepito sigue adentro: el slug —y su token— no cambiaron.
     assert client.get("/api/spaces/", headers=cab_pepito).status_code == 200
-    # Y lo ve en su reporte de transparencia.
-    reporte = client.get("/api/clientes/mi-reporte-plataforma", headers=cab_pepito).json()
-    assert "renombre" in [l["accion"] for l in reporte["accesos"]["lineas"]]
+    # Y queda en el registro de RECABRA de ese cliente (desde el 2026-11-25 lo
+    # ve el operador, no el dueño).
+    from conftest import registro_de
+
+    assert "renombre" in [l["accion"] for l in registro_de(client, operador, "pepito")]
+    assert "accesos" not in client.get("/api/clientes/mi-reporte-plataforma", headers=cab_pepito).json()
     assert any(p.startswith("pepito:") for p in _bitacora("renombre"))
 
 

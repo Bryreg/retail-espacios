@@ -190,6 +190,18 @@ test("E · la asesoría: la pestaña, «Para asesorarlo» en la ficha y la sesi�
   await expect(page.locator("#s-cap1")).toBeVisible();
   await page.getByRole("button", { name: "Asesoría" }).click();
   await expect(page.locator("[data-consola-asesoria]")).toBeVisible();
+
+  // El registro de RECABRA (2026-11-25): lo ve el operador, en el reporte en
+  // modo operador; el dueño, no.
+  await page.goto(`/plataforma/reporte/${slug}`);
+  const registro = page.locator("[data-registro-recabra]");
+  await expect(registro).toBeVisible();
+  await expect(registro.locator("[data-por-operador]")).toContainText("acceso");
+  await expect(registro).toContainText("Vio el detalle de tus espacios y contratos");
+  expect(await graves(page, "[data-registro-recabra]")).toEqual([]);
+  const delDueno = await request.get("/api/clientes/mi-reporte-plataforma?meses=1", { headers: cabecera(duenia) });
+  expect(delDueno.ok()).toBeTruthy();
+  expect(Object.keys(await delDueno.json())).not.toContain("accesos");
 });
 
 test("D · quien no opera la plataforma no ve la consola", async ({ page, request }) => {

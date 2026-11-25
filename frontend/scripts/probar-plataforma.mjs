@@ -1175,7 +1175,7 @@ if (!URL_DEV || !TOKEN_OP) {
           const lineas = (j.accesos && j.accesos.lineas) || [];
           const detalles = lineas.filter((l) => l.accion === "detalle");
           if (detalles.length > 0)
-            ok(`el detalle quedó en la bitácora que el cliente puede leer: ${detalles.length} línea(s) \`accion=detalle\` (de ${j.accesos.total} accesos)`);
+            ok(`el detalle quedó en el registro de RECABRA (lo lee el operador): ${detalles.length} línea(s) \`accion=detalle\` (de ${j.accesos.total} accesos)`);
           else mal("abrir el detalle NO dejó línea en `bitacora_plataforma`", JSON.stringify(lineas.slice(0, 4)));
           /* Y la bitácora tampoco puede traer la tarifa. */
           const crudo = JSON.stringify(j);

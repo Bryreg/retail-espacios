@@ -1267,20 +1267,25 @@ def test_d31_la_linea_no_lleva_ningun_dato_de_negocio(client, monkeypatch):
     assert set(linea) == {"email", "accion", "periodo", "en"}
 
 
-def test_d32_el_dueno_ve_el_acceso_en_su_reporte_y_el_otro_no(client, monkeypatch):
-    """¿El titular se entera de la consulta más profunda que existe sobre su
-    negocio — y sólo él?
+def test_d32_el_registro_de_a_lista_el_detalle_y_el_de_b_no(client, monkeypatch):
+    """¿La consulta más profunda que existe sobre un negocio queda anotada en
+    el registro de ESE cliente — y sólo en el suyo?
 
-    Depende de que ``_accesos_del_cliente`` tenga la rama ``detalle`` (trabajo
-    del agente legal-catalogo). Si falta, el acceso queda sin declarar en el
-    reporte del titular, que es exactamente lo que el reporte existe para
-    impedir.
+    Depende de que ``_accesos_del_cliente`` tenga la rama ``detalle``. Desde el
+    2026-11-25 (decisión del dueño de RECABRA) ese registro lo ve el operador
+    —en el reporte de ``/plataforma/clientes/{slug}/reporte`` y en la ficha—
+    y no el dueño: su reporte ya no trae los accesos, ni el de A ni el de B.
     """
     _ids, cab_a, cab_b, cab_op = _campo(client, monkeypatch)
     periodo = _periodo()
     _detalle(client, cab_op, SLUG_A)
 
-    r = client.get("/api/clientes/mi-reporte-plataforma", headers=cab_a)
+    for cab in (cab_a, cab_b):
+        r = client.get("/api/clientes/mi-reporte-plataforma", headers=cab)
+        assert r.status_code == 200, r.text
+        assert "accesos" not in r.json() and CORREO_OPERADOR not in r.text
+
+    r = client.get(f"/api/plataforma/clientes/{SLUG_A}/reporte", headers=cab_op)
     assert r.status_code == 200, r.text
     lineas_a = r.json()["accesos"]["lineas"]
     detalles_a = [l for l in lineas_a if l["accion"] == "detalle"]
@@ -1288,7 +1293,7 @@ def test_d32_el_dueno_ve_el_acceso_en_su_reporte_y_el_otro_no(client, monkeypatc
     assert detalles_a[0]["periodo"] == f"{SLUG_A}:{periodo}"
     assert detalles_a[0]["operador"] == CORREO_OPERADOR
 
-    r = client.get("/api/clientes/mi-reporte-plataforma", headers=cab_b)
+    r = client.get(f"/api/plataforma/clientes/{SLUG_B}/reporte", headers=cab_op)
     assert r.status_code == 200, r.text
     lineas_b = r.json()["accesos"]["lineas"]
     assert [l for l in lineas_b if l["accion"] == "detalle"] == [], lineas_b

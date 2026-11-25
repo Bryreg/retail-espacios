@@ -261,13 +261,14 @@ def test_suprimir_a_una_usuaria_la_anonimiza_en_todas_las_bases(client, monkeypa
     # Su sesión deja de abrir Acme.
     assert client.get("/api/spaces/comercial", headers=e.ana).status_code in (401, 403)
 
-    # Las dos bitácoras y el reporte de transparencia de Acme lo dicen.
+    # Las dos bitácoras y el registro de RECABRA de Acme lo dicen (desde el
+    # 2026-11-25 lo lee el operador, no el reporte de la dueña).
     mes = periodo_actual()
     assert f"acme:{mes}" in _bitacora_plataforma("titular_supresion")
     assert _bitacora_del_cliente("acme", "titular.suprimido")
-    r = client.get("/api/clientes/mi-reporte-plataforma", headers=e.duena)
-    assert r.status_code == 200, r.text
-    assert any(l["accion"] == "titular_supresion" for l in r.json()["accesos"]["lineas"])
+    from conftest import registro_de
+
+    assert any(l["accion"] == "titular_supresion" for l in registro_de(client, e.operador, "acme"))
 
     # Y volver a buscarla ya no encuentra nada en Acme.
     r = client.post("/api/plataforma/titulares/exportar", json={"correo": ANA}, headers=e.operador)

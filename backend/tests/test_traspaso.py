@@ -275,8 +275,9 @@ def test_la_duenia_entra_a_galerias_y_ve_lo_suyo(client, escenario):
     ajustes = client.get("/api/layout/settings", headers=cab).json()
     assert ajustes["sedes"] == ["TERRON"]
     assert ajustes["generacion"], "sin generación, un navegador viejo subiría los planos de práctica"
-    reporte = client.get("/api/clientes/mi-reporte-plataforma", headers=cab).json()
-    acciones = [l["accion"] for l in reporte["accesos"]["lineas"]]
+    from conftest import registro_de
+
+    acciones = [l["accion"] for l in registro_de(client, escenario.cab_op, "galerias")]
     assert "detalle" in acciones, acciones  # la bitácora del operador acompañó
 
     # La invitación pendiente de Pepito lleva a Galerías.

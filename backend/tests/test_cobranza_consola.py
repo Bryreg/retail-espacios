@@ -654,8 +654,9 @@ def test_cada_accion_deja_su_linea_y_el_cliente_la_ve_sin_montos(client, operado
         assert (accion, "consola") in lineas, accion
     assert any(a == "cobros" for a, _ in lineas)
 
-    # La operadora también es la dueña de «consola»: su reporte las lista.
-    reporte = client.get("/api/clientes/mi-reporte-plataforma", headers=operadora)
+    # El registro de RECABRA de «consola» las lista (lo lee el operador desde
+    # el 2026-11-25; el reporte del dueño ya no trae los accesos).
+    reporte = client.get("/api/plataforma/clientes/consola/reporte", headers=operadora)
     assert reporte.status_code == 200, reporte.text
     acciones = {l["accion"] for l in reporte.json()["accesos"]["lineas"]}
     assert {"cobros", "suscripcion", "factura", "pago_manual", "disputa", "anulacion"} <= acciones

@@ -622,8 +622,9 @@ def test_correr_cobranza_desde_la_consola_ensaya_y_sin_interruptor_no_aplica(cli
         assert client.post("/api/plataforma/cobranza/correr", headers=quien).status_code == 403
     assert _filas(EstadoCliente, EstadoCliente.slug == "acme") == [] and correos.enviados == []
     assert any(b.accion == "cobranza" for b in _filas(BitacoraPlataforma))
-    reporte = client.get("/api/clientes/mi-reporte-plataforma", headers=escena.duena)
-    assert "cobranza" in {l["accion"] for l in reporte.json()["accesos"]["lineas"]}
+    from conftest import registro_de
+
+    assert "cobranza" in {l["accion"] for l in registro_de(client, escena.operadora, "acme")}
 
     monkeypatch.setenv(INTERRUPTOR, "1")
     r = client.post(f"/api/plataforma/cobranza/correr?ensayo=0&fecha={dia}", headers=escena.operadora)

@@ -130,7 +130,7 @@ try {
   probar("sin las cifras leídas, «A quién llamar» no las pide solo: ofrece el botón y dice qué deja", () => {
     const html = hoy({});
     assert.ok(html.includes("data-armar-llamadas") && html.includes("Armar la lista de llamadas"));
-    assert.ok(html.includes("reporte de transparencia de cada uno"));
+    assert.ok(html.includes("registro de RECABRA de cada uno"), "dice que la línea queda en el registro de RECABRA");
   });
   probar("«Hoy» reusa las tablas de la consola: no llama a la API que escribe", () => {
     const s = leer("components/plataforma/consola-hoy.tsx") + leer("components/plataforma/consola-ficha.tsx") + leer("components/plataforma/consola-sistema.tsx");
@@ -233,7 +233,7 @@ try {
     assert.ok(html.includes("Leer sus cifras") && html.includes("Leer sus hallazgos"));
     assert.ok(html.includes("Se abrió el") && html.includes("operadora@recabra.example"));
     assert.ok(html.includes("Abrir la sesión de asesoría") && html.includes("Ver el informe para el cliente"));
-    assert.ok(html.includes("«detalle»"), "dice qué deja en su reporte");
+    assert.ok(html.includes("«detalle»") && html.includes("registro de RECABRA"), "dice qué deja y dónde: el registro de RECABRA");
     assert.ok(!html.includes("data-hallazgos"), "los hallazgos no se pintan sin pedirlos");
   });
   probar("«Para asesorarlo» con cifras: dónde está, su puesto en la cola y lo que falta", () => {

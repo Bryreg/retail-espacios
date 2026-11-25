@@ -539,7 +539,7 @@ export function InformeDeCartera({
                 <div>
                   <b>Bitácora</b>
                   Cada consulta de métricas, tendencia, detalle y reporte queda anotada con el correo del operador, la
-                  fecha y el periodo — y el cliente la puede ver en su reporte de transparencia.
+                  fecha y el periodo en el registro de RECABRA (lo ve sólo RECABRA, en la ficha de cada cliente).
                 </div>
               </div>
             </Capitulo>

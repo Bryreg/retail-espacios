@@ -7,7 +7,8 @@ que hace ese trato defendible ante Ley 1581 es este reporte -- cada cliente
 puede pedir, a demanda, la justificación completa de la toma de datos: qué
 agregado existe, con qué fórmula, de qué tabla, para qué sirve y si sale
 saneado o sin hora; los valores exactos que la plataforma calculó de él mes a
-mes; y cada consulta del operador que lo alcanzó, con fecha y correo.
+mes; y (desde el 2026-11-25, sólo en el reporte que pide el operador) cada
+consulta del operador que lo alcanzó, con fecha y correo.
 
 **SIN MIGRACIONES.** Todo sale de tablas que YA EXISTEN: ``snapshot_metricas``,
 ``bitacora_plataforma``, ``consentimientos``, ``membresias``, ``clientes`` y
@@ -19,11 +20,18 @@ idéntica a la de ``plataforma_metricas``: ``spread_actual`` abre la base DE
 ESTE cliente, una sola vez, sólo para leer (``_metricas_de_un_cliente``), y
 nunca la de otro. Ningún otro dato de este módulo abre una base de negocio.
 
-**``armar_reporte(slug, meses)`` es la única puerta.** La usan los DOS
-endpoints (``routers/derechos.py`` para el dueño, ``routers/plataforma.py``
-para el operador) y devuelven exactamente el mismo JSON -- el shape es
-VINCULANTE y el frontend lo consume tal cual, sin distinguir de qué endpoint
-vino.
+**``armar_reporte(slug, meses, con_accesos=…)`` es la única puerta.** La usan
+los DOS endpoints (``routers/derechos.py`` para el dueño, ``routers/plataforma.py``
+para el operador). Devuelven el mismo JSON salvo UNA clave: ``accesos``.
+
+**El registro de accesos es sólo de RECABRA (decisión del dueño, 2026-11-25:
+«déjalo con seguir guardando el registro pero sólo para mí»).** Cada acceso
+del operador se sigue guardando en ``bitacora_plataforma`` exactamente igual,
+pero el reporte del DUEÑO ya no trae ``accesos`` (ni la lista ni el conteo):
+``con_accesos=False`` y la clave no sale. El del OPERADOR
+(``/plataforma/clientes/{slug}/reporte``) la trae con ``total``, ``lineas`` y
+``por_operador`` (cuántos accesos de cada correo). El catálogo, los valores,
+el spread y la política no cambian: eso lo sigue viendo el cliente.
 
 **La frontera de ESTE reporte (Fase 7) sigue igual**: su JSON son agregados,
 nunca filas de ``space_leases``/``spaces``/``suppliers``; ningún correo, nombre
@@ -750,12 +758,25 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
     return {"total": len(lineas), "lineas": lineas}
 
 
-def armar_reporte(slug: str, meses: int = MESES_DEFAULT) -> dict:
+def por_operador(lineas: list[dict]) -> list[dict]:
+    """``[{operador, accesos}]``: cuántas líneas dejó cada correo, el que más
+    primero (empates por correo). Para el operador: «por cliente y por
+    operador», a mano."""
+    cuenta: dict[str, int] = {}
+    for linea in lineas:
+        clave = linea.get("operador") or "sin correo"
+        cuenta[clave] = cuenta.get(clave, 0) + 1
+    return [{"operador": o, "accesos": n} for o, n in sorted(cuenta.items(), key=lambda x: (-x[1], x[0]))]
+
+
+def armar_reporte(slug: str, meses: int = MESES_DEFAULT, *, con_accesos: bool) -> dict:
     """El cuerpo completo del reporte de transparencia de UN cliente.
 
     Única puerta de este módulo -- la usan los dos endpoints
     (``routers/derechos.py`` y ``routers/plataforma.py``) y los dos devuelven
-    exactamente lo que esto devuelve. Levanta ``MesesInvalidos`` (``meses``
+    lo que esto devuelve. ``con_accesos`` es obligatorio a propósito (nadie
+    se olvida de decidirlo): ``False`` para el dueño —sin la clave
+    ``accesos``—, ``True`` sólo para el operador. Levanta ``MesesInvalidos`` (``meses``
     fuera de 1..``MESES_MAXIMO``) o ``ClienteDesconocido`` (el slug no existe
     en el registro) -- las MISMAS excepciones que ``plataforma_tendencia.serie``,
     para que el 422/404 sea uno solo en toda la plataforma.
@@ -803,13 +824,13 @@ def armar_reporte(slug: str, meses: int = MESES_DEFAULT) -> dict:
         _d_hasta, d_hasta = rango_del_periodo(hasta)
         desde_dt = datetime.combine(d_desde, time.min, tzinfo=timezone.utc)
         hasta_dt = datetime.combine(d_hasta, time.max, tzinfo=timezone.utc)
-        accesos = _accesos_del_cliente(reg, slug, desde_dt, hasta_dt)
+        accesos = _accesos_del_cliente(reg, slug, desde_dt, hasta_dt) if con_accesos else None
 
         nombre_cliente = fila_cliente.nombre
     finally:
         reg.close()
 
-    return {
+    cuerpo = {
         "cliente": {"slug": slug, "nombre": nombre_cliente},
         "generado_en": _ahora_iso(),
         "ventana": {"desde": desde, "hasta": hasta, "meses": cuantos},
@@ -823,11 +844,15 @@ def armar_reporte(slug: str, meses: int = MESES_DEFAULT) -> dict:
         "catalogo": CATALOGO,
         "valores": valores,
         "spread_actual": spread_actual,
-        "accesos": accesos,
         # Dónde se hace cada cosa EN LA PANTALLA (2026-11-20): decía la ruta de
         # la API («GET /api/clientes/mi-export»), que a una dueña no le dice nada.
         "derechos": DERECHOS,
     }
+    # Sólo para RECABRA (2026-11-25): el reporte del dueño no lleva la clave.
+    if accesos is not None:
+        accesos["por_operador"] = por_operador(accesos["lineas"])
+        cuerpo["accesos"] = accesos
+    return cuerpo
 
 
 def _periodo_actual() -> str:

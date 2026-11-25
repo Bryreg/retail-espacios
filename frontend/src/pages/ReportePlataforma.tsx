@@ -27,8 +27,9 @@ import { EstadoVacio, EstadoError, IMPRESION_CLARA_VARS } from "../components/pl
 //   · `modo="dueno"`     -- `/reporte-plataforma`, `getMiReportePlataforma`
 //     (dueño del cliente; el 403 del backend se traduce acá abajo).
 //   · `modo="operador"`  -- `/plataforma/reporte/:slug`, `getReporteCliente`
-//     (el operador; este acceso también queda en la bitácora del cliente --
-//     el reporte SIGUIENTE del dueño lo va a listar en la sección 3).
+//     (el operador; este acceso queda en el registro de RECABRA, que desde el
+//     2026-11-25 sólo ve el operador: la sección «Registro de RECABRA», al
+//     final y sólo en este modo).
 //
 // Página completa, FUERA del layout de sede -- sin Topbar de cliente, sin
 // Encabezado de `/plataforma` -- monta directo como ruta hermana de `Dashboard`
@@ -389,48 +390,77 @@ function sinElCodigo(periodo: string, slug: string): string {
   return periodo.startsWith(`${slug}:`) ? periodo.slice(slug.length + 1) : periodo;
 }
 
-function SeccionAccesos({ reporte }: { reporte: ReporteTransparencia }) {
+/** El registro de RECABRA (2026-11-25): sólo en modo operador. El cliente ya
+ *  no lo ve en su reporte (decisión del dueño: «seguir guardando el registro
+ *  pero sólo para mí»); acá queda a la mano, por cliente y por operador. */
+function SeccionRegistro({
+  reporte,
+  accesos,
+}: {
+  reporte: ReporteTransparencia;
+  accesos: NonNullable<ReporteTransparencia["accesos"]>;
+}) {
+  const [quien, setQuien] = useState<string>("");
+  const lineas = quien ? accesos.lineas.filter((l) => l.operador === quien) : accesos.lineas;
+  const max = Math.max(1, ...accesos.por_operador.map((p) => p.accesos));
   return (
-    <section style={{ marginBottom: 26 }}>
-      <h2 style={tituloSeccion}>3. Quién lo consultó</h2>
-      {/* Con cero accesos no tiene sentido «De cada uno: …» (2026-11-22). */}
-      {reporte.accesos.total === 0 ? (
+    <section style={{ marginBottom: 26 }} data-registro-recabra>
+      <h2 style={tituloSeccion}>Registro de RECABRA · quién consultó este supermercado</h2>
+      <p style={parrafo}>
+        Sólo lo ve RECABRA: el reporte que genera el dueño no trae esta sección. Cada acceso se sigue guardando con
+        la fecha (sin hora), el correo de quien consultó, qué hizo y el período.
+      </p>
+      {accesos.total === 0 ? (
         <p style={parrafo} data-accesos="0">
-          Nadie de RECABRA consultó los datos de tu supermercado en la ventana mostrada. Si
-          alguien lo hace, aquí aparece la fecha (sin hora), el correo de quien consultó, qué hizo
-          y el período; nunca qué miró exactamente.
+          Nadie de RECABRA consultó los datos de este supermercado en la ventana mostrada.
         </p>
       ) : (
-        <p style={parrafo}>
-          {reporte.accesos.total} acceso{reporte.accesos.total === 1 ? "" : "s"} de RECABRA a los
-          datos de tu supermercado en la ventana mostrada. De cada uno: la fecha (sin hora), el
-          correo de la persona de RECABRA que consultó, qué hizo y el período; nunca qué miró
-          exactamente.
-        </p>
-      )}
-      {reporte.accesos.total > 0 && (
-        <div className="reporte-scroll" style={{ overflowX: "auto" }}>
-          <table className="reporte-tabla" style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
-            <thead>
-              <tr>
-                <th style={th}>Fecha</th>
-                <th style={th}>Quién</th>
-                <th style={th}>Acción</th>
-                <th style={th}>Período</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reporte.accesos.lineas.map((l, i) => (
-                <tr key={i}>
-                  <td style={td}>{soloFecha(l.fecha)}</td>
-                  <td style={{ ...td, fontFamily: "var(--font-mono)" }}>{l.operador}</td>
-                  <td style={td}>{etiquetaAccion(l.accion)}</td>
-                  <td style={{ ...td, fontFamily: "var(--font-mono)" }}>{sinElCodigo(l.periodo, reporte.cliente.slug)}</td>
-                </tr>
+        <>
+          <div data-por-operador style={{ marginBottom: 12 }}>
+            {accesos.por_operador.map((p) => (
+              <div key={p.operador} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, margin: "3px 0" }}>
+                <span style={{ width: 230, fontFamily: "var(--font-mono)", color: "var(--con-ink-2)", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {p.operador}
+                </span>
+                <span aria-hidden style={{ display: "inline-block", height: 9, width: `${(p.accesos / max) * 260}px`, background: "var(--con-ink-2)", borderRadius: 2 }} />
+                <span style={{ color: "var(--con-ink-1)", fontWeight: 600 }}>
+                  {p.accesos} acceso{p.accesos === 1 ? "" : "s"}
+                </span>
+              </div>
+            ))}
+          </div>
+          <label style={{ fontSize: 11.5, color: "var(--con-ink-3)", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+            Operador
+            <select value={quien} onChange={(e) => setQuien(e.target.value)} className="con-focusable" style={selectStyle}>
+              <option value="">Todos ({accesos.total})</option>
+              {accesos.por_operador.map((p) => (
+                <option key={p.operador} value={p.operador}>{p.operador} ({p.accesos})</option>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </select>
+          </label>
+          <div className="reporte-scroll" style={{ overflowX: "auto" }}>
+            <table className="reporte-tabla" style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
+              <thead>
+                <tr>
+                  <th style={th}>Fecha</th>
+                  <th style={th}>Quién</th>
+                  <th style={th}>Acción</th>
+                  <th style={th}>Período</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lineas.map((l, i) => (
+                  <tr key={i}>
+                    <td style={td}>{soloFecha(l.fecha)}</td>
+                    <td style={{ ...td, fontFamily: "var(--font-mono)" }}>{l.operador}</td>
+                    <td style={td}>{etiquetaAccion(l.accion)}</td>
+                    <td style={{ ...td, fontFamily: "var(--font-mono)" }}>{sinElCodigo(l.periodo, reporte.cliente.slug)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </section>
   );
@@ -438,8 +468,8 @@ function SeccionAccesos({ reporte }: { reporte: ReporteTransparencia }) {
 
 function SeccionDerechos({ reporte }: { reporte: ReporteTransparencia }) {
   return (
-    <section style={{ marginBottom: 8 }}>
-      <h2 style={tituloSeccion}>4. Tus derechos</h2>
+    <section style={{ marginBottom: 8 }} data-reporte-derechos>
+      <h2 style={tituloSeccion}>3. Tus derechos</h2>
       <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--con-ink-2)", lineHeight: 1.6 }}>
         <li>{reporte.derechos.export}</li>
         <li>{reporte.derechos.supresion}</li>
@@ -633,8 +663,11 @@ export default function ReportePlataforma({ modo }: { modo: Modo }) {
 
             <SeccionCatalogo catalogo={reporte.catalogo} />
             <SeccionValores reporte={reporte} />
-            <SeccionAccesos reporte={reporte} />
             <SeccionDerechos reporte={reporte} />
+            {/* Sólo el operador: el reporte del dueño no trae `accesos`. */}
+            {modo === "operador" && reporte.accesos ? (
+              <SeccionRegistro reporte={reporte} accesos={reporte.accesos} />
+            ) : null}
 
             <footer style={{ marginTop: 26, paddingTop: 12, borderTop: "1px solid var(--con-line)", fontSize: 10.5, color: "var(--con-ink-4)" }}>
               Política de Tratamiento de Datos versión {reporte.politica.version_vigente} · reporte generado el{" "}

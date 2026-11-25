@@ -2036,7 +2036,7 @@ function Cap5({ detalle, cartera }: { detalle: DetalleClienteShape; cartera: Met
             t: "Lo que no se muestra nunca",
             v: "El precio de referencia que este cliente configuró. Sólo su relación con lo que cobra, y si existe.",
           },
-          { t: "Bitácora", v: "Esta consulta queda anotada y el cliente la puede ver en su reporte." },
+          { t: "Registro", v: "Esta consulta queda anotada en el registro de RECABRA (lo ve sólo RECABRA, en la ficha del cliente)." },
         ]}
       />
       <div style={{ marginTop: "var(--s4)" }}>

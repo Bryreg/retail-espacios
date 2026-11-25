@@ -383,8 +383,9 @@ reclamo está en trámite, anotá en la referencia «reclamo en trámite».
 
 Cada paso deja rastro: una **constancia** en `derechos_de_titulares` (con la huella
 de la persona, nunca su correo), una línea `titular_export`/`titular_supresion` en la
-bitácora de la plataforma por cada supermercado tocado —que ese supermercado ve en su
-reporte de transparencia— y una `titular.exportado`/`titular.suprimido` en la
+bitácora de la plataforma por cada supermercado tocado —el registro de RECABRA, que ve
+el operador en la ficha de ese supermercado (desde el 2026-11-25 ya no sale en su reporte
+de transparencia)— y una `titular.exportado`/`titular.suprimido` en la
 bitácora del supermercado. `GET /api/plataforma/titulares` lista las constancias.
 
 Las personas con cuenta pueden, además, bajar lo suyo solas: menú de la cuenta →
@@ -399,7 +400,7 @@ el abogado tiene que confirmar están marcados ahí):
 | Variable | Por defecto | Qué |
 |---|---|---|
 | `RETENCION_BITACORA_DIAS` | 365 | Bitácora de cada supermercado |
-| `RETENCION_BITACORA_PLATAFORMA_DIAS` | 760 | Bitácora del operador (25 meses: el reporte de transparencia muestra 24) |
+| `RETENCION_BITACORA_PLATAFORMA_DIAS` | 760 | Bitácora del operador, el registro de RECABRA (25 meses: el reporte en modo operador muestra hasta 24) |
 | `RETENCION_INTENTOS_DIAS` | 1 | Intentos fallidos (login, cuenta) y de export; los del alta, 24 h fijas |
 | `RETENCION_ALTAS_EN_ESPERA_DIAS` | 90 | Altas que llegaron con el tope del día |
 | `RETENCION_CORREOS_ENVIADOS_DIAS` | 30 | Cola de correos: lo enviado |
@@ -439,7 +440,7 @@ cliente que ya existía, y los que se fundan a mano, **no tienen fila de plan y 
 
 «Cerrar sin activar» cierra una solicitud que no va (un error, un pedido repetido de palabra); el
 dueño puede volver a pedirla. Todo lo que se hace con el plan de un cliente queda en su historial
-(`GET /api/plataforma/clientes/<código>/plan`) y en su reporte de transparencia, sin montos.
+(`GET /api/plataforma/clientes/<código>/plan`) y en el registro de RECABRA (la ficha del cliente), sin montos.
 
 ### Bajar a gratis, o pasar a pago sin pago
 
@@ -787,12 +788,18 @@ seguridad», y la de toda la base se hace como dice la §4.
 | **Ajustes** | Los ajustes vigentes (las variables de Render de §1, §12, §13 y §15) con su valor por defecto. **Sólo se leen**: se cambian en Render. De una clave secreta sólo dice si está puesta. | No existía. |
 | **Informe de cartera** | El documento de siempre (titular, tendencia, quién cobra por debajo, adopción, de dónde sale), con su periodo. La cola de llamadas se mudó a Asesoría. | Era la consola entera. |
 
-Lo que queda en el reporte de transparencia de cada supermercado: abrir **Hoy** deja
-la línea «pendientes» en el de todos (una sola, en vez de las de Planes y Cobros);
-abrir la **ficha** de un cliente deja «ficha» sólo en el suyo. Ajustes y Sistema no
-dejan línea: no traen datos de ningún supermercado.
+**El registro de RECABRA (desde el 2026-11-25 sólo lo ve RECABRA).** Cada consulta del
+operador a los datos de un supermercado se sigue anotando en la bitácora de la plataforma,
+pero el reporte de transparencia del dueño ya no la trae (ni la lista ni el conteo: decisión
+del dueño de RECABRA). Dónde se mira: en la **ficha** de cada cliente, «Lo último que pasó»
+(90 días), y entero en el **reporte en modo operador** (`/plataforma/reporte/<código>`, el
+enlace «reporte en modo operador» de la ficha), con cuántos accesos dejó cada operador y un
+filtro por operador. Lo que queda en ese registro: abrir **Hoy** deja la línea «pendientes»
+en el de todos (una sola, en vez de las de Planes y Cobros); abrir la **ficha** de un
+cliente deja «ficha» sólo en el suyo. Ajustes y Sistema no dejan línea: no traen datos de
+ningún supermercado.
 
-**Las cifras de todos** (`/metricas` y `/adopcion`, que dejan su línea en el reporte de
+**Las cifras de todos** (`/metricas` y `/adopcion`, que dejan su línea en el registro de
 cada supermercado) se leen al abrir **Asesoría** o el **Informe**, o con un botón:
 «Leer sus cifras» en la ficha, «Armar la lista de llamadas» en Hoy. Hoy no las lee
 solo al entrar. La tendencia de doce meses sólo la pide el Informe.
@@ -801,5 +808,5 @@ solo al entrar. La tendencia de doce meses sólo la pide el Informe.
 la consola ya tiene (su ficha, sus cifras si se leyeron). Lo que sale de su base —lo
 que vence, sus hallazgos y lo que se le propone— se lee sólo con **«Leer sus
 hallazgos»**, que pide el mismo `/clientes/{slug}/detalle` de la sesión y deja la misma
-línea **«detalle»** en su reporte. Abrir la sesión o el informe para el cliente también
+línea **«detalle»** en el registro de RECABRA. Abrir la sesión o el informe para el cliente también
 la deja, como siempre: si se leen los hallazgos y después se abre la sesión, quedan dos.
