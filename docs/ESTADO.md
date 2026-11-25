@@ -1989,7 +1989,8 @@ cobros, eliminación, mudanza): cambió dónde está cada cosa, y hay tres lectu
 | Rendir cuentas | El reporte de transparencia desde la fila de Estados | Desde la ficha (y su historia, que es lo mismo que lee el cliente); disponibilidad en Sistema |
 
 **El menú** (`pages/Plataforma.tsx`, el índice de la izquierda de siempre, `.plat-indice`): Hoy ·
-Clientes · Cobros y planes · Datos personales · Sistema · Ajustes · Informe de cartera. Dónde se
+Clientes · Asesoría · Cobros y planes · Datos personales · Sistema · Ajustes · Informe de cartera
+(«Asesoría» desde el 2026-11-25: ver *La asesoría en la consola*, abajo). Dónde se
 está viaja en la dirección (`?ver=…`, la ficha `?ver=clientes&cliente=…&desde=…`): «Atrás» vuelve y
 la ficha tiene «← Volver a …». No depende de pantallas perezosas.
 
@@ -2002,7 +2003,7 @@ la solicitud (antes, en la tabla de abajo) y acepta `soloSolicitudes` y `deUnCli
 **Lo dibujado nuevo**, con las clases de `plataforma.css`: «Hoy» (`consola-hoy.tsx`), la ficha
 (`consola-ficha.tsx`), Sistema y Ajustes (`consola-sistema.tsx`); en la hoja sólo el buscador de la
 barra, `.plat-enlace`, `.plat-lista-hoy` y `.plat-vistazo`. El amarillo sigue siendo uno, el de la
-cola de llamadas (Informe): «Hoy» no tiene amarillo (ver «Lo que no se hizo»).
+cola de llamadas (desde el 2026-11-25, en Asesoría): «Hoy» no tiene amarillo (ver «Lo que no se hizo»).
 
 **Las rutas nuevas** (`routers/plataforma.py`, lógica en `app/plataforma_consola.py`), sólo lectura
 y con `require_operador` como todas las de la consola:
@@ -2038,7 +2039,42 @@ sus cifras» de una ficha); `/pendientes` en Hoy; `/planes` y `/cobros` en Cobro
 - **Editar ajustes desde la consola**: no, a propósito (siguen en Render).
 - **El amarillo de «Hoy»**: la regla es uno por pantalla (`probar-plataforma`, tres en el área); se
   quedó en la cola de llamadas. Si el dueño quiere el amarillo en el primer pendiente de Hoy, se muda.
-- Las sesiones de asesoría y el informe para el cliente (`/plataforma/clientes/…`) no se tocaron.
+- Las sesiones de asesoría y el informe para el cliente (`/plataforma/clientes/…`) no se tocaron
+  (la tanda del 2026-11-25 les dio entrada; su contenido sigue igual).
+
+#### La asesoría en la consola (2026-11-25)
+
+El dueño: «falta mucho en los apartados de asesoría». Se hicieron la 1 y la 2 de lo propuesto
+(la 3, el contenido de la sesión, quedó como propuesta escrita para el dueño, sin construir):
+
+- **Asesoría** (pestaña, `components/plataforma/consola-asesoria.tsx` › `Asesoria`): la **cola de
+  llamadas**, MUDADA del Informe de cartera (mismo `ColaLlamadas`, mismo `armarCola`, con su
+  amarillo en la llamada #1) y **la sesión de cada cliente**: una fila por cliente activo (de
+  `/clientes`, ya leído) en el orden de la cola, con su puesto y señal, cuenta y último ingreso,
+  ocupación e ingreso si las cifras se leyeron, y los botones «Sesión» e «Informe». El Informe de
+  cartera queda en cinco capítulos (1.1–1.5) y su título es «¿Cómo va el negocio?».
+- **Hoy** suma la sección 4, **«A quién llamar hoy»** (`data-hoy="h-llamar"`), después de lo que
+  falla y de lo que es dinero: las llamadas urgentes (`urgentes(cola)`, las mismas que cuenta la frase
+  de la cola), hasta cinco, con su señal, motivo y dinero, «Abrir la sesión» y «Ver la cola entera».
+  Sin amarillo. **No lee las cifras sola**: si la consola no las tiene, «Armar la lista de llamadas».
+- **La ficha** suma **«Para asesorarlo»** (`ParaAsesorarlo`, `data-para-asesorarlo`) debajo de las
+  cuatro preguntas: dónde está (de las cifras, con «Leer sus cifras», el botón de siempre mudado
+  aquí), su puesto en la cola, lo que falta para poder asesorarlo (del registro y de las cifras:
+  archivada, suspendida, base que no responde, plan gratis, nadie con acceso o nadie que entre, sin
+  plano, sin tarifa, contratos sin tarifa), la última sesión (la última línea «detalle» de su
+  historia) y, con **«Leer sus hallazgos»**, lo que vence y las tres primeras recomendaciones como
+  hallazgo y propuesta (`derivar`, `TITULO_HALLAZGO`, `accionRec` de `sesion-datos.ts`; nunca
+  `explicacion`). Dos botones: «Abrir la sesión de asesoría» y «Ver el informe para el cliente».
+  Reemplaza el enlace de texto de «Su uso».
+- La sesión vuelve con «← Asesoría» (`/plataforma?ver=asesoria`).
+
+**Lecturas y transparencia (la regla no cambió).** Las «cifras» (`/metricas` + `/adopcion`) se
+piden al abrir Asesoría o el Informe, o con un botón (ficha, Hoy); la tendencia, sólo en el Informe
+(antes «Leer sus cifras» también la pedía). La ficha sigue sin abrir la base de nadie: «Leer sus
+hallazgos» es la única lectura de su base y va por `GET /clientes/{slug}/detalle`, el endpoint de la
+sesión, que anota «detalle» en SU reporte. **Backend sin cambios.** `probar-consola.mjs` [4] afirma
+que `/detalle` se llama una sola vez y dentro del manejador del botón, sin `useEffect`;
+`e2e/consola.e2e.ts` E cuenta las líneas «detalle» del reporte antes y después.
 
 Pruebas: `backend/tests/test_consola_por_tareas.py` (403/401 en las tres rutas, lo que trae «Hoy»,
 la ficha sin correos de la gente y con su línea sólo en su reporte, los ajustes sin secretos, la

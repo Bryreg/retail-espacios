@@ -777,16 +777,29 @@ seguridad», y la de toda la base se hace como dice la §4.
 
 | Pestaña | Para qué | Lo que había antes |
 |---|---|---|
-| **Hoy** (la entrada) | Lo que pide atención, en el orden en que se atiende: lo que falla (bases sin responder, correos sin salir, mantenimiento, disco), quién pidió activar el plan, los pagos vencidos o por vencer, los pedidos de supresión, las altas en espera y las cuentas sin uso. Cada cosa se resuelve ahí: «Activar plan», «Cuentas de cobro › Registrar pago», «Atender». | Repartido entre los cajones Planes, Cobros, Solicitudes de supresión y Capacidad, al final del informe. |
+| **Hoy** (la entrada) | Lo que pide atención, en el orden en que se atiende: lo que falla (bases sin responder, correos sin salir, mantenimiento, disco), quién pidió activar el plan, los pagos vencidos o por vencer, **a quién llamar hoy** (las llamadas urgentes de la cola de Asesoría, con su motivo; si la consola todavía no leyó las cifras, se piden con «Armar la lista de llamadas»), los pedidos de supresión, las altas en espera y las cuentas sin uso. Cada cosa se resuelve ahí: «Activar plan», «Cuentas de cobro › Registrar pago», «Atender». | Repartido entre los cajones Planes, Cobros, Solicitudes de supresión y Capacidad, al final del informe. |
 | **Clientes** | Todos, con su estado y su ciclo de vida. Tocar un nombre abre su **ficha**. | El cajón «Estados de cuenta». |
-| **La ficha de un cliente** | Para contestarle a quien llama: ¿puede entrar?, ¿puede hacer contratos?, ¿le llegan los correos?, ¿debe algo?; y debajo su cuenta, su plan con el historial, sus cobros, su uso y lo último que la plataforma hizo de él, con las acciones de siempre. Se abre también escribiendo su nombre o código en **Cliente**, en la barra de arriba. | No existía: había que mirar cuatro cajones y la sesión de asesoría. |
+| **La ficha de un cliente** | Para contestarle a quien llama: ¿puede entrar?, ¿puede hacer contratos?, ¿le llegan los correos?, ¿debe algo?; después **Para asesorarlo** (dónde está, su puesto en la cola, lo que falta para poder asesorarlo, su última sesión; «Leer sus cifras», «Leer sus hallazgos» y los botones «Abrir la sesión de asesoría» y «Ver el informe para el cliente»); y debajo su cuenta, su plan con el historial, sus cobros, su uso y lo último que la plataforma hizo de él, con las acciones de siempre. Se abre también escribiendo su nombre o código en **Cliente**, en la barra de arriba. | No existía: había que mirar cuatro cajones y la sesión de asesoría. |
+| **Asesoría** (2026-11-25) | La **cola de llamadas** (con «Abrir la sesión» y, en la llamada #1, el botón amarillo) y **la sesión de cada cliente**: una fila por cliente activo con su puesto en la cola, cuenta y último ingreso, ocupación e ingreso del mes, y los botones «Sesión» e «Informe». | La cola estaba dentro del Informe de cartera; a la sesión se llegaba por un enlace de texto en la ficha. |
 | **Cobros y planes** | El plan de cada cliente y la cartera de cobros completas, con «Correr cobranza (ensayo)». | Los cajones «Planes» y «Cobros». |
 | **Datos personales** | Pedidos de supresión de un supermercado y los datos de una persona (§11). | Los cajones «Solicitudes de supresión» y «Derechos de una persona». |
 | **Sistema** | Si el servicio responde, el disco, la última vuelta de mantenimiento, correos sin salir, capacidad, altas en espera y dónde se ve el respaldo nocturno (GitHub). | El cajón «Capacidad y altas en espera». |
 | **Ajustes** | Los ajustes vigentes (las variables de Render de §1, §12, §13 y §15) con su valor por defecto. **Sólo se leen**: se cambian en Render. De una clave secreta sólo dice si está puesta. | No existía. |
-| **Informe de cartera** | El documento de siempre (titular, tendencia, cola de llamadas, quién cobra por debajo, adopción, de dónde sale), con su periodo. | Era la consola entera. |
+| **Informe de cartera** | El documento de siempre (titular, tendencia, quién cobra por debajo, adopción, de dónde sale), con su periodo. La cola de llamadas se mudó a Asesoría. | Era la consola entera. |
 
 Lo que queda en el reporte de transparencia de cada supermercado: abrir **Hoy** deja
 la línea «pendientes» en el de todos (una sola, en vez de las de Planes y Cobros);
 abrir la **ficha** de un cliente deja «ficha» sólo en el suyo. Ajustes y Sistema no
 dejan línea: no traen datos de ningún supermercado.
+
+**Las cifras de todos** (`/metricas` y `/adopcion`, que dejan su línea en el reporte de
+cada supermercado) se leen al abrir **Asesoría** o el **Informe**, o con un botón:
+«Leer sus cifras» en la ficha, «Armar la lista de llamadas» en Hoy. Hoy no las lee
+solo al entrar. La tendencia de doce meses sólo la pide el Informe.
+
+**La asesoría de un cliente sin abrir su base.** «Para asesorarlo» se arma con lo que
+la consola ya tiene (su ficha, sus cifras si se leyeron). Lo que sale de su base —lo
+que vence, sus hallazgos y lo que se le propone— se lee sólo con **«Leer sus
+hallazgos»**, que pide el mismo `/clientes/{slug}/detalle` de la sesión y deja la misma
+línea **«detalle»** en su reporte. Abrir la sesión o el informe para el cliente también
+la deja, como siempre: si se leen los hallazgos y después se abre la sesión, quedan dos.
