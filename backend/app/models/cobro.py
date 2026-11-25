@@ -294,7 +294,9 @@ CONCEPTOS_EN_LINEA = ("activacion", "cuenta_de_cobro")
 #: ``monto_distinto``: llegó una transacción aprobada que no coincide con lo
 #: guardado (monto, moneda o ambiente): no produce efectos y queda para la
 #: operadora.
-ESTADOS_EN_LINEA = ("pendiente", "aprobado", "rechazado", "anulado", "error", "monto_distinto")
+#: ``no_aplicado``: un pago de pruebas para un cliente fuera de
+#: ``WOMPI_PRUEBAS_PARA``.
+ESTADOS_EN_LINEA = ("pendiente", "aprobado", "rechazado", "anulado", "error", "monto_distinto", "no_aplicado")
 
 
 class PagoEnLinea(Base):

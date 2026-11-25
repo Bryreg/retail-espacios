@@ -2019,6 +2019,17 @@ transferencia). Si falta una, la app, la consola y la página pública son EXACT
 página pública se entera en el BUILD sólo de la llave pública y el precio en línea (los secretos no
 entran al build): por eso se cargan las cuatro juntas. No se usa la llave privada de Wompi.
 
+**El candado de las llaves de PRUEBA** (`WOMPI_PRUEBAS_PARA`, `sync: false`): con `pub_test_` la
+tarjeta de prueba de Wompi se aprueba sola, así que el pago en línea existe SÓLO para los códigos
+de cliente de esa lista (`pago_en_linea.configuracion_para`): para los demás es exactamente como
+apagado —un precio, sin botón, y crear el intento da 404—, y con la lista vacía o ausente no lo ve
+nadie. El evento tampoco aplica un pago de pruebas a un cliente fuera de la lista (estado
+`no_aplicado`, pendiente para la operadora). Con `pub_prod_` la variable no tiene efecto. La página
+pública se enciende sólo con `pub_prod_`. La prueba, entonces: llaves de prueba +
+`WOMPI_PRUEBAS_PARA=<el supermercado de prueba>`, probar, y después pasar a las de producción y
+borrar esa variable (`docs/operacion.md` §18). La consola propone el descuento por transferencia,
+con llaves de prueba, sólo a los clientes de la lista.
+
 **Dos pagos, sólo el dueño** (`require_owner`; el administrador sigue viendo «a quién pedírselo» y
 el trabajador nada de dinero):
 

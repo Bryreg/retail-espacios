@@ -23,8 +23,8 @@
  *                              cuántas se cotiza («10»). Las mismas tres de la app.
  *   PLAN_PRECIO_EN_LINEA_COP, WOMPI_PUBLIC_KEY
  *                              el pago en línea con Wompi (2026-11-25): con
- *                              las dos (y la llave con forma de llave pública,
- *                              `pub_test_…` o `pub_prod_…`), la página dice
+ *                              las dos (y la llave pública DE PRODUCCIÓN,
+ *                              `pub_prod_…`; con `pub_test_…`, como siempre), la página dice
  *                              los dos precios —en línea, el de lista, y por
  *                              transferencia, con descuento— y deja de decir
  *                              «sin pasarela». Sin alguna, como siempre. Los
@@ -111,12 +111,15 @@ export function detalleDelPrecio(env, precio) {
 }
 
 /** El precio en línea por unidad (pesos enteros), o `null`: apagado. Sólo con
- *  precio de transferencia, una llave pública de Wompi y un precio en línea
- *  que no sea menor que el de transferencia (lo mismo que exige el servidor). */
+ *  precio de transferencia, una llave pública de Wompi DE PRODUCCIÓN
+ *  (`pub_prod_…`) y un precio en línea que no sea menor que el de
+ *  transferencia. Con llaves de prueba (`pub_test_…`) la página pública sigue
+ *  como siempre: el pago en línea de pruebas es sólo de los clientes de
+ *  `WOMPI_PRUEBAS_PARA`, dentro de la app. */
 export function precioEnLinea(env, precio) {
   const enLinea = precioEntero(env.PLAN_PRECIO_EN_LINEA_COP);
   const llave = limpio(env.WOMPI_PUBLIC_KEY);
-  if (!precio || !enLinea || enLinea < precio || !/^pub_(test|prod)_\S+$/.test(llave)) return null;
+  if (!precio || !enLinea || enLinea < precio || !/^pub_prod_\S+$/.test(llave)) return null;
   return enLinea;
 }
 

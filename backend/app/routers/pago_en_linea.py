@@ -69,7 +69,7 @@ def pagar_cuenta_de_cobro(payload: FacturaAPagarIn, duena: tuple = Depends(requi
 @router.get("/clientes/mi-suscripcion/pagos-en-linea/{referencia}")
 def estado_del_pago(referencia: str, duena: tuple = Depends(require_owner)):
     cliente, _usuario_id, _email = duena
-    if servicio.configuracion() is None:
+    if servicio.configuracion_para(cliente.slug) is None:
         raise HTTPException(status_code=404, detail=servicio.NO_DISPONIBLE)
     return _pago(lambda: servicio.estado_para_la_duena(cliente.slug, referencia))
 

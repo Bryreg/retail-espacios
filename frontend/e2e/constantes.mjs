@@ -39,4 +39,8 @@ export const WOMPI_E2E = {
   PLAN_DESCUENTO_DESDE_SEDE: "6",
   PLAN_DESCUENTO_PCT: "20",
   PLAN_COTIZAR_MAS_DE_SEDES: "10",
+  // El candado de las llaves de prueba: sólo este supermercado paga en línea.
+  WOMPI_PRUEBAS_PARA: "wompiprueba",
 };
+/** El supermercado de prueba de ese servidor (el único de `WOMPI_PRUEBAS_PARA`). */
+export const SLUG_WOMPI_E2E = "wompiprueba";

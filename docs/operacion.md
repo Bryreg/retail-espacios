@@ -792,9 +792,11 @@ un precio, sólo transferencia, y la página pública sigue diciendo que no se u
 | `WOMPI_INTEGRITY_SECRET` | El secreto de integridad (firma el pago que se manda a Wompi). |
 | `WOMPI_EVENTS_SECRET` | El secreto de eventos (con él RECABRA comprueba que el aviso de pago viene de Wompi). |
 | `PLAN_PRECIO_EN_LINEA_COP` | `507000`. El precio por sede al mes pagando en línea. `PLAN_PRECIO_COP` sigue siendo el de transferencia (`490000`) y no puede ser mayor que éste. |
+| `WOMPI_PRUEBAS_PARA` | **Sólo mientras pruebas con las llaves de prueba**: el código de tu supermercado de prueba (o varios, separados por coma). Con llaves `pub_test_` el pago en línea existe SÓLO para esos supermercados; para todos los demás es como apagado, y sin esta variable no lo ve nadie. Es el candado: la tarjeta de prueba de Wompi se aprueba sola, y sin él cualquiera activaría su plan sin pagar. Con las llaves de producción no tiene efecto; bórrala al pasar a ellas. |
 
 Guarda y deja que Render **reconstruya** (la página pública lee la llave pública y el precio en
-línea al construirse; los dos secretos, no: sólo el servidor). El 20 % por 6 sedes o más y el
+línea al construirse; los dos secretos, no: sólo el servidor). **La página pública muestra los dos
+precios sólo con la llave de producción** (`pub_prod_`): con las de prueba sigue como hoy. El 20 % por 6 sedes o más y el
 «con más de 10 sedes se cotiza» salen de las variables de siempre (`PLAN_DESCUENTO_*`,
 `PLAN_COTIZAR_MAS_DE_SEDES`) y valen igual para los dos precios.
 
@@ -813,21 +815,26 @@ activa solo** —el dinero entra, pero RECABRA no se entera—.
 
 ### Probarlo con las llaves de pruebas
 
-1. Carga las cuatro variables con las llaves **de pruebas** (`pub_test_…`) y registra la URL de
-   eventos en el ambiente de pruebas de Wompi.
-2. Funda un supermercado de prueba (o usa uno gratis tuyo), entra como su dueño y abre
-   «Activar el plan». Deben verse las dos tarjetas: «Pagar en línea» y «Pagar por transferencia».
-3. Toca **«Pagar en línea»**. Wompi muestra su página de pago en modo de pruebas. Usa los datos de
+1. Funda un supermercado de prueba (o usa uno gratis tuyo) y anota su código.
+2. Carga las cuatro variables con las llaves **de pruebas** (`pub_test_…`) **y**
+   `WOMPI_PRUEBAS_PARA=<el código de tu supermercado de prueba>`, y registra la URL de eventos en
+   el ambiente de pruebas de Wompi. Ningún otro supermercado ve nada distinto, y la página pública
+   tampoco cambia.
+3. Entra como dueño de ese supermercado de prueba y abre «Activar el plan». Deben verse las dos
+   tarjetas: «Pagar en línea» y «Pagar por transferencia».
+4. Toca **«Pagar en línea»**. Wompi muestra su página de pago en modo de pruebas. Usa los datos de
    prueba de Wompi: la tarjeta `4242 4242 4242 4242` (cualquier fecha futura y cualquier CVC de 3
    números) se **aprueba**; la `4111 1111 1111 1111` se **rechaza**. En PSE de pruebas eliges el
    banco que aprueba o el que rechaza.
-4. Al volver, RECABRA dice «Estamos confirmando tu pago» y, apenas llega el aviso de Wompi,
+5. Al volver, RECABRA dice «Estamos confirmando tu pago» y, apenas llega el aviso de Wompi,
    «Pago confirmado». El plan queda activo.
-5. En la consola, **Lo operativo › Cobros**, arriba aparece «Pagos en línea (Wompi)» con el pago y
+6. En la consola, **Lo operativo › Cobros**, arriba aparece «Pagos en línea (Wompi)» con el pago y
    lo que te toca (abajo).
-6. Cuando todo funcione, cambia las tres de Wompi por las **de producción** y la URL de eventos en
-   el ambiente de producción de Wompi. Un pago de pruebas nunca se aplica en producción ni al
-   revés: RECABRA compara el ambiente del aviso con el de la llave.
+7. Cuando todo funcione, cambia las tres de Wompi por las **de producción**, **borra
+   `WOMPI_PRUEBAS_PARA`** y registra la URL de eventos en el ambiente de producción de Wompi. Ahí
+   lo ven todos los dueños y la página pública muestra los dos precios. Un pago de pruebas nunca se
+   aplica en producción ni al revés: RECABRA compara el ambiente del aviso con el de la llave. Y
+   un pago de pruebas de un supermercado que no está en la lista no se aplica: queda para ti.
 
 ### Lo que te toca después de cada pago en línea
 

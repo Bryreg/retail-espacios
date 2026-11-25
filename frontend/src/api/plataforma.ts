@@ -284,6 +284,8 @@ export interface CarteraCobros {
     unidad: UnidadCobro;
     descuento?: DescuentoPorSedes | null;
     cotizar_mas_de_sedes?: number | null;
+    /** Con llaves de PRUEBA, los únicos clientes con pago en línea; `null`: todos. */
+    solo_para?: string[] | null;
   } | null;
 }
 
@@ -303,7 +305,7 @@ export interface PagoEnLineaDeConsola {
   factura_id: number | null;
   sedes: number | null;
   monto_cop: number;
-  estado: "pendiente" | "aprobado" | "rechazado" | "anulado" | "error" | "monto_distinto";
+  estado: "pendiente" | "aprobado" | "rechazado" | "anulado" | "error" | "monto_distinto" | "no_aplicado";
   ambiente: "test" | "prod";
   transaccion_id: string | null;
   medio_wompi: string | null;
@@ -320,6 +322,8 @@ export interface PagosEnLineaDeConsola {
   encendido: boolean;
   ambiente: "test" | "prod" | null;
   precio_en_linea_cop: number | null;
+  /** Con llaves de prueba, los clientes que lo ven (`WOMPI_PRUEBAS_PARA`). */
+  pruebas_para?: string[] | null;
   pagos: PagoEnLineaDeConsola[];
 }
 

@@ -354,8 +354,10 @@ function EditorSuscripcion({
  *  sedes, SÓLO si lo pactado es el precio de lista en línea (con el 20 % si
  *  corresponde). Con un precio pactado propio, o con el pago en línea apagado,
  *  0: para ese cliente nada cambia. Es una propuesta: el campo se edita. */
-function descuentoPropuesto(s: ClienteCartera["suscripcion"], precios: CarteraCobros["precios"]): number {
+function descuentoPropuesto(slug: string, s: ClienteCartera["suscripcion"], precios: CarteraCobros["precios"]): number {
   if (!s || !precios || s.unidad !== precios.unidad) return 0;
+  // Con llaves de PRUEBA, sólo a los clientes de `WOMPI_PRUEBAS_PARA`.
+  if (precios.solo_para && !precios.solo_para.includes(slug)) return 0;
   const conSedes = (v: number) =>
     precios.unidad === "sede_mes" && precios.descuento && s.cantidad >= precios.descuento.desde_sede
       ? Math.round((v * (100 - precios.descuento.pct)) / 100)
@@ -403,7 +405,7 @@ function EditorFactura({
   const retenciones = Math.round((sub * (s.retefuente_pct + s.reteica_pct)) / 100 + (ivaN * s.reteiva_pct) / 100);
   /* El descuento por transferencia: la propuesta, por los meses del período,
      hasta que la operadora lo cambie. */
-  const propuesto = descuentoPropuesto(s, precios ?? null) * meses;
+  const propuesto = descuentoPropuesto(fila.slug, s, precios ?? null) * meses;
   const desc = descuento === null ? propuesto : entero(descuento);
 
   const guardar = async () => {
@@ -963,6 +965,7 @@ const ESTADO_EN_LINEA_TXT: Record<PagoEnLineaDeConsola["estado"], string> = {
   anulado: "anulado",
   error: "con error",
   monto_distinto: "no coincide con lo pedido",
+  no_aplicado: "no se aplicó",
 };
 
 const QUE_HACER_TXT: Record<string, string> = {
@@ -975,6 +978,7 @@ const QUE_HACER_TXT: Record<string, string> = {
   sin_cuenta_de_cobro: "Su cuenta de cobro ya no existe: revísalo.",
   otra_transaccion_aprobada: "Llegó una segunda transacción aprobada para el mismo pago: revisa si se devuelve.",
   no_se_pudo_aplicar: "No se pudo aplicar solo: revísalo.",
+  pruebas_no_permitidas: "Pago con llaves de PRUEBA para un supermercado fuera de WOMPI_PRUEBAS_PARA: no se aplicó nada.",
 };
 
 function CuentaDeUnPagoEnLinea({ pago, hoy, onHecho }: { pago: PagoEnLineaDeConsola; hoy: string; onHecho: () => void }) {
@@ -1036,7 +1040,9 @@ function PagosEnLinea({ datos, hoy, onCambio }: {
     <section className="plat-editor" data-pagos-en-linea style={{ marginBottom: "var(--s3)" }}>
       <p className="plat-nota" style={{ margin: 0 }}>
         <b>Pagos en línea (Wompi)</b>
-        {datos.encendido ? ` · encendido, ${datos.ambiente === "prod" ? "producción" : "pruebas"}` : " · apagado"}
+        {datos.encendido
+          ? ` · encendido, ${datos.ambiente === "prod" ? "producción" : `pruebas (sólo ${datos.pruebas_para?.length ? datos.pruebas_para.join(", ") : "nadie: falta WOMPI_PRUEBAS_PARA"})`}`
+          : " · apagado"}
         {" · "}
         {porHacer.length === 0 ? "nada por hacer" : `${plural(porHacer.length, "pago", "pagos")} con algo por hacer`}
       </p>

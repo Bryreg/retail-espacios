@@ -16,7 +16,7 @@
  */
 import { createHash } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { SECRETO_DE_EVENTOS_E2E, URL_WOMPI, cabecera, fundar, plano, sesionDeCuenta, slugUnico, type Mueble } from "./sembrar";
+import { SECRETO_DE_EVENTOS_E2E, SLUG_WOMPI, URL_WOMPI, cabecera, fundar, plano, sesionDeCuenta, slugUnico, type Mueble } from "./sembrar";
 
 test.use({ baseURL: URL_WOMPI });
 
@@ -47,7 +47,15 @@ async function mandarEvento(api: APIRequestContext, cuerpo: object) {
 
 test("«Pagar en línea»: las dos formas, el checkout firmado, la vuelta que pregunta y el plan activo con el evento", async ({ page, request }) => {
   test.setTimeout(120_000);
-  const slug = slugUnico("wo");
+  // Con llaves de PRUEBA el pago en línea es sólo de `WOMPI_PRUEBAS_PARA`: otro
+  // supermercado no lo ve (como apagado) ni puede abrir un pago.
+  const otro = slugUnico("wx");
+  const ajeno = await fundar(request, otro, `Mercado ${otro}`, `beto@${otro}.example`);
+  const suPlan = await (await request.get("/api/clientes/mi-plan", { headers: cabecera(ajeno) })).json();
+  expect(suPlan.como_se_paga.en_linea).toBeUndefined();
+  expect((await request.post("/api/clientes/mi-plan/pago-en-linea", { headers: cabecera(ajeno) })).status()).toBe(404);
+
+  const slug = SLUG_WOMPI;
   const duenia = await fundar(request, slug, `Mercado ${slug}`, `ana@${slug}.example`);
   await plano(request, duenia, "TIENDA", [punta("TIENDA", "PUN-01", 3)]);
   await sesionDeCuenta(page, duenia, "TIENDA");

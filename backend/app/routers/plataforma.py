@@ -272,7 +272,10 @@ def cartera_de_cobros(email: str = Depends(require_operador)):
     conf = pago_en_linea.configuracion()
     cuerpo["precios"] = (
         {"en_linea_cop": conf["en_linea_cop"], **{k: conf["precio"].get(k) for k in
-                                                  ("valor_cop", "unidad", "descuento", "cotizar_mas_de_sedes")}}
+                                                  ("valor_cop", "unidad", "descuento", "cotizar_mas_de_sedes")},
+         # Con llaves de PRUEBA el pago en línea es sólo de esos clientes: el
+         # descuento por transferencia se propone sólo a ellos. `None`: todos.
+         "solo_para": sorted(pago_en_linea.clientes_de_prueba()) if conf["ambiente"] == "test" else None}
         if conf else None
     )
     _anotar_consulta(email, "cobros", periodo_actual())

@@ -38,6 +38,8 @@ def wompi(monkeypatch):
         "WOMPI_PUBLIC_KEY": LLAVE, "WOMPI_INTEGRITY_SECRET": INTEGRIDAD, "WOMPI_EVENTS_SECRET": EVENTOS,
         "PLAN_PRECIO_EN_LINEA_COP": "507000", "PLAN_PRECIO_COP": "490000", "PLAN_PRECIO_UNIDAD": "sede_mes",
         "PLAN_DESCUENTO_DESDE_SEDE": "6", "PLAN_DESCUENTO_PCT": "20", "PLAN_COTIZAR_MAS_DE_SEDES": "10",
+        # Con llaves de prueba, sólo estos clientes (el candado).
+        "WOMPI_PRUEBAS_PARA": "mercadonuevo, otromercado",
     }.items():
         monkeypatch.setenv(k, v)
 
@@ -480,3 +482,51 @@ def test_la_tabla_es_del_registro(client):
 
     assert "pagos_en_linea" in Base.metadata.tables
     assert "pagos_en_linea" in TABLAS_DEL_REGISTRO and "pagos_en_linea" not in TABLAS_DEL_CLIENTE
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# El candado de las llaves de PRUEBA (`WOMPI_PRUEBAS_PARA`)
+# ════════════════════════════════════════════════════════════════════════════
+
+def test_con_llaves_de_prueba_fuera_de_la_lista_es_como_apagado(gratis, wompi, monkeypatch):
+    monkeypatch.setenv("WOMPI_PRUEBAS_PARA", "otromercado")
+    duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
+    plan = gratis.get("/api/clientes/mi-plan", headers=duena).json()
+    assert "en_linea" not in plan["como_se_paga"] and plan["precio"]["valor_cop"] == 490000
+    assert gratis.post("/api/clientes/mi-plan/pago-en-linea", headers=duena).status_code == 404
+    assert gratis.get("/api/clientes/mi-suscripcion/pagos-en-linea/RCB-X", headers=duena).status_code == 404
+
+
+@pytest.mark.parametrize("lista", ["", None])
+def test_con_llaves_de_prueba_y_sin_lista_no_lo_ve_nadie(gratis, wompi, monkeypatch, lista):
+    if lista is None:
+        monkeypatch.delenv("WOMPI_PRUEBAS_PARA")
+    else:
+        monkeypatch.setenv("WOMPI_PRUEBAS_PARA", lista)
+    duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
+    assert "en_linea" not in gratis.get("/api/clientes/mi-plan", headers=duena).json()["como_se_paga"]
+    assert gratis.post("/api/clientes/mi-plan/pago-en-linea", headers=duena).status_code == 404
+
+
+def test_con_llaves_de_produccion_la_lista_no_tiene_efecto(gratis, wompi, monkeypatch):
+    monkeypatch.setenv("WOMPI_PUBLIC_KEY", "pub_prod_LLAVE")
+    monkeypatch.setenv("WOMPI_PRUEBAS_PARA", "otromercado")
+    duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
+    assert gratis.get("/api/clientes/mi-plan", headers=duena).json()["como_se_paga"]["en_linea"]["valor_cop"] == 507000
+    url = _abrir_activacion(gratis, duena)["url"]
+    assert "public-key=pub_prod_LLAVE" in url
+
+
+def test_el_evento_no_aplica_un_pago_de_prueba_fuera_de_la_lista(gratis, wompi, monkeypatch, correos):
+    operadora(gratis, monkeypatch)
+    duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
+    ref = _abrir_activacion(gratis, duena)["referencia"]
+    # La lista cambió después de abrir el pago: el evento no lo aplica.
+    monkeypatch.setenv("WOMPI_PRUEBAS_PARA", "otromercado")
+    assert mandar(gratis, evento(ref, 507000)).json()["estado"] == "no_aplicado"
+    from app.plan import plan_de
+
+    assert plan_de("mercadonuevo") == "gratis"
+    fila = _intento(ref)
+    assert (fila.estado, fila.resultado, fila.pendiente_operadora) == ("no_aplicado", "pruebas_no_permitidas", True)
+    assert any(a == "RECABRA · pago en línea: algo por hacer" for _, a, _ in correos)

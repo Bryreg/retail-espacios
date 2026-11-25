@@ -41,6 +41,17 @@ el ambiente tienen que coincidir con lo guardado; sólo ``APPROVED`` hace algo;
 los demás estados finales se guardan y nada más. La vuelta del navegador
 (``redirect-url``) no se cree nunca: la pantalla pregunta el estado acá.
 
+── El candado de las llaves de PRUEBA ──────────────────────────────────────────
+
+Con una llave ``pub_test_…`` el checkout de Wompi aprueba la tarjeta de prueba
+(4242…): cargada en producción, cualquiera activaría su plan sin pagar. Por eso,
+con llaves de prueba, el pago en línea existe SÓLO para los códigos de cliente
+de ``WOMPI_PRUEBAS_PARA`` (separados por coma); para los demás es exactamente
+como apagado, y con la lista vacía no lo ve nadie (``configuracion_para``). El
+evento tampoco aplica un pago de pruebas a un cliente fuera de la lista (queda
+para la operadora). Con ``pub_prod_…`` la variable no tiene efecto. La página
+pública se enciende sólo con ``pub_prod_…`` (``scripts/sitio/config.mjs``).
+
 Nada de secretos, llaves ni cuerpos de eventos en el log.
 """
 from __future__ import annotations
@@ -127,6 +138,30 @@ def configuracion() -> dict | None:
     if en_linea is None or base is None or en_linea < base["valor_cop"]:
         return None
     return {"llave_publica": llave, "ambiente": ambiente, "en_linea_cop": en_linea, "precio": base}
+
+
+def clientes_de_prueba() -> frozenset[str]:
+    """``WOMPI_PRUEBAS_PARA``: los códigos de cliente que pueden pagar en línea
+    con llaves de PRUEBA. Vacía: ninguno."""
+    crudo = os.getenv("WOMPI_PRUEBAS_PARA") or ""
+    return frozenset(x.strip().lower() for x in crudo.split(",") if x.strip())
+
+
+def permitido_para(conf: dict, slug: str | None) -> bool:
+    """Con llaves de producción, todos; con las de prueba, sólo la lista."""
+    if conf["ambiente"] == "prod":
+        return True
+    return (slug or "").strip().lower() in clientes_de_prueba()
+
+
+def configuracion_para(slug: str | None) -> dict | None:
+    """``configuracion()`` vista por UN cliente: ``None`` también si las llaves
+    son de prueba y el cliente no está en ``WOMPI_PRUEBAS_PARA``. Es la que usa
+    todo lo que ve o hace un supermercado."""
+    conf = configuracion()
+    if conf is None or not permitido_para(conf, slug):
+        return None
+    return conf
 
 
 def _con_descuento_por_sedes(valor: int, precio: dict, sedes: int) -> int:
@@ -312,7 +347,7 @@ def iniciar_activacion(slug: str, usuario_id: int | None, sedes: int) -> dict:
     from app.models.models import ClienteRow
     from app.plan import PLAN_GRATIS, plan_de
 
-    conf = configuracion()
+    conf = configuracion_para(slug)
     if conf is None:
         raise NoDisponible(NO_DISPONIBLE)
     if plan_de(slug) != PLAN_GRATIS:
@@ -343,7 +378,7 @@ def iniciar_pago_de_factura(slug: str, usuario_id: int | None, factura_id: int) 
     from app.models.models import ClienteRow
     from app.services.cobranza import lo_que_se_paga
 
-    conf = configuracion()
+    conf = configuracion_para(slug)
     if conf is None:
         raise NoDisponible(NO_DISPONIBLE)
     reg = sesion_registro()
@@ -502,6 +537,16 @@ def procesar_evento(evento, cabecera: str | None, tareas) -> tuple[int, dict]:
                    medio_wompi=medio, resuelto_en=ahora)
             return 200, {"ok": True, "estado": ESTADOS_FINALES[estado_wompi]}
 
+        if not permitido_para(conf, fila.cliente_slug):
+            # Un pago de PRUEBA para un cliente fuera de `WOMPI_PRUEBAS_PARA`
+            # (la lista cambió después de abrirlo): no se aplica.
+            if _pasar(reg, fila.id, "pendiente", estado="no_aplicado", transaccion_id=tx_id, medio_wompi=medio,
+                      resuelto_en=ahora, pendiente_operadora=True, resultado="pruebas_no_permitidas"):
+                log.warning("Pago en línea #%s de pruebas para un cliente fuera de WOMPI_PRUEBAS_PARA: no se aplica", fila.id)
+                reg.refresh(fila)
+                _avisar_operadora(tareas, fila, "Llegó un pago con llaves de PRUEBA para un supermercado que no está "
+                                                "en WOMPI_PRUEBAS_PARA. No se aplicó nada.")
+            return 200, {"ok": True, "estado": "no_aplicado"}
         coincide = (
             tx.get("amount_in_cents") == fila.monto_cop * 100
             and isinstance(tx.get("amount_in_cents"), int)
@@ -740,6 +785,8 @@ def para_la_consola(limite: int = 100) -> dict:
             "encendido": conf is not None,
             "ambiente": conf["ambiente"] if conf else None,
             "precio_en_linea_cop": conf["en_linea_cop"] if conf else None,
+            # Con llaves de prueba, los únicos clientes que lo ven.
+            "pruebas_para": sorted(clientes_de_prueba()) if conf and conf["ambiente"] == "test" else None,
             "pagos": [_fila_de_consola(f, nombres) for f in filas],
         }
     finally:

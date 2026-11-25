@@ -229,7 +229,7 @@ def mi_plan(slug: str, *, es_admin: bool, es_duena: bool, sedes: int | None = No
 
     # El pago en línea con Wompi (2026-11-25): sólo con las cuatro variables
     # cargadas; si no, la clave no viaja y la pantalla es la de antes.
-    conf = pago_en_linea.configuracion()
+    conf = pago_en_linea.configuracion_para(slug)
     if conf is not None:
         cuerpo["como_se_paga"]["en_linea"] = pago_en_linea.para_la_pantalla(conf, sedes or 1)
     return cuerpo

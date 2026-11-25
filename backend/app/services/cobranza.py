@@ -1296,9 +1296,9 @@ def mi_suscripcion(slug: str, *, hoy: date | None = None) -> dict:
         }
         if sus is None:
             return cuerpo
-        from app.services.pago_en_linea import configuracion as config_en_linea
+        from app.services.pago_en_linea import configuracion_para
 
-        cuerpo["pago_en_linea"] = config_en_linea() is not None
+        cuerpo["pago_en_linea"] = configuracion_para(slug) is not None
         cuerpo["instrucciones_transferencia"] = instrucciones_de_transferencia()
 
         cuerpo["suscripcion"] = {
