@@ -1,6 +1,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useModalAbierto } from "../../tema";
+// Sus estilos: el cajón también se abre fuera del armazón (el chat de
+// servicio sobre la pantalla de cuenta suspendida, 2026-11-25).
+import "../../armazon.css";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 

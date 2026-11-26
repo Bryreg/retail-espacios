@@ -947,3 +947,8 @@ html[data-tema="oscuro"] .plat {
   .plat .bandeja-chat { min-height: 520px; }
 }
 .plat .plat-doc--bandeja { max-width: none; }
+/* «Registrar el pago» adentro de la conversación: con su propio scroll, sin
+   aplastar los mensajes. */
+.plat .bandeja-chat .chat-lista { min-height: 180px; }
+.plat .bandeja-pago { flex: none; }
+.plat .bandeja-conv { overflow-y: auto; }

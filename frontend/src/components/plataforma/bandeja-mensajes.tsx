@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Paperclip, Receipt } from "lucide-react";
 import {
   getBandeja,
@@ -207,7 +207,8 @@ function Conversacion({ slug, onCambio }: { slug: string; onCambio: () => void }
             onHecho={(texto) => { setPagando(null); setAviso(texto); void leer(); }} />
         )}
         {aviso && <p className="plat-nota bandeja-aviso" role="status">{aviso}</p>}
-        <Redactar
+        {/* Mientras se registra el pago, el formulario ocupa el lugar de la respuesta. */}
+        {pagando === null && <Redactar
           placeholder="Escribe la respuesta"
           etiqueta={`Respuesta para ${datos.nombre}`}
           claseEnviar="plat-btn fuerte"
@@ -222,7 +223,7 @@ function Conversacion({ slug, onCambio }: { slug: string; onCambio: () => void }
               <Check size={12} aria-hidden /> Marcar resuelto
             </button>
           ) : undefined}
-        />
+        />}
       </div>
       {viendo && <VisorDeAdjunto adjunto={viendo} consola onCerrar={() => setViendo(null)} />}
     </div>
@@ -240,6 +241,9 @@ function RegistrarElPago({ slug, facturaId, onCerrar, onHecho }: {
 }) {
   const [cartera, setCartera] = useState<CarteraCobros | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const caja = useRef<HTMLDivElement>(null);
+  const listo = cartera !== null;
+  useEffect(() => { if (listo) caja.current?.scrollIntoView({ block: "nearest" }); }, [listo]);
   useEffect(() => {
     let vivo = true;
     getCobros()
@@ -261,7 +265,7 @@ function RegistrarElPago({ slug, facturaId, onCerrar, onHecho }: {
   }
   const escalera = cartera.cobranza_automatica && fila.suscripcion?.modo === "automatico" && !fila.base_principal;
   return (
-    <div className="bandeja-pago" data-registrar-pago-de={factura.numero ?? factura.id}>
+    <div className="bandeja-pago" ref={caja} data-registrar-pago-de={factura.numero ?? factura.id}>
       <p className="plat-nota" style={{ margin: "0 0 var(--s2)" }}>
         Registrar el pago de <span className="cod">{factura.numero ?? "la cuenta de cobro"}</span> de {fila.nombre}
       </p>
