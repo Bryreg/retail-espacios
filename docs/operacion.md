@@ -875,3 +875,80 @@ de eventos contesta «no existe». Los pagos que ya entraron quedan registrados.
   publica con una versión nueva de la política.
 - Si el precio lleva IVA, lo ves con tu contador (el pago en línea cobra el valor tal cual).
 
+
+## 19. El chat de servicio al cliente (2026-11-25)
+
+El dueño de cada supermercado puede escribirle a RECABRA desde la app —el botón **«Ayuda»**, abajo
+a la derecha— y adjuntar **un archivo por mensaje: PDF o imagen (JPG, PNG o WEBP), hasta 5 MB**.
+Sirve sobre todo para mandar el comprobante de una transferencia. Tú lo lees y respondes desde la
+consola, en **Mensajes**.
+
+**Está apagado.** Mientras `CHAT_DE_SERVICIO` no esté encendida, la app y la consola son
+exactamente las de antes: no aparece «Ayuda», ni «Enviar el comprobante por el chat», ni
+«Mensajes», y las direcciones del chat contestan «no existe».
+
+### Quién lo usa
+
+- **Sólo el dueño** del supermercado (la persona con el rol «Dueño» en Equipo). Un administrador o
+  un trabajador no ve «Ayuda» ni puede usar el chat.
+- Con la cuenta en **sólo lectura** o **suspendida**, el dueño puede escribir y adjuntar igual: la
+  pantalla de bloqueo también muestra «Ayuda».
+- En **Cuenta y suscripción › Cómo pagar**, el botón **«Enviar el comprobante por el chat»** abre el
+  chat con el mensaje ya asociado a la cuenta de cobro pendiente: el número (por ejemplo
+  `CC-0001`) se ve en el mensaje.
+- El chat no es en tiempo real: el panel abierto se actualiza solo cada 15 segundos, y el botón
+  «Ayuda» muestra un punto cuando respondiste y el dueño no lo ha leído.
+
+### Encenderlo y apagarlo (Render → el servicio → Environment)
+
+| Variable | Valor |
+|---|---|
+| `CHAT_DE_SERVICIO` | `1` lo enciende (también valen `true`, `si`, `sí`, `on`). Vacía, borrada o cualquier otro valor: apagado. |
+
+Guarda; Render reinicia el servicio (no hace falta reconstruir). **Enciéndelo cuando la política de
+datos publicada diga qué se guarda del chat y de los adjuntos, quién lo ve y por cuánto tiempo**: el
+párrafo propuesto está para que lo apruebes con el abogado. Apagarlo no borra nada: los mensajes
+quedan guardados y vuelven a verse al encenderlo.
+
+### Cómo se usa la bandeja (Consola › Mensajes)
+
+1. En la consola, a la izquierda, arriba de «En esta pieza»: **Bandeja › Mensajes**, con cuántas
+   conversaciones tienen algo **sin leer**.
+2. A la izquierda de la bandeja, los supermercados que escribieron, el más reciente arriba. El
+   **punto** azul quiere decir que hay mensajes sin leer.
+3. Al abrir uno ves arriba una franja con lo que la consola ya sabe de ese cliente: su **plan**, su
+   **estado de cuenta** y la **cuenta de cobro pendiente** (número, vencimiento y cuánto falta).
+4. En un mensaje con adjunto: **«Ver»** abre el archivo (se puede descargar desde ahí).
+   **«Registrar el pago»** abre el mismo formulario de siempre de la cartera de cobros para esa
+   cuenta de cobro (la que el dueño asoció al mensaje o, si no asoció ninguna, la pendiente): llenas
+   la referencia y el valor como siempre. No es un camino nuevo: queda igual que si lo hubieras
+   registrado desde Lo operativo › Cobros.
+5. **Responder**: escribe y toca «Enviar»; puedes adjuntar un PDF o una imagen. Al dueño nunca le
+   llega quién de RECABRA respondió: ve «RECABRA».
+6. **«Marcar resuelto»** cuando no queda nada por hacer. Si el supermercado vuelve a escribir, la
+   conversación se reabre sola.
+
+### Los correos
+
+- Cuando un supermercado escribe, te llega **«RECABRA · mensaje nuevo de un supermercado»** (a los
+  correos de `OPERADOR_EMAILS`), como los avisos de activación.
+- Cuando respondes, al dueño le llega **«RECABRA te respondió»** con el enlace a la app.
+- Como mucho **un correo cada 30 minutos por conversación** en cada sentido, para no llenar los
+  buzones. Los correos **no llevan** el texto del mensaje ni el adjunto: sólo avisan. Salen por la
+  cola de correos de siempre (§7: si no salen, se reintentan).
+
+### Lo que conviene saber
+
+- **Lo que lees queda anotado.** Abrir la conversación de un supermercado (o un adjunto suyo),
+  responder y marcarla resuelta deja una línea en la bitácora de la consola, como las demás
+  consultas sobre un cliente, y el dueño la ve en su reporte de transparencia («Leyó la conversación
+  de tu supermercado con RECABRA»). Si la tienes abierta, se anota una vez cada 10 minutos.
+- **Freno**: un supermercado puede mandar hasta 30 mensajes y 10 adjuntos por hora; pasado eso, la
+  app le pide esperar un rato.
+- **Los adjuntos se guardan en la base** (no en el disco de Render, que se borra), y se revisan por
+  su contenido: un archivo que no es de verdad un PDF o una imagen no entra, aunque se llame
+  `.pdf`. Cuentan en el tamaño de la base (§15).
+- **Al borrar un supermercado** (desde la consola, o una cuenta gratis sin uso, §15) se borran su conversación, sus mensajes y
+  sus adjuntos: son datos personales y, por los comprobantes, bancarios. Quien funde de nuevo el
+  mismo código empieza con el chat vacío.
+- **Nunca** pidas por el chat claves, contraseñas ni números de tarjeta.

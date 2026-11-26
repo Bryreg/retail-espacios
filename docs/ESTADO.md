@@ -4,7 +4,12 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-24: **un solo nombre por mueble** — el catálogo del plano dice lo
+Última actualización: 2026-11-25: **chat de servicio al cliente con adjuntos, apagado** — el dueño
+escribe desde «Ayuda» (también con la cuenta suspendida) y manda el comprobante desde Suscripción;
+la operadora responde desde Consola › Mensajes y registra el pago con el formulario de siempre. Se
+enciende con `CHAT_DE_SERVICIO`. Ver *Chat de servicio al cliente con adjuntos (2026-11-25)*.
+
+Antes, el 2026-11-24: **un solo nombre por mueble** — el catálogo del plano dice lo
 mismo que Tarifas y Contratos («Punta de góndola», «Nevera de bebidas», «Nevera de carnes»…), y los
 muebles ya dibujados se ven con el nombre nuevo en todas las pantallas y correos de todos los
 supermercados, sin reescribir ninguna base: el nombre guardado se traduce al leer. La estiba sigue
@@ -669,8 +674,11 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   (nunca van en el repo) junto con `SITIO_RAZON_SOCIAL`, `SITIO_NIT` y `SITIO_CIUDAD`. Los carga él en
   Render. En ese texto no va su celular: no quiere mostrar su número personal donde se pueda evitar.
 - **Quiere un chat de servicio al cliente dentro de RECABRA, con adjuntos** (para el comprobante de
-  pago y la ayuda). No está diseñado ni programado: es función nueva, guarda mensajes y archivos
-  (toca la política) y necesita su bandeja en la consola.
+  pago y la ayuda). **Dibujos aprobados, programado y APAGADO** (rama local `chat-local`, ver *Chat
+  de servicio al cliente con adjuntos* en «Qué está hecho»): sólo el dueño del supermercado escribe;
+  se enciende con `CHAT_DE_SERVICIO=1` cuando la política publicada lo diga (`docs/operacion.md`
+  §19). Falta del lado del dueño: aprobar con el abogado el párrafo de la política (el plazo de
+  conservación está sin decidir) y cargar la variable.
 - **Se va a ofrecer pago en línea con Wompi, además de la transferencia.** La cuenta de Wompi la crea
   el dueño a su nombre; las llaves nunca van en el chat ni en el repo. **Dos precios por sede al
   mes: $ 507.000 en línea (precio de lista) y $ 490.000 por transferencia (con descuento).** La
@@ -2002,6 +2010,95 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Chat de servicio al cliente con adjuntos (2026-11-25)
+
+Decisión del dueño (*Decisiones del dueño del 2026-11-25*): un chat dentro de RECABRA para la ayuda
+y, sobre todo, para mandar el comprobante de pago. Las pantallas son las de los cuatro dibujos que
+aprobó: el botón «Ayuda», el panel abierto, Suscripción › «Cómo pagar» con «Enviar el comprobante
+por el chat» y la bandeja «Mensajes» de la consola. **Programado y APAGADO.**
+
+**El interruptor.** `CHAT_DE_SERVICIO` en `1`/`true`/`si`/`sí`/`on` lo enciende (`render.yaml`,
+`sync: false`). Apagado, la app y la consola son exactamente las de antes y TODAS las rutas del chat
+contestan 404 antes de mirar la sesión (`routers/chat.py`, dependencia del router). Se enciende
+cuando la política publicada diga qué se guarda del chat (párrafo propuesto, sin tocar los textos
+legales; `docs/operacion.md` §19).
+
+**Quién.** Sólo el dueño (membresía `owner`, `require_owner`): un administrador y un trabajador
+reciben 403 y no ven «Ayuda» (la pantalla ni pide el pedazo con su rol). La operadora, por
+`require_operador` bajo `/api/plataforma/mensajes…`. `/api/clientes/mi-chat` está en
+`_EXENTOS_PARA_PONERSE_AL_DIA` (`clientes.py`): en sólo lectura o suspendida el dueño escribe y
+adjunta igual, y la pantalla de bloqueo (`BloqueoCuenta`) también ofrece «Ayuda». El celular del
+dueño de RECABRA no aparece en ninguna parte.
+
+**Dónde viven los datos.** Tres tablas NUEVAS del registro (`models/chat.py`, `create_all`):
+`conversaciones_de_servicio` (una por supermercado y fundación: `cliente_slug` + `cliente_creado`,
+estado abierta/resuelta, hasta dónde leyó cada lado y cuándo salió el último correo en cada
+sentido), `mensajes_de_servicio` (autor `cliente`/`recabra`, `usuario_id` del dueño —sin correo—,
+el correo de la operadora para la constancia interna, el texto y la cuenta de cobro asociada) y
+`adjuntos_de_servicio` (el archivo EN LA BASE). Las tres en `TABLAS_DEL_REGISTRO`. **Al borrar un
+supermercado se borran** (`services/baja.py` → `chat_de_servicio.olvidar_cliente`): son datos
+personales y bancarios, no constancia contable. Como `pagos_en_linea`, todo se busca por la
+fundación: quien funde el mismo código no hereda nada aunque una fila hubiera quedado. El traspaso a
+la base principal no las mueve (quedan con el código de origen y se van cuando se borra).
+
+**Adjuntos.** PDF, JPG, PNG o WEBP, uno por mensaje, hasta 5 MB (`leer_con_tope`). El tipo sale de
+los bytes (`tipo_por_contenido`: `%PDF-`, PNG, `FF D8 FF`, `RIFF…WEBP`), nunca de la extensión ni de
+la cabecera del navegador: un HTML disfrazado de PDF da 422. El nombre se sanea (sin carpetas,
+controles ni símbolos, 80 letras) y lleva la extensión del tipo verdadero. Se sirven sólo al dueño
+de ESE supermercado (otro: 404) y a la operadora, siempre con `Content-Disposition: attachment`,
+`X-Content-Type-Options: nosniff` y `Cache-Control: private, no-store`; la pantalla los baja con la
+sesión en la cabecera (nunca un token en la dirección) y los muestra desde la memoria del navegador.
+
+**Freno.** 30 mensajes y 10 adjuntos por supermercado y hora (429), contando filas como el pago en
+línea. Lo que responde RECABRA no cuenta.
+
+**Sin tiempo real.** El panel abierto pregunta cada 15 s; el botón «Ayuda», cada 2 minutos y al
+volver a la pestaña (`GET /api/clientes/mi-chat/sin-leer`), y muestra un punto con lo sin leer. La
+consola: la bandeja cada 30 s, la conversación abierta cada 15 s, el número de «Mensajes» cada
+minuto (`/plataforma/mensajes/resumen`, sólo cuántas: no anota).
+
+**Consola › Mensajes** (`components/plataforma/bandeja-mensajes.tsx`; entrada «Bandeja › Mensajes»
+arriba del índice, `?vista=mensajes`). Lista con punto de sin leer; franja con plan, estado de
+cuenta y cuenta de cobro pendiente (sale de `cobranza.mi_suscripcion`, sin los datos para
+transferir); «Ver» el adjunto; **«Registrar el pago» abre `EditorPago`, el formulario de siempre de
+la cartera**, para la cuenta asociada al mensaje o, si no hay, la pendiente (la cartera se pide
+recién al tocarlo); responder con adjunto opcional; «Marcar resuelto» (un mensaje nuevo del
+supermercado la reabre). **Constancia**: la bandeja (`mensajes`, barre a todos), leer la
+conversación o un adjunto de un cliente (`mensajes_cliente`, una vez cada 10 minutos por operadora
+porque el panel vuelve a preguntar), responder (`mensaje_respuesta`) y resolver
+(`mensaje_resuelto`) van a `bitacora_plataforma` y llegan al reporte de transparencia de ESE cliente
+(`plataforma_reporte._accesos_del_cliente`, sólo desde su fundación), con su nombre en
+`ReportePlataforma.tsx`.
+
+**Correos** (la cola de correos de siempre, sin el texto ni el adjunto ni datos bancarios): al
+escribir el supermercado, «RECABRA · mensaje nuevo de un supermercado» a `OPERADOR_EMAILS`; al
+responder, «RECABRA te respondió» a los dueños con el enlace a la app. A lo sumo uno por
+conversación cada 30 minutos en cada sentido (UPDATE condicionado: dos mensajes a la vez no mandan
+dos correos).
+
+**Pantallas** (`components/Chat/`): `BotonAyuda` (fijo abajo a la derecha, convive con el «?» de la
+guía), `PanelDeChat` (un `Cajon` encima de Ajustes), `Hilo` (los mensajes, la ficha del adjunto y
+el visor, compartidos con la consola) y `Redactar`. «Enviar el comprobante por el chat» en las dos
+variantes de «Cómo pagar» (`MiSuscripcion`), sólo si `chatStore.disponible`.
+
+**Pruebas**: `tests/test_chat_de_servicio.py` (41: interruptor, sólo el dueño, aislamiento de
+mensajes, adjuntos y cuentas de cobro, los cuatro tipos y lo que no entra —HTML disfrazado, EXE,
+GIF, XLSX—, 5 MB, nombre saneado, freno, sin leer/resuelto/reapertura, cuenta suspendida y en sólo
+lectura, constancia y reporte de transparencia, correos con su freno y sin contenido, borrado y
+refundación); `e2e/chat-de-servicio.e2e.ts` contra un CUARTO servidor (`E2E_CHAT=1`, puerto +300):
+el dueño manda el comprobante desde Suscripción, la operadora lo ve, «Ver», «Registrar el pago»,
+responde y resuelve, el dueño ve la respuesta; un administrador no ve «Ayuda»; axe sin violaciones
+graves en el panel y la bandeja. `probar-plataforma.mjs` lee también `api/chat.ts`.
+
+**Lo que falta**: que el dueño apruebe con el abogado el párrafo de la política (qué se guarda del
+chat y de los adjuntos, quién lo ve, el plazo) y lo publique con una versión nueva, y recién ahí
+cargar `CHAT_DE_SERVICIO=1`. No hay borrado automático por plazo de los mensajes (sólo al borrar el
+supermercado): cuando el abogado fije el plazo, se programa en `services/retencion.py`. «Descargar
+mis datos» y la supresión de una persona no buscan sus mensajes por su cuenta (`usuario_id`): sólo
+recorren el texto buscando su correo o teléfono, como en toda tabla del registro; los mensajes en sí
+no se borran al suprimir a una persona (se borran con el supermercado). La conversación no se mueve
+con el traspaso a la base principal.
 
 ### Pago en línea con Wompi (2026-11-25)
 
