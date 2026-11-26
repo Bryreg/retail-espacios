@@ -952,3 +952,72 @@ quedan guardados y vuelven a verse al encenderlo.
   sus adjuntos: son datos personales y, por los comprobantes, bancarios. Quien funde de nuevo el
   mismo código empieza con el chat vacío.
 - **Nunca** pidas por el chat claves, contraseñas ni números de tarjeta.
+
+## 20. La API de integración con el ERP del supermercado (2026-11-26)
+
+RECABRA **no se conecta** al ERP del supermercado (Siesa, SAP, el que sea): le **ofrece una API** y
+el ERP la llama. Con ella el ERP manda su catálogo de productos y las ventas de cada proveedor, y
+recoge lo que hay que cobrarle a cada proveedor y contesta si lo registró. La guía para la persona de
+sistemas del supermercado es [`docs/integracion/api.md`](integracion/api.md), con la colección de
+Postman al lado.
+
+**Está apagada.** Mientras `INTEGRACION_ERP` no esté encendida, la app es exactamente la de antes y
+las direcciones de la API contestan «no existe».
+
+### Encenderla y apagarla (Render → el servicio → Environment)
+
+| Variable | Valor |
+|---|---|
+| `INTEGRACION_ERP` | `1` la enciende (también valen `true`, `si`, `sí`, `on`). Vacía, borrada o cualquier otro valor: apagada. |
+
+Guarda; Render reinicia el servicio. **Enciéndela cuando la política de datos y los términos digan
+lo que hace falta** (el NIT de proveedores que son personas naturales, los datos que llegan del ERP,
+quién responde por la llave): el texto propuesto está para que lo apruebes con el abogado. Apagarla
+no borra nada: las llaves, los productos, las ventas y las respuestas de los cobros quedan guardados
+y vuelven a usarse al encenderla. Se enciende para todos los supermercados a la vez (no depende del
+plan).
+
+### Ayudar a un supermercado a conectarse
+
+1. El **dueño** entra a **Ajustes › Cuenta**, tarjeta **«Integraciones»**, escribe un nombre
+   («Pruebas en Postman») y toca **«Generar una llave»**. La llave se muestra **una sola vez**: que
+   la copie ahí mismo. Nadie en RECABRA puede verla después (sólo se guarda una huella).
+2. Que baje la colección con **«Descargar la colección de Postman»** y se la pase, con la llave y la
+   dirección de la API que muestra la tarjeta, a quien administra su ERP. La llave, por un canal
+   seguro (nunca por el chat de servicio ni por correo abierto).
+3. Que su persona de sistemas siga «La primera prueba, en orden» de `api.md`: estado, sedes,
+   proveedores, productos, ventas, cobros.
+4. **El NIT de cada proveedor** lo pone el supermercado en **Ajustes › Comercial › «Proveedores y su
+   NIT»**. Sin NIT, sus ventas no se cruzan y sus cobros no se le ofrecen al ERP (la columna de
+   Contratos dice «Falta el NIT del proveedor» y lleva ahí).
+5. Para ver que anda: la tarjeta pasa a **«Conectado»** con el último pedido y lo recibido; en un
+   planograma, «Producto o grupo» busca en el catálogo; en Pendientes, el corte de un contrato por %
+   de las ventas sale «Según tu ERP»; en Indicadores › Contratos, la columna «Cobro en tu ERP».
+
+Errores frecuentes: `401` (la llave está mal copiada o la revocaron), `402` (la cuenta del
+supermercado está en sólo lectura o suspendida: lee, pero no escribe), `422` con «La sede … no
+existe» (usar los códigos de `GET /sedes`), `429` (más de 120 pedidos por minuto con la misma llave).
+
+### Revocar una llave
+
+El dueño, en la misma tarjeta: **«Revocar»** al lado de la llave (pide confirmación). Desde ese
+momento la llave da `401`. Se recomienda revocar la de las pruebas cuando el ERP ya tenga la suya, y
+revocar de inmediato una llave que se haya filtrado. Cada supermercado tiene a lo sumo 5 llaves
+vivas. Generar y revocar quedan en la bitácora del supermercado.
+
+Si el dueño no puede entrar y hay que cortar una llave ya (filtrada, por ejemplo): **apagar
+`INTEGRACION_ERP`** corta todas las llaves de todos los supermercados a la vez; archivar el
+supermercado corta las suyas. Al **borrar** un supermercado se borran sus llaves, y quien funde el
+mismo código no hereda ninguna.
+
+### Lo que hay que saber
+
+- **Nada se carga solo.** Las ventas del ERP sólo PROPONEN el corte; lo guarda una persona.
+- **El valor de un cobro** es lo que la app ya cuenta como ingreso de ese contrato en ese mes (el
+  canon del mes) o, en un contrato por % de las ventas, el corte ya cargado. Si un cobro ya
+  registrado cambia de valor (alguien corrigió el contrato), el ERP lo ve marcado «revisar» y la
+  columna dice «el valor cambió: revísalo»: nunca se cambia en silencio.
+- **Un cobro rechazado** se vuelve a ofrecer desde Indicadores › Contratos («Volver a ofrecer»),
+  después de corregir lo que dijo el ERP (por ejemplo, crear el proveedor allá).
+- Lo que escribe el ERP queda en la bitácora del supermercado como «Integración · <nombre de la
+  llave>».

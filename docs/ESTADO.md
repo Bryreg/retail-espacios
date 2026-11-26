@@ -4,7 +4,14 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-25: **chat de servicio al cliente con adjuntos, apagado** — el dueño
+Última actualización: 2026-11-26: **la API de integración con el ERP, apagada** — RECABRA no se
+conecta a ningún ERP: ofrece su propia API (`/api/integracion/v1`) con una llave por supermercado
+que genera el dueño en Ajustes › Cuenta › Integraciones. El ERP manda el catálogo (el producto se
+elige en el planograma) y las ventas (el corte por % sale propuesto y lo guarda una persona), y
+recoge los cobros de cada proveedor y contesta. NIT en los proveedores. Se enciende con
+`INTEGRACION_ERP`. Ver *API de integración con el ERP (2026-11-26)* y `docs/integracion/api.md`.
+
+Antes, el 2026-11-25: **chat de servicio al cliente con adjuntos, apagado** — el dueño
 escribe desde «Ayuda» (también con la cuenta suspendida) y manda el comprobante desde Suscripción;
 la operadora responde desde Consola › Mensajes y registra el pago con el formulario de siempre. Se
 enciende con `CHAT_DE_SERVICIO`. Ver *Chat de servicio al cliente con adjuntos (2026-11-25)*.
@@ -1050,7 +1057,9 @@ sin compuerta ni excusa escrita en `SIN_COMPUERTA`. Ver *Plan gratis (2026-11-23
 memoria que depende de eso: la caché de membresías (`auth._membresia_cache`, 60 s), la de estado
 de cuenta, la de la copia (`copia.py`) y las sesiones cerradas con «Salir» (`auth._cerradas`,
 cargadas de `sesiones_cerradas`). Con `--workers 2` un «Salir» o una desactivación valdría sólo en
-el proceso que la atendió. Antes de subir workers: mover esas cachés a la base (o a Redis) o
+el proceso que la atendió. El freno por llave de la API de integración con el ERP
+(`integracion_erp.frenar`, 2026-11-26) también vive en memoria: con dos procesos, cada uno contaría
+lo suyo. Antes de subir workers: mover esas cachés a la base (o a Redis) o
 releerlas en cada pedido (auditoría pre-lanzamiento, P3-3).
 
 **La pantalla no queda en blanco ni miente vacía, y CI lo recorre** (desde el 2026-10-30,
@@ -2010,6 +2019,116 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### API de integración con el ERP (2026-11-26)
+
+Decisión del dueño: pidió «integración con Siesa Cloud», aprobó los dibujos (Ajustes, planograma,
+corte, Contratos) y aclaró: «La idea es conectar cualquier ERP, no sólo Siesa. Podemos hacer los
+ensayos en Postman». Entonces **RECABRA no se conecta a ningún ERP: ofrece su propia API** y el ERP
+del supermercado la llama. Los dibujos dicen «tu ERP»; no se piden credenciales del ERP (se GENERA
+una llave de RECABRA) y no hay «Enviar» (el ERP recoge y contesta). **Programado y APAGADO.**
+
+**El interruptor.** `INTEGRACION_ERP` en `1`/`true`/`si`/`sí`/`on` (`render.yaml`, `sync: false`).
+Apagada, todas las rutas (`/api/integracion/v1/…` y `/api/integracion/app/…`) contestan 404 a una
+sesión o llave válida (sin credencial, 401) y ninguna pantalla cambia: la tarjeta, el NIT, el
+buscador, la propuesta del corte y la columna piden `GET /integracion/app/disponible`, reciben 404 y
+no dibujan nada. No se ata a ningún plan (decisión de precio pendiente del dueño).
+
+**Las llaves** (`services/integracion_erp.py`, `routers/integracion.py`). Sólo el DUEÑO
+(`require_owner`): `rcb_` + 256 bits al azar, se muestra una vez, se guarda su SHA-256 (búsqueda por
+el hash, comparación final con `hmac.compare_digest`), la pista (`rcb_` + 6 + «…» + 4), creada,
+último uso (se anota a lo sumo una vez por minuto) y «Revocar». Tope: 5 vivas. Tabla
+`llaves_de_integracion` del REGISTRO (`TABLAS_DEL_REGISTRO`), atada a `cliente_slug` + `cliente_creado`
+(la fundación, como el chat): quien funde el mismo código no hereda llaves; se BORRAN con el cliente
+(`services/baja.py`). Un cliente archivado: la llave da 401. Generar y revocar quedan en la bitácora
+del supermercado (`integracion.llave_alta`, `.llave_baja`).
+
+**La API** (`/api/integracion/v1`, `Authorization: Bearer <llave>`): `GET /estado`, `/sedes`,
+`/proveedores`; `PUT`/`GET /productos`, `DELETE /productos/{id_externo}` (inactivo, no borra); `PUT`/
+`GET /ventas`; `GET /cobros`, `POST /cobros/{id}/resultado`. Cada pedido: la llave (401), el
+interruptor (404), el **freno por llave** (120 por minuto, en memoria: se suma a «Un solo proceso»;
+429 con `Retry-After`) y el **estado de cuenta con la misma regla que las sesiones**
+(`clientes._aplicar_estado`: sólo lectura lee y no escribe; suspendida, nada; 402 con
+`X-Estado-Cuenta`). La base del cliente sale de `sesion_de` (regla de los motores). Lotes: hasta
+1.000 productos o 2.000 ventas por pedido (el tope de 2 MB del cuerpo sigue), lo válido se guarda y
+lo rechazado vuelve renglón por renglón con su motivo. Todo lo que escribe queda en la bitácora del
+supermercado con rol `integracion` y «Integración · <nombre de la llave>» (la pantalla dice
+«Integración»). Errores con `detail` en español (también el JSON mal formado). La documentación
+para la persona de sistemas está en `docs/integracion/api.md`, con la colección de Postman
+`docs/integracion/recabra.postman_collection.json` (v2.1, variables `base` y `llave`, datos
+ficticios); la tarjeta la descarga de `backend/app/integracion/` (la imagen de Docker no lleva
+`docs/`): **se edita una y se copia sobre la otra**, `test_la_coleccion_servida_es_la_del_repositorio`
+falla si difieren.
+
+**Productos** (`productos_del_erp`, base del cliente): por `id_externo` (texto, conserva los ceros),
+nombre, código de barras, categoría, NIT del proveedor, activo. Un campo opcional que no llega se
+deja como estaba. En el planograma (`FormularioDeDestino.tsx`, dibujos 6a/6b), con catálogo
+recibido, un «Producto o grupo» se busca por nombre, ID o código de barras
+(`GET /integracion/app/productos`, cualquier sesión: no es plata); al elegirlo quedan el nombre y el
+`codigo_externo` del destino, el código de sólo lectura «lo puso tu ERP», y siempre «¿No está?
+Escríbelo a mano». No hay columna nueva: un destino «lo puso tu ERP» si su `codigo_externo` es un
+producto del catálogo con el mismo nombre. Sin catálogo, el formulario es el de antes.
+
+**Ventas** (`ventas_del_erp`, base del cliente): clave (sede, fecha, NIT normalizado, producto o
+vacío), idempotente: volver a mandar un renglón lo REEMPLAZA. El NIT se compara sólo con dígitos y
+sin el dígito de verificación, que se reconoce sólo separado con guion (`nit_normalizado`). Por día,
+si llegó el total (sin producto) vale el total; si no, la suma de los productos: nunca las dos. En
+Pendientes › Ventas por cargar (`CorteParaCargar`, dibujo 7), con ventas del proveedor del contrato
+(por NIT) en la sede del espacio dentro del período, el valor sale **propuesto «Según tu ERP»** con
+la nota de cuándo llegaron y, si faltan días, cuántos y cuáles (en rojo). La persona lo cambia si
+quiere y **siempre lo guarda ella**; la regla del corte (período terminado, no se recarga) no cambió.
+Sin NIT, la fila lo dice y «Ponerlo» lleva al proveedor.
+
+**Cobros** (`cobros_al_erp`, base del cliente: sólo la respuesta del ERP; sin fila, `pendiente`).
+Uno por contrato y por mes, id estable `<lease_id>-<AAAAMM>`. **El valor sale de la cuenta del canon
+de la app, nada inventado**: un contrato de valor fijo, `al_peso(devengado_del_contrato(...))` con el
+tramo de `historial.tramo_devengado` (lo cancelado hasta su baja; lo reemplazado no) — la misma
+cuenta de `/dashboard/serie` (una prueba compara las dos); uno por % de las ventas, el `monto` de su
+corte ya cargado que TERMINA en ese mes (sin corte cargado no hay cobro). Un cobro de $ 0 no se
+ofrece. **Un proveedor sin NIT no se le ofrece al ERP** (`sin_nit` dice cuántos). `POST
+/cobros/{id}/resultado`: `registrado` con documento o `rechazado` con motivo; idempotente; un
+registrado no se pisa con otro documento ni se rechaza (409). Si el valor de un registrado cambia
+después, sale con `revisar` y `valor_registrado`; uno registrado que ya no se calcula sigue saliendo
+con valor 0 y `revisar`. En Indicadores › Contratos (dibujo 8) la columna **«Cobro en tu ERP»** —sólo
+encendida, con al menos una llave y para quien ve plata— dice el cobro más reciente de cada contrato
+(el del mes o, por ventas, el del último corte, hasta seis meses atrás): «Registrado · documento
+N.º …» (con «el valor cambió: revísalo»), «Pendiente · tu ERP todavía no lo recoge», «Tu ERP lo
+rechazó: <motivo>» con «Volver a ofrecer» (lo regresa a pendiente; administración; bitácora
+`integracion.cobro_reofrecido`) y «Falta el NIT del proveedor», que lleva a ponerlo.
+
+**El NIT del proveedor.** Columna nueva `suppliers.nit` (migración `0005_nit_del_proveedor`,
+aditiva), tal como se escribió. Se edita en Ajustes › Comercial › «Proveedores y su NIT» (sólo con la
+integración encendida y para administración; `PUT /integracion/app/proveedores/{id}/nit`,
+validación suave: dígitos, puntos y guion con el dígito de verificación; bitácora `proveedor.nit`).
+`GET /suppliers/` lo trae para administración (`SupplierOut`); al trabajador no (`SupplierPublicOut`,
+lista blanca).
+
+**La tarjeta** (Ajustes › Cuenta, después de Suscripción, `TarjetaDeIntegraciones.tsx`, dibujos
+5a/5b): «Tu ERP» con «Conectado» (alguna llave usada) o «Sin conectar», la dirección de la API con
+«Copiar», lo recibido (productos y cuándo; ventas hasta qué día y cuándo llegaron; cobros
+registrados y rechazados del mes), las llaves con su pista, creada, último uso y «Revocar» (con
+confirmación), la llave nueva UNA vez con «Copiar la llave», «Generar una llave» y «Descargar la
+colección de Postman».
+
+**Pruebas**: `tests/test_integracion_erp.py` (30: interruptor, llaves —hash, una vez, tope, revocar,
+sólo el dueño, borrado y refundación, otra fundación—, sin llave o de otro, estados de cuenta,
+aislamiento, freno, lotes con errores por renglón, topes, ventas idempotentes, la suma del período
+total-o-detalle, ciclo de un cobro fijo (con el canon de `/dashboard/serie` y `revisar`) y de uno por
+ventas rechazado y vuelto a ofrecer, cobro ajeno, NIT, la colección, las tablas clasificadas);
+`e2e/integracion-erp.e2e.ts` contra un QUINTO servidor (`E2E_ERP=1`, puerto +400, plan pago al
+fundar): el dueño genera la llave, con ella se cargan productos y ventas por HTTP, el NIT en Ajustes,
+el producto en el planograma, el corte propuesto, el ERP contesta los cobros, la columna con sus
+estados y «Volver a ofrecer», el trabajador sin dinero; axe en lo nuevo.
+
+**Lo que falta / decide el dueño**: encenderla (`INTEGRACION_ERP=1`) después de aprobar con el
+abogado el texto de la política y de los términos (NIT de proveedores personas naturales, datos que
+llegan del ERP, custodia de la llave; propuesta aparte, los textos legales no se tocaron); si la
+integración va atada a un plan; si un cobro por ventas con corte «al final» se ofrece en el mes en
+que termina el corte (así quedó) o se reparte; si «Volver a ofrecer» debe valer también para un
+registrado cuyo valor cambió (hoy sólo para un rechazado: evita cobrar dos veces); un contrato sin
+sede en su espacio no recibe propuesta de ventas (`sin_sede`). En sólo lectura o suspendida el dueño
+no puede generar ni revocar llaves (la regla de siempre de las sesiones); las llaves tampoco
+escriben mientras tanto. No hay borrado automático de ventas ni productos por plazo.
 
 ### Chat de servicio al cliente con adjuntos (2026-11-25)
 
