@@ -80,6 +80,10 @@ TABLAS_DEL_REGISTRO = frozenset({
     # conversación de cada supermercado con RECABRA, sus mensajes y sus
     # adjuntos. Del registro; se BORRAN con el cliente (`services/baja.py`).
     "conversaciones_de_servicio", "mensajes_de_servicio", "adjuntos_de_servicio",
+    # Las llaves de la API de integración con el ERP (2026-11-26,
+    # `models/integracion.py`): hay que saber de quién es la llave ANTES de
+    # abrir su base. Del registro; se BORRAN con el cliente (`services/baja.py`).
+    "llaves_de_integracion",
 })
 
 # Las de NEGOCIO de un supermercado: lo que se copia. Incluye la configuración
@@ -131,6 +135,11 @@ TABLAS_DEL_CLIENTE = frozenset({
     # La cola de correos (auditoría P1-4): lo que falta mandar viaja con el
     # supermercado. No sale en la copia ZIP (`copia.TABLAS_QUE_NO_SALEN`).
     "correos_pendientes",
+    # Lo que manda el ERP del supermercado por la API de integración
+    # (2026-11-26, `models/integracion.py`): su catálogo de productos, sus
+    # ventas por proveedor, sede y día, y la respuesta a cada cobro. Sin
+    # claves foráneas.
+    "productos_del_erp", "ventas_del_erp", "cobros_al_erp",
 })
 
 # Las que guardan archivos enteros: se copian de a pocas filas para no cargar

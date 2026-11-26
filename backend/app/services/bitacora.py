@@ -186,6 +186,21 @@ ACCIONES.update({
     "ejemplo.baja": "Sede de ejemplo borrada",
 })
 
+# La API de integración con el ERP (2026-11-26, `routers/integracion.py`): el
+# dueño genera y revoca llaves (la revocación termina en «.baja»: se pinta como
+# un borrado), lo que escribe el ERP con su llave —la línea dice «Integración ·
+# <nombre de la llave>»— y lo que hace una persona: volver a ofrecer un cobro
+# rechazado y el NIT de un proveedor.
+ACCIONES.update({
+    "integracion.llave_alta": "Llave de integración generada",
+    "integracion.llave_baja": "Llave de integración revocada",
+    "integracion.productos": "Productos recibidos del ERP",
+    "integracion.ventas": "Ventas recibidas del ERP",
+    "integracion.cobro": "Cobro contestado por el ERP",
+    "integracion.cobro_reofrecido": "Cobro rechazado vuelto a ofrecer al ERP",
+    "proveedor.nit": "NIT de un proveedor cambiado",
+})
+
 # Lo que ya no puede pasar (2026-10-02) y por eso el filtro de la pantalla no lo
 # ofrece. El título se queda en ACCIONES: las filas viejas, de hasta un año, se
 # siguen leyendo con su nombre.

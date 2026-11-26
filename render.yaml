@@ -254,6 +254,11 @@ services:
       # (docs/operacion.md §19).
       - key: CHAT_DE_SERVICIO
         sync: false
+      # La API de integración con el ERP del supermercado (2026-11-26): APAGADA
+      # salvo que valga 1 (o true/si/sí/on). Apagada, sus rutas contestan 404 y
+      # ninguna pantalla cambia (docs/operacion.md §20, docs/integracion/api.md).
+      - key: INTEGRACION_ERP
+        sync: false
       # El acceso por clave compartida (POST /api/auth/login) está APAGADO
       # desde 2026-10-01: se entra sólo con Google/correo. LOGIN_LEGADO=1 lo
       # prende, sólo como emergencia si Firebase no deja entrar a nadie — con
