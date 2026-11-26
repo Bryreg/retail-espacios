@@ -6,7 +6,7 @@
  */
 import { createHmac, randomBytes } from "node:crypto";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_WOMPI_E2E, SLUG_WOMPI_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
+import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_CHAT_E2E, PUERTO_WOMPI_E2E, SLUG_WOMPI_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
 
 export const CLAVE_ADMIN = process.env.E2E_ADMIN_PASSWORD || "clave-admin-e2e";
 export const CLAVE_WORKER = process.env.E2E_WORKER_PASSWORD || "clave-worker-e2e";
@@ -168,6 +168,8 @@ export async function comercial(api: APIRequestContext, s: Sesion): Promise<Reco
 export const URL_ALTAS = `http://127.0.0.1:${PUERTO_ALTAS_E2E}`;
 /** El servidor con el pago en línea encendido (Wompi simulado). */
 export const URL_WOMPI = `http://127.0.0.1:${PUERTO_WOMPI_E2E}`;
+/** El servidor con el chat de servicio al cliente encendido. */
+export const URL_CHAT = `http://127.0.0.1:${PUERTO_CHAT_E2E}`;
 export const SECRETO_DE_EVENTOS_E2E = WOMPI_E2E.WOMPI_EVENTS_SECRET;
 export const SLUG_WOMPI = SLUG_WOMPI_E2E;
 export const OPERADORA = OPERADORA_E2E;

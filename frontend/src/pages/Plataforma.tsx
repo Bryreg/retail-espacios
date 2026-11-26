@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import {
   CONSOLIDADO_SLUG,
@@ -66,6 +66,11 @@ import { PanelTitulares } from "../components/titulares/PanelTitulares";
 import { TablaCobros, mapaDeModos, useCartera } from "../components/plataforma/cartera-cobros";
 import { TablaPlanes, usePlanes } from "../components/plataforma/cartera-planes";
 import { diaEnColombia } from "../utils/canon";
+import { getResumenDeMensajes, type ResumenDeMensajes } from "../api/chat";
+
+/** La bandeja del chat de servicio al cliente (2026-11-25): sólo existe con el
+ *  chat encendido (el resumen contesta), y se pide aparte. */
+const BandejaDeMensajes = lazy(() => import("../components/plataforma/bandeja-mensajes"));
 
 /* ============================================================================
    /plataforma — PIEZA 1 DE A («El informe»): LA CARTERA
@@ -340,6 +345,32 @@ export default function Plataforma() {
     };
   }, []);
 
+  // ── Mensajes: la bandeja del chat de servicio (2026-11-25) ──────────────
+  // El resumen (cuántas sin leer, sin nombres) dice si el chat está encendido:
+  // apagado contesta 404 y la consola queda exactamente como antes.
+  const [params, setParams] = useSearchParams();
+  const [resumenMensajes, setResumenMensajes] = useState<ResumenDeMensajes | null>(null);
+  const leerResumenMensajes = useCallback(() => {
+    getResumenDeMensajes().then(setResumenMensajes).catch(() => setResumenMensajes(null));
+  }, []);
+  useEffect(() => {
+    if (operador !== "si") return;
+    leerResumenMensajes();
+    const reloj = window.setInterval(() => { if (document.visibilityState === "visible") leerResumenMensajes(); }, 60_000);
+    return () => window.clearInterval(reloj);
+  }, [operador, leerResumenMensajes]);
+  const enMensajes = params.get("vista") === "mensajes" && resumenMensajes !== null;
+  /** Desde la bandeja, un capítulo del índice vuelve al informe y baja hasta él. */
+  const volverAlInforme = (e: React.MouseEvent) => {
+    if (!enMensajes) return;
+    const a = (e.target as HTMLElement).closest("a");
+    const href = a?.getAttribute("href") ?? "";
+    if (!href.startsWith("#")) return;
+    e.preventDefault();
+    setParams({});
+    window.setTimeout(() => document.getElementById(href.slice(1))?.scrollIntoView({ block: "start" }), 0);
+  };
+
   // ── El periodo manda sobre /metricas ────────────────────────────────────
   const [periodo, setPeriodo] = useState(mesActual());
   const [metricas, setMetricas] = useState<MetricasPlataforma | null>(null);
@@ -596,8 +627,22 @@ export default function Plataforma() {
       ) : (
         <div className="plat-shell">
           <nav className="plat-indice" aria-label="Índice de la cartera">
+            {resumenMensajes && (
+              <div className="plat-bandeja-nav">
+                <h4>Bandeja</h4>
+                <div className="plat-toc">
+                  <a href="?vista=mensajes" className={enMensajes ? "on" : undefined} data-entrada-mensajes
+                    onClick={(e) => { e.preventDefault(); setParams({ vista: "mensajes" }); window.scrollTo({ top: 0 }); }}>
+                    <span>Mensajes</span>
+                    {resumenMensajes.sin_leer > 0 && (
+                      <span className="plat-chip plat-chip--fuerte" data-mensajes-sin-leer>{resumenMensajes.sin_leer} sin leer</span>
+                    )}
+                  </a>
+                </div>
+              </div>
+            )}
             <h4>En esta pieza</h4>
-            <div className="plat-toc">
+            <div className="plat-toc" onClickCapture={volverAlInforme}>
               {CAPITULOS.map((c) => (
                 <Fragment key={c.id}>
                   <a href={`#${c.id}`} className={activo === c.id ? "on" : undefined}>
@@ -638,7 +683,14 @@ export default function Plataforma() {
             </div>
           </nav>
 
-          <main className="plat-doc" ref={docRef}>
+          {enMensajes && (
+            <main className="plat-doc plat-doc--bandeja">
+              <Suspense fallback={<p className="plat-nota">Abriendo la bandeja…</p>}>
+                <BandejaDeMensajes onCambio={leerResumenMensajes} />
+              </Suspense>
+            </main>
+          )}
+          <main className="plat-doc" ref={docRef} hidden={enMensajes}>
             <div className="plat-tapa">
               <div className="rotulo">Pieza 1 · Informe de cartera</div>
               <h1>¿Cómo va el negocio y a quién llamo primero?</h1>

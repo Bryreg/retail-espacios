@@ -17,6 +17,8 @@ const PUERTO = Number(process.env.E2E_PORT || 8765);
 const PUERTO_ALTAS = Number(process.env.E2E_PORT_ALTAS || PUERTO + 100);
 /** El del pago en línea con Wompi encendido (llaves ficticias): `servidor.mjs`. */
 const PUERTO_WOMPI = Number(process.env.E2E_PORT_WOMPI || PUERTO + 200);
+/** El del chat de servicio al cliente encendido: `servidor.mjs`. */
+const PUERTO_CHAT = Number(process.env.E2E_PORT_CHAT || PUERTO + 300);
 
 export default defineConfig({
   testDir: ".",
@@ -67,6 +69,17 @@ export default defineConfig({
       cwd: "..",
       env: { E2E_WOMPI: "1" },
       url: `http://127.0.0.1:${PUERTO_WOMPI}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+    // El del chat de servicio al cliente encendido: otra base, otro puerto.
+    {
+      command: "node e2e/servidor.mjs",
+      cwd: "..",
+      env: { E2E_CHAT: "1" },
+      url: `http://127.0.0.1:${PUERTO_CHAT}/api/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       stdout: "ignore",

@@ -44,3 +44,11 @@ export const WOMPI_E2E = {
 };
 /** El supermercado de prueba de ese servidor (el único de `WOMPI_PRUEBAS_PARA`). */
 export const SLUG_WOMPI_E2E = "wompiprueba";
+
+/**
+ * El CUARTO servidor (2026-11-25): el del chat de servicio al cliente
+ * ENCENDIDO (`CHAT_DE_SERVICIO=1`). Las mismas cuentas que el segundo
+ * (`app_e2e.py`), en el puerto de siempre + 300. Va aparte para que los demás
+ * recorridos sigan viendo la app como está en producción: con el chat apagado.
+ */
+export const PUERTO_CHAT_E2E = Number(process.env.E2E_PORT_CHAT || PUERTO_E2E + 300);
