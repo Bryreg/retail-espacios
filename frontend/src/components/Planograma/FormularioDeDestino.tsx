@@ -1,6 +1,9 @@
-import { useState } from "react";
-import { Check, Circle, LayoutGrid, Megaphone, Package, Plus, Store } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Circle, LayoutGrid, Megaphone, Package, Plus, Search, Store } from "lucide-react";
 import { describeError } from "../../api/client";
+import { buscarProductos, miles, productoPorId, type ProductoDelErp } from "../../api/integracion";
+import { useDisponible } from "../../store/integracionStore";
+import "../Integracion/integracion.css";
 import * as API from "../../api/planogramas";
 import type { ColorDeDestino, DestinoOut, TipoDeDestino } from "../../api/planogramas";
 import { pbDeTexto, pct } from "../../utils/participaciones";
@@ -13,6 +16,12 @@ import { BOTON, Dialogo } from "../Distribucion/LeyendaDeParticipaciones";
  * puede cambiar), cómo se monta (lo lee la mercaderista en su guía) y el código
  * en el sistema del supermercado (para unirlo después con su ERP). Arriba, los
  * destinos guardados de la sede para reusar con un toque.
+ *
+ * Con la integración con el ERP encendida y su catálogo recibido (2026-11-26,
+ * dibujos 6a y 6b), un «Producto o grupo» se BUSCA en lo que mandó el ERP: al
+ * elegirlo, el nombre y el ID quedan puestos y marcados («lo puso tu ERP»), y
+ * siempre queda «¿No está? Escríbelo a mano». Sin catálogo, o apagada, el
+ * formulario es exactamente el de antes.
  */
 
 const ETIQUETA = "mb-1 block text-[10px] font-medium uppercase tracking-widest text-ink-3";
@@ -53,14 +62,42 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
   const [error, setError] = useState<string | null>(null);
   const [haciendo, setHaciendo] = useState(false);
 
+  // El producto del ERP (sólo con catálogo recibido).
+  const disponible = useDisponible();
+  const hayCatalogo = !!disponible && disponible.catalogo > 0;
+  const [delErp, setDelErp] = useState<ProductoDelErp | null>(null);
+  const [aMano, setAMano] = useState(false);
+  const modoErp = hayCatalogo && tipo === "producto" && !aMano;
+  // Uno ya guardado con el ID de un producto del ERP y su mismo nombre: lo puso el ERP.
+  useEffect(() => {
+    if (!hayCatalogo || !d0 || d0.tipo !== "producto" || !d0.codigo_externo) return;
+    let vivo = true;
+    productoPorId(d0.codigo_externo)
+      .then((p) => { if (vivo && p && p.nombre === d0.nombre) setDelErp(p); else if (vivo) setAMano(true); })
+      .catch(() => { if (vivo) setAMano(true); });
+    return () => { vivo = false; };
+  }, [hayCatalogo, d0]);
+  const elegirDelErp = (p: ProductoDelErp) => {
+    setDelErp(p); setNombre(p.nombre); setCodigo(p.id_externo); setElegido(null); setError(null);
+  };
+  const cambiarDelErp = () => { setDelErp(null); setNombre(""); setCodigo(""); };
+  const nombreRef = useRef<HTMLInputElement>(null);
+  const escribirAMano = () => {
+    setAMano(true); setDelErp(null);
+    setTimeout(() => nombreRef.current?.focus(), 0);
+  };
+
   const tope = libre + (cambiando?.pb ?? 0);
   const pb = pbDeTexto(texto);
   const ofrecidos = biblioteca.filter((d) => !enLaCara.has(d.id) || d.id === d0?.id);
   const usar = (d: DestinoOut) => {
     setElegido(d); setNombre(d.nombre); setTipo(d.tipo); setColor(d.color); setComo(d.como_se_monta ?? ""); setCodigo(d.codigo_externo ?? "");
     setGuardar(true);
+    // Uno guardado de la sede se usa tal cual: no se busca en el ERP.
+    setAMano(true); setDelErp(null);
   };
-  const problema = !nombre.trim() ? "Ponle un nombre."
+  const problema = modoErp && !delErp ? "Elige el producto de tu ERP o escríbelo a mano."
+    : !nombre.trim() ? "Ponle un nombre."
     : pb === null ? "Escribe cuánto de la cara: un número entre 0,01 y 100."
     : pb > tope ? `Queda ${pct(tope)} para planificar: no entra ${pct(pb)}.`
     : null;
@@ -104,11 +141,18 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
           </div>
         )}
 
-        <div>
-          <label className={ETIQUETA} htmlFor="destino-nombre">Nombre</label>
-          <input id="destino-nombre" className={CAMPO} value={nombre} maxLength={120} placeholder="Lácteos, Marca propia, Halloween…"
-            onChange={(e) => { setNombre(e.target.value); setElegido(null); }} autoFocus={!cambiando} />
-        </div>
+        {!modoErp && (
+          <div>
+            <label className={ETIQUETA} htmlFor="destino-nombre">Nombre</label>
+            <input id="destino-nombre" ref={nombreRef} className={CAMPO} value={nombre} maxLength={120} placeholder="Lácteos, Marca propia, Halloween…"
+              onChange={(e) => { setNombre(e.target.value); setElegido(null); }} autoFocus={!cambiando} />
+            {hayCatalogo && tipo === "producto" && aMano && !elegido && (
+              <p className="mt-1 text-[11px] text-ink-3">
+                Escrito a mano. <button type="button" className="int-enlace" onClick={() => { setAMano(false); setNombre(""); setCodigo(""); }}>Buscarlo en tu ERP</button>
+              </p>
+            )}
+          </div>
+        )}
 
         <div>
           <span className={ETIQUETA}>Qué es</span>
@@ -121,6 +165,20 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
             ))}
           </div>
         </div>
+
+        {modoErp && (delErp
+          ? (
+            <div data-producto-del-erp={delErp.id_externo}>
+              <span className={ETIQUETA}>Producto <span className="normal-case tracking-normal">· de tu ERP</span></span>
+              <div className="int-elegido">
+                <Package size={16} strokeWidth={1.75} aria-hidden className="text-ink-3" />
+                <span><b>{delErp.nombre}</b><small>ID {delErp.id_externo}{delErp.categoria ? ` · ${delErp.categoria}` : ""}</small></span>
+                <button type="button" className="int-enlace" onClick={cambiarDelErp}>Cambiar</button>
+              </div>
+              <p className="mt-1 text-[11px] text-ink-3">Así se llama en tu ERP. En la cara y en la guía sale con este nombre.</p>
+            </div>
+          )
+          : <BuscadorDelErp onElegir={elegirDelErp} onAMano={escribirAMano} total={disponible ? disponible.catalogo : 0} />)}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -153,12 +211,21 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
           <p className="mt-1 text-[11px] text-ink-3">Lo lee quien monta, en su guía.</p>
         </div>
 
-        <div>
-          <label className={ETIQUETA} htmlFor="destino-codigo">Código en tu sistema <span className="normal-case tracking-normal">· opcional</span></label>
-          <input id="destino-codigo" className={`${CAMPO} font-mono`} maxLength={120} value={codigo} placeholder="CAT-102"
-            onChange={(e) => setCodigo(e.target.value)} />
-          <p className="mt-1 text-[11px] text-ink-3">El que le da el sistema de inventario o de ventas del supermercado, para cruzar los datos más adelante.</p>
-        </div>
+        {modoErp && delErp ? (
+          <div>
+            <label className={ETIQUETA} htmlFor="destino-codigo">ID de tu ERP <span className="normal-case tracking-normal">· lo puso tu ERP</span></label>
+            <input id="destino-codigo" className={`${CAMPO} font-mono`} value={codigo} readOnly aria-readonly
+              style={{ background: "var(--surface-2)" }} data-lo-puso-tu-erp />
+            <p className="mt-1 text-[11px] text-ink-3">Con este número RECABRA cruza el producto con las ventas que manda tu ERP.</p>
+          </div>
+        ) : (
+          <div>
+            <label className={ETIQUETA} htmlFor="destino-codigo">Código en tu sistema <span className="normal-case tracking-normal">· opcional</span></label>
+            <input id="destino-codigo" className={`${CAMPO} font-mono`} maxLength={120} value={codigo} placeholder="CAT-102"
+              onChange={(e) => setCodigo(e.target.value)} />
+            <p className="mt-1 text-[11px] text-ink-3">El que le da el sistema de inventario o de ventas del supermercado, para cruzar los datos más adelante.</p>
+          </div>
+        )}
 
         <label className="flex items-center gap-2 text-xs text-ink-2">
           <input type="checkbox" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--ink-1-rgb))]" />
@@ -177,5 +244,63 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
         </div>
       </div>
     </Dialogo>
+  );
+}
+
+/** El buscador del catálogo del ERP: por nombre, ID o código de barras. */
+function BuscadorDelErp({ onElegir, onAMano, total }: {
+  onElegir: (p: ProductoDelErp) => void; onAMano: () => void; total: number;
+}) {
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState<{ total: number; productos: ProductoDelErp[] } | null>(null);
+  const [falla, setFalla] = useState(false);
+  useEffect(() => {
+    const termino = q.trim();
+    if (termino.length < 2) { setRes(null); return; }
+    let vivo = true;
+    const t = setTimeout(() => {
+      buscarProductos(termino)
+        .then((r) => { if (vivo) { setRes(r); setFalla(false); } })
+        .catch(() => { if (vivo) { setRes(null); setFalla(true); } });
+    }, 220);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [q]);
+  return (
+    <div data-buscador-del-erp>
+      <label className={ETIQUETA} htmlFor="destino-buscar-erp">Producto <span className="normal-case tracking-normal">· de tu ERP</span></label>
+      <div className="relative">
+        <Search size={16} strokeWidth={1.75} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
+        <input id="destino-buscar-erp" className={`${CAMPO} pl-8`} value={q} autoFocus autoComplete="off"
+          placeholder="Busca en tu ERP por nombre, código o código de barras" onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {res && (
+        <div className="int-resultados" data-resultados-del-erp>
+          {res.productos.length > 0 && (
+            <ul aria-label="Productos de tu ERP">
+              {res.productos.map((p) => (
+                <li key={p.id_externo}>
+                  <button type="button" onClick={() => onElegir(p)} data-producto={p.id_externo}>
+                    <Package size={16} strokeWidth={1.75} aria-hidden className="text-ink-3" />
+                    <span className="nombre">{p.nombre}{p.categoria && <small>{p.categoria}</small>}</span>
+                    <span className="id">ID {p.id_externo}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="pie">
+            {res.productos.length === 0 ? `Ninguno de los ${miles(total)} productos de tu ERP coincide`
+              : `${miles(res.productos.length)} de ${miles(total)} productos de tu ERP${res.total > res.productos.length ? " (escribe más para ver el resto)" : ""}`}
+            {" "}· ¿No está? <button type="button" className="int-enlace" onClick={onAMano}>Escríbelo a mano</button>
+          </div>
+        </div>
+      )}
+      {!res && (
+        <p className="mt-1 text-[11px] text-ink-3">
+          {falla ? "No se pudo buscar en tu ERP. " : `${miles(total)} productos de tu ERP. `}
+          ¿No está? <button type="button" className="int-enlace" onClick={onAMano}>Escríbelo a mano</button>
+        </p>
+      )}
+    </div>
   );
 }

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { esFallaDeLectura } from "../../utils/sinLeer";
-import { Check, X } from "lucide-react";
+import { Check, RefreshCw, X } from "lucide-react";
 import { describeError } from "../../api/client";
+import { cuando, diaCorto, ventasDelPeriodo, type VentasDelPeriodo } from "../../api/integracion";
+import { useDisponible, useIntegracion } from "../../store/integracionStore";
+import { useArmazon } from "../../store/armazonStore";
+import "../Integracion/integracion.css";
 import { cargarCorte, cobrosPorVentas, cortesPendientes, type CobroPorVentas, type CortePendiente } from "../../api/cobros";
 import { cancelarReserva, confirmarReserva, reservasDeEspacio, type ReservaDeEspacio } from "../../api/reservas";
 import { money } from "../Contrato/Contrato";
@@ -205,10 +209,30 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
   const [cifras, setCifras] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cuando = periodo(corte.periodo_desde, corte.periodo_hasta);
+  const lapso = periodo(corte.periodo_desde, corte.periodo_hasta);
   const ventas = cifras === "" ? null : Number(cifras);
   const visible = useCodigoVisible(sede);
   const cod = visible(corte.espacio);
+
+  // Lo que mandó el ERP de ese proveedor en esa sede y ese período (integración,
+  // 2026-11-26, dibujo 7): sale PROPUESTO; la persona lo puede cambiar y SIEMPRE
+  // lo guarda ella. Sin integración, la fila es la de antes.
+  const disponible = useDisponible();
+  const [erp, setErp] = useState<VentasDelPeriodo | null>(null);
+  useEffect(() => {
+    if (!disponible || monto !== undefined) return;
+    let vivo = true;
+    ventasDelPeriodo(corte.lease_id, corte.periodo_desde, corte.periodo_hasta)
+      .then((r) => {
+        if (!vivo) return;
+        setErp(r);
+        if (r.propuesta) setCifras((c) => (c === "" ? String(r.propuesta!.valor) : c));
+      })
+      .catch(() => { /* sin propuesta: se escribe a mano, como siempre */ });
+    return () => { vivo = false; };
+  }, [disponible, monto, corte.lease_id, corte.periodo_desde, corte.periodo_hasta]);
+  const propuesta = erp?.propuesta ?? null;
+  const segunElErp = propuesta !== null && ventas === propuesta.valor;
 
   async function guardar() {
     if (ventas === null || guardando) return;
@@ -233,7 +257,7 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
         <span style={codigo}>{cod}</span>
         <span style={quien}>{corte.proveedor ?? "—"}</span>
         <span style={cifra}>{porcentaje(corte.porcentaje)}</span>
-        <span style={{ flexShrink: 0, whiteSpace: "nowrap", color: "var(--ink-3)" }}>{cuando}</span>
+        <span style={{ flexShrink: 0, whiteSpace: "nowrap", color: "var(--ink-3)" }}>{lapso}</span>
         <Mira />
       </div>
       {monto !== undefined ? (
@@ -246,7 +270,9 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
           style={{ ...renglon, justifyContent: "flex-start" }}
           onSubmit={(e) => { e.preventDefault(); void guardar(); }}
         >
-          <span style={{ color: "var(--ink-3)", flexShrink: 0 }}>Vendido</span>
+          <span style={{ color: "var(--ink-3)", flexShrink: 0 }} data-segun-tu-erp={segunElErp ? "" : undefined}>
+            {segunElErp ? "Según tu ERP" : "Vendido"}
+          </span>
           <label style={{
             display: "inline-flex", alignItems: "center", gap: 4, height: 28, padding: "0 8px",
             border: "1px solid var(--brd-control)", borderRadius: "var(--r-md)", background: "var(--surface)",
@@ -256,7 +282,7 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
             <input
               inputMode="numeric"
               placeholder="0"
-              aria-label={`Lo vendido en ${cod}, ${cuando}`}
+              aria-label={`Lo vendido en ${cod}, ${lapso}`}
               value={ventas === null ? "" : ventas.toLocaleString("es-CO")}
               onChange={(e) => setCifras(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 15))}
               style={{
@@ -279,9 +305,49 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
           </button>
         </form>
       )}
+      {monto === undefined && propuesta && (
+        <NotaDelErp propuesta={propuesta} proveedor={corte.proveedor} sede={sede} desde={corte.periodo_desde}
+          hasta={corte.periodo_hasta} cambiada={!segunElErp} />
+      )}
+      {monto === undefined && erp?.motivo === "sin_nit" && disponible && disponible.llaves && (
+        <p style={{ margin: 0, fontSize: "var(--t-2xs)", color: "var(--ink-3)", lineHeight: 1.4 }} data-falta-nit>
+          Falta el NIT de {corte.proveedor ?? "este proveedor"}: sin él, RECABRA no cruza las ventas que manda tu ERP.{" "}
+          <button type="button" className="int-enlace" onClick={() => {
+            if (erp.supplier_id) useIntegracion.getState().enfocarProveedor(erp.supplier_id);
+            useArmazon.getState().abrirAjustes("comercial");
+          }}>Ponerlo</button>
+        </p>
+      )}
       {error && (
         <p role="alert" style={{ margin: 0, fontSize: "var(--t-2xs)", color: "var(--ocupado-txt)", lineHeight: 1.4 }}>{error}</p>
       )}
+    </div>
+  );
+}
+
+/** «Ventas del período según tu ERP · recibidas hoy, 6:00 a. m.» y, si faltan
+ *  días, cuántos y cuáles: no se esconde. */
+function NotaDelErp({ propuesta, proveedor, sede, desde, hasta, cambiada }: {
+  propuesta: NonNullable<VentasDelPeriodo["propuesta"]>; proveedor: string | null; sede: string;
+  desde: string; hasta: string; cambiada: boolean;
+}) {
+  const faltan = propuesta.dias_del_periodo - propuesta.dias_con_ventas;
+  const cuales = propuesta.dias_sin_ventas.slice(0, 4).map(diaCorto).join(", ");
+  return (
+    <div style={{ display: "flex", gap: 8, fontSize: "var(--t-2xs)", color: "var(--ink-3)", lineHeight: 1.45 }} data-nota-del-erp>
+      <RefreshCw {...ICONO} style={{ flexShrink: 0, marginTop: 1 }} />
+      <span>
+        <b style={{ color: "var(--ink-2)", fontWeight: 600 }}>Ventas del período según tu ERP · recibidas {cuando(propuesta.recibidas_en)}</b>
+        <br />
+        Lo que vendió {proveedor ?? "el proveedor"} en {sede} del {diaCorto(desde)} al {diaCorto(hasta)}
+        {cambiada ? `: tu ERP dice ${money(propuesta.valor)} y lo cambiaste.` : ". Si no cuadra, cámbialo antes de guardar."}
+        {faltan > 0 && (
+          <span style={{ display: "block", color: "var(--ocupado-txt)", marginTop: 2 }} data-faltan-dias>
+            Hay ventas de {propuesta.dias_con_ventas} de los {propuesta.dias_del_periodo} días del período: faltan {faltan}
+            {" "}({cuales}{faltan > 4 ? ` y ${faltan - 4} más` : ""}).
+          </span>
+        )}
+      </span>
     </div>
   );
 }

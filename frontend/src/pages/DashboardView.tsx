@@ -86,6 +86,8 @@ import { fechaEnCurso } from "../utils/propuesta";
 import { espaciosSinMueble } from "../utils/espaciosSinMueble";
 import { contratosSinMueble, type ContratoSinMueble } from "../utils/auditoriaDesfase";
 import { repartirAnchos, type Columna as ColumnaTabla } from "../utils/anchosTabla";
+import { CeldaDeCobro, useCobrosDelErp } from "../components/Integracion/CeldaDeCobro";
+import type { CobroEnElErp } from "../api/integracion";
 import {
   alTocarEnVender, alternarParte, cantidadDe, claseDe, claveDeEspacio, codigoDeParte, codigoVisibleDe, concordancia,
   disponibilidadDeCara, disponibilidadDeEspacio, divisionDe, esDivision, esPieza, estadoDeEspacio, indiceDePartes,
@@ -4572,8 +4574,13 @@ function anchoDeTexto(textos: string[], fuente: string): number {
 function SpacesTable({
   fixtures, isAdmin, query, filter, montajeDe, tarifaDe,
   selectedId, onSelect, sinMontar, titulo, sub, derecha, espaciosDe = commercialFacesOf,
-  unidad = "mes", cobroDe, periodo, enParte, libres, pestanas, suma,
+  unidad = "mes", cobroDe, periodo, enParte, libres, pestanas, suma, cobroErp, onCobroErp,
 }: {
+  /** «Cobro en tu ERP» (integración con el ERP, 2026-11-26): el cobro de esa
+   *  fila que recoge el ERP. Sólo con la integración encendida, una llave
+   *  generada y para quien ve plata; sin esto, la tabla es la de antes. */
+  cobroErp?: (entry: FaceEntry) => CobroEnElErp | undefined;
+  onCobroErp?: () => void;
   /** Con esto, una fila al pie con la suma de la plata de las filas que se
    *  ven (sin las libres ni las reservas, que no se cobran): el rótulo dice
    *  qué se suma. Es la cuenta del «Canon del mes» del Inicio, fila por fila. */
@@ -4748,6 +4755,8 @@ function SpacesTable({
   ];
   // La plata en la unidad de la franja: «Valor al mes» o «Valor total».
   if (isAdmin) pedidas.push({ etiqueta: ROTULO_DEL_VALOR[unidad], ancho: 112, minimo: 112, derecha: true });
+  // El cobro en el ERP, después del valor (cede al último: dice todo en su `title`).
+  if (isAdmin && cobroErp) pedidas.push({ etiqueta: "Cobro en tu ERP", ancho: 300, minimo: 190, cede: 4 });
   // La flecha que abre la ficha.
   pedidas.push({ etiqueta: "", ancho: 30, minimo: 30 });
 
@@ -4964,6 +4973,13 @@ function SpacesTable({
                       : vacio}
                   </td>
                 )}
+                {isAdmin && cobroErp && (
+                  <td style={celda} data-celda-cobro-erp>
+                    {!libre && !entry.reservaHasta && typeof entry.leaseId === "number"
+                      ? <CeldaDeCobro cobro={cobroErp(entry)} onCambio={() => onCobroErp?.()} />
+                      : vacio}
+                  </td>
+                )}
                 <td style={{ ...celda, textAlign: "right", color: "var(--ink-3)" }}>
                   <ChevronRight {...ICONO_TARJETA} style={{ verticalAlign: -3 }} />
                 </td>
@@ -4974,12 +4990,13 @@ function SpacesTable({
         {isAdmin && sumaDeFilas !== null && filtered.length > 0 && (
           <tfoot data-suma-tabla>
             <tr>
-              <td colSpan={columnas.length - 2} style={{ padding: "10px 8px", fontSize: 13, fontWeight: 700, color: "var(--ink-1)", borderTop: "2px solid var(--ink-1)" }}>
+              <td colSpan={columnas.length - 2 - (cobroErp ? 1 : 0)} style={{ padding: "10px 8px", fontSize: 13, fontWeight: 700, color: "var(--ink-1)", borderTop: "2px solid var(--ink-1)" }}>
                 {suma}
               </td>
               <td style={{ padding: "10px 8px", textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 13, color: "var(--ink-1)", borderTop: "2px solid var(--ink-1)" }}>
                 {formatCOP(sumaDeFilas)}
               </td>
+              {cobroErp && <td style={{ borderTop: "2px solid var(--ink-1)" }} />}
               <td style={{ borderTop: "2px solid var(--ink-1)" }} />
             </tr>
           </tfoot>
@@ -6856,6 +6873,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   const cobroDeFila = useCallback(
     (e: FaceEntry) => cobroPorCodigo.get(fullSpaceCode(e.fixture.sede || sede, e.code).toUpperCase()),
     [cobroPorCodigo, sede],
+  );
+  /** «Cobro en tu ERP» (integración, 2026-11-26): por el contrato de la fila. */
+  const cobrosErp = useCobrosDelErp(sede, isAdmin && !soloLaCuenta);
+  const cobroErpDeFila = useCallback(
+    (e: FaceEntry) => (typeof e.leaseId === "number" ? cobrosErp.porContrato.get(e.leaseId) : undefined),
+    [cobrosErp.porContrato],
   );
   /** Las reservas vivas, por su código completo (la ficha las confirma). */
   const reservaPorCodigo = useMemo(
@@ -9322,6 +9345,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
               libres={libresSet}
               unidad={unidad}
               cobroDe={isAdmin ? cobroDeFila : undefined}
+              cobroErp={cobrosErp.activo ? cobroErpDeFila : undefined}
+              onCobroErp={cobrosErp.recargar}
               periodo={periodoIso ?? undefined}
               selectedId={selected?.id ?? null}
               onSelect={revisar}
