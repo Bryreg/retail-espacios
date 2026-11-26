@@ -91,7 +91,7 @@ export function CeldaDeCobro({ cobro, onCambio }: { cobro: CobroEnElErp | undefi
             setHaciendo(false);
           }
         }} data-volver-a-ofrecer={cobro.id}>
-          <RotateCcw size={11} aria-hidden style={{ verticalAlign: -1, marginRight: 3 }} />
+          <RotateCcw size={11} aria-hidden />
           {haciendo ? "…" : "Volver a ofrecer"}
         </button>
       </span>

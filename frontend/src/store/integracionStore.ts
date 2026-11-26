@@ -24,6 +24,11 @@ interface IntegracionState {
 }
 
 let enCurso: Promise<void> | null = null;
+/** Cuándo se leyó: lo que manda el ERP llega mientras la app está abierta
+ *  (el catálogo puede aparecer en medio de la sesión), así que una lectura de
+ *  más de un minuto se repite al volver a pedirla. */
+let leidoEn = 0;
+const VIGENCIA_MS = 60_000;
 
 export const useIntegracion = create<IntegracionState>((set, get) => ({
   disponible: null,
@@ -32,11 +37,12 @@ export const useIntegracion = create<IntegracionState>((set, get) => ({
   enfocarProveedor: (id) => set({ proveedorAEnfocar: id }),
   cargar: (token, otraVez = false) => {
     if (!token) { set({ disponible: false, para: null }); return; }
-    if (!otraVez && get().para === token && (get().disponible !== null || enCurso)) return;
+    const fresco = Date.now() - leidoEn < VIGENCIA_MS;
+    if (!otraVez && get().para === token && (enCurso || (get().disponible !== null && fresco))) return;
     set({ para: token, ...(get().para === token ? {} : { disponible: null }) });
     const pedido = getDisponible()
-      .then((d) => { if (get().para === token) set({ disponible: d }); })
-      .catch(() => { if (get().para === token) set({ disponible: false }); })
+      .then((d) => { leidoEn = Date.now(); if (get().para === token) set({ disponible: d }); })
+      .catch(() => { leidoEn = Date.now(); if (get().para === token) set({ disponible: false }); })
       .finally(() => { if (enCurso === pedido) enCurso = null; });
     enCurso = pedido;
   },

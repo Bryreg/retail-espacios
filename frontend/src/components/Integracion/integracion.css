@@ -48,8 +48,10 @@
 .int-elegido small { font-family: var(--font-mono); font-size: var(--t-2xs); color: var(--ink-3); }
 
 /* La columna de Contratos. */
-.int-cobro { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.int-cobro { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; }
+.int-cobro > svg { flex-shrink: 0; }
+.int-cobro > span { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
 .int-cobro.ok { color: var(--libre-txt); font-weight: 600; }
 .int-cobro.mal { color: var(--ocupado-txt); font-weight: 600; }
 .int-cobro.espera { color: var(--ink-2); }
-.int-cobro button { flex-shrink: 0; height: 22px; padding: 0 7px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-1); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.int-cobro button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; height: 22px; padding: 0 7px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-1); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }

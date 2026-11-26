@@ -52,3 +52,12 @@ export const SLUG_WOMPI_E2E = "wompiprueba";
  * recorridos sigan viendo la app como está en producción: con el chat apagado.
  */
 export const PUERTO_CHAT_E2E = Number(process.env.E2E_PORT_CHAT || PUERTO_E2E + 300);
+
+/**
+ * El QUINTO servidor (2026-11-26): el de la API de integración con el ERP
+ * ENCENDIDA (`INTEGRACION_ERP=1`). Las mismas cuentas que el segundo
+ * (`app_e2e.py`), en el puerto de siempre + 400. Va aparte para que los demás
+ * recorridos sigan viendo la app como está en producción: con la integración
+ * apagada.
+ */
+export const PUERTO_ERP_E2E = Number(process.env.E2E_PORT_ERP || PUERTO_E2E + 400);

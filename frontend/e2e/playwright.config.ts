@@ -19,6 +19,8 @@ const PUERTO_ALTAS = Number(process.env.E2E_PORT_ALTAS || PUERTO + 100);
 const PUERTO_WOMPI = Number(process.env.E2E_PORT_WOMPI || PUERTO + 200);
 /** El del chat de servicio al cliente encendido: `servidor.mjs`. */
 const PUERTO_CHAT = Number(process.env.E2E_PORT_CHAT || PUERTO + 300);
+/** El de la integración con el ERP encendida: `servidor.mjs`. */
+const PUERTO_ERP = Number(process.env.E2E_PORT_ERP || PUERTO + 400);
 
 export default defineConfig({
   testDir: ".",
@@ -80,6 +82,17 @@ export default defineConfig({
       cwd: "..",
       env: { E2E_CHAT: "1" },
       url: `http://127.0.0.1:${PUERTO_CHAT}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+    // El de la integración con el ERP encendida: otra base, otro puerto.
+    {
+      command: "node e2e/servidor.mjs",
+      cwd: "..",
+      env: { E2E_ERP: "1" },
+      url: `http://127.0.0.1:${PUERTO_ERP}/api/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       stdout: "ignore",

@@ -4756,7 +4756,7 @@ function SpacesTable({
   // La plata en la unidad de la franja: «Valor al mes» o «Valor total».
   if (isAdmin) pedidas.push({ etiqueta: ROTULO_DEL_VALOR[unidad], ancho: 112, minimo: 112, derecha: true });
   // El cobro en el ERP, después del valor (cede al último: dice todo en su `title`).
-  if (isAdmin && cobroErp) pedidas.push({ etiqueta: "Cobro en tu ERP", ancho: 300, minimo: 190, cede: 4 });
+  if (isAdmin && cobroErp) pedidas.push({ etiqueta: "Cobro en tu ERP", ancho: 310, minimo: 260, cede: 4 });
   // La flecha que abre la ficha.
   pedidas.push({ etiqueta: "", ancho: 30, minimo: 30 });
 
