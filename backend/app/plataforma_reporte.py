@@ -655,6 +655,11 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
       ``plan_visto`` y ``solicitud_descartada`` -- lo que la operadora hizo con
       el plan de ESTE cliente, sólo desde que se fundó.
 
+    * ``mensajes`` (2026-11-25) -- la bandeja del chat de servicio: alcanza
+      siempre. ``mensajes_cliente``, ``mensaje_respuesta`` y
+      ``mensaje_resuelto`` -- la conversación de ESTE cliente, sólo desde que
+      se fundó.
+
     Cualquier acción que no esté en esa lista NO alcanza: una acción nueva sin
     su rama acá quedaría sin declarar en el reporte del titular, que es
     exactamente lo que este módulo existe para impedir."""
@@ -682,6 +687,18 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
         periodo = f.periodo or ""
         if f.accion in ("metricas", "adopcion", "clientes", "cobros", "cobranza"):
             alcanza = True
+        elif f.accion == "mensajes":
+            # La bandeja del chat de servicio (2026-11-25): la lista de los
+            # supermercados que escribieron, con el comienzo del último
+            # mensaje. Barre a todos, como `clientes`.
+            alcanza = True
+        elif f.accion in ("mensajes_cliente", "mensaje_respuesta", "mensaje_resuelto"):
+            # Lo que la operadora leyó, respondió o dio por resuelto en la
+            # conversación de ESTE cliente (`periodo="<slug>:<YYYY-MM>"`), y
+            # no en la de quien tuvo el mismo código antes.
+            alcanza = periodo.startswith(f"{slug}:") and not (
+                creado is not None and _como_utc(f.en) < creado
+            )
         elif f.accion == "planes":
             # El plan de todos y las solicitudes de activación (2026-11-23):
             # barre a todos, como `cobros`.

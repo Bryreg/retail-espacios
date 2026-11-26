@@ -6,7 +6,8 @@ uso (`services/cuentas_inactivas.py`).
 **Qué se va**: la base `recabra_<slug>`, la fila de `clientes`, las membresías
 y las invitaciones de ese slug, su estado de cuenta, sus fundaciones, sus fotos
 mensuales por cliente, su aviso de inactividad, su suscripción y su historial
-de estados sin suscripción, su plan y sus solicitudes de activación. Las cuatro
+de estados sin suscripción, su plan y sus solicitudes de activación, y su
+conversación con servicio al cliente con sus mensajes y adjuntos. Las cuatro
 primeras NO son limpieza: un cliente nuevo que alguna vez tome el mismo slug
 heredaría miembros, invitaciones pendientes y hasta una suspensión ajena.
 
@@ -46,6 +47,7 @@ def borrar_archivado(slug: str) -> str:
     from app.models.plataforma import EstadoCliente, Fundacion, SnapshotMetricas
     from app.plataforma_estado import invalidar_cache_estado
     from app.services.cobranza import olvidar_cliente as olvidar_cliente_en_cobranza
+    from app.services.chat_de_servicio import olvidar_cliente as olvidar_cliente_en_el_chat
     from app.services.plan import olvidar_cliente as olvidar_cliente_en_planes
 
     reg = sesion_registro()
@@ -105,6 +107,9 @@ def borrar_archivado(slug: str) -> str:
         olvidar_cliente_en_cobranza(reg, slug_real)
         # Su plan, su historial de planes y sus solicitudes de activación.
         olvidar_cliente_en_planes(reg, slug_real)
+        # Su conversación con servicio al cliente, sus mensajes y sus adjuntos
+        # (comprobantes): datos personales y bancarios, no constancia contable.
+        olvidar_cliente_en_el_chat(reg, slug_real)
         if fila is not None:
             reg.delete(fila)
         reg.commit()

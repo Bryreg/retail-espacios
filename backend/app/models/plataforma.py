@@ -126,7 +126,9 @@ class BitacoraPlataforma(Base):
     # de una persona (auditoría P1-14): "titular_export" | "titular_supresion"
     # | "titulares" (la lista de constancias). El plan (2026-11-23): "planes"
     # (barre a todos) | "plan" | "plan_activado" | "plan_visto" |
-    # "solicitud_descartada". Toda acción
+    # "solicitud_descartada". El chat de servicio (2026-11-25): "mensajes"
+    # (la bandeja, barre a todos) | "mensajes_cliente" | "mensaje_respuesta" |
+    # "mensaje_resuelto". Toda acción
     # nueva necesita su rama en `plataforma_reporte._accesos_del_cliente`.
     accion = Column(String, nullable=False, default="metricas")
     # El período consultado, "YYYY-MM". Es el QUÉ de la línea: sin él, saber

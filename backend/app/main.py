@@ -22,6 +22,7 @@ from app.routers import copia as copia_routes
 from app.routers import suscripcion as suscripcion_routes
 from app.routers import plan as plan_routes
 from app.routers import pago_en_linea as pago_en_linea_routes
+from app.routers import chat as chat_routes
 from app.routers import plataforma as plataforma_routes
 from app.routers import participaciones as participaciones_routes
 from app.routers import planogramas as planogramas_routes
@@ -57,6 +58,9 @@ from app.models import indices as indices_models  # noqa: F401
 # El aviso previo al archivado de una cuenta sin uso (una tabla nueva del
 # registro, `services/cuentas_inactivas.py`, apagado por defecto). Mismo propósito.
 from app.models import inactividad as inactividad_models  # noqa: F401
+# El chat de servicio al cliente (tres tablas nuevas del registro,
+# `services/chat_de_servicio.py`, apagado por defecto). Mismo propósito.
+from app.models import chat as chat_models  # noqa: F401
 
 logger = logging.getLogger("retail.main")
 
@@ -814,6 +818,11 @@ app.include_router(alta_routes.router,       prefix="/api")
 # después de todas las literales (`test_d42`).
 app.include_router(titulares_routes.router,  prefix="/api")
 app.include_router(plataforma_routes.router, prefix="/api")
+# El chat de servicio al cliente (2026-11-25, `routers/chat.py`): el dueño
+# escribe desde «Ayuda» (`/clientes/mi-chat…`) y la operadora responde desde la
+# consola (`/plataforma/mensajes…`). Apagado (`CHAT_DE_SERVICIO`), todo 404.
+# DESPUÉS de plataforma: sus rutas paramétricas no van antes que `/tendencia`.
+app.include_router(chat_routes.router, prefix="/api")
 app.include_router(spaces.router,        prefix="/api")
 app.include_router(suppliers.router,     prefix="/api")
 app.include_router(dashboard.router,     prefix="/api")

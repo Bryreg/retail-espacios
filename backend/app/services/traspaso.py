@@ -76,6 +76,10 @@ TABLAS_DEL_REGISTRO = frozenset({
     # de la plataforma, como `pagos_cobro`. Ni se copian ni se vacían, y se
     # conservan al borrar el cliente (constancia contable).
     "pagos_en_linea",
+    # El chat de servicio al cliente (2026-11-25, `models/chat.py`): la
+    # conversación de cada supermercado con RECABRA, sus mensajes y sus
+    # adjuntos. Del registro; se BORRAN con el cliente (`services/baja.py`).
+    "conversaciones_de_servicio", "mensajes_de_servicio", "adjuntos_de_servicio",
 })
 
 # Las de NEGOCIO de un supermercado: lo que se copia. Incluye la configuración
