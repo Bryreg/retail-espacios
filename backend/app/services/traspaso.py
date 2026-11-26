@@ -137,8 +137,8 @@ TABLAS_DEL_CLIENTE = frozenset({
     "correos_pendientes",
     # Lo que manda el ERP del supermercado por la API de integración
     # (2026-11-26, `models/integracion.py`): su catálogo de productos, sus
-    # ventas por proveedor, sede y día, y la respuesta a cada cobro. Sin
-    # claves foráneas.
+    # ventas por proveedor, sede y día, y la respuesta a cada cobro (que
+    # cuelga de `space_leases`, que viaja con ella).
     "productos_del_erp", "ventas_del_erp", "cobros_al_erp",
 })
 

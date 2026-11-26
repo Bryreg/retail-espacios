@@ -20,7 +20,7 @@ agrega a una tabla que ya existía):
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, Date, DateTime, Float, Index, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint
 
 from app.database import Base
 
@@ -115,7 +115,9 @@ class CobroAlErp(Base):
     __table_args__ = (UniqueConstraint("lease_id", "periodo", name="uq_cobro_al_erp"),)
 
     id = Column(Integer, primary_key=True)
-    lease_id = Column(Integer, nullable=False, index=True)
+    # Con su clave foránea: el borrado de la sede de ejemplo baja por ellas
+    # (`services/sede_de_ejemplo.py`, `tests/test_sede_de_ejemplo.py`).
+    lease_id = Column(Integer, ForeignKey("space_leases.id"), nullable=False, index=True)
     periodo = Column(String, nullable=False)  # AAAA-MM
     estado = Column(String, nullable=False)  # registrado | rechazado
     documento = Column(String, nullable=True)

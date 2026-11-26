@@ -2079,7 +2079,9 @@ la nota de cuándo llegaron y, si faltan días, cuántos y cuáles (en rojo). La
 quiere y **siempre lo guarda ella**; la regla del corte (período terminado, no se recarga) no cambió.
 Sin NIT, la fila lo dice y «Ponerlo» lleva al proveedor.
 
-**Cobros** (`cobros_al_erp`, base del cliente: sólo la respuesta del ERP; sin fila, `pendiente`).
+**Cobros** (`cobros_al_erp`, base del cliente: sólo la respuesta del ERP, con clave foránea a
+`space_leases`; sin fila, `pendiente`). Las ventas de la sede de ejemplo se borran con ella
+(`TABLAS_POR_SEDE`).
 Uno por contrato y por mes, id estable `<lease_id>-<AAAAMM>`. **El valor sale de la cuenta del canon
 de la app, nada inventado**: un contrato de valor fijo, `al_peso(devengado_del_contrato(...))` con el
 tramo de `historial.tramo_devengado` (lo cancelado hasta su baja; lo reemplazado no) — la misma
