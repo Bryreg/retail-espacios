@@ -2195,7 +2195,7 @@ export default function Dashboard() {
       {/* «Ayuda»: el chat de servicio al cliente, fijo abajo a la derecha.
           Convive con el «?» de la guía de cada pantalla. A quien no es dueño ni
           se le pide el pedazo. */}
-      {rolDeLaCuenta !== "admin" && rolDeLaCuenta !== "worker" && (
+      {rolDeLaCuenta === "owner" && (
         <Suspense fallback={null}>
           <BotonAyuda />
         </Suspense>

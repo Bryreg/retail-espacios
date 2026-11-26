@@ -38,9 +38,10 @@ export default function BotonAyuda({ enBloqueo = false }: { enBloqueo?: boolean 
 
   useEffect(() => {
     const chat = useChatStore.getState();
-    // Un administrador o un trabajador ni pregunta. Una sesión vieja sin el
-    // rol guardado pregunta: el servidor contesta 403 si no es el dueño.
-    if (!token || plataforma || rol === "admin" || rol === "worker") {
+    // Sólo el dueño pregunta (un pedido; con el chat apagado, un 404 y deja de
+    // preguntar). Un administrador, un trabajador o una sesión vieja sin el rol
+    // guardado ni pregunta: el dueño de una sesión así lo ve al volver a entrar.
+    if (!token || plataforma || rol !== "owner") {
       chat.setDisponible(false);
       return;
     }

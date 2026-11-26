@@ -2055,7 +2055,10 @@ sesión en la cabecera (nunca un token en la dirección) y los muestra desde la 
 línea. Lo que responde RECABRA no cuenta.
 
 **Sin tiempo real.** El panel abierto pregunta cada 15 s; el botón «Ayuda», cada 2 minutos y al
-volver a la pestaña (`GET /api/clientes/mi-chat/sin-leer`), y muestra un punto con lo sin leer. La
+volver a la pestaña (`GET /api/clientes/mi-chat/sin-leer`), y muestra un punto con lo sin leer.
+Sólo pregunta una sesión con `rolCliente === "owner"`; con el chat apagado ese primer pedido contesta
+404 y el botón deja de preguntar (es la única diferencia observable con el chat apagado: un pedido
+404 por carga, sólo en la app del dueño; ninguna pantalla cambia). La
 consola: la bandeja cada 30 s, la conversación abierta cada 15 s, el número de «Mensajes» cada
 minuto (`/plataforma/mensajes/resumen`, sólo cuántas: no anota).
 
