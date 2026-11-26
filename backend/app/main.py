@@ -817,6 +817,9 @@ app.include_router(alta_routes.router,       prefix="/api")
 # y ANTES de plataforma: la ruta del detalle (`/clientes/{slug}/detalle`) va
 # después de todas las literales (`test_d42`).
 app.include_router(titulares_routes.router,  prefix="/api")
+# Las dos rutas literales de Mensajes (el chat de servicio): antes que las
+# paramétricas de plataforma (`test_d42`). El resto del chat, más abajo.
+app.include_router(chat_routes.router_consola_literal, prefix="/api")
 app.include_router(plataforma_routes.router, prefix="/api")
 # El chat de servicio al cliente (2026-11-25, `routers/chat.py`): el dueño
 # escribe desde «Ayuda» (`/clientes/mi-chat…`) y la operadora responde desde la

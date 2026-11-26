@@ -102,8 +102,13 @@ def test_apagado_todas_las_rutas_contestan_404(client, monkeypatch):
     ):
         r = getattr(client, metodo)(ruta, headers=cab)
         assert r.status_code == 404, (ruta, r.status_code)
-    # Y sin sesión, también 404 (no 401): la ruta no existe.
-    assert client.get("/api/clientes/mi-chat").status_code == 404
+    # Un administrador y un trabajador, también 404 (no 403): la ruta no existe.
+    admin = miembro(client, "mercadonuevo", "beto@mercado.example", "admin")
+    trabajador = miembro(client, "mercadonuevo", "tito@mercado.example", "worker")
+    for cab in (admin, trabajador):
+        assert client.get("/api/clientes/mi-chat", headers=cab).status_code == 404
+    # Sin sesión, el 401 de siempre.
+    assert client.get("/api/clientes/mi-chat").status_code == 401
 
 
 @pytest.mark.parametrize("valor,prendido", [

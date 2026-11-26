@@ -2020,7 +2020,8 @@ por el chat» y la bandeja «Mensajes» de la consola. **Programado y APAGADO.**
 
 **El interruptor.** `CHAT_DE_SERVICIO` en `1`/`true`/`si`/`sí`/`on` lo enciende (`render.yaml`,
 `sync: false`). Apagado, la app y la consola son exactamente las de antes y TODAS las rutas del chat
-contestan 404 antes de mirar la sesión (`routers/chat.py`, dependencia del router). Se enciende
+contestan 404 a toda sesión válida, antes de mirar el rol (`routers/chat.py`, dependencia del
+router; sin sesión, el 401 de siempre, como pide `test_montaje_enlace`). Se enciende
 cuando la política publicada diga qué se guarda del chat (párrafo propuesto, sin tocar los textos
 legales; `docs/operacion.md` §19).
 

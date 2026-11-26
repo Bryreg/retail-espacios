@@ -141,6 +141,8 @@ def test_el_token_no_abre_ningun_otro_endpoint(client, admin):
         # El pago en línea (2026-11-25): la vuelta de Wompi pregunta por la
         # referencia del intento.
         "referencia": "RCB-0",
+        # El chat de servicio al cliente (2026-11-25): un adjunto.
+        "adjunto_id": "1",
     }
     # Lo abierto a propósito, escrito acá para que agregar algo público sea una
     # decisión visible y no un test que se acomoda solo.

@@ -22,8 +22,9 @@ De la consola (``require_operador``, bajo ``/api/plataforma``):
 * ``POST /api/plataforma/mensajes/{slug}`` — responder (constancia).
 * ``POST /api/plataforma/mensajes/{slug}/resuelto`` — «Marcar resuelto».
 
-Con el chat apagado (``CHAT_DE_SERVICIO`` sin encender) todas contestan 404
-ANTES de mirar la sesión: no existen.
+Con el chat apagado (``CHAT_DE_SERVICIO`` sin encender) todas contestan 404 a
+cualquier sesión válida, antes de mirar el rol: no existen. Sin sesión, el 401
+de siempre.
 """
 from typing import Optional
 from urllib.parse import quote
@@ -31,6 +32,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session
 
+from app.auth import require_auth
 from app.database import get_db
 from app.routers.derechos import require_owner
 from app.routers.plataforma import require_operador
@@ -38,12 +40,21 @@ from app.services import chat_de_servicio as servicio
 from app.services.subidas import leer_con_tope
 
 
-def exige_encendido() -> None:
+def exige_encendido(_rol: str = Depends(require_auth)) -> None:
+    """Apagado, 404 a toda sesión válida (dueño, administrador, trabajador,
+    operadora): la ruta no existe. Va DESPUÉS de comprobar la sesión —un token
+    vencido o de otro uso, como el enlace de montaje, recibe el 401 de
+    siempre (`test_montaje_enlace`)— y ANTES de mirar el rol."""
     if not servicio.encendido():
         raise HTTPException(status_code=404, detail="Not Found")
 
 
 router = APIRouter(tags=["chat de servicio"], dependencies=[Depends(exige_encendido)])
+#: Las dos rutas LITERALES de la consola van en un router aparte, incluido
+#: ANTES que el de plataforma: en `/api/plataforma` las literales se declaran
+#: antes que las paramétricas (`test_d42`), y las paramétricas del chat van
+#: después de `/tendencia` (`test_t27`), en `router`, incluido después.
+router_consola_literal = APIRouter(tags=["chat de servicio"], dependencies=[Depends(exige_encendido)])
 
 
 def _chat(hacer):
@@ -123,12 +134,12 @@ async def mi_chat_escribir(
 
 # ─── La consola de la operadora ──────────────────────────────────────────────
 
-@router.get("/plataforma/mensajes/resumen")
+@router_consola_literal.get("/plataforma/mensajes/resumen")
 def consola_resumen(email: str = Depends(require_operador)):
     return servicio.resumen_para_la_consola()
 
 
-@router.get("/plataforma/mensajes")
+@router_consola_literal.get("/plataforma/mensajes")
 def consola_bandeja(email: str = Depends(require_operador)):
     from app.plataforma_metricas import periodo_actual
 
