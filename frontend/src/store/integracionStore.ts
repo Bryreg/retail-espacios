@@ -38,7 +38,10 @@ export const useIntegracion = create<IntegracionState>((set, get) => ({
   cargar: (token, otraVez = false) => {
     if (!token) { set({ disponible: false, para: null }); return; }
     const fresco = Date.now() - leidoEn < VIGENCIA_MS;
-    if (!otraVez && get().para === token && (enCurso || (get().disponible !== null && fresco))) return;
+    // Apagada (404) no se vuelve a preguntar en la sesión: a lo sumo UN pedido
+    // por carga, y sólo cuando una pantalla que la usa se abre.
+    const apagada = get().disponible === false;
+    if (!otraVez && get().para === token && (enCurso || apagada || (get().disponible !== null && fresco))) return;
     set({ para: token, ...(get().para === token ? {} : { disponible: null }) });
     const pedido = getDisponible()
       .then((d) => { leidoEn = Date.now(); if (get().para === token) set({ disponible: d }); })
@@ -48,10 +51,13 @@ export const useIntegracion = create<IntegracionState>((set, get) => ({
   },
 }));
 
-/** Lo de arriba, pedido con la sesión de ahora. `null` mientras no se sabe. */
-export function useDisponible(): Disponible | false | null {
+/** Lo de arriba, pedido con la sesión de ahora. `null` mientras no se sabe.
+ *  `pedir` en falso: no se pregunta (la pantalla que lo usa no está a la vista)
+ *  y se contesta `null`, así el Inicio no hace ningún pedido de más. */
+export function useDisponible(pedir = true): Disponible | false | null {
   const token = useAuthStore((s) => s.token);
   const cargar = useIntegracion((s) => s.cargar);
-  useEffect(() => { cargar(token); }, [token, cargar]);
-  return useIntegracion((s) => (s.para === token ? s.disponible : null));
+  useEffect(() => { if (pedir) cargar(token); }, [token, cargar, pedir]);
+  const d = useIntegracion((s) => (s.para === token ? s.disponible : null));
+  return pedir ? d : null;
 }

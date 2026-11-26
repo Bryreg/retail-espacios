@@ -18,7 +18,7 @@ import "./integracion.css";
  * y el servidor le contesta 403). No hay «Enviar»: el ERP recoge y contesta.
  */
 export function useCobrosDelErp(sede: string, isAdmin: boolean) {
-  const disponible = useDisponible();
+  const disponible = useDisponible(isAdmin);
   const activo = isAdmin && !!disponible && disponible.llaves && !!sede;
   const [cobros, setCobros] = useState<CobroEnElErp[]>([]);
   const [vuelta, setVuelta] = useState(0);

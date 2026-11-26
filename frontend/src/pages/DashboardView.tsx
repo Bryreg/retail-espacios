@@ -6875,7 +6875,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     [cobroPorCodigo, sede],
   );
   /** «Cobro en tu ERP» (integración, 2026-11-26): por el contrato de la fila. */
-  const cobrosErp = useCobrosDelErp(sede, isAdmin && !soloLaCuenta);
+  // Sólo con la pestaña Contratos a la vista: el Inicio no pregunta nada.
+  const cobrosErp = useCobrosDelErp(sede, isAdmin && !soloLaCuenta && pestanaInd === "contratos");
   const cobroErpDeFila = useCallback(
     (e: FaceEntry) => (typeof e.leaseId === "number" ? cobrosErp.porContrato.get(e.leaseId) : undefined),
     [cobrosErp.porContrato],

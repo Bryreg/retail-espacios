@@ -2032,7 +2032,9 @@ una llave de RECABRA) y no hay «Enviar» (el ERP recoge y contesta). **Programa
 Apagada, todas las rutas (`/api/integracion/v1/…` y `/api/integracion/app/…`) contestan 404 a una
 sesión o llave válida (sin credencial, 401) y ninguna pantalla cambia: la tarjeta, el NIT, el
 buscador, la propuesta del corte y la columna piden `GET /integracion/app/disponible`, reciben 404 y
-no dibujan nada. No se ata a ningún plan (decisión de precio pendiente del dueño).
+no dibujan nada; ese pedido sale a lo sumo UNA vez por sesión y sólo al abrir Ajustes, un planograma,
+un corte por cargar o Indicadores › Contratos (el Inicio no pregunta: `sitio-publico.e2e.ts` exige
+cero pedidos rechazados en «/»). No se ata a ningún plan (decisión de precio pendiente del dueño).
 
 **Las llaves** (`services/integracion_erp.py`, `routers/integracion.py`). Sólo el DUEÑO
 (`require_owner`): `rcb_` + 256 bits al azar, se muestra una vez, se guarda su SHA-256 (búsqueda por
