@@ -11,6 +11,11 @@ Rutas efectivas ``/api/planogramas/…``. No confundir con
   muebles internos. Cambiar quién publica: sólo administración.
 · Los GET reciben sus datos por query, nunca por ruta (el barrido del token de
   montaje los cubre, y un código con ``#`` o ``/`` no rompe la URL).
+· **El plan** (2026-11-26): guardar un planograma —borrador, publicar,
+  destinos, quién publica— es del plan pago (``exige_plan_pago_para_planogramas``:
+  402 con ``X-Plan: gratis``). Leer, descartar un borrador, la guía de una
+  versión ya publicada y su revisión siguen en gratis: lo que ya había se ve
+  y sigue corriendo (las excusas, en ``tests/test_compuerta_del_plan.py``).
 · La lógica vive en ``services/planogramas.py`` (sin commit). Acá se anota la
   bitácora, se hace commit y DESPUÉS se arma la respuesta.
 """
@@ -27,6 +32,7 @@ from sqlalchemy.orm import Session
 from app.auth import create_guia_token, dias_del_enlace_de_guia, require_admin, require_auth
 from app.clientes import Cliente, cliente_del_pedido
 from app.database import get_db
+from app.plan import exige_plan_pago_para_planogramas
 from app.services import guia as guia_servicio
 from app.services import planogramas as servicio
 from app.services import supervision_planogramas as supervision
@@ -160,7 +166,7 @@ def leer_destinos(
 
 # ─── Escrituras ───────────────────────────────────────────────────────────────
 
-@router.put("/borrador")
+@router.put("/borrador", dependencies=[Depends(exige_plan_pago_para_planogramas)])
 def guardar_borrador(
     cuerpo: BorradorIn,
     request: Request,
@@ -178,7 +184,7 @@ def guardar_borrador(
     return servicio.bloque(db, cara, rol)
 
 
-@router.post("/publicar")
+@router.post("/publicar", dependencies=[Depends(exige_plan_pago_para_planogramas)])
 def publicar(
     cuerpo: PublicarIn,
     request: Request,
@@ -215,7 +221,7 @@ def descartar(
     return servicio.bloque(db, cara, rol)
 
 
-@router.post("/destinos", status_code=201)
+@router.post("/destinos", status_code=201, dependencies=[Depends(exige_plan_pago_para_planogramas)])
 def crear_destino(
     cuerpo: DestinoIn,
     request: Request,
@@ -230,7 +236,7 @@ def crear_destino(
     return servicio.destino_out(d)
 
 
-@router.patch("/destinos/{destino_id}")
+@router.patch("/destinos/{destino_id}", dependencies=[Depends(exige_plan_pago_para_planogramas)])
 def cambiar_destino(
     destino_id: int,
     cuerpo: CambioDeDestinoIn,
@@ -250,6 +256,8 @@ def poner_ajustes(
     cuerpo: AjustesIn,
     request: Request,
     rol: str = Depends(require_admin),
+    # Después del rol: un trabajador recibe el 403 de siempre, no un 402.
+    _plan: None = Depends(exige_plan_pago_para_planogramas),
     db: Session = Depends(get_db),
 ):
     """Quién publica: sólo administración, o también el equipo."""
