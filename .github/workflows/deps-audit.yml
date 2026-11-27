@@ -22,6 +22,12 @@ on:
     - cron: "17 13 * * 1"
   workflow_dispatch:
 
+# Un cambio nuevo en un PR cancela la auditoría anterior de ESE PR (minutos de
+# GitHub, 2026-11-27: ver la cabecera de deploy.yml).
+concurrency:
+  group: ci-auditoria-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   python:
     name: pip-audit (backend)
