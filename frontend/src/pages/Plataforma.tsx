@@ -1040,8 +1040,8 @@ export default function Plataforma() {
                     onSuscripcion={cobros.recargar}
                   />
                   <p className="plat-nota">
-                    Un supermercado que se funda por el autoservicio nace en <b>plan gratis</b>: todo menos contratos y
-                    reservas. Su dueño pide la activación desde la app y llega un correo aquí. Cuando entra la
+                    Un supermercado que se funda por el autoservicio nace en <b>plan gratis</b>: el plano, los muebles y
+                    el equipo; contratos, reservas, planogramas y la integración con el ERP son del plan pago. Su dueño pide la activación desde la app y llega un correo aquí. Cuando entra la
                     transferencia, <b>Activar plan</b> registra la suscripción y lo pasa a pago en un paso. Los
                     clientes de antes están completos sin haber pasado por aquí.
                   </p>

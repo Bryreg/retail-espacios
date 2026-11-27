@@ -1,5 +1,6 @@
 """El plan del cliente y LA COMPUERTA: en plan gratis no se hacen contratos ni
-reservas (2026-11-23).
+reservas (2026-11-23), ni se guardan planogramas ni se usa la integración con el
+ERP (decisión del dueño, 2026-11-26).
 
 Módulo de contrato, como ``plataforma_estado.py``: lo usan la compuerta de cada
 ruta que escribe contratos, el alta, la consola y la pantalla. El plan vive en
@@ -22,7 +23,7 @@ import time
 
 from fastapi import Depends, HTTPException, Request
 
-from app.auth import require_admin
+from app.auth import require_admin, require_auth
 from app.clientes import Cliente, cliente_del_pedido
 # Registra las tablas en `Base.metadata` antes de `create_all()`.
 from app.models import plan as _tablas  # noqa: F401
@@ -40,6 +41,27 @@ CABECERA_PLAN = "X-Plan"
 CONTRATOS_SON_DEL_PLAN_PAGO = (
     "Los contratos y las reservas son del plan pago: activa el plan para guardarlos. "
     "Lo que armaste sigue en pantalla."
+)
+
+#: Lo mismo para los planogramas (2026-11-26): se arman y se ven en pantalla;
+#: guardarlos o publicarlos es del plan pago. Lo lee también un trabajador del
+#: equipo que planifica: sin montos.
+PLANOGRAMAS_SON_DEL_PLAN_PAGO = (
+    "Guardar el planograma es del plan pago: activa el plan para guardarlo. "
+    "Lo que armaste sigue en pantalla."
+)
+
+#: La integración con el ERP (2026-11-26): generar una llave, desde la app.
+INTEGRACION_ES_DEL_PLAN_PAGO = (
+    "La integración con el ERP es del plan pago: activa el plan para generar una llave."
+)
+
+#: La API con llave (``/api/integracion/v1/…``) en plan gratis: lo lee quien
+#: prueba en Postman o el programador del ERP, que no ve la pantalla.
+INTEGRACION_API_ES_DEL_PLAN_PAGO = (
+    "La integración es del plan pago y este supermercado está en plan gratis. "
+    "La llave vuelve a servir cuando el dueño active el plan en RECABRA. "
+    "GET /estado contesta igual y dice el plan."
 )
 
 # El plan se pregunta en cada escritura de contratos y en cada carga de la
@@ -91,19 +113,20 @@ def limpiar_cache_plan() -> None:
         _cache.clear()
 
 
-def rechazo_por_plan() -> HTTPException:
+def rechazo_por_plan(detalle: str = CONTRATOS_SON_DEL_PLAN_PAGO) -> HTTPException:
     return HTTPException(
         status_code=402,
-        detail=CONTRATOS_SON_DEL_PLAN_PAGO,
+        detail=detalle,
         headers={CABECERA_PLAN: PLAN_GRATIS},
     )
 
 
-def exigir_plan_pago(cliente: Cliente) -> None:
+def exigir_plan_pago(cliente: Cliente, detalle: str = CONTRATOS_SON_DEL_PLAN_PAGO) -> None:
     """La compuerta, para el camino que no puede ser una dependencia (una ruta
-    que sólo A VECES toca un contrato: la nota del espacio)."""
+    que sólo A VECES toca un contrato: la nota del espacio; la llave de la
+    integración, que pide ser dueño antes)."""
     if es_gratis(cliente.slug):
-        raise rechazo_por_plan()
+        raise rechazo_por_plan(detalle)
 
 
 # ─── Las dependencias ─────────────────────────────────────────────────────────
@@ -143,6 +166,19 @@ def deja_dar_de_baja() -> bool:
     por defecto: en plan gratis los contratos se ven y siguen corriendo, y no se
     tocan. Decisión del dueño (queda anotada en el informe del lanzamiento)."""
     return (os.getenv("PLAN_GRATIS_DEJA_CANCELAR") or "").strip().lower() in ("1", "true", "si", "sí", "on")
+
+
+def exige_plan_pago_para_planogramas(
+    rol: str = Depends(require_auth),
+    cliente: Cliente = Depends(cliente_del_pedido),
+) -> None:
+    """Toda ruta que GUARDA un planograma (2026-11-26): el borrador, publicar,
+    los destinos y quién publica. Pide ``require_auth`` y no ``require_admin``:
+    el equipo también planifica si la dueña lo habilitó, y el permiso fino lo
+    sigue mirando el servicio. Lo que ya existía se sigue leyendo y su guía
+    publicada sigue corriendo: esas rutas no la llevan (ver
+    ``tests/test_compuerta_del_plan.py``, ``SIN_COMPUERTA_PLANOGRAMAS``)."""
+    exigir_plan_pago(cliente, PLANOGRAMAS_SON_DEL_PLAN_PAGO)
 
 
 def exige_plan_para_dar_de_baja(

@@ -75,7 +75,11 @@ const hijo = spawn(python, ["-m", "uvicorn", ...queApp, "--host", "127.0.0.1", "
     // para transferir DE PRUEBA. El precio queda SIN configurar a propósito:
     // el recorrido comprueba que la pantalla no inventa un número.
     ...(conAltas ? { OPERADOR_EMAILS: OPERADORA_E2E, PLAN_PRECIO_COP: "", PLAN_AL_FUNDAR: "", SEDE_DE_EJEMPLO: "",
-      PLAN_MOSTRAR_TRANSFERENCIA: "", COBRO_INSTRUCCIONES_TRANSFERENCIA: TRANSFERENCIA_E2E } : {}),
+      PLAN_MOSTRAR_TRANSFERENCIA: "", COBRO_INSTRUCCIONES_TRANSFERENCIA: TRANSFERENCIA_E2E,
+      // Todos los recorridos fundan desde 127.0.0.1: con el tope por conexión
+      // de producción (3 en 24 h) el cuarto supermercado quedaba en lista de
+      // espera. Los topes del alta los prueba `tests/test_alta_tope_diario.py`.
+      ALTAS_POR_IP_DIA: "0", ALTAS_POR_DIA: "500" } : {}),
     // El del pago en línea: los dos precios y las llaves ficticias de prueba.
     ...(conWompi ? WOMPI_E2E : {}),
     // El del chat de servicio al cliente: encendido. En los demás, apagado

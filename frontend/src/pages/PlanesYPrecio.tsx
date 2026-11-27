@@ -118,8 +118,8 @@ export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReint
       {plan && activo && (
         <section className="planes-activo" data-plan-activo>
           <p>
-            <b>Tu plan pago está activo.</b> Puedes registrar contratos y reservas, además de todo lo del plan
-            gratis: el plano, los muebles, las tarifas, el equipo y los planogramas.
+            <b>Tu plan pago está activo.</b> Puedes registrar contratos y reservas y armar planogramas, además de
+            todo lo del plan gratis: el plano, los muebles, las tarifas y el equipo.
           </p>
           <p>Lo que pactaste con RECABRA, tus cuentas de cobro y cómo pagar están en Ajustes › Cuenta.</p>
           <div className="plan-acciones" style={{ justifyContent: "flex-start" }}>
@@ -133,8 +133,9 @@ export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReint
       {plan && !activo && (
         <>
           <p className="planes-nota">
-            RECABRA tiene dos planes. Con el <b>plan gratis</b> preparas todo. El <b>plan pago</b> hace falta para
-            guardar contratos y reservas.
+            RECABRA tiene dos planes. Con el <b>plan gratis</b> dibujas el plano y los muebles y conoces el sistema.
+            El <b>plan pago</b> hace falta para guardar contratos, reservas y planogramas
+            {plan.incluye_pago?.some((x) => x.includes("ERP")) ? " y para la integración con el ERP" : ""}.
           </p>
 
           <div className="planes-tarjetas">
@@ -212,8 +213,8 @@ export function VistaDePlanes({ plan, leyendo, pidiendo, error, onPedir, onReint
               <span>
                 <b>Solicitud enviada el {fechaCorta(pedida.enviada_el)}.</b>{" "}
                 {plan.duena
-                  ? "RECABRA te escribe a tu correo para seguir. Apenas se active, vas a poder guardar contratos."
-                  : "La pidió el dueño; apenas RECABRA la active, vas a poder guardar contratos."}
+                  ? "RECABRA te escribe a tu correo para seguir. Apenas se active, vas a poder guardar contratos y planogramas."
+                  : "La pidió el dueño; apenas RECABRA la active, vas a poder guardar contratos y planogramas."}
               </span>
             </div>
           )}

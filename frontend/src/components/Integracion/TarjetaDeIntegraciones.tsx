@@ -6,6 +6,7 @@ import {
 } from "../../api/integracion";
 import { useAuthStore } from "../../store/authStore";
 import { useIntegracion } from "../../store/integracionStore";
+import { abrirActivarElPlan } from "../Plan/usePlan";
 import "./integracion.css";
 
 /**
@@ -17,6 +18,11 @@ import "./integracion.css";
  *
  * Sólo el DUEÑO (el servidor lo exige: `require_owner`). Con la integración
  * apagada la tarjeta pide una vez, recibe 404 y no dibuja nada.
+ *
+ * **En plan gratis** (2026-11-26: la integración es del plan pago, sin costo
+ * aparte) se ve igual y lo explica: no ofrece generar una llave sino «Activar
+ * el plan». Las llaves de antes (quien bajó de pago a gratis) se ven, dicen que
+ * no sirven hasta volver a pago, y se pueden revocar.
  */
 export default function TarjetaDeIntegraciones({ titulo }: { titulo: React.CSSProperties }) {
   const token = useAuthStore((s) => s.token);
@@ -51,6 +57,7 @@ export default function TarjetaDeIntegraciones({ titulo }: { titulo: React.CSSPr
     ) : null;
   }
 
+  const gratis = t.plan === "gratis";
   const usada = t.llaves.some((l) => l.ultimo_uso_en);
   const usoMasReciente = t.llaves.map((l) => l.ultimo_uso_en).filter(Boolean).sort().pop() ?? null;
   const r = t.recibido;
@@ -137,14 +144,24 @@ export default function TarjetaDeIntegraciones({ titulo }: { titulo: React.CSSPr
             <span>El sistema de inventario, ventas y contabilidad de tu supermercado</span>
           </div>
           <div className="int-cab-der">
-            {usada
+            {gratis
+              ? <span className="int-chip" data-estado-conexion="plan-pago">Del plan pago</span>
+              : usada
               ? <span className="int-chip ok" data-estado-conexion="conectado"><Check size={13} aria-hidden /> Conectado</span>
               : <span className="int-chip" data-estado-conexion="sin-conectar">Sin conectar</span>}
             {usoMasReciente && <small>último pedido {cuando(usoMasReciente)}</small>}
           </div>
         </div>
 
-        {t.llaves.length === 0 && !nueva && (
+        {gratis && (
+          <p className="aj-nota" style={{ margin: 0 }} data-integracion-plan-gratis>
+            La integración con el ERP es del plan pago, sin costo aparte. Con el plan activo generas aquí la llave
+            con la que tu ERP manda los productos y las ventas y recoge lo que se le cobra a cada proveedor.
+            {t.llaves.length > 0 && " Tus llaves no se borraron: no sirven mientras el plan esté en gratis y vuelven a servir al activarlo. Puedes revocarlas."}
+          </p>
+        )}
+
+        {!gratis && t.llaves.length === 0 && !nueva && (
           <p className="aj-nota" style={{ margin: 0 }}>
             Tu ERP se conecta con una llave que generas aquí. Entrégala a quien administra el ERP en tu empresa (o a
             quien lo integre): con ella manda los productos y las ventas y recoge lo que se le cobra a cada
@@ -215,7 +232,11 @@ export default function TarjetaDeIntegraciones({ titulo }: { titulo: React.CSSPr
         )}
 
         <div className="int-pie">
-          {t.llaves.length < t.tope ? (
+          {gratis ? (
+            <button type="button" className="aj-btn principal" onClick={abrirActivarElPlan} data-activar-desde-integraciones>
+              <KeyRound size={14} aria-hidden /> Activar el plan
+            </button>
+          ) : t.llaves.length < t.tope ? (
             <form className="int-generar" onSubmit={(e) => { e.preventDefault(); void generar(); }}>
               <label>
                 Nombre de la llave

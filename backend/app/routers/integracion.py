@@ -10,12 +10,15 @@
 * ``GET    /cobros`` · ``POST /cobros/{id}/resultado``.
 
 Cada pedido: la llave (401 si falta, no existe o se revocó), el interruptor
-(404 con la llave válida), el freno por llave (429) y el estado de la cuenta
+(404 con la llave válida), el freno por llave (429), el estado de la cuenta
 con la MISMA regla que las sesiones (``clientes._aplicar_estado``: en sólo
-lectura se lee y no se escribe; suspendida, nada: 402).
+lectura se lee y no se escribe; suspendida, nada: 402) y el plan (2026-11-26):
+en plan gratis, 402 con ``X-Plan: gratis`` en todo salvo ``GET /estado``, que
+contesta y dice el plan.
 
 **La app** (``/api/integracion/app/…``), con la sesión de siempre: la tarjeta de
-Ajustes y las llaves (sólo el DUEÑO), el buscador de productos del
+Ajustes y las llaves (sólo el DUEÑO; generar una, sólo en plan pago; revocar,
+siempre), el buscador de productos del
 planograma, el corte propuesto, la columna de Contratos y el NIT de los
 proveedores (administración).
 
@@ -61,7 +64,9 @@ async def cuerpo_json(request: Request) -> Any:
 
 # ─── La llave del pedido ─────────────────────────────────────────────────────
 
-def llave_del_pedido(request: Request) -> servicio.LlaveValida:
+def llave_valida(request: Request) -> servicio.LlaveValida:
+    """La llave, el interruptor, el freno y el estado de la cuenta. NO mira el
+    plan: eso lo hace ``llave_del_pedido`` (todas menos ``GET /estado``)."""
     cabecera = request.headers.get("authorization") or ""
     if not cabecera.lower().startswith("bearer ") or not cabecera[7:].strip():
         raise HTTPException(status_code=401, detail="Falta la llave: manda la cabecera Authorization: Bearer <tu llave>.",
@@ -84,9 +89,18 @@ def llave_del_pedido(request: Request) -> servicio.LlaveValida:
     return llave
 
 
-def base_de_la_llave(llave: servicio.LlaveValida = Depends(llave_del_pedido)):
-    """La base del supermercado de la llave (``sesion_de``: el único lugar de
-    donde sale una sesión de cliente)."""
+def llave_del_pedido(llave: servicio.LlaveValida = Depends(llave_valida)) -> servicio.LlaveValida:
+    """Además, el plan (2026-11-26): la integración es del plan pago. En plan
+    gratis contesta 402 con ``X-Plan: gratis`` y un ``detail`` que se entiende
+    en Postman. Las llaves no se borran al bajar a gratis: vuelven a servir al
+    activar el plan."""
+    from app.plan import INTEGRACION_API_ES_DEL_PLAN_PAGO, exigir_plan_pago
+
+    exigir_plan_pago(llave.cliente, INTEGRACION_API_ES_DEL_PLAN_PAGO)
+    return llave
+
+
+def _base(llave: servicio.LlaveValida):
     from app.clientes import sesion_de
 
     db = sesion_de(llave.cliente)
@@ -94,6 +108,17 @@ def base_de_la_llave(llave: servicio.LlaveValida = Depends(llave_del_pedido)):
         yield db
     finally:
         db.close()
+
+
+def base_de_la_llave(llave: servicio.LlaveValida = Depends(llave_del_pedido)):
+    """La base del supermercado de la llave (``sesion_de``: el único lugar de
+    donde sale una sesión de cliente)."""
+    yield from _base(llave)
+
+
+def base_sin_plan(llave: servicio.LlaveValida = Depends(llave_valida)):
+    """La de ``GET /estado``, que contesta también en plan gratis."""
+    yield from _base(llave)
 
 
 def _anotar(db, request, llave, accion: str, detalle: str) -> None:
@@ -105,10 +130,18 @@ api = APIRouter(prefix="/integracion/v1", tags=["integración (API)"])
 
 
 @api.get("/estado")
-def estado(llave: servicio.LlaveValida = Depends(llave_del_pedido), db: Session = Depends(base_de_la_llave)):
+def estado(llave: servicio.LlaveValida = Depends(llave_valida), db: Session = Depends(base_sin_plan)):
+    """El «ping»: contesta también en plan gratis y dice el plan, para que
+    quien prueba vea por qué lo demás contesta 402."""
+    from app.plan import INTEGRACION_API_ES_DEL_PLAN_PAGO, PLAN_GRATIS, plan_de
+
+    plan = plan_de(llave.cliente.slug)
     return {
         "supermercado": llave.cliente.nombre,
         "llave": llave.nombre,
+        "plan": plan,
+        "integracion_activa": plan != PLAN_GRATIS,
+        **({"aviso": INTEGRACION_API_ES_DEL_PLAN_PAGO} if plan == PLAN_GRATIS else {}),
         "version": servicio.VERSION,
         "api": servicio.ruta_base(),
         "limites": {"pedidos_por_minuto": servicio.PEDIDOS_POR_MINUTO,
@@ -246,7 +279,11 @@ def buscar_productos(buscar: Optional[str] = None, id: Optional[str] = None, db:
 @de_la_app.get("/tarjeta")
 def tarjeta(duena: tuple = Depends(require_owner), db: Session = Depends(get_db)):
     cliente, _uid, _email = duena
-    return {"api": servicio.ruta_base(), "tope": servicio.LLAVES_VIVAS,
+    from app.plan import plan_de
+
+    # El plan (2026-11-26): en gratis la tarjeta explica que es del plan pago
+    # y no ofrece generar; las llaves de antes se ven y se pueden revocar.
+    return {"api": servicio.ruta_base(), "tope": servicio.LLAVES_VIVAS, "plan": plan_de(cliente.slug),
             "llaves": servicio.listar_llaves(cliente.slug), "recibido": servicio.estado_de_lo_recibido(db)}
 
 
@@ -254,6 +291,12 @@ def tarjeta(duena: tuple = Depends(require_owner), db: Session = Depends(get_db)
 def generar_llave(request: Request, duena: tuple = Depends(require_owner), cuerpo: Any = Depends(cuerpo_json),
                   db: Session = Depends(get_db)):
     cliente, uid, _email = duena
+    # Después de saber que es el dueño (un administrador recibe el 403 de
+    # siempre): en plan gratis, el 402 que abre «Activar el plan». Revocar
+    # sigue andando siempre.
+    from app.plan import INTEGRACION_ES_DEL_PLAN_PAGO, exigir_plan_pago
+
+    exigir_plan_pago(cliente, INTEGRACION_ES_DEL_PLAN_PAGO)
     nombre = cuerpo.get("nombre") if isinstance(cuerpo, dict) else None
     publica, secreto = _hacer(lambda: servicio.generar_llave(cliente.slug, nombre, uid))
     anotar(db, request, "admin", "integracion.llave_alta", entidad="llave", entidad_id=publica["id"],

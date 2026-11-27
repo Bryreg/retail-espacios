@@ -155,7 +155,7 @@ function EditorCambiar({ fila, a, onHecho, onCancelar }: {
       </div>
       <p className="plat-nota" style={{ margin: "var(--s2) 0" }}>
         {a === "gratis"
-          ? "En plan gratis los contratos que ya tiene se siguen viendo y siguen corriendo; no puede hacer nuevos. No es «sólo lectura»: el plano y lo demás siguen andando."
+          ? "En plan gratis los contratos y los planogramas que ya tiene se siguen viendo y siguen corriendo; no puede hacer nuevos ni guardarlos, y sus llaves de la integración dejan de servir hasta volver a pago (no se borran). No es «sólo lectura»: el plano y lo demás siguen andando."
           : "Pasa a pago sin registrar un pago ni avisar por correo (una cortesía, deshacer un error). Para un pago, «Activar plan»."}
       </p>
       <div className="linea">

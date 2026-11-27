@@ -22,6 +22,9 @@ RECABRA (Ajustes › Cuenta › Integraciones › «Descargar la colección de P
 
 ## 1. Sacar la llave
 
+La integración es del **plan pago** de RECABRA, sin costo aparte. En plan gratis la tarjeta
+«Integraciones» se ve, pero no genera llaves: lleva a «Activar el plan».
+
 1. El **dueño** del supermercado entra a RECABRA › **Ajustes › Cuenta**, tarjeta **«Integraciones»**.
 2. Escribe un nombre para la llave («ERP», «Pruebas en Postman»…) y toca **«Generar una llave»**.
 3. La llave (empieza con `rcb_`) **se muestra una sola vez**: cópiala y guárdala en un lugar seguro
@@ -56,7 +59,7 @@ Todos los errores traen un `detail` en español para leer:
 | Código | Qué pasó |
 |---|---|
 | `401` | Falta la llave, no es válida o fue revocada. También si el supermercado fue archivado. |
-| `402` | La cuenta del supermercado no está al día: en **sólo lectura** se puede leer pero no escribir; **suspendida**, nada. La cabecera `X-Estado-Cuenta` dice cuál (`solo_lectura` o `suspendido`). |
+| `402` | La cuenta del supermercado no está al día: en **sólo lectura** se puede leer pero no escribir; **suspendida**, nada. La cabecera `X-Estado-Cuenta` dice cuál (`solo_lectura` o `suspendido`). O el supermercado está en **plan gratis**: la integración es del plan pago, y todo contesta `402` con la cabecera `X-Plan: gratis` (en lecturas y escrituras) salvo `GET /estado`, que contesta y dice el plan. La llave no se borra: vuelve a servir cuando el dueño activa el plan. |
 | `404` | La ruta o el dato no existe (un cobro de otro supermercado, un producto que no está). También si la integración no está habilitada para tu instalación. |
 | `409` | El pedido choca con lo que ya está (un cobro ya registrado con otro documento). |
 | `413` | El cuerpo pesa más de 2 MB. |
@@ -107,8 +110,9 @@ En los ejemplos, `{{base}}` es la dirección de la API.
 
 ### `GET /estado` — comprobar la llave
 
-El primer pedido de cualquier prueba. Dice de quién es la llave, la versión y qué ha recibido
-RECABRA.
+El primer pedido de cualquier prueba. Dice de quién es la llave, la versión, el plan del
+supermercado y qué ha recibido RECABRA. Contesta también en plan gratis, para que quien prueba vea
+por qué lo demás contesta `402`.
 
 ```
 GET {{base}}/estado
@@ -118,6 +122,8 @@ GET {{base}}/estado
 {
   "supermercado": "Mercado de Ejemplo",
   "llave": "Pruebas en Postman",
+  "plan": "pago",
+  "integracion_activa": true,
   "version": "v1",
   "api": "https://retail-espacios.onrender.com/api/integracion/v1",
   "limites": { "pedidos_por_minuto": 120, "productos_por_pedido": 1000, "ventas_por_pedido": 2000 },
@@ -127,6 +133,14 @@ GET {{base}}/estado
     "cobros_del_mes": { "periodo": "2026-11", "registrados": 3, "rechazados": 1 }
   }
 }
+```
+
+En **plan gratis** contesta igual, con `"plan": "gratis"`, `"integracion_activa": false` y un
+`"aviso"` que dice por qué lo demás contesta `402`:
+
+```json
+{ "plan": "gratis", "integracion_activa": false,
+  "aviso": "La integración es del plan pago y este supermercado está en plan gratis. La llave vuelve a servir cuando el dueño active el plan en RECABRA. GET /estado contesta igual y dice el plan." }
 ```
 
 ### `GET /sedes` — las sedes y su código

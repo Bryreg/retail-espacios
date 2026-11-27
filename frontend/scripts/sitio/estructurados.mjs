@@ -52,6 +52,10 @@ export function sitioWeb(c) {
   };
 }
 
+/** Para qué es el plan pago (2026-11-26): la integración, sólo encendida. */
+const paraQueEsElPago = (c) =>
+  `Para registrar contratos y reservas y armar planogramas${c.integracion ? ", con la integración con el ERP" : ""}. `;
+
 /** Las ofertas: la gratis siempre; la paga, sólo con el valor configurado. */
 export function ofertas(c) {
   const lista = [{
@@ -59,7 +63,7 @@ export function ofertas(c) {
     name: "Plan gratis",
     price: "0",
     priceCurrency: "COP",
-    description: "Todo menos contratos y reservas: plano de cada sede, muebles, tarifas, equipo y una sede de ejemplo.",
+    description: "Para dibujar el plano y conocer el sistema: plano de cada sede, muebles, tarifas, equipo y una sede de ejemplo.",
     url: `${c.sitio}/precios`,
     availability: "https://schema.org/InStock",
   }];
@@ -71,7 +75,7 @@ export function ofertas(c) {
       name: "Plan pago",
       price: String(c.precioEnLinea),
       priceCurrency: "COP",
-      description: ("Para registrar contratos y reservas. " + (c.precioUnidad ? `Valor ${c.precioUnidad}. ` : "") +
+      description: (paraQueEsElPago(c) + (c.precioUnidad ? `Valor ${c.precioUnidad}. ` : "") +
         `Se paga en línea (tarjeta, PSE o Bancolombia) o por transferencia bancaria, con descuento: ${c.precioTexto}.`).trim(),
       url: `${c.sitio}/precios`,
       availability: "https://schema.org/InStock",
@@ -82,7 +86,7 @@ export function ofertas(c) {
       name: "Plan pago",
       price: String(c.precio),
       priceCurrency: "COP",
-      description: ("Para registrar contratos y reservas. " + (c.precioUnidad ? `Valor ${c.precioUnidad}. ` : "") +
+      description: (paraQueEsElPago(c) + (c.precioUnidad ? `Valor ${c.precioUnidad}. ` : "") +
         "Se paga por transferencia bancaria contra cuenta de cobro.").trim(),
       url: `${c.sitio}/precios`,
       availability: "https://schema.org/InStock",

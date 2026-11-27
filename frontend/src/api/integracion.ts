@@ -33,6 +33,8 @@ export interface LoRecibido {
 
 export interface Tarjeta {
   api: string;
+  /** El plan del supermercado (2026-11-26): en gratis no se genera una llave. */
+  plan?: "gratis" | "pago";
   tope: number;
   llaves: LlavePublica[];
   recibido: LoRecibido;

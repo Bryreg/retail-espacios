@@ -6,7 +6,9 @@ import {
 import { describeError } from "../../api/client";
 import * as API from "../../api/planogramas";
 import type { DestinoOut } from "../../api/planogramas";
-import { haySinGuardar, usePlanograma } from "../../store/planogramaStore";
+import { avisarDelPlan, haySinGuardar, usePlanograma } from "../../store/planogramaStore";
+import { sigueGratis, usePlan } from "../Plan/usePlan";
+import { LineaDelPlanEnPlanogramas } from "../Plan/PlanEnPantalla";
 import { useAuthStore, selectIsAdmin } from "../../store/authStore";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { pct } from "../../utils/participaciones";
@@ -46,6 +48,11 @@ import { conNombrePropio, familiaDe, rotuloDeRecabra, type NombresPropios } from
  *
  * Se abre encima de todo (`fixed`): mientras está abierta, las teclas que el
  * plano usaría para borrar o girar el mueble se cortan acá (en captura).
+ *
+ * **En plan gratis** (2026-11-26) se arma igual y se ve en pantalla, con una
+ * línea arriba (`LineaDelPlanEnPlanogramas`); no se guarda solo, y «Publicar»
+ * o «Guardar y salir» abren «Activar el plan» sin mandar nada ni perder lo
+ * armado (`planogramaStore`).
  */
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -107,6 +114,8 @@ function Pantalla() {
   const pistaGuardada = usePlanograma((s) => s.pista);
   const mirando = usePlanograma((s) => s.mirando);
   const esAdmin = useAuthStore(selectIsAdmin);
+  const plan = usePlan();
+  const gratis = plan?.plan === "gratis";
   const mueble = useFixtureStore((s) => {
     const k = Object.keys(s.fixturesBySede).find((x) => x.trim().toUpperCase() === abierta.sede.trim().toUpperCase()) ?? abierta.sede;
     return (s.fixturesBySede[k] ?? []).find((f) => f.id === abierta.fixtureId) ?? null;
@@ -368,7 +377,12 @@ function Pantalla() {
   async function seguir(guardar: boolean) {
     const p = pregunta;
     if (!p || p.tipo === "descartar") return;
-    if (guardar && !(await st().guardarBorrador(false))) { setMensajeDePregunta("No se pudo guardar: tu trabajo sigue aquí. Prueba de nuevo o sal sin guardar."); return; }
+    if (guardar && !(await st().guardarBorrador(false))) {
+      // Plan gratis: se abrió «Activar el plan» encima; lo armado sigue aquí.
+      if (st().guardado.estado === "plan") { setPregunta(null); setMensajeDePregunta(null); return; }
+      setMensajeDePregunta("No se pudo guardar: tu trabajo sigue aquí. Prueba de nuevo o sal sin guardar.");
+      return;
+    }
     setPregunta(null);
     setMensajeDePregunta(null);
     if (p.tipo === "salir") st().cerrar();
@@ -446,7 +460,9 @@ function Pantalla() {
                     </span>
                   )}
                   {guardado.estado === "guardando" && <span className="text-ink-3">guardando…</span>}
-                  {guardado.estado === "quieto" && sucio && puedeEditar && <span className="text-ink-3">el borrador se guarda solo</span>}
+                  {(guardado.estado === "quieto" || guardado.estado === "plan") && sucio && puedeEditar && (
+                    <span className="text-ink-3" data-se-guarda>{gratis ? "en pantalla: guardarlo es del plan pago" : "el borrador se guarda solo"}</span>
+                  )}
                 </p>
               )}
             </div>
@@ -490,6 +506,11 @@ function Pantalla() {
               <button type="button" className={BOTON} onClick={pedirSalir} data-salir><X {...ICONO} />Salir</button>
             </div>
           </div>
+
+          {/* Plan gratis: se arma y se ve; guardarlo es del plan pago. */}
+          {gratis && datos?.permisos.planificar && !mirando && (
+            <LineaDelPlanEnPlanogramas plan={plan} esAdmin={esAdmin} onActivar={avisarDelPlan} />
+          )}
 
           {/* Los 3 pasos: dónde se está y qué falta. Quien sólo mira, no. */}
           {datos?.permisos.planificar && !mirando && (
@@ -786,13 +807,18 @@ function Pantalla() {
                 {datos.permisos.planificar && !mirando && (
                   <>
                     <button type="button" className="btn-principal inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm"
-                      disabled={bloqueado} onClick={() => setPublicando(true)} data-publicar>
+                      disabled={bloqueado} data-publicar
+                      onClick={async () => { if (await sigueGratis()) { avisarDelPlan(); return; } setPublicando(true); }}>
                       <Send {...ICONO} />{publicadaSinCambios ? "Publicada, sin cambios" : `Publicar versión ${proxima}`}
                     </button>
                     {motivo && !publicadaSinCambios && (
                       <p className="flex items-center gap-1.5 text-xs text-ink-3" data-motivo><CircleAlert {...ICONO} />{motivo}</p>
                     )}
-                    <p className="text-xs text-ink-3">El borrador se guarda solo. Publicar lo deja como la instrucción oficial de montaje.</p>
+                    <p className="text-xs text-ink-3">
+                      {gratis
+                        ? "Lo que armas se ve en pantalla y no se guarda: guardar y publicar el planograma es del plan pago."
+                        : "El borrador se guarda solo. Publicar lo deja como la instrucción oficial de montaje."}
+                    </p>
                   </>
                 )}
               </div>
@@ -814,7 +840,7 @@ function Pantalla() {
       {formulario && datos && (
         <FormularioDeDestino sede={abierta.sede} libre={libre} biblioteca={datos.biblioteca}
           colorSugerido={colorLibre(propias.map((p) => p.destino?.color).filter((c): c is DestinoOut["color"] => !!c))}
-          enLaCara={new Set(propias.map((p) => p.id))} cambiando={formulario.cambiando}
+          enLaCara={new Set(propias.map((p) => p.id))} cambiando={formulario.cambiando} enPantalla={gratis}
           onCerrar={() => setFormulario(null)}
           onListo={(d, pb) => {
             const cambiando = formulario.cambiando;
@@ -861,7 +887,9 @@ function Pantalla() {
       {pregunta && pregunta.tipo !== "descartar" && (
         <Dialogo titulo={pregunta.tipo === "salir" ? "¿Salir de esta cara?" : `¿Pasar a la cara ${pregunta.cara}?`} onCerrar={() => { setPregunta(null); setMensajeDePregunta(null); }}>
           <p className="text-sm leading-relaxed text-ink-2">
-            Tienes cambios que todavía no se guardaron. Si los guardas, quedan como borrador para seguir después; para que valgan, publica la versión.
+            {gratis
+              ? "Tienes cambios que no se guardaron: guardar el planograma es del plan pago. Si sales sin activarlo, lo armado se pierde."
+              : "Tienes cambios que todavía no se guardaron. Si los guardas, quedan como borrador para seguir después; para que valgan, publica la versión."}
           </p>
           {mensajeDePregunta && <p role="alert" className="mt-2 text-xs" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{mensajeDePregunta}</p>}
           <div data-pie-del-dialogo className="mt-3 flex flex-wrap justify-end gap-2">
@@ -869,9 +897,11 @@ function Pantalla() {
             <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO} onClick={() => void seguir(false)}>
               {pregunta.tipo === "salir" ? "Salir sin guardar" : "Cambiar sin guardar"}
             </button>
-            <button type="button" className={BOTON} onClick={() => void seguir(true)} disabled={guardado.estado === "guardando"}>
-              {pregunta.tipo === "salir" ? "Guardar y salir" : "Guardar y cambiar"}
-            </button>
+            {(!gratis || esAdmin) && (
+              <button type="button" className={BOTON} onClick={() => void seguir(true)} disabled={guardado.estado === "guardando"}>
+                {gratis ? "Activar el plan" : pregunta.tipo === "salir" ? "Guardar y salir" : "Guardar y cambiar"}
+              </button>
+            )}
           </div>
         </Dialogo>
       )}

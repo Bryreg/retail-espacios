@@ -55,7 +55,7 @@
                 "estado"
               ]
             },
-            "description": "De quién es la llave, la versión y qué ha recibido RECABRA. Es el primer pedido de la prueba."
+            "description": "De quién es la llave, la versión, el plan y qué ha recibido RECABRA. Es el primer pedido de la prueba. La integración es del plan pago: si el supermercado está en plan gratis, este pedido contesta igual (\"plan\": \"gratis\") y los demás contestan 402."
           }
         },
         {

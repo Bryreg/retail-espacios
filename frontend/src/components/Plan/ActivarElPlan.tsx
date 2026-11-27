@@ -15,7 +15,8 @@ import "../../plan.css";
  * «Activar el plan» (2026-11-23): lo que se abre cuando, en plan gratis,
  * alguien quiere guardar un contrato o una reserva —desde Contratos, la
  * planilla, renovar, confirmar una reserva, una participación, una repisa del
- * 3D o la importación del plano—. Lo abre `api/client.ts` al ver el 402 con
+ * 3D o la importación del plano—, un planograma o una llave de la
+ * integración con el ERP (2026-11-26). Lo abre `api/client.ts` al ver el 402 con
  * `X-Plan: gratis`, y Contratos antes de mandar nada.
  *
  * Va ENCIMA de la pantalla, que no se desmonta: lo que la persona armó sigue
@@ -136,6 +137,9 @@ export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
   const pedida = plan?.solicitud ?? null;
   const pago = plan?.como_se_paga;
   const enLinea = !!(plan?.duena && pago?.en_linea && plan.precio);
+  // La integración se nombra sólo si el servidor la cuenta en el plan pago
+  // (con el interruptor `INTEGRACION_ERP` encendido): apagada, no existe.
+  const conErp = !!plan?.incluye_pago?.some((x) => x.includes("ERP"));
   return createPortal(
     <div className="plan-fondo" data-capa-modal onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
       <div ref={caja} className="plan-dialogo" role="dialog" aria-modal="true" aria-labelledby={titulo}
@@ -148,12 +152,13 @@ export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
         </header>
 
         {activo ? (
-          <p data-plan-activo>Ya puedes guardar contratos y reservas: vuelve a tocar el botón.</p>
+          <p data-plan-activo>Ya puedes guardar contratos, reservas y planogramas: vuelve a tocar el botón.</p>
         ) : (
           <>
             <p>
-              Los <b>contratos</b> y las <b>reservas</b> son del plan pago. Lo que armaste sigue en pantalla:
-              cierra esta ventana y lo encuentras como lo dejaste.
+              Los <b>contratos</b>, las <b>reservas</b>{conErp ? ", los " : " y los "}<b>planogramas</b>
+              {conErp ? <> y la <b>integración con el ERP</b></> : null} son del plan pago. Lo que armaste sigue en
+              pantalla: cierra esta ventana y lo encuentras como lo dejaste.
             </p>
             {plan?.incluye_gratis && plan.incluye_pago && (
               <div className="plan-incluye">
@@ -218,8 +223,8 @@ export default function ActivarElPlan({ onCerrar, onVerPlanes }: {
                 <span>
                   <b>Solicitud enviada el {fechaCorta(pedida.enviada_el)}.</b>{" "}
                   {plan?.duena
-                    ? "RECABRA te escribe a tu correo para seguir. Apenas se active, vas a poder guardar contratos."
-                    : "La pidió el dueño; apenas RECABRA la active, vas a poder guardar contratos."}
+                    ? "RECABRA te escribe a tu correo para seguir. Apenas se active, vas a poder guardar contratos y planogramas."
+                    : "La pidió el dueño; apenas RECABRA la active, vas a poder guardar contratos y planogramas."}
                 </span>
               </div>
             )}

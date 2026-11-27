@@ -42,19 +42,33 @@ CLIENTE_DESCONOCIDO = "No hay un cliente con ese código."
 #: Lo que incluye cada plan, dicho una sola vez para la pantalla («Activar el
 #: plan») y para quien arme la portada. Sin cifras ni promesas: sólo lo que el
 #: sistema hace de verdad.
+#:
+#: Desde el 2026-11-26 (decisión del dueño) los planogramas y la integración
+#: con el ERP son del plan pago: el gratis sirve para dibujar el plano, los
+#: muebles y conocer el sistema. La integración se nombra SÓLO con el
+#: interruptor ``INTEGRACION_ERP`` encendido (``incluye_pago``): apagada, no
+#: existe en la app y la pantalla no la promete.
 INCLUYE_GRATIS = (
     "Dibujar el plano de tus sedes y sus muebles",
     "Cargar tarifas de referencia y temporadas",
     "Invitar a tu equipo",
-    "Armar planogramas y guías de montaje",
     "Recorrer una sede de ejemplo con contratos ya hechos",
 )
 INCLUYE_PAGO = (
     "Hacer contratos y reservas con tus proveedores",
     "Renovar, editar y cargar contratos por planilla",
+    "Armar y publicar planogramas, con su guía de montaje",
     "Avisos por correo de contratos, montajes y vencimientos",
     "Indicadores, montajes y pendientes sobre tus contratos",
 )
+INCLUYE_PAGO_INTEGRACION = "Conectar tu ERP con la API de integración, sin costo aparte"
+
+
+def incluye_pago() -> list[str]:
+    """Lo que suma el plan pago, con la integración sólo si está encendida."""
+    from app.services import integracion_erp
+
+    return list(INCLUYE_PAGO) + ([INCLUYE_PAGO_INTEGRACION] if integracion_erp.encendido() else [])
 
 
 class ErrorDePlan(Exception):
@@ -211,7 +225,7 @@ def mi_plan(slug: str, *, es_admin: bool, es_duena: bool, sedes: int | None = No
             if pendiente is not None else None
         )
         cuerpo["incluye_gratis"] = list(INCLUYE_GRATIS)
-        cuerpo["incluye_pago"] = list(INCLUYE_PAGO)
+        cuerpo["incluye_pago"] = incluye_pago()
         if not es_duena:
             cuerpo["duenos"] = [d["nombre"] or d["email"] for d in duenos_de(reg, slug)]
             return cuerpo
@@ -546,7 +560,7 @@ def _avisar_activacion(destinatarios: list[str], nombre: str, tareas) -> None:
     asunto = "Su plan de RECABRA está activo"
     filas = [("Supermercado", escape(nombre or "")), ("Plan", "Pago, activo")]
     pie = (
-        "Recibimos su pago y su plan quedó activo: ya puede guardar contratos y reservas. "
+        "Recibimos su pago y su plan quedó activo: ya puede guardar contratos, reservas y planogramas. "
         "Si todavía tiene la sede de ejemplo, puede borrarla desde Ajustes › Sedes. "
         f'Ingrese en <a href="{escape(app_base_url())}">{escape(app_base_url())}</a>.'
     )

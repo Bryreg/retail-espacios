@@ -93,7 +93,7 @@ export default function PagoEnLineaVuelta() {
           <h1>Pago confirmado</h1>
           <p>
             {pago.concepto === "activacion"
-              ? "Tu plan quedó activo: ya puedes guardar contratos y reservas."
+              ? "Tu plan quedó activo: ya puedes guardar contratos, reservas y planogramas."
               : "Quedó registrado contra tu cuenta de cobro."}
           </p>
           <p>Valor: <b>{pesos(pago.monto_cop)}</b></p>

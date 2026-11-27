@@ -4,7 +4,16 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-26: **la API de integración con el ERP, apagada** — RECABRA no se
+Última actualización: 2026-11-26 (segunda): **los planogramas y la integración con el ERP pasan al
+plan pago** (decisión del dueño: «La integración va incluida, pero armar planogramas también es
+pago»). En plan gratis el planograma se arma y se ve en pantalla —sin autoguardado, los destinos
+nuevos viven en pantalla— y guardar o publicar abre «Activar el plan» sin perder lo armado; lo que ya
+había se ve y su guía sigue corriendo. Generar una llave de la integración contesta 402 y la API
+contesta 402 salvo `GET /estado`, que dice el plan; las llaves no se borran al bajar a gratis. Lo que
+incluye cada plan dice la verdad nueva en la app y en el sitio público. Ver *Planogramas e
+integración, del plan pago (2026-11-26)*.
+
+Antes, ese mismo día: **la API de integración con el ERP, apagada** — RECABRA no se
 conecta a ningún ERP: ofrece su propia API (`/api/integracion/v1`) con una llave por supermercado
 que genera el dueño en Ajustes › Cuenta › Integraciones. El ERP manda el catálogo (el producto se
 elige en el planograma) y las ventas (el corte por % sale propuesto y lo guarda una persona), y
@@ -580,7 +589,8 @@ marca qué muebles se pueden alquilar y se les asignan contratos de proveedores.
 **Para quien retoma sin el chat anterior.** El objetivo del dueño es lanzar RECABRA como sistema
 comercial y hacerle publicidad. Pidió tres cosas y las tres están en `main`: que la página se
 encuentre en Google y en las IA (*El sitio público sale como HTML*), que se pueda usar gratis hasta
-querer hacer contratos (*Plan gratis*) y que el sistema aloje varios supermercados (*Varios
+querer hacer contratos (*Plan gratis*; desde el 2026-11-26 los planogramas y la integración con el
+ERP también son del plan pago) y que el sistema aloje varios supermercados (*Varios
 supermercados*). Antes de eso se cerró la revisión de punta a punta (*Pulido para producción*, #125).
 
 **Cómo trabaja el dueño** (vale para todo lo que sigue): responde en español; no revisa código, lee
@@ -700,6 +710,14 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   misma pantalla de Inicio en tres estilos (A · Libro mayor, B · Sala de control, C · De la casa)
   esperando que elija: https://claude.ai/artifact/FAGG3FxMNoSB6CxjkNGC6w. La rama
   `claude/consola-recabra` sigue sin mergear: no le gustó su diseño.
+
+**Decisiones del dueño del 2026-11-26** (ya no se preguntan):
+
+- **«La integración va incluida, pero armar planogramas también es pago».** El plan pago trae la
+  integración con el ERP sin costo aparte, y guardar o publicar un planograma pasa a ser del plan
+  pago (antes estaba en el gratis). El gratis sirve para dibujar el plano, los muebles y conocer el
+  sistema. Sigue: «sin fila de plan = completo» y el gratis no es sólo lectura. Hecho, ver
+  *Planogramas e integración, del plan pago (2026-11-26)*.
 
 **Decisiones abiertas** (preguntar, no asumir): si el precio lleva IVA (lo ve con su contador; ver
 arriba); el correo definitivo de RECABRA para la política; la dirección web definitiva donde se
@@ -1050,8 +1068,13 @@ proceso»). Ver *Varios supermercados (2026-11-23)*.
 **La compuerta del plan.** Toda ruta que crea, renueva, edita, confirma o cancela un contrato o
 una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `/contratos/vender`; o
 `exige_plan_para_dar_de_baja`) de `app/plan.py`: en plan gratis contesta 402 con `X-Plan: gratis`.
-`tests/test_compuerta_del_plan.py` recorre las rutas y falla si aparece una que escribe contratos
-sin compuerta ni excusa escrita en `SIN_COMPUERTA`. Ver *Plan gratis (2026-11-23)*.
+Toda ruta que GUARDA un planograma (borrador, publicar, destinos, quién publica) declara
+`exige_plan_pago_para_planogramas` (desde el 2026-11-26; pide `require_auth`, porque el equipo
+también planifica). `tests/test_compuerta_del_plan.py` recorre las rutas y falla si aparece una que
+escribe contratos sin compuerta ni excusa escrita en `SIN_COMPUERTA`, o una que escribe planogramas
+sin la suya ni excusa en `SIN_COMPUERTA_PLANOGRAMAS`. La integración con el ERP: generar una llave y
+toda la API con llave salvo `GET /estado` contestan el mismo 402 en gratis (`routers/integracion.py`).
+Ver *Plan gratis (2026-11-23)* y *Planogramas e integración, del plan pago (2026-11-26)*.
 
 **Un solo proceso.** El servicio corre con UN worker de uvicorn, y hay estado de seguridad en
 memoria que depende de eso: la caché de membresías (`auth._membresia_cache`, 60 s), la de estado
@@ -2020,6 +2043,80 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### Planogramas e integración, del plan pago (2026-11-26)
+
+Decisión del dueño: «La integración va incluida [en el plan pago, sin costo aparte], pero armar
+planogramas también es pago». Mismo criterio que los contratos: se arma y se ve; guardarlo es del
+plan pago; lo que ya había se ve y sigue corriendo. «Sin fila de plan = completo» no cambia.
+
+**Planogramas, en el servidor.** `exige_plan_pago_para_planogramas` (`app/plan.py`: `require_auth` +
+el plan; 402 con `X-Plan: gratis` y `PLANOGRAMAS_SON_DEL_PLAN_PAGO`, sin montos) en
+`PUT /planogramas/borrador`, `POST /planogramas/publicar`, `POST /planogramas/destinos`,
+`PATCH /planogramas/destinos/{id}` y `PUT /planogramas/ajustes` (ésta, después de `require_admin`:
+un trabajador recibe el 403 de siempre). **Sin compuerta, a propósito** (`SIN_COMPUERTA_PLANOGRAMAS`
+en `test_compuerta_del_plan.py`): descartar un borrador (nunca fue una instrucción de montaje),
+`guia/enlace`, `guia/enviar` y `supervision/revisar` (la operación de una versión YA publicada: sigue
+corriendo) y `POST /guia/aviso` y `/guia/foto` (quien monta, desde el enlace). Todas las lecturas,
+abiertas. La guarda detecta las rutas por lo que construyen (`Planograma`, `Destino`, versiones,
+piezas, montajes, revisiones, fotos), por las funciones del servicio que escriben y por el prefijo
+(`/api/planogramas`, `/api/guia`), y exige exactamente las cinco de arriba con compuerta.
+
+**Planogramas, en la pantalla** («Distribuir la cara», `PlanificarCara.tsx` + `planogramaStore`).
+En plan gratis se abre, se agregan destinos y se ubican EN PANTALLA: el autoguardado de 20 s se
+apaga (no llueve el diálogo), un destino nuevo vive en pantalla con un id propio
+(`ID_EN_PANTALLA` = 2.000.000.000 en adelante; los negativos ya son de lo vendido) y no va al
+servidor; «Publicar» pregunta el plan ANTES de mandar (`sigueGratis`, como Contratos) y abre
+«Activar el plan» (sólo a quien administra) sin tocar lo armado; al salir o cambiar de cara con
+cambios, la pregunta dice que guardar es del plan pago y ofrece «Activar el plan» en vez de
+«Guardar y salir». Ya con el plan activo, el mismo «Guardar» sube primero los destinos en pantalla y cambia sus
+ids en las piezas, las formas y deshacer. Arriba, `LineaDelPlanEnPlanogramas` («Puedes armar el
+planograma y ver cómo queda. Guardar el planograma es del plan pago»): al dueño con el precio, al
+administrador con a quién pedírselo, al trabajador del equipo «pídeselo a quien administra», sin
+monto ni botón. Cambiar un destino ya guardado (un cliente que bajó) va al servidor y contesta el 402.
+
+**La integración con el ERP.** En gratis: `POST /integracion/app/llaves` contesta 402 (después de
+`require_owner`: un administrador recibe el 403 de siempre); revocar, siempre. La API con llave
+(`llave_del_pedido` = `llave_valida` + el plan) contesta 402 con `X-Plan: gratis` y
+`INTEGRACION_API_ES_DEL_PLAN_PAGO` («La integración es del plan pago…», legible en Postman) en
+lecturas y escrituras; `GET /estado` usa `llave_valida` y contesta 200 con `plan`,
+`integracion_activa` y, en gratis, `aviso`. El orden: 401 → 404 (apagada) → 429 → estado de cuenta
+→ plan. Las llaves no se borran al bajar: vuelven a servir al volver a pago. La tarjeta
+«Integraciones» recibe `plan` en `GET /integracion/app/tarjeta`: en gratis dice «Del plan pago»,
+lo explica, lista las llaves de antes con «Revocar» y en vez de «Generar una llave» lleva a
+«Activar el plan». Sigue detrás de `INTEGRACION_ERP` (apagada, 404 para todos, también en gratis).
+
+**Lo que se le dice al cliente.** `services/plan.py`: `INCLUYE_GRATIS` ya no trae los planogramas;
+`INCLUYE_PAGO` suma «Armar y publicar planogramas, con su guía de montaje», y `incluye_pago()` agrega
+«Conectar tu ERP con la API de integración, sin costo aparte» SÓLO con `INTEGRACION_ERP` encendida
+(apagada no existe y no se promete). Lo mismo en el Inicio y Ajustes › Cuenta, «Activar el plan»
+(nombra la integración si la lista la trae), «Planes y precio», la vuelta del pago en línea, la ayuda
+de «Planes y precio», la consola y el correo de plan activo. El sitio público (`precios.md`,
+`preguntas-frecuentes.md`, `que-es-recabra.md`, la portada, el recuadro «Empieza por una sede», los
+datos estructurados y `llms.txt`) dice lo mismo; la integración, con `{{INTEGRACION|con|sin}}` y
+`PUBLICO.integracion`, leídos de la MISMA variable `INTEGRACION_ERP` en el build (`ARG` nuevo en el
+`Dockerfile`). Los textos legales no se tocaron: la redacción propuesta para el abogado está en
+`para-el-abogado.md` §4 (pendiente de pasar, ver abajo).
+
+**Pruebas.** `test_compuerta_del_plan.py` (la guarda de los planogramas y cada ruta en gratis 402 /
+en pago no / Galerías no), `test_plan_planogramas_e_integracion.py` (leer en gratis sin escribir
+nada; pagar, publicar, bajar: lo publicado se ve, su guía se lee y su enlace abre, se revisa, se
+descarta el borrador, guardar 402, volver a pago guarda; el trabajador recibe 402 sin plata y 403 en
+quién publica; sin fila de plan nada cambia; la integración: generar 402, la tarjeta con el plan,
+bajar y volver, la API 402 salvo `/estado`, revocar en gratis; lo que incluye cada plan).
+`probar-plan.mjs` (la línea por rol, el autoguardado y la pregunta antes de mandar, la tarjeta),
+`probar-sitio.mjs` (las páginas apagada y encendida la integración). E2E
+`plan-pago-planogramas.e2e.ts`: en gratis se arma y se ubica un destino, 22 s quieta sin un pedido,
+«Publicar» y «Salir» → «Activar el plan» sin perder nada, la base sin nada; con el plan activo el
+mismo «Publicar» sube el destino y publica; un planograma que ya existía se ve al bajar; la tarjeta
+en gratis (axe en la línea, el diálogo y la tarjeta).
+
+**Lo que falta, del dueño.** Qué pasa con los clientes gratis que YA tienen planogramas (hoy: se ven y corren, no se guardan nuevos), si «Lo
+libre» y la distribución por participación (`/participaciones/distribucion/…`, el dibujo de lo
+vendido) siguen gratis (hoy sí: es el dibujo de un contrato que ya existe), y el texto legal (§4 de
+`para-el-abogado.md`: su punto 14 todavía pone los planogramas en el plan gratis; la redacción
+propuesta se le entregó al dueño, sin tocar el archivo). La sede de ejemplo no siembra planogramas:
+sembrar uno publicado mostraría en gratis cómo se ve (sugerencia, no hecho).
+
 ### API de integración con el ERP (2026-11-26)
 
 Decisión del dueño: pidió «integración con Siesa Cloud», aprobó los dibujos (Ajustes, planograma,
@@ -2034,7 +2131,8 @@ sesión o llave válida (sin credencial, 401) y ninguna pantalla cambia: la tarj
 buscador, la propuesta del corte y la columna piden `GET /integracion/app/disponible`, reciben 404 y
 no dibujan nada; ese pedido sale a lo sumo UNA vez por sesión y sólo al abrir Ajustes, un planograma,
 un corte por cargar o Indicadores › Contratos (el Inicio no pregunta: `sitio-publico.e2e.ts` exige
-cero pedidos rechazados en «/»). No se ata a ningún plan (decisión de precio pendiente del dueño).
+cero pedidos rechazados en «/»). **Es del plan pago** desde el mismo día (decisión del dueño: va
+incluida, sin costo aparte): ver *Planogramas e integración, del plan pago (2026-11-26)*.
 
 **Las llaves** (`services/integracion_erp.py`, `routers/integracion.py`). Sólo el DUEÑO
 (`require_owner`): `rcb_` + 256 bits al azar, se muestra una vez, se guarda su SHA-256 (búsqueda por
@@ -2921,6 +3019,10 @@ Planes (`POST /plataforma/clientes/{slug}/plan/activar`: registra la suscripció
 paso, con correo al dueño). `services/plan.activar_plan(origen, referencia_pago)` es el único camino
 que activa y el punto de enganche de una pasarela (no conectada; cómo se conecta, en
 `docs/operacion.md` §13).
+
+**Desde el 2026-11-26 los planogramas y la integración con el ERP también son del plan pago**: ver
+*Planogramas e integración, del plan pago (2026-11-26)*. Lo de abajo sigue valiendo para los
+contratos; donde dice «armar planogramas» en lo gratis, ya no.
 
 **Sede de ejemplo** (`services/sede_de_ejemplo.py`). `EJEMPLO`, sembrada en el alta por
 `vender.guardar`, con proveedores y marcas «(ejemplo)», contratos en todos los estados, reservas y

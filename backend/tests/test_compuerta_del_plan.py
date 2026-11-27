@@ -24,6 +24,13 @@ La que se detecta y NO lleva compuerta tiene que estar en ``SIN_COMPUERTA``, con
 su porqué. Una ruta nueva que escriba contratos hace fallar esto: o lleva la
 compuerta, o entra a la lista con una razón que se pueda leer en una revisión.
 
+**Los planogramas** (decisión del dueño, 2026-11-26): toda ruta que GUARDA un
+planograma —el borrador, publicar, los destinos, quién publica— declara
+``exige_plan_pago_para_planogramas``, con el mismo criterio que los contratos:
+se arma y se ve en pantalla, guardarlo es del plan pago; lo que ya había se ve
+y sigue corriendo. Se detectan igual (lo que construyen, lo que llaman, dónde
+viven) y las que no la llevan están en ``SIN_COMPUERTA_PLANOGRAMAS``.
+
 Todos los ``import app.*`` van adentro de las funciones (ver ``conftest.py``).
 """
 import ast
@@ -153,6 +160,10 @@ def _nombres_de(funcion) -> dict:
 
 
 def _escribe_contratos(funcion, profundidad: int = 2, _vistas=None) -> bool:
+    return _escribe(funcion, MODELOS_DE_CONTRATO, ESCRITORAS, profundidad, _vistas)
+
+
+def _escribe(funcion, modelos, escritoras, profundidad: int = 2, _vistas=None) -> bool:
     _vistas = _vistas if _vistas is not None else set()
     if funcion in _vistas:
         return False
@@ -167,7 +178,7 @@ def _escribe_contratos(funcion, profundidad: int = 2, _vistas=None) -> bool:
             continue
         f = nodo.func
         if isinstance(f, ast.Name):
-            if f.id in MODELOS_DE_CONTRATO:
+            if f.id in modelos:
                 return True
             objetivo = nombres.get(f.id)
         elif isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
@@ -176,12 +187,12 @@ def _escribe_contratos(funcion, profundidad: int = 2, _vistas=None) -> bool:
         else:
             objetivo = None
         if inspect.isfunction(objetivo) and (objetivo.__module__ or "").startswith("app."):
-            if (objetivo.__module__, objetivo.__name__) in ESCRITORAS:
+            if (objetivo.__module__, objetivo.__name__) in escritoras:
                 return True
             llamadas.append(objetivo)
     if profundidad <= 0:
         return False
-    return any(_escribe_contratos(otra, profundidad - 1, _vistas) for otra in llamadas)
+    return any(_escribe(otra, modelos, escritoras, profundidad - 1, _vistas) for otra in llamadas)
 
 
 def _por_donde_vive(path: str) -> bool:
@@ -348,8 +359,9 @@ def test_la_vista_previa_no_es_una_llave_maestra(gratis):
 
 
 def test_lo_que_no_es_contrato_sigue_andando_en_gratis(gratis):
-    """El plano, las tarifas, las temporadas, el equipo, los proveedores y los
-    planogramas no llevan compuerta."""
+    """El plano, las tarifas, las temporadas, el equipo y los proveedores no
+    llevan compuerta. Los planogramas se LEEN en gratis; guardarlos (aquí, un
+    destino) es del plan pago desde el 2026-11-26."""
     duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
     muebles = [{"id": "f-NAVE-GON-01", "code": "GON-01", "sede": "NAVE", "type": "gondola", "gondolaType": "double",
                 "label": "Góndola doble", "cx": 3, "cz": 3, "rotY": 0, "w": 2.4, "d": 0.9, "h": 1.8,
@@ -363,10 +375,123 @@ def test_lo_que_no_es_contrato_sigue_andando_en_gratis(gratis):
     assert r.status_code == 200, r.text
     r = gratis.post("/api/planogramas/destinos", headers=duena,
                     json={"sede": "NAVE", "nombre": "Aceites", "tipo": "categoria", "color": "d1"})
-    assert r.status_code == 201, r.text
+    assert r.status_code == 402 and r.headers.get("x-plan") == "gratis", r.text
     cara = gratis.get("/api/planogramas/cara", headers=duena, params={"sede": "NAVE", "fixture_id": "f-NAVE-GON-01", "cara": "A"})
     assert cara.status_code == 200, cara.text
     # La planilla se puede revisar (no escribe); confirmarla es del plan pago.
     lote = {"sede": "NAVE", "filas": []}
     assert gratis.post("/api/leases/bulk/validar", headers=duena, json=lote).status_code == 200
     assert gratis.post("/api/leases/bulk/confirmar", headers=duena, json=lote).status_code == 402
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Los planogramas (2026-11-26)
+# ════════════════════════════════════════════════════════════════════════════
+
+#: Lo que, armado, ES (parte de) un planograma: el borrador y sus piezas, una
+#: versión, un destino, quién publica, el aviso y la revisión del montaje.
+MODELOS_DE_PLANOGRAMA = {
+    "Planograma", "VersionDePlanograma", "PiezaDePlanograma", "Destino", "AjusteDePlanograma",
+    "MontajeDePlanograma", "RevisionDePlanograma", "FotoDeGuia",
+}
+
+ESCRITORAS_DE_PLANOGRAMAS = {
+    ("app.services.planogramas", "guardar_borrador"),
+    ("app.services.planogramas", "descartar_borrador"),
+    ("app.services.planogramas", "publicar"),
+    ("app.services.planogramas", "crear_destino"),
+    ("app.services.planogramas", "cambiar_destino"),
+    ("app.services.planogramas", "poner_quien_publica"),
+    ("app.services.supervision_planogramas", "avisar"),
+    ("app.services.supervision_planogramas", "revisar"),
+}
+
+PREFIJOS_DE_PLANOGRAMAS = ("/api/planogramas", "/api/guia")
+
+#: Las que escriben algo de un planograma y NO llevan la compuerta, a
+#: propósito: lo que ya había se ve y sigue corriendo (bajar de pago a gratis).
+SIN_COMPUERTA_PLANOGRAMAS = {
+    ("POST", "/api/planogramas/descartar"):
+        "borra un borrador, que nunca fue una instrucción de montaje; no guarda nada nuevo",
+    ("POST", "/api/planogramas/guia/enlace"):
+        "el enlace de una versión ya publicada: es leer su guía, no guardar un planograma",
+    ("POST", "/api/planogramas/guia/enviar"):
+        "manda la guía de una versión ya publicada: lo que había sigue corriendo",
+    ("POST", "/api/planogramas/supervision/revisar"):
+        "revisa el montaje de una versión ya publicada: lo que había sigue corriendo",
+    ("POST", "/api/guia/aviso"):
+        "quien monta avisa desde el enlace de una versión ya publicada (sin sesión del supermercado)",
+    ("POST", "/api/guia/foto"):
+        "la foto del montaje, desde el enlace de una versión ya publicada",
+}
+
+#: Las que el dueño nombró como «guardar un planograma», una por una.
+GUARDAN_PLANOGRAMAS = {
+    ("PUT", "/api/planogramas/borrador"),
+    ("POST", "/api/planogramas/publicar"),
+    ("POST", "/api/planogramas/destinos"),
+    ("PATCH", "/api/planogramas/destinos/{destino_id}"),
+    ("PUT", "/api/planogramas/ajustes"),
+}
+
+
+def _rutas_que_escriben_planogramas(app):
+    fuera = {}
+    for path, ruta in _planas(app.routes):
+        for metodo in sorted(set(ruta.methods or ()) & METODOS_QUE_ESCRIBEN):
+            if _escribe(ruta.endpoint, MODELOS_DE_PLANOGRAMA, ESCRITORAS_DE_PLANOGRAMAS):
+                fuera[(metodo, path)] = (ruta, "código")
+            elif any(path == p or path.startswith(p + "/") for p in PREFIJOS_DE_PLANOGRAMAS):
+                fuera[(metodo, path)] = (ruta, "ruta")
+    return fuera
+
+
+def _con_compuerta_de_planogramas(app) -> set:
+    from app.plan import exige_plan_pago_para_planogramas
+
+    return {(m, path) for path, r in _planas(app.routes) for m in (r.methods or ())
+            if exige_plan_pago_para_planogramas in set(_dependencias(r.dependant))}
+
+
+def test_toda_ruta_que_guarda_planogramas_pasa_por_la_compuerta(client):
+    from app.main import app
+
+    miradas = _rutas_que_escriben_planogramas(app)
+    con = _con_compuerta_de_planogramas(app)
+    assert len(miradas) >= 11, f"sólo se detectaron {len(miradas)} rutas: ¿cambió cómo se registran?"
+    faltan = [
+        f"{metodo} {path} ({ruta.endpoint.__module__}.{ruta.endpoint.__name__}; detectada por {por})"
+        for (metodo, path), (ruta, por) in sorted(miradas.items())
+        if (metodo, path) not in con and (metodo, path) not in SIN_COMPUERTA_PLANOGRAMAS
+    ]
+    assert not faltan, (
+        "guardan un planograma sin la compuerta del plan (`exige_plan_pago_para_planogramas`), "
+        "y no están en SIN_COMPUERTA_PLANOGRAMAS con su porqué:\n  " + "\n  ".join(faltan)
+    )
+    assert sorted(set(SIN_COMPUERTA_PLANOGRAMAS) & con) == [], "excusa rutas que ya llevan compuerta"
+    assert sorted(set(SIN_COMPUERTA_PLANOGRAMAS) - set(miradas)) == [], "excusa rutas que nadie acusa"
+    # Las del encargo, una por una, y sólo ésas: ninguna lectura la lleva.
+    assert con == GUARDAN_PLANOGRAMAS, sorted(con ^ GUARDAN_PLANOGRAMAS)
+    # Y ninguna lleva a la vez la de contratos (sería otro texto y otro rol).
+    contratos = _con_compuerta(app)
+    assert sorted(set(contratos) & con) == []
+
+
+def test_en_gratis_guardar_un_planograma_contesta_402_y_con_el_plan_activo_no(gratis, admin):
+    from app.plan import PLANOGRAMAS_SON_DEL_PLAN_PAGO
+    from app.services import plan as plan_srv
+
+    duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
+    for metodo, path in sorted(GUARDAN_PLANOGRAMAS):
+        r = gratis.request(metodo, _url(path), headers=duena, json={})
+        assert r.status_code == 402, (metodo, path, r.status_code, r.text)
+        assert r.headers.get("x-plan") == "gratis", (metodo, path)
+        assert r.json()["detail"] == PLANOGRAMAS_SON_DEL_PLAN_PAGO
+        # Galerías (sin fila de plan): lo de siempre.
+        g = gratis.request(metodo, _url(path), headers=admin, json={})
+        assert g.status_code != 402 and "x-plan" not in g.headers, (metodo, path, g.status_code)
+
+    plan_srv.activar_plan("mercadonuevo", origen="operadora", referencia_pago="TRF-1", actor="op@x.example")
+    for metodo, path in sorted(GUARDAN_PLANOGRAMAS):
+        r = gratis.request(metodo, _url(path), headers=duena, json={})
+        assert r.status_code != 402 and "x-plan" not in r.headers, (metodo, path, r.status_code)

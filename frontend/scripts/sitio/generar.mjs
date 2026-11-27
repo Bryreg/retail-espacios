@@ -314,8 +314,12 @@ export async function generarSitio(o = {}) {
       : "El valor del plan pago se informa al pedir la activación.";
   /* `{{EN_LINEA|con el pago en línea|sin él}}`: lo que cambia de una página
      cuando el pago en línea está encendido. Apagado, el texto de siempre. */
+  /* `{{INTEGRACION|con la API de integración|sin ella}}` (2026-11-26): la
+     integración con el ERP se nombra sólo con `INTEGRACION_ERP` encendido en
+     el build; apagada no existe y la página no la promete. */
   const segunElPago = (texto) =>
-    texto.replace(/\{\{EN_LINEA\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.precioEnLinea ? con : sin));
+    texto.replace(/\{\{EN_LINEA\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.precioEnLinea ? con : sin))
+      .replace(/\{\{INTEGRACION\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.integracion ? con : sin));
   const fraseContacto = c.correoContacto
     ? `Para cadenas con varias sedes, o para cualquier duda sobre el pago, el correo es [${c.correoContacto}](mailto:${c.correoContacto}).`
     : "";
@@ -479,7 +483,7 @@ ${cabeza({
     "- Un mueble se vende entero, por entrepaños (o puertas, o tramos) o por porcentaje de una cara. Se cobra a precio fijo mensual o por porcentaje de las ventas.",
     "- Quien monta la exhibición la confirma con una foto desde un enlace sin contraseña; la administración la verifica contra la planometría.",
     "- Hay tres roles: dueño de la cuenta, administrador y trabajador. El trabajador y quien monta no ven ningún valor en dinero. El proveedor no necesita cuenta.",
-    `- Tiene un plan gratis (todo menos contratos y reservas) y un plan pago. ${frasePlanPago} Se paga por transferencia bancaria, sin tarjeta.`,
+    `- Tiene un plan gratis (el plano, los muebles, las tarifas y el equipo) y un plan pago (contratos, reservas y planogramas${c.integracion ? ", con la integración con el ERP" : ""}). ${frasePlanPago} Se paga por transferencia bancaria, sin tarjeta.`,
     "- No cobra a los proveedores, no emite facturas, no genera ni firma el contrato legal y no se integra con sistemas contables ni de punto de venta.",
     "",
     "## Páginas",
