@@ -411,7 +411,11 @@ días (regla del bucket, §2). Un valor menor que 1 o que no es un número se ig
 ## 13. El plan gratis y la activación del plan pago
 
 Desde el 2026-11-23 un supermercado que se funda por el autoservicio **nace en plan gratis**:
-puede todo menos crear, renovar, editar, confirmar o cancelar contratos y reservas. Nace además
+dibuja el plano y los muebles, carga tarifas y temporadas, invita a su equipo y conoce el sistema.
+No puede crear, renovar, editar, confirmar ni cancelar contratos y reservas, y desde el 2026-11-26
+(decisión del dueño) tampoco **guardar planogramas** (los arma y los ve en pantalla; guardarlos y
+publicarlos es del plan pago) ni usar la **integración con el ERP** (generar una llave contesta 402
+y la API contesta 402 salvo `GET /estado`). Nace además
 con una sede **EJEMPLO** (muebles, proveedores y contratos inventados, para recorrer la app), que
 no manda correos, no cuenta en las cifras de la consola y se borra con un botón. Galerías y todo
 cliente que ya existía, y los que se fundan a mano, **no tienen fila de plan y están completos**.
@@ -428,7 +432,8 @@ cliente que ya existía, y los que se fundan a mano, **no tienen fila de plan y 
    pago** y, si todavía no tiene suscripción, el **valor al mes** y si es por supermercado o por
    sede. Un solo paso: registra la suscripción (manual; los datos de facturación y las retenciones
    se completan después en *Cobros*), pasa el cliente a pago, cierra la solicitud y le manda al
-   dueño «Su plan de RECABRA está activo». Desde ese momento guarda contratos.
+   dueño «Su plan de RECABRA está activo». Desde ese momento guarda contratos y planogramas, y
+   genera llaves de la integración si está encendida.
 4. La cuenta de cobro y el pago se registran como siempre, en *Cobros*.
 
 «Cerrar sin activar» cierra una solicitud que no va (un error, un pedido repetido de palabra); el
@@ -439,7 +444,10 @@ dueño puede volver a pedirla. Todo lo que se hace con el plan de un cliente que
 
 *Planes › «Bajar a gratis»*, con motivo. Los contratos que el supermercado ya tenía **se siguen
 viendo y siguen corriendo** (montajes, vencimientos, avisos); lo que no puede es hacer nuevos ni
-tocar los que hay. No es «sólo lectura»: el plano, las tarifas y el equipo siguen andando, y el
+tocar los que hay. Lo mismo con sus **planogramas**: la versión publicada sigue vigente, su guía se
+lee, se manda y se revisa, y se puede descartar un borrador; lo que no puede es guardar uno nuevo ni
+publicar. Sus **llaves de la integración** no se borran: dejan de servir (402, salvo `GET /estado`)
+y vuelven a servir al activar el plan; el dueño las puede revocar igual. No es «sólo lectura»: el plano, las tarifas y el equipo siguen andando, y el
 estado de cuenta no cambia. El cliente de la base principal no baja a gratis. «Pasar a pago sin
 pago» es para una cortesía o para deshacer un error: no registra suscripción ni manda correo.
 
@@ -974,8 +982,11 @@ Guarda; Render reinicia el servicio. **Enciéndela cuando la política de datos 
 lo que hace falta** (el NIT de proveedores que son personas naturales, los datos que llegan del ERP,
 quién responde por la llave): el texto propuesto está para que lo apruebes con el abogado. Apagarla
 no borra nada: las llaves, los productos, las ventas y las respuestas de los cobros quedan guardados
-y vuelven a usarse al encenderla. Se enciende para todos los supermercados a la vez (no depende del
-plan).
+y vuelven a usarse al encenderla. Se enciende para todos los supermercados a la vez; **es del plan
+pago** (2026-11-26, decisión del dueño: va incluida, sin costo aparte): en plan gratis la tarjeta se
+ve y lleva a «Activar el plan». Encendida, «Planes y precio», «Activar el plan» y las páginas
+públicas la nombran entre lo del plan pago (las páginas públicas, desde el siguiente build: la misma
+variable entra al build del Dockerfile); apagada, no la nombra nadie.
 
 ### Ayudar a un supermercado a conectarse
 
@@ -995,7 +1006,9 @@ plan).
    de las ventas sale «Según tu ERP»; en Indicadores › Contratos, la columna «Cobro en tu ERP».
 
 Errores frecuentes: `401` (la llave está mal copiada o la revocaron), `402` (la cuenta del
-supermercado está en sólo lectura o suspendida: lee, pero no escribe), `422` con «La sede … no
+supermercado está en sólo lectura o suspendida: lee, pero no escribe; o está en **plan gratis**: la
+integración es del plan pago y la API contesta 402 con `X-Plan: gratis` salvo `GET /estado`, que
+dice `"plan": "gratis"`), `422` con «La sede … no
 existe» (usar los códigos de `GET /sedes`), `429` (más de 120 pedidos por minuto con la misma llave).
 
 ### Revocar una llave
