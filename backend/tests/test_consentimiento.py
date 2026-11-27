@@ -459,10 +459,10 @@ def test_la_constante_es_la_version_de_la_revision_de_privacidad():
     """El literal se afirma acá y en NINGÚN otro test: el resto compara contra
     la constante importada. (Fase 7 la subió a "2026-09-v2"; la revisión de
     privacidad de la auditoría pre-lanzamiento, a "2026-10-v3"; el recorrido de
-    los manuales, a "2026-11-v4".)"""
+    los manuales, a "2026-11-v4"; el pago en línea con Wompi, a "2026-11-v5".)"""
     from app.models.consentimiento import VERSION_POLITICA
 
-    assert VERSION_POLITICA == "2026-11-v4"
+    assert VERSION_POLITICA == "2026-11-v5"
 
 
 def test_el_encabezado_y_el_versionado_de_la_politica_traen_la_version_vigente():
@@ -486,9 +486,13 @@ def test_el_encabezado_y_el_versionado_de_la_politica_traen_la_version_vigente()
     )
     assert linea is not None, "falta la fila de esta versión en el historial"
     bajo = linea.lower()
-    # La vigente (2026-11-v4) dice qué cambió y que vuelve a pedir la aceptación.
+    # La vigente (2026-11-v5) dice qué cambió y que vuelve a pedir la aceptación.
     assert "re-consentimiento" in bajo
-    assert "pantalla" in bajo and "14 días" in bajo
+    assert "wompi" in bajo and "pago en línea" in bajo
+    # La v4 sigue en el historial con lo que cambió: es lo que aceptaron sus filas.
+    v4 = next((l for l in versionado.splitlines() if l.startswith("| **2026-11-v4**")), None)
+    assert v4 is not None, "se borró la fila de la 2026-11-v4 del historial"
+    assert "pantalla" in v4.lower() and "14 días" in v4.lower()
     # La v3 sigue en el historial con lo que sumó: es lo que aceptaron sus filas.
     v3 = next((l for l in versionado.splitlines() if l.startswith("| **2026-10-v3**")), None)
     assert v3 is not None, "se borró la fila de la 2026-10-v3 del historial"

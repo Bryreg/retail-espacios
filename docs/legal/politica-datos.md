@@ -2,7 +2,7 @@
 
 # Política de Tratamiento de Datos Personales — RECABRA
 
-**Versión: 2026-11-v4 · Vigencia: noviembre 2026**
+**Versión: 2026-11-v5 · Vigencia: noviembre 2026**
 
 Esta política explica qué datos de personas maneja RECABRA, para qué los usa, con qué
 permiso, quién responde por ellos y cómo puede cualquier persona pedir que se los
@@ -202,9 +202,20 @@ Para cobrarle la suscripción a cada supermercado cliente, RECABRA guarda:
 Son, en su mayoría, datos de una empresa (persona jurídica), no de una persona. Son datos
 personales el **correo de facturación** cuando identifica a una persona (por ejemplo, el
 de un contador o una tesorera) y el **correo de la dueña** al que llegan los avisos.
-**No hay pasarela de pagos ni se piden datos de tarjeta**: el pago es por transferencia y
-RECABRA anota lo que vio entrar en su cuenta. RECABRA no emite facturas ante la DIAN:
-registra el número (y el CUFE) de lo que se emitió por fuera.
+RECABRA no emite facturas ante la DIAN: registra el número (y el CUFE) de lo que se emitió
+por fuera.
+
+**Pago en línea.** El supermercado puede pagar por transferencia o **en línea**, con
+tarjeta, PSE o Bancolombia, por medio de **Wompi** (Wompi S.A.S.). El pago en línea se hace
+en la página de Wompi: los datos de la tarjeta o de la cuenta bancaria los recibe y los
+trata Wompi, **no RECABRA**, que nunca los ve ni los guarda. RECABRA le envía a Wompi sólo
+el valor, la moneda y una referencia interna del pago, y de Wompi recibe el resultado: el
+identificador de la transacción, su estado, el valor, la moneda y el tipo de medio de pago
+usado. Eso es lo que RECABRA guarda, junto con la fecha y la cuenta de RECABRA que inició
+el pago, como constancia del cobro, con el mismo plazo que los demás registros de cobro. El
+aviso de Wompi trae también el correo de quien pagó: RECABRA no lo guarda. El tratamiento
+que hace Wompi de los datos de quien paga se rige por su propia política de tratamiento de
+datos. En el pago por transferencia, RECABRA anota lo que vio entrar en su cuenta.
 
 > **[VALIDAR CON ABOGADO]** Si el NIT y la razón social de un supermercado que es persona
 > natural (no una sociedad) deben tratarse como dato personal en esta sección.
@@ -979,9 +990,17 @@ responsable.
 | **GitHub (Microsoft) — GitHub Actions** | Hacer el respaldo nocturno de todas las bases y guardarlo 14 días | Una copia **cifrada** de todas las bases; GitHub no tiene la clave para abrirla | Estados Unidos |
 | **Depósito de respaldos (Cloudflare R2 o Amazon S3)**, si se configura | Guardar una segunda copia del respaldo cifrado, 14 días | La misma copia cifrada, sin la clave | [COMPLETAR: proveedor y región, si se usa] |
 | **Sentry**, si se activa | Avisar de errores del sistema | El error técnico, sin la IP ni las cabeceras de quien pidió y sin direcciones de correo | [COMPLETAR: región del proyecto en Sentry, si se usa] |
+| **Wompi (Wompi S.A.S.)**, si el supermercado paga en línea | Procesar el pago en línea de la suscripción (tarjeta, PSE o Bancolombia) | De RECABRA: el valor, la moneda y una referencia interna del pago. Los datos de pago (tarjeta, cuenta, correo, documento) los pide Wompi directamente a quien paga, en su página | Colombia [COMPLETAR: confirmar con Wompi] |
 
 RECABRA no usa servicios de publicidad, de análisis de uso ni fuentes tipográficas de
-terceros: el navegador sólo se conecta con RECABRA y, para iniciar sesión, con Google.
+terceros: el navegador sólo se conecta con RECABRA, para iniciar sesión con Google y, si
+se paga en línea, con la página de pago de Wompi.
+
+> **[VALIDAR CON ABOGADO]** Si Wompi actúa frente a quien paga como **responsable** propio
+> (con su política, sus términos y su autorización) y no como encargado de RECABRA —que es
+> como funciona su página de pago—, quizá va mejor como «tercero con el que el titular se
+> relaciona directamente» que en esta tabla. Y si hace falta un contrato de transmisión con
+> Wompi para lo poco que RECABRA le envía.
 
 ### 9.2 Transmisión internacional
 
@@ -1073,7 +1092,7 @@ sobre ese equipo es de quien lo usa, y así lo dicen los Términos del servicio.
 
 ## 11. Vigencia y versionado
 
-- **Versión de esta política: 2026-11-v4.**
+- **Versión de esta política: 2026-11-v5.**
 - **Vigencia: desde noviembre de 2026** y hasta que se publique una versión nueva.
 - El tratamiento de los datos se mantiene mientras dure la relación con cada titular y
   durante los plazos de conservación de la sección 6.
@@ -1092,8 +1111,9 @@ la ley lo exija, se pedirá una nueva aceptación.
 | ↳ 2026-09-v2, ampliación previa al despliegue (2026-09-05) | El operador pasa a ver, además de los agregados, el **detalle de espacios y contratos** de cada cliente para la asesoría comercial (punto 5.3 (a)), con la finalidad nueva de **mejora del servicio y de la plataforma** (punto 3.6), anotado en la bitácora y declarado en el reporte de transparencia. **No se creó una versión nueva**: la 2026-09-v2 todavía no se había publicado ni desplegado, y el titular consiente el trato completo en un solo acto de aceptación. |
 | **2026-10-v3** | Revisión contra el producto (2026-10-30): todos los proveedores de tecnología (correo, respaldos en GitHub y en un depósito, Sentry) y lo que ve cada uno (9.1); lo que guarda el navegador, incluido el plano con valores después de «Salir» (2.7 y 10.1); las bitácoras, los registros técnicos, los errores y la cola de correos (2.5); la autoría de los registros, las altas en espera y la aceptación de los Términos del servicio (2.1 y 4.1); el cobro de la suscripción (2.6 y 3.7); los plazos de conservación por categoría, con lo que se borra solo (6); los derechos persona por persona: «Descargar mis datos» y la atención del operador que exporta o anonimiza (5.3 y 7.1 d y e). Cambio material: dispara el re-consentimiento del punto 4.1. |
 | **2026-11-v4** | Cómo se ejercen los derechos (7.1 y 5.3): cada vía se nombra por dónde está en la pantalla (Ajustes › Cuenta › Tus datos, y el menú de la cuenta) y no por la ruta técnica del sistema; «el dueño» y «su supermercado» en vez de «rol *owner*» y «su cliente». Corrige el plazo de los respaldos cifrados en 7.1 e (14 días, como en la sección 6). No cambia finalidades, datos ni encargados, pero como toda versión nueva dispara el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
+| **2026-11-v5** | Pago en línea (2.6 y 9.1): además de la transferencia, el supermercado puede pagar la suscripción en línea, con tarjeta, PSE o Bancolombia, por medio de Wompi. Los datos de la tarjeta o de la cuenta bancaria los recibe Wompi en su página, no RECABRA, que guarda sólo el identificador de la transacción, su estado, el valor, la moneda y el tipo de medio de pago. Wompi entra en la tabla de proveedores. Suma un tercero: es un cambio material y dispara el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
 
-> Nota técnica para quien mantiene el sistema: el identificador `2026-11-v4` es el mismo
+> Nota técnica para quien mantiene el sistema: el identificador `2026-11-v5` es el mismo
 > valor de la constante `VERSION_POLITICA` del backend (`app/models/consentimiento.py`). Si
 > se publica una versión nueva de este documento hay que cambiar los dos a la vez, o las
 > constancias de consentimiento apuntarán a un texto que ya no existe. Subir la constante no

@@ -52,7 +52,13 @@ from app.database import Base
 # menú de la cuenta) y no por la ruta de la API, y corrige el plazo de los
 # respaldos (14 días). No es un cambio material, pero toda versión nueva vuelve
 # a pedir la aceptación (aviso post-login, que no bloquea): decisión del dueño.
-VERSION_POLITICA = "2026-11-v4"
+#
+# 2026-11-27 (pago en línea) — sube a "2026-11-v5": el 2.6 deja de decir «no
+# hay pasarela» y dice que se puede pagar en línea por medio de Wompi (los
+# datos de pago los recibe Wompi, no RECABRA) y el 9.1 suma a Wompi. Suma un
+# tercero: cambio material, se vuelve a pedir la aceptación (aviso post-login,
+# que no bloquea). Texto aprobado por el dueño el 2026-11-27.
+VERSION_POLITICA = "2026-11-v5"
 
 # Dónde se originó la aceptación: al fundar el cliente, al canjear una
 # invitación, o al aceptarla desde el aviso post-login de una cuenta existente.

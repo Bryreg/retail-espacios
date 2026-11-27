@@ -4,7 +4,18 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-26 (segunda): **los planogramas y la integración con el ERP pasan al
+Última actualización: 2026-11-27: **Política de datos 2026-11-v5** — el §2.6 deja de decir «no hay
+pasarela» y dice que la suscripción se puede pagar en línea por medio de Wompi (Wompi S.A.S.): los
+datos de la tarjeta o de la cuenta los recibe Wompi en su página, no RECABRA, que guarda el
+identificador de la transacción, su estado, el valor, la moneda y el tipo de medio. El §9.1 suma a
+Wompi (con su [VALIDAR CON ABOGADO]: si va como encargado o como tercero) y dice que el navegador
+también se conecta con la página de pago de Wompi. Texto aprobado por el dueño; suma un tercero, así
+que vuelve a pedir la aceptación en el próximo ingreso (aviso que no bloquea).
+`VERSION_POLITICA = "2026-11-v5"`; las dos copias, idénticas. Los términos siguen en borrador y
+todavía dicen «no se usa pasarela» (§5.3): se corrigen al publicarlos. El pago en línea ya se probó
+en producción con llaves de sandbox (`WOMPI_PRUEBAS_PARA`); falta pasar a las de producción.
+
+Antes, el 2026-11-26 (segunda): **los planogramas y la integración con el ERP pasan al
 plan pago** (decisión del dueño: «La integración va incluida, pero armar planogramas también es
 pago»). En plan gratis el planograma se arma y se ve en pantalla —sin autoguardado, los destinos
 nuevos viven en pantalla— y guardar o publicar abre «Activar el plan» sin perder lo armado; lo que ya
@@ -704,8 +715,9 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   por seis sedes o más se aplica igual sobre los dos. **Programado y APAGADO** (2026-11-25, rama
   local `wompi-local`, ver *Pago en línea con Wompi* en «Qué está hecho»): se enciende cuando el
   dueño cargue las cuatro variables en Render (`docs/operacion.md` §18). Falta del lado del dueño:
-  las variables, la URL de eventos en el panel de Wompi y aprobar el párrafo de la política y de
-  los términos que nombra a Wompi (propuesto, sin tocar los textos legales).
+  pasar a las llaves de producción y borrar `WOMPI_PRUEBAS_PARA` (las de sandbox ya están cargadas y
+  el pago se probó el 2026-11-27). La política nombra a Wompi desde la 2026-11-v5; los términos, en
+  borrador, todavía no.
 - **El rediseño de la consola quedó en pausa** («dejemos esto para después»). Hay un lienzo con la
   misma pantalla de Inicio en tres estilos (A · Libro mayor, B · Sala de control, C · De la casa)
   esperando que elija: https://claude.ai/artifact/FAGG3FxMNoSB6CxjkNGC6w. La rama
@@ -2433,9 +2445,8 @@ retenciones, descuento por transferencia); `probar-plan.mjs` y `probar-sitio.mjs
 `e2e/pago-en-linea.e2e.ts` contra un TERCER servidor (`E2E_WOMPI=1`, puerto +200, llaves
 ficticias) que simula a Wompi interceptando el checkout y mandando el evento firmado.
 
-**Lo que falta**: que el dueño cargue las variables y registre la URL de eventos (§18), que apruebe
-el párrafo legal (política y términos: Wompi como encargado del pago; los textos legales no se
-tocaron) y saber si el precio lleva IVA. Anular un pago (también uno en línea) sigue sin vuelta
+**Lo que falta**: que el dueño cargue las variables y registre la URL de eventos (§18), corregir
+los términos, todavía en borrador (la política ya nombra a Wompi desde la 2026-11-v5), y saber si el precio lleva IVA. Anular un pago (también uno en línea) sigue sin vuelta
 atrás desde la consola; una devolución se hace en el panel de Wompi y se marca «Resuelto».
 
 ### Organización por rol (2026-11-24)
@@ -5612,9 +5623,10 @@ suites de cobranza contra un Postgres 16 descartable (ver *Cobro de la suscripci
 `space_faces` (designación explícita de la cara del mueble).
 
 **Reglas duras nuevas:**
-- `VERSION_POLITICA = "2026-11-v4"` (`models/consentimiento.py`; `2026-09-v2` en Fase
+- `VERSION_POLITICA = "2026-11-v5"` (`models/consentimiento.py`; `2026-09-v2` en Fase
   7 Parte C, `2026-10-v3` en la auditoría de privacidad del 2026-10-30, `2026-11-v4` en el
-  recorrido de los manuales del 2026-11-20) — debe coincidir con el encabezado de `docs/legal/politica-datos.md`,
+  recorrido de los manuales del 2026-11-20, `2026-11-v5` con el pago en línea por Wompi el
+  2026-11-27) — debe coincidir con el encabezado de `docs/legal/politica-datos.md`,
   y `frontend/src/legal/politica-datos.md` es copia byte a byte (test lo fija).
   El historial de versiones vive en §11 de la política ("Vigencia y
   versionado"), no en §10.
