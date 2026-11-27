@@ -1079,8 +1079,9 @@ export const getDetalleCliente = (slug: string, periodo?: string): Promise<Detal
 
 // ─── El plan de cada cliente: gratis o pago (2026-11-23) ────────────────────
 //
-// Un supermercado que se funda por el autoservicio nace en plan gratis (todo
-// menos contratos y reservas). Su dueño pide la activación desde la app; acá se
+// Un supermercado que se funda por el autoservicio nace en plan gratis (el
+// plano y los muebles; contratos, reservas, planogramas y la integración con el
+// ERP son del plan pago desde el 2026-11-26). Su dueño pide la activación desde la app; acá se
 // ve la solicitud y, cuando llega el pago, «Activar plan» registra la
 // suscripción y lo pasa a pago en un paso. `sin_fila`: un cliente de antes
 // (Galerías, los que fundó la consola), completo sin haber pasado por acá.

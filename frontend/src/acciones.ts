@@ -228,7 +228,7 @@ export const AYUDA_DE_LA_PANTALLA: Record<Modulo, { titulo: string; que: string;
   caras: { titulo: "Caras", que: "Todas las caras de la sede en una lista: cuáles faltan repartir, cuáles tienen un borrador sin publicar, cuáles piden revisión y cuáles están listas, con cómo va su montaje.",
     pasos: ["Arriba, cuántas hay en cada estado; toca uno para ver sólo esas.", "Arranca con los muebles que no se venden; «Lo libre» muestra lo que queda sin vender de los que sí.", "Cada fila tiene su botón: «Distribuir la cara», «Seguir y publicar», «Nueva versión» o «Revisar el montaje».", "Al salir de la cara, vuelves a esta lista con el estado al día."] },
   planes: { titulo: "Planes y precio", que: "Los dos planes de RECABRA, lado a lado: qué incluye el plan gratis, qué suma el plan pago y cómo se activa. Con el plan ya activo, lleva a la suscripción.",
-    pasos: ["Arriba dice en qué plan está tu supermercado.", "El plan pago hace falta para guardar contratos y reservas; todo lo demás se hace en el plan gratis.", "El dueño del supermercado ve el precio y pide la activación desde aquí; se paga por transferencia."] },
+    pasos: ["Arriba dice en qué plan está tu supermercado.", "El plan pago hace falta para guardar contratos, reservas y planogramas; el plano, los muebles, las tarifas y el equipo se hacen en el plan gratis.", "El dueño del supermercado ve el precio y pide la activación desde aquí; se paga por transferencia."] },
 };
 
 /** La ayuda «?» de una pantalla, como la lee ese rol. */

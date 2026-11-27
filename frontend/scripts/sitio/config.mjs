@@ -31,6 +31,11 @@
  *                              dos SECRETOS de Wompi no entran al build: la app
  *                              exige además esos dos para encenderlo, así que
  *                              se cargan las cuatro juntas (docs/operacion.md).
+ *   INTEGRACION_ERP            la API de integración con el ERP (2026-11-26):
+ *                              encendida (los mismos valores que la app,
+ *                              `services/integracion_erp.py`), las páginas
+ *                              dicen que el plan pago la trae; apagada, no la
+ *                              nombran (no existe). Es la MISMA variable.
  *   SITIO_CORREO_CONTACTO      correo comercial; vacío, no se nombra ninguno.
  *   SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD, SITIO_CORREO_DATOS
  *                              el pie legal; vacíos, quedan los `[COMPLETAR]`
@@ -161,6 +166,8 @@ export function configDelSitio(env = process.env, carpetaPublica = "") {
     /** El pago en línea: el precio de lista por unidad, o `null` (apagado). */
     precioEnLinea: enLinea,
     precioEnLineaTexto: enLinea ? pesos(enLinea) : "",
+    /** La integración con el ERP, encendida en el build. */
+    integracion: ["1", "true", "si", "sí", "on"].includes(limpio(env.INTEGRACION_ERP).toLowerCase()),
     correoContacto: limpio(env.SITIO_CORREO_CONTACTO),
     razonSocial: limpio(env.SITIO_RAZON_SOCIAL),
     nit: limpio(env.SITIO_NIT),
@@ -182,6 +189,7 @@ export function paraElNavegador(c) {
     precio: c.precioTexto,
     precioUnidad: c.precioUnidad,
     precioEnLinea: c.precioEnLineaTexto,
+    integracion: c.integracion,
     correoContacto: c.correoContacto,
     razonSocial: c.razonSocial,
     nit: c.nit,

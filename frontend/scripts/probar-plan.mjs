@@ -4,8 +4,9 @@
  *
  * ── Por qué existe este archivo ──────────────────────────────────────────────
  *
- * Un supermercado que se funda por el autoservicio nace en plan gratis: todo
- * menos contratos y reservas. La autoridad es el servidor (`backend/app/plan.py`:
+ * Un supermercado que se funda por el autoservicio nace en plan gratis: el
+ * plano, los muebles y conocer el sistema; contratos, reservas, planogramas y
+ * la integración con el ERP son del plan pago (2026-11-26). La autoridad es el servidor (`backend/app/plan.py`:
  * 402 con `X-Plan: gratis`; lo prueban `tests/test_compuerta_del_plan.py` y
  * `tests/test_plan_gratis.py`). Acá va lo que tiene que cumplir la PANTALLA:
  *
@@ -209,7 +210,7 @@ const salidaPlanes = join(aqui, ".planes-bundle.mjs");
 const paquete = await build({
   stdin: { contents: `
     export { VistaDePlanes } from "./src/pages/PlanesYPrecio.tsx";
-    export { LineaDelPlanEnContratos } from "./src/components/Plan/PlanEnPantalla.tsx";
+    export { LineaDelPlanEnContratos, LineaDelPlanEnPlanogramas } from "./src/components/Plan/PlanEnPantalla.tsx";
     export { FormasDePago } from "./src/components/Plan/FormasDePago.tsx";
     export { RUTA_DE, NOMBRE_DE, moduloDeRuta, puedeAbrir } from "./src/modulos.ts";
   `, resolveDir: raiz, loader: "ts" },
@@ -372,6 +373,76 @@ await prueba("«Pagar en línea» va al checkout de Wompi y la vuelta no se cree
   assert.doesNotMatch(v, /searchParams\.get\("id"\)|get\("status"\)|\.get\("id"\)/, "la vuelta lee el id o el estado de la dirección");
   assert.match(v, /Estamos confirmando tu pago/);
   assert.ok(leer("scripts/sitio/rutas.mjs").includes('"pago-en-linea"'), "recargar la vuelta daría 404");
+});
+
+console.log("\nplan · los planogramas y la integración con el ERP (2026-11-26)");
+
+const lineaPl = (plan, esAdmin = true) => texto(renderToStaticMarkup(h(PL.LineaDelPlanEnPlanogramas, { plan, esAdmin, onActivar: nada })));
+
+await prueba("en «Distribuir la cara» la línea dice que guardar es del plan pago: el precio al dueño, a quién pedírselo al resto", () => {
+  assert.equal(lineaPl(DUENIO), "Plan gratis Puedes armar el planograma y ver cómo queda. Guardar el planograma es del plan pago: $ 490.000 al mes por sede. Activar el plan");
+  assert.equal(lineaPl(DUENIO_EN_LINEA), "Plan gratis Puedes armar el planograma y ver cómo queda. Guardar el planograma es del plan pago: $ 507.000 por sede al mes en línea o $ 490.000 por transferencia. Activar el plan");
+  assert.equal(lineaPl({ ...DUENIO, precio: null }), "Plan gratis Puedes armar el planograma y ver cómo queda. Guardar el planograma es del plan pago. Activar el plan", "sin precio no se inventa un número");
+  assert.equal(lineaPl(ADMIN), "Plan gratis Puedes armar el planograma y ver cómo queda. Guardar el planograma es del plan pago: lo activa el dueño del supermercado (Ana Dueña). Activar el plan");
+  // El trabajador del equipo que planifica: sin un monto ni un botón, aunque llegara uno.
+  const trabajador = lineaPl({ ...DUENIO, duena: false }, false);
+  assert.equal(trabajador, "Plan gratis Puedes armar el planograma y ver cómo queda. Guardar el planograma es del plan pago: pídeselo a quien administra.");
+  assert.doesNotMatch(lineaPl(DUENIO, false), /\$|Activar/, "al trabajador nunca un precio");
+  assert.equal(lineaPl({ plan: "pago", duena: true, sede_de_ejemplo: null }), "", "con el plan activo no dice nada");
+  assert.equal(lineaPl(null), "");
+});
+
+await prueba("el planograma en gratis no se guarda solo y pregunta el plan ANTES de mandar (como Contratos)", () => {
+  const st = sinComentarios(leer("src/store/planogramaStore.ts"));
+  const armar = st.slice(st.indexOf("const armarAutoguardado"), st.indexOf("const cuerpo = ()"));
+  assert.match(armar, /if \(enPlanGratis\(\)\) return;\s*reloj = setTimeout/, "en gratis se arma el autoguardado (llovería «Activar el plan»)");
+  const g = st.slice(st.indexOf("guardarBorrador: async"), st.indexOf("publicar: async"));
+  const iPlan = g.indexOf("await sigueGratis()");
+  assert.ok(iPlan > 0 && iPlan < g.indexOf("API.guardarBorrador(") && iPlan < g.indexOf('estado: "guardando"'), "guardar no pregunta el plan antes de mandar");
+  assert.match(g, /if \(automatico && enPlanGratis\(\)\) return false;/, "el autoguardado en gratis manda igual");
+  assert.match(g, /if \(!automatico\) avisarDelPlan\(\);/, "el autoguardado abriría el diálogo");
+  // Lo armado no se toca: entre la pregunta y el `return false` sólo cambia el estado del guardado.
+  const tramo = g.slice(iPlan, g.indexOf("return false;", iPlan));
+  assert.ok(!/piezas:|datos:|atras:|nuevos:/.test(tramo), "preguntar el plan vacía lo armado");
+  const pub = st.slice(st.indexOf("publicar: async"), st.indexOf("descartarBorrador: async"));
+  assert.ok(pub.indexOf("await sigueGratis()") > 0 && pub.indexOf("await sigueGratis()") < pub.indexOf("API.publicar("), "publicar no pregunta el plan");
+  assert.match(st, /export function avisarDelPlan\(\): void \{\s*if \(useAuthStore\.getState\(\)\.role === "admin"\) usePlanStore\.getState\(\)\.abrir\(\);/, "al trabajador se le abriría el diálogo");
+  // Los destinos nuevos viven en pantalla y suben al guardar, ya con el plan activo.
+  assert.match(st, /export const ID_EN_PANTALLA = 2_000_000_000;/);
+  assert.ok(g.indexOf("await subirLosDeEnPantalla()") > iPlan && g.indexOf("await subirLosDeEnPantalla()") < g.indexOf("API.guardarBorrador("), "los destinos en pantalla no se suben antes del borrador");
+  const f = sinComentarios(leer("src/components/Planograma/FormularioDeDestino.tsx"));
+  assert.match(f, /!base \? \(enPantalla \? destinoEnPantalla\(\{ sede, \.\.\.campos \}\) : await API\.crearDestino/, "en gratis el destino nuevo va al servidor");
+  const pc = sinComentarios(leer("src/components/Planograma/PlanificarCara.tsx"));
+  assert.match(pc, /enPantalla=\{gratis\}/);
+  assert.match(pc, /onClick=\{async \(\) => \{ if \(await sigueGratis\(\)\) \{ avisarDelPlan\(\); return; \} setPublicando\(true\); \}\}/, "«Publicar» en gratis abre el formulario de publicar");
+  assert.match(pc, /<LineaDelPlanEnPlanogramas plan=\{plan\} esAdmin=\{esAdmin\} onActivar=\{avisarDelPlan\} \/>/);
+});
+
+await prueba("la tarjeta «Integraciones» en gratis lo explica y lleva a «Activar el plan», sin ofrecer generar; revocar sigue", () => {
+  const t = sinComentarios(leer("src/components/Integracion/TarjetaDeIntegraciones.tsx"));
+  assert.match(t, /const gratis = t\.plan === "gratis";/);
+  assert.match(t, /\{gratis \? \(\s*<button type="button" className="aj-btn principal" onClick=\{abrirActivarElPlan\}/, "en gratis no lleva a «Activar el plan»");
+  assert.ok(t.indexOf("gratis ? (") < t.indexOf('className="int-generar"'), "en gratis se ofrece generar una llave");
+  assert.match(t, /La integración con el ERP es del plan pago, sin costo aparte\./);
+  assert.ok(!/\{!gratis && t\.llaves\.length > 0/.test(t), "las llaves de antes se esconden en gratis (hay que poder revocarlas)");
+  const py = leerPy("routers/integracion.py");
+  assert.match(py, /exigir_plan_pago\(cliente, INTEGRACION_ES_DEL_PLAN_PAGO\)/, "generar una llave no lleva la compuerta");
+  assert.match(py, /"plan": plan_de\(cliente\.slug\)/, "la tarjeta no dice el plan");
+});
+
+await prueba("lo que incluye cada plan dice la verdad nueva, en el servidor y en la pantalla", () => {
+  const py = leerPy("services/plan.py");
+  const gratis = py.slice(py.indexOf("INCLUYE_GRATIS = ("), py.indexOf("INCLUYE_PAGO = ("));
+  assert.ok(!/planograma/i.test(gratis), "los planogramas siguen en el plan gratis");
+  assert.match(py, /"Armar y publicar planogramas, con su guía de montaje"/);
+  assert.match(py, /\+ \(\[INCLUYE_PAGO_INTEGRACION\] if integracion_erp\.encendido\(\) else \[\]\)/, "la integración se promete apagada");
+  for (const a of ["src/components/Plan/PlanEnPantalla.tsx", "src/components/Plan/ActivarElPlan.tsx", "src/pages/PlanesYPrecio.tsx", "src/pages/Landing/Landing.tsx", "src/acciones.ts", "src/pages/Plataforma.tsx"]) {
+    const t = sinComentarios(leer(a));
+    assert.ok(!/todo menos (los )?contratos/i.test(t), `${a}: «todo menos contratos»`);
+    assert.ok(!/y armar planogramas\. "/.test(t), `${a}: los planogramas en lo gratis`);
+  }
+  const ini = sinComentarios(leer("src/components/Plan/PlanEnPantalla.tsx"));
+  assert.match(ini, /Los contratos, las reservas y los planogramas se guardan con el plan activo\./);
 });
 
 console.log(`\n${hechas} pruebas del plan pasaron${process.exitCode ? ", hay fallas" : ""}.`);

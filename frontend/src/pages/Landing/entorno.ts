@@ -17,6 +17,9 @@ export interface Publico {
   /** El pago en línea (2026-11-25): el precio de lista, «$ 507.000», o vacío
    *  (apagado: la portada es la de siempre, un precio y sin pasarela). */
   precioEnLinea: string;
+  /** La integración con el ERP encendida en el build (2026-11-26): sólo
+   *  entonces la portada dice que el plan pago la trae. */
+  integracion: boolean;
   correoContacto: string;
   razonSocial: string;
   nit: string;
@@ -29,7 +32,7 @@ export interface Publico {
 declare const __RECABRA_PUBLICO__: Publico | undefined;
 
 const POR_DEFECTO: Publico = {
-  precio: "", precioUnidad: "", precioEnLinea: "", correoContacto: "", razonSocial: "", nit: "", ciudad: "",
+  precio: "", precioUnidad: "", precioEnLinea: "", integracion: false, correoContacto: "", razonSocial: "", nit: "", ciudad: "",
   correoDatos: "", video: null,
 };
 

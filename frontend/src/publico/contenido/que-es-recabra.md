@@ -58,6 +58,6 @@ RECABRA registra y controla el alquiler de espacios. No reemplaza otros sistemas
 
 ## Cuánto cuesta y cómo se empieza
 
-Se empieza gratis: el plan gratuito incluye el plano, los muebles, las tarifas, el equipo y una sede de ejemplo para recorrer el sistema. El plan pago hace falta para registrar contratos y reservas. {{PLAN_PAGO_FRASE}} El detalle está en [Planes y precio](/precios).
+Se empieza gratis: el plan gratuito incluye el plano, los muebles, las tarifas, el equipo y una sede de ejemplo para recorrer el sistema. El plan pago hace falta para registrar contratos y reservas y para guardar planogramas{{INTEGRACION|, y trae la integración con el ERP|}}. {{PLAN_PAGO_FRASE}} El detalle está en [Planes y precio](/precios).
 
 Para empezar basta con [crear una cuenta](/login#registro) con Google o con correo. Si quedan dudas, las [preguntas frecuentes](/preguntas-frecuentes) responden las más comunes y el [glosario](/glosario) explica cada término.

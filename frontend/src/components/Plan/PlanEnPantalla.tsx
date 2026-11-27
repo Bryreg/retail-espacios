@@ -20,8 +20,12 @@ import "../../plan.css";
  * · `PlanEnContratos` — en Contratos, mientras se arma un contrato en plan
  *   gratis: que guardarlo es del plan pago, cuánto cuesta y el camino a
  *   «Planes y precio» (decisión del dueño, 2026-11-23).
+ * · `LineaDelPlanEnPlanogramas` — lo mismo en «Distribuir la cara» (el
+ *   planograma, 2026-11-26): se arma y se ve en pantalla; guardarlo es del
+ *   plan pago. Al dueño, el precio; al administrador, a quién pedírselo; al
+ *   trabajador del equipo que planifica, sin un monto.
  *
- * Las cuatro primeras no muestran un monto. `PlanEnContratos` sí, y sólo el
+ * Las cuatro primeras no muestran un monto. Las dos líneas sí, y sólo el
  * que mandó el servidor (`plan.precio`, que le llega nada más que al dueño):
  * el detalle y cómo se paga están en el módulo «Planes y precio» y en
  * «Activar el plan». Con el plan activo (Galerías, los clientes de antes, los
@@ -44,9 +48,13 @@ export function FilaDelPlan({ esAdmin, onAbrir }: { esAdmin: boolean; onAbrir: (
   );
 }
 
+// Desde el 2026-11-26 (decisión del dueño) los planogramas también son del
+// plan pago: el gratis sirve para dibujar el plano, los muebles y conocer el
+// sistema. La integración con el ERP no se nombra acá: está detrás de un
+// interruptor y, apagada, no existe (la nombra la lista que manda el servidor).
 const QUE_SE_PUEDE =
-  "Puedes dibujar el plano, cargar tarifas y temporadas, invitar a tu equipo y armar planogramas. "
-  + "Los contratos y las reservas se guardan con el plan activo.";
+  "Puedes dibujar el plano y sus muebles, cargar tarifas y temporadas, invitar a tu equipo y conocer el sistema. "
+  + "Los contratos, las reservas y los planogramas se guardan con el plan activo.";
 
 /** El Inicio, sólo para quien administra: una línea, sin amarillo. */
 export function PlanEnElInicio({ esAdmin }: { esAdmin: boolean }) {
@@ -117,6 +125,39 @@ export function LineaDelPlanEnContratos({ plan, esAdmin, onVerPlanes }: {
             : "."}
       </span>
       <button type="button" onClick={onVerPlanes} data-ver-planes>Ver planes y precio</button>
+    </section>
+  );
+}
+
+/**
+ * «Distribuir la cara» (el planograma) en plan gratis: una línea arriba, como
+ * en Contratos. Lo armado se ve en pantalla y no se guarda solo (el
+ * autoguardado se apaga en gratis); al guardar o publicar se abre «Activar el
+ * plan». Quién ve qué lo manda el servidor: el precio sólo le llega al dueño,
+ * los dueños sólo al administrador, y al trabajador ni una cosa ni la otra.
+ */
+export function LineaDelPlanEnPlanogramas({ plan, esAdmin, onActivar }: {
+  plan: MiPlan | null; esAdmin: boolean; onActivar: () => void;
+}) {
+  if (plan?.plan !== "gratis") return null;
+  const precio = esAdmin && plan.duena && plan.precio
+    ? plan.como_se_paga?.en_linea
+      ? <>: <b data-plata>{pesos(plan.como_se_paga.en_linea.valor_cop)}</b> {porUnidad(plan.como_se_paga.en_linea.unidad)} en
+          línea o <b data-plata>{pesos(plan.precio.valor_cop)}</b> por transferencia.</>
+      : <>: <b data-plata>{pesos(plan.precio.valor_cop)}</b> {unidadDelPrecio(plan.precio.unidad)}.</>
+    : null;
+  return (
+    <section className="ini-plan plan-en-contratos" data-plan-en-planogramas aria-label="Plan gratis">
+      <span className="plan-rotulo">Plan gratis</span>
+      <span className="txt">
+        Puedes armar el planograma y ver cómo queda. Guardar el planograma es del plan pago
+        {!esAdmin
+          ? ": pídeselo a quien administra."
+          : precio ?? (!plan.duena
+            ? <>: lo activa el dueño del supermercado{plan.duenos && plan.duenos.length > 0 ? ` (${plan.duenos.join(", ")})` : ""}.</>
+            : ".")}
+      </span>
+      {esAdmin && <button type="button" onClick={onActivar} data-activar-desde-planograma>Activar el plan</button>}
     </section>
   );
 }

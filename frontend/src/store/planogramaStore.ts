@@ -4,6 +4,8 @@ import * as API from "../api/planogramas";
 import { rechazoDe } from "../api/participaciones";
 import type { CaraDelPlanograma, DestinoOut, ProblemaDePlanograma, ResumenDePlanogramas } from "../api/planogramas";
 import { useAuthStore } from "./authStore";
+import { usePlanStore } from "./planStore";
+import { sigueGratis } from "../components/Plan/usePlan";
 import { mismasPiezas, piezasDeEntrada, type PiezaEnEdicion } from "../utils/planograma";
 import type { FormaDePieza } from "../utils/piezas";
 import type { Poligono, Punto } from "../utils/zonasGeometria";
@@ -14,7 +16,38 @@ import type { Poligono, Punto } from "../utils/zonasGeometria";
  * rehacer. El borrador oficial vive en el servidor: se guarda solo a los 20 s
  * de quieto, al cambiar de cara y al salir (si se quiere). Nada se guarda en el
  * navegador.
+ *
+ * **En plan gratis** (2026-11-26: guardar planogramas es del plan pago) se arma
+ * igual y se ve EN PANTALLA: el autoguardado se apaga —no llueve «Activar el
+ * plan» cada 20 s—, los destinos nuevos viven en pantalla con un id propio
+ * (`ID_EN_PANTALLA`), y guardar o publicar pregunta el plan ANTES de mandar
+ * (como Contratos con `sigueGratis`): abre «Activar el plan» y no toca lo
+ * armado. Activado el plan, el mismo «Guardar» sube primero esos destinos y
+ * después el borrador.
  */
+
+/** Desde aquí, los ids de los destinos que viven sólo en pantalla (plan
+ *  gratis). Los del servidor son autoincrementales y no llegan; los negativos
+ *  ya son de lo vendido (`piezasDelPlano`). */
+export const ID_EN_PANTALLA = 2_000_000_000;
+export const esDestinoEnPantalla = (id: number): boolean => id >= ID_EN_PANTALLA;
+let siguienteEnPantalla = ID_EN_PANTALLA;
+/** Un destino armado en pantalla, sin pasar por el servidor (plan gratis). */
+export function destinoEnPantalla(campos: Omit<DestinoOut, "id">): DestinoOut {
+  return { ...campos, id: siguienteEnPantalla++ };
+}
+
+/** Lo que dice la pantalla cuando no se guarda por el plan (el mismo texto del servidor). */
+export const GUARDAR_ES_DEL_PLAN_PAGO = "Guardar el planograma es del plan pago: activa el plan para guardarlo. Lo que armaste sigue en pantalla.";
+
+/** ¿El plan que ya se leyó es el gratis? (sin preguntar: para el autoguardado). */
+export const enPlanGratis = (): boolean => usePlanStore.getState().plan?.plan === "gratis";
+
+/** Guardar es del plan pago: a quien administra se le abre «Activar el plan»
+ *  (el trabajador no lo ve: la línea de arriba le dice a quién pedírselo). */
+export function avisarDelPlan(): void {
+  if (useAuthStore.getState().role === "admin") usePlanStore.getState().abrir();
+}
 
 export interface CaraAbierta {
   sede: string;
@@ -26,7 +59,9 @@ export type Guardado =
   | { estado: "quieto"; ultimoAuto: number | null }
   | { estado: "guardando" }
   | { estado: "error"; mensaje: string }
-  | { estado: "version_vieja"; mensaje: string };
+  | { estado: "version_vieja"; mensaje: string }
+  /** Plan gratis: no se mandó nada; lo armado sigue en pantalla. */
+  | { estado: "plan" };
 
 interface Estado {
   abierta: CaraAbierta | null;
@@ -96,14 +131,45 @@ export const usePlanograma = create<Estado>()((set, get) => {
   };
   const armarAutoguardado = () => {
     if (reloj) clearTimeout(reloj);
+    // En plan gratis no se arma: lo armado queda en pantalla, sin pedidos.
+    if (enPlanGratis()) return;
     reloj = setTimeout(() => {
       const s = get();
-      if (s.abierta && haySinGuardar(s) && s.guardado.estado === "quieto") void s.guardarBorrador(true);
+      if (enPlanGratis()) return;
+      if (s.abierta && haySinGuardar(s) && (s.guardado.estado === "quieto" || s.guardado.estado === "plan")) void s.guardarBorrador(true);
     }, AUTOGUARDADO_MS);
   };
   const cuerpo = () => {
     const { abierta, datos } = get();
     return { sede: abierta!.sede, fixture_id: abierta!.fixtureId, cara: abierta!.cara, version: datos?.planograma.version ?? 0 };
+  };
+  /** Los destinos armados en pantalla en plan gratis, al servidor (ya con el
+   *  plan activo), y las piezas, las formas y deshacer con el id nuevo. */
+  const subirLosDeEnPantalla = async () => {
+    const s = get();
+    const usados = new Set(s.piezas.map((p) => p.destinoId).filter(esDestinoEnPantalla));
+    if (usados.size === 0) return;
+    const nuevoId = new Map<number, number>();
+    const creados: DestinoOut[] = [];
+    for (const d of s.nuevos) {
+      if (!usados.has(d.id)) continue;
+      const hecho = await API.crearDestino({
+        sede: s.abierta!.sede, nombre: d.nombre, tipo: d.tipo, color: d.color,
+        como_se_monta: d.como_se_monta, codigo_externo: d.codigo_externo, en_la_sede: !!d.en_la_sede,
+      });
+      nuevoId.set(d.id, hecho.id);
+      creados.push(hecho);
+    }
+    const id = (x: number) => nuevoId.get(x) ?? x;
+    const mover = (ps: PiezaEnEdicion[]) => ps.map((p) => (nuevoId.has(p.destinoId) ? { ...p, destinoId: id(p.destinoId) } : p));
+    set((e) => ({
+      piezas: mover(e.piezas),
+      atras: e.atras.map(mover),
+      adelante: e.adelante.map(mover),
+      formas: Object.fromEntries(Object.entries(e.formas).map(([k, f]) => [String(id(Number(k))), f])),
+      elegida: e.elegida === null ? null : id(e.elegida),
+      nuevos: [...e.nuevos.filter((n) => !nuevoId.has(n.id)), ...creados],
+    }));
   };
   const llegaron = (d: CaraDelPlanograma, conservar = false) => {
     set((s) => ({
@@ -196,9 +262,17 @@ export const usePlanograma = create<Estado>()((set, get) => {
     guardarBorrador: async (automatico) => {
       const s = get();
       if (!s.abierta || !s.datos || s.guardado.estado === "guardando") return false;
-      const enviadas = s.piezas;
+      if (automatico && enPlanGratis()) return false;
+      // Plan gratis: se pregunta ANTES de mandar (la operadora pudo activarlo).
+      if (await sigueGratis()) {
+        if (!automatico) avisarDelPlan();
+        set({ guardado: { estado: "plan" } });
+        return false;
+      }
       set({ guardado: { estado: "guardando" } });
       try {
+        await subirLosDeEnPantalla();
+        const enviadas = get().piezas;
         const d = await API.guardarBorrador({
           ...cuerpo(), automatico,
           piezas: enviadas.map((p) => ({ destino_id: p.destinoId, pb: p.pb, vertices: p.vertices })),
@@ -225,6 +299,11 @@ export const usePlanograma = create<Estado>()((set, get) => {
     publicar: async (rigeDesde, hasta) => {
       const s = get();
       if (!s.abierta || !s.datos) return { ok: false, mensaje: "La cara no está abierta.", errores: [] };
+      if (await sigueGratis()) {
+        avisarDelPlan();
+        set({ guardado: { estado: "plan" } });
+        return { ok: false, mensaje: GUARDAR_ES_DEL_PLAN_PAGO, errores: [] };
+      }
       if (haySinGuardar(s) && !(await get().guardarBorrador(false))) {
         const g = get().guardado;
         return { ok: false, mensaje: "mensaje" in g ? g.mensaje : "No se pudo guardar el borrador.", errores: [] };

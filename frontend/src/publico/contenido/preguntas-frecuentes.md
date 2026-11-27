@@ -33,7 +33,7 @@ Se crea una cuenta con Google o con correo, se registra el supermercado y se dib
 
 ### ¿RECABRA es gratis?
 
-Tiene un plan gratis que incluye todo menos los contratos y las reservas: dibujar el plano de cada sede, crear muebles, cargar tarifas, invitar al equipo y recorrer una sede de ejemplo. Para registrar contratos y reservas hace falta el plan pago.
+Tiene un plan gratis para dibujar el plano y los muebles y conocer el sistema: dibujar el plano de cada sede, crear muebles, cargar tarifas, invitar al equipo y recorrer una sede de ejemplo. Para registrar contratos y reservas y para guardar planogramas{{INTEGRACION| o conectar el ERP|}} hace falta el plan pago.
 
 ### ¿Cuánto cuesta el plan pago?
 
@@ -101,7 +101,7 @@ Es la imagen o el PDF de cómo debe quedar la exhibición. El aviso de montaje n
 
 ### ¿Sirve también para las góndolas que no se alquilan?
 
-Sí. Las góndolas de la casa se planifican con un planograma: se define qué va en cada parte de la cara, se publica una versión con fecha y se envía una guía de montaje numerada, sin precios.
+Sí, con el plan pago. Las góndolas de la casa se planifican con un planograma: se define qué va en cada parte de la cara, se publica una versión con fecha y se envía una guía de montaje numerada, sin precios. En el plan gratis se puede armar y ver cómo queda; guardarlo y publicarlo es del plan pago.
 
 ## Equipo y permisos
 
@@ -143,7 +143,7 @@ No. Guarda las condiciones del acuerdo —espacio, proveedor, fechas y valor— 
 
 ### ¿Se integra con sistemas contables o de punto de venta?
 
-No. No tiene integraciones ni interfaz de programación pública. Los contratos se registran en pantalla o se cargan desde una planilla.
+{{INTEGRACION|Sí, con el plan pago y sin costo aparte: RECABRA tiene una API de integración. El ERP del supermercado manda los productos y las ventas con una llave que genera el dueño de la cuenta, y recoge lo que se le cobra a cada proveedor.|No. No tiene integraciones ni interfaz de programación pública. Los contratos se registran en pantalla o se cargan desde una planilla.}}
 
 ### ¿Envía avisos por WhatsApp?
 

@@ -910,7 +910,8 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
             <p className="sec__num mono">04 / PLANES</p>
             <h2>Planes y precio</h2>
             <p className="lead">
-              Se empieza gratis. El plan pago solo hace falta para registrar contratos y reservas.
+              Se empieza gratis. El plan pago hace falta para registrar contratos y reservas y para guardar
+              planogramas{PUBLICO.integracion ? ", y trae la integración con el ERP" : ""}.
             </p>
           </header>
 
@@ -921,9 +922,9 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                 <div className="pad">
                   <p className="precio__tag">$ 0</p>
                   <p className="body">
-                    Incluye todo menos los contratos y las reservas: dibujar el plano de cada sede,
-                    crear muebles, cargar tarifas, invitar al equipo y recorrer una sede de ejemplo
-                    con contratos ya hechos.
+                    Sirve para dibujar el plano y los muebles y conocer el sistema: dibujar el plano de
+                    cada sede, crear muebles, cargar tarifas, invitar al equipo y recorrer una sede de
+                    ejemplo con contratos ya hechos.
                   </p>
                   <p style={{ marginTop: 20 }}>
                     <a className="btn btn--primary" href="/login#registro" onClick={irA("registro")}>Empezar gratis</a>
@@ -950,8 +951,9 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                     <p className="precio__tag precio__tag--texto">El valor se informa al pedir la activación</p>
                   )}
                   <p className="body" style={{ marginTop: 12 }}>
-                    Hace falta para registrar contratos y reservas. La activación se pide desde la
-                    propia cuenta, cuando se va a guardar el primer contrato.
+                    Hace falta para registrar contratos y reservas y para armar planogramas
+                    {PUBLICO.integracion ? ", e incluye la integración con el ERP sin costo aparte" : ""}. La activación se
+                    pide desde la propia cuenta, cuando se va a guardar el primer contrato o planograma.
                   </p>
                   {PUBLICO.precioEnLinea ? (
                     <p className="body" style={{ marginTop: 12 }}>

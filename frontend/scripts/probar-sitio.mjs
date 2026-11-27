@@ -477,6 +477,37 @@ prueba("por defecto: plan gratis publicado, ningún precio inventado, ningún vi
   assert.deepEqual(base.avisos.filter((a) => a.includes("aviso")), []);
 });
 
+prueba("lo que incluye cada plan (2026-11-26): los planogramas son del pago y, apagada, la integración no se nombra", () => {
+  for (const ruta of B.rutas) {
+    const t = sinEtiquetas(B.html(ruta));
+    assert.ok(!/todo menos (los )?contratos/i.test(t), `${ruta}: dice que el gratis es «todo menos contratos»`);
+    assert.ok(!/integraci[oó]n con el ERP/i.test(t), `${ruta}: nombra la integración con el ERP apagada`);
+    assert.ok(!t.includes("{{"), `${ruta}: quedó una marca sin reemplazar`);
+  }
+  const precios = sinEtiquetas(B.html("/precios")).replace(/\s+/g, " ");
+  assert.ok(precios.includes("El plan pago hace falta para registrar contratos y reservas y para armar planogramas."), "precios: el plan pago");
+  assert.ok(!/Qué incluye el plan gratis[\s\S]*planograma[\s\S]*Cuándo hace falta el plan pago/.test(precios), "precios: los planogramas siguen en el gratis");
+  assert.ok(sinEtiquetas(B.html("/preguntas-frecuentes")).replace(/\s+/g, " ").includes("No. No tiene integraciones ni interfaz de programación pública."));
+  assert.ok(!base.leer("llms.txt").includes("todo menos"), "llms.txt");
+  const app = nodo(jsonLd(B.html("/"))[0], "SoftwareApplication");
+  assert.ok(!app.offers[0].description.includes("Todo menos"));
+});
+
+prueba("con la integración encendida en el build, las páginas dicen que el plan pago la trae", async () => {
+  const con = await generar({ INTEGRACION_ERP: "1", PLAN_PRECIO_COP: "250000" });
+  const mapa = JSON.parse(con.leer("publico/rutas.json"));
+  const pagina = (ruta) => sinEtiquetas(con.leer(mapa.publicas[ruta])).replace(/\s+/g, " ");
+  const precios = pagina("/precios");
+  assert.ok(precios.includes("y trae la integración con el ERP sin costo aparte"), "precios: la frase de arriba");
+  assert.ok(precios.includes("Conectar el ERP del supermercado con la API de integración, sin costo aparte."), "precios: la lista");
+  const faq = pagina("/preguntas-frecuentes");
+  assert.ok(faq.includes("Sí, con el plan pago y sin costo aparte: RECABRA tiene una API de integración."));
+  assert.ok(!faq.includes("No tiene integraciones"));
+  assert.ok(con.leer("llms.txt").includes("con la integración con el ERP"));
+  const app = nodo(jsonLd(con.leer("index.html"))[0], "SoftwareApplication");
+  assert.ok(app.offers[1].description.startsWith("Para registrar contratos y reservas y armar planogramas, con la integración con el ERP."));
+});
+
 prueba("por defecto: el pie legal conserva los [COMPLETAR] del abogado, y nada más los tiene", () => {
   const pie = base.leer("index.html").split('<footer class="pie">')[1];
   for (const k of ["razón social", "NIT", "ciudad, Colombia", "correo de protección de datos"]) assert.ok(pie.includes(`[COMPLETAR: ${k}]`), k);

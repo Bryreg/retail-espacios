@@ -2,7 +2,8 @@ import client from "./client";
 
 // ─── El plan del supermercado: gratis o pago (2026-11-23) ───────────────────
 //
-// En plan gratis se puede todo menos hacer contratos y reservas. Lo decide el
+// En plan gratis se dibuja el plano y los muebles; contratos, reservas,
+// planogramas y la integración con el ERP son del plan pago (2026-11-26). Lo decide el
 // SERVIDOR (`backend/app/plan.py`): toda ruta que escribe un contrato contesta
 // 402 con la cabecera `X-Plan: gratis`, y `api/client.ts` abre «Activar el
 // plan». Esto es lo que la pantalla lee para decir dónde está.

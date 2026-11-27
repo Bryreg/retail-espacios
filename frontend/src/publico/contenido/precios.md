@@ -4,27 +4,33 @@ tipo: precios
 titulo: Planes y precio de RECABRA
 h1: Planes y precio
 miga: Planes y precio
-descripcion: RECABRA tiene un plan gratis para dibujar el plano, cargar tarifas e invitar al equipo, y un plan pago para registrar contratos y reservas. {{EN_LINEA|Se paga en línea o por transferencia, con descuento.|Se paga por transferencia, sin tarjeta.}}
-actualizada: 2026-11-23
+descripcion: RECABRA tiene un plan gratis para dibujar el plano y conocer el sistema, y un plan pago para contratos, reservas y planogramas. {{EN_LINEA|Se paga en línea o por transferencia, con descuento.|Se paga por transferencia, sin tarjeta.}}
+actualizada: 2026-11-26
 terminos: RECABRA precio; cuánto cuesta RECABRA; RECABRA plan gratis; software alquiler de espacios supermercado precio; software trade marketing gratis
 ---
 
-RECABRA tiene dos planes. El **plan gratis** permite preparar todo: el plano, los muebles, las tarifas y el equipo. El **plan pago** hace falta para registrar contratos y reservas. {{PLAN_PAGO_FRASE}}
+RECABRA tiene dos planes. El **plan gratis** sirve para dibujar el plano y los muebles y conocer el sistema: el plano, los muebles, las tarifas y el equipo. El **plan pago** hace falta para registrar contratos y reservas y para armar planogramas{{INTEGRACION|, y trae la integración con el ERP sin costo aparte|}}. {{PLAN_PAGO_FRASE}}
 
 ## Qué incluye el plan gratis
 
-El plan gratis cuesta $ 0 e incluye todo menos los contratos y las reservas:
+El plan gratis cuesta $ 0 e incluye:
 
 - Dibujar el plano de cada sede y recorrerlo en 3D.
 - Crear muebles con medidas propias y definir cómo se vende cada uno.
 - Cargar las tarifas de referencia y ajustar las temporadas.
 - Invitar al equipo, cada persona con su rol.
-- Planificar las góndolas de la casa con planogramas.
 - Recorrer una sede de ejemplo con contratos ya hechos, para ver Contratos, Indicadores, Montajes y Pendientes funcionando.
 
 ## Cuándo hace falta el plan pago
 
-El plan pago hace falta en el momento de registrar un contrato o una reserva. Se puede armar el contrato completo y ver su total en el plan gratis; al guardarlo, el sistema ofrece pedir la activación.
+El plan pago hace falta en el momento de registrar un contrato o una reserva, o de guardar un planograma{{INTEGRACION| o de conectar el ERP|}}. Se puede armar el contrato completo y ver su total en el plan gratis, y armar un planograma y ver cómo queda; al guardarlo, el sistema ofrece pedir la activación.
+
+Con el plan pago, además:
+
+- Registrar, renovar y editar contratos y reservas, también desde una planilla.
+- Planificar las góndolas de la casa con planogramas, publicarlos y enviar su guía de montaje.
+{{INTEGRACION|- Conectar el ERP del supermercado con la API de integración, sin costo aparte.
+|}}
 
 {{PLAN_PAGO_FRASE}}
 
@@ -48,7 +54,7 @@ Hay tres momentos, y en ninguno se pierden datos:
 
 ### ¿Qué pasa con lo que cargué en el plan gratis al activar el plan pago?
 
-Se conserva todo: el plano, los muebles, las tarifas y el equipo. La sede de ejemplo se puede borrar cuando ya no haga falta.
+Se conserva todo: el plano, los muebles, las tarifas y el equipo. Lo armado en pantalla sin guardar, no: un planograma se guarda con el plan activo. La sede de ejemplo se puede borrar cuando ya no haga falta.
 
 ### ¿El plan gratis tiene plazo?
 

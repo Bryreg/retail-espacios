@@ -9,6 +9,7 @@ import type { ColorDeDestino, DestinoOut, TipoDeDestino } from "../../api/planog
 import { pbDeTexto, pct } from "../../utils/participaciones";
 import { COLORES_DE_DESTINO, TIPOS_DE_DESTINO, tonoDeDestino } from "../../utils/planograma";
 import { BOTON, Dialogo } from "../Distribucion/LeyendaDeParticipaciones";
+import { destinoEnPantalla, esDestinoEnPantalla } from "../../store/planogramaStore";
 
 /**
  * «Agregar destino» (y «Cambiar» uno que ya está en la cara): nombre, qué es,
@@ -37,7 +38,7 @@ export function IconoDelTipo({ tipo, size = 14 }: { tipo: TipoDeDestino; size?: 
   return <I size={size} strokeWidth={1.75} aria-hidden />;
 }
 
-export default function FormularioDeDestino({ sede, libre, colorSugerido, biblioteca, enLaCara, cambiando, onListo, onCerrar }: {
+export default function FormularioDeDestino({ sede, libre, colorSugerido, biblioteca, enLaCara, cambiando, onListo, onCerrar, enPantalla = false }: {
   sede: string;
   /** Lo libre para planificar (el tope del %; al cambiar, más lo que ya tenía). */
   libre: number;
@@ -49,6 +50,10 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
   cambiando?: { destino: DestinoOut; pb: number } | null;
   onListo: (d: DestinoOut, pb: number) => void;
   onCerrar: () => void;
+  /** Plan gratis (2026-11-26): el destino nuevo vive en pantalla, sin pasar
+   *  por el servidor; se sube al guardar, ya con el plan activo. Cambiar uno
+   *  guardado sí va al servidor (y contesta el 402 del plan). */
+  enPantalla?: boolean;
 }) {
   const d0 = cambiando?.destino ?? null;
   const [nombre, setNombre] = useState(d0?.nombre ?? "");
@@ -112,8 +117,8 @@ export default function FormularioDeDestino({ sede, libre, colorSugerido, biblio
       const cambio = base && (base.nombre !== campos.nombre || base.tipo !== tipo || base.color !== color
         || (base.como_se_monta ?? null) !== campos.como_se_monta || (base.codigo_externo ?? null) !== campos.codigo_externo
         || !!base.en_la_sede !== guardar);
-      const d = !base ? await API.crearDestino({ sede, ...campos })
-        : cambio ? await API.cambiarDestino(base.id, campos) : base;
+      const d = !base ? (enPantalla ? destinoEnPantalla({ sede, ...campos }) : await API.crearDestino({ sede, ...campos }))
+        : cambio ? (esDestinoEnPantalla(base.id) ? { ...base, ...campos } : await API.cambiarDestino(base.id, campos)) : base;
       onListo(d, pb);
     } catch (e) {
       setError(describeError(e, "No se pudo guardar el destino."));
