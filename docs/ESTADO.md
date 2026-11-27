@@ -4,7 +4,21 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-27: **Política de datos 2026-11-v5** — el §2.6 deja de decir «no hay
+Última actualización: 2026-11-27 (segunda): **el repositorio de GitHub pasó a privado y el CI gasta
+menos minutos.** Una revisión de lo expuesto encontró el repositorio PÚBLICO: los respaldos cifrados
+de todas las bases (artefactos de `respaldo.yml`, 14 días) los podía bajar cualquier cuenta de
+GitHub, y estaban a la vista el código, las auditorías, `docs/operacion.md` y los logs de las tareas
+nocturnas. No había llaves ni contraseñas reales en el código, la historia, los PR ni el sitio. El
+dueño lo pasó a privado ese día (lo tenía público por los minutos de Actions). En privado los
+minutos se pagan (~2.750 al mes contra 2.000 gratis), así que `deploy.yml` ya **no corre al entrar a
+`main`** (repetía la suite del PR; se corre a mano con «Run workflow», y el deploy al VPS también),
+**cancela la corrida anterior** de un PR cuando llega un cambio nuevo, y **saltea pytest y los
+recorridos** si un PR sólo toca carpetas que ninguna prueba lee (`SIN_PRUEBAS`: `docs/manuales/`,
+`docs/context/`, `.claude/`, `systems-master/`; ESTADO, operación, legal, integración, rediseño,
+maquetas y `features/` SÍ los leen las pruebas). Queda del dueño: cambiar `RESPALDO_PASSPHRASE` si
+era débil (las copias estuvieron descargables) y la verificación en dos pasos de la cuenta operadora.
+
+Antes, ese mismo día: **Política de datos 2026-11-v5** — el §2.6 deja de decir «no hay
 pasarela» y dice que la suscripción se puede pagar en línea por medio de Wompi (Wompi S.A.S.): los
 datos de la tarjeta o de la cuenta los recibe Wompi en su página, no RECABRA, que guarda el
 identificador de la transacción, su estado, el valor, la moneda y el tipo de medio. El §9.1 suma a
@@ -1988,7 +2002,7 @@ para quien toque la pantalla:
   enlace se firma como el del correo, con el secreto de la prueba) · el trabajador sin plata
   (pantalla y respuestas de `/api`) · la recuperación (pedazo que falta → recarga una vez →
   «Recargar»; error de la app; lista que no se lee; tarifas; 3D sin WebGL) · axe. Job **«E2E ·
-  recorridos y accesibilidad»** en `.github/workflows/deploy.yml`, en cada PR y en `main`
+  recorridos y accesibilidad»** en `.github/workflows/deploy.yml`, en cada PR (hasta el 2026-11-27, también en `main`)
   (`deploy-vps` lo espera). Localmente: `E2E_PYTHON=<python con el backend> npm run e2e`;
   `PW_CHROMIUM` si el Chromium no es el de esa versión. **Regla nueva:** un flujo principal que
   cambia de botones o de textos actualiza su recorrido en el mismo PR.
@@ -3485,7 +3499,9 @@ nada de esto necesita algo pago para andar; lo pago queda comentado o documentad
   respaldo; el job falla si alguna se saltea por falta de Postgres) y `pytest -n auto --dist
   loadgroup` (`pytest-xdist`; las de Postgres van al mismo proceso con
   `xdist_group("postgres")`). Cada prueba arma sus bases en una carpeta temporal PROPIA
-  (`conftest.app_de_prueba`). `deps-audit.yml` corre también los lunes.
+  (`conftest.app_de_prueba`). `deps-audit.yml` corre también los lunes. Desde el
+  2026-11-27 (repositorio privado, minutos pagos) `deploy.yml` corre en cada PR y a mano, **no al
+  entrar a `main`**; ver la cabecera del archivo.
 * **Carga del sondeo (P2-5).** La pestaña oculta no sondea (`fixtureStore.ts`);
   `/layout/revisions` lee fecha y largo del plano y sólo lo parsea si cambiaron;
   `/spaces/comercial` baja sólo los contratos que pueden mandar (vivos, sin terminar) y las
@@ -16358,6 +16374,8 @@ arranque lo pagaría todo el mundo.
   se montó la pantalla), y conviven **dos definiciones de "duración"** — el editor 3D y el
   correo de contrato nuevo cuentan exclusivo, así que un contrato del 1 al 24 de diciembre
   se anuncia como "23 días". Si se toca, hay que tocar los tres lugares juntos.
+- (Desde el 2026-11-27 corre en cada PR y a mano, ya no en cada push a `main`, y el deploy al VPS
+  es sólo a mano: ver la cabecera del archivo.)
 - `.github/workflows/deploy.yml` hace dos cosas distintas. En cada push y cada PR corre el
   **CI de verdad**: typecheck y build del frontend, `pytest` del backend. El **despliegue
   por SSH a un VPS** (no a Render) es opt-in: solo corre si la variable de repositorio

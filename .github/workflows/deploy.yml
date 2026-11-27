@@ -10,12 +10,39 @@ name: CI · Deploy
 # red — which is how a genuine failure would have gone unnoticed. It is opt-in
 # now: set the repository variable DEPLOY_TARGET to "vps" (Settings → Secrets and
 # variables → Actions → Variables) together with VPS_HOST, VPS_USER and
-# VPS_SSH_KEY, and it runs. Leave it unset and it is skipped, not failed.
+# VPS_SSH_KEY, and run this workflow by hand on `main` (Actions → Run workflow).
+# Leave it unset and it is skipped, not failed.
+
+# Minutos de GitHub (2026-11-27). El repositorio pasó a privado —guardaba como
+# artefactos los respaldos cifrados de todas las bases, descargables por cualquiera
+# mientras fue público— y en privado los minutos se pagan: iban ~2.750 al mes contra
+# los 2.000 del plan gratuito. Tres cosas los bajan sin aflojar nada:
+#
+#   1. Ya no corre al entrar a `main`. Era la MISMA suite sobre el mismo código que
+#      acababa de pasar en el PR (37 corridas de 24 min al mes), y el único job que
+#      necesitaba el push —el deploy al VPS— nunca estuvo configurado. Para volver a
+#      verificar `main` o desplegar al VPS a mano: Actions → «CI · Deploy» → Run
+#      workflow (`workflow_dispatch`).
+#   2. Un cambio nuevo en un PR cancela la corrida anterior de ESE PR (`concurrency`).
+#   3. Si TODO lo que cambia un PR está en carpetas que ninguna prueba lee
+#      (`SIN_PRUEBAS`), pytest y los recorridos no corren: el job aparece y termina en
+#      segundos, así que el check sigue saliendo en el PR. La lista es corta a
+#      propósito: `docs/ESTADO.md`, `docs/operacion.md`, `docs/legal`,
+#      `docs/integracion`, `docs/rediseno`, `docs/maquetas` y `features/` SÍ los leen
+#      las pruebas, y no están en ella. Antes de agregar una carpeta, buscarla en
+#      `backend/tests`, `frontend/scripts` y `frontend/e2e`.
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-deploy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Carpetas que ninguna prueba lee (ver el punto 3 de arriba).
+  SIN_PRUEBAS: '^(docs/manuales/|docs/context/|\.claude/|systems-master/)'
 
 jobs:
   frontend:
@@ -86,18 +113,37 @@ jobs:
           # test_ingresos_12 compara los modelos contra el commit 6dd2f4c con
           # `git show`: con el clon superficial por defecto ese commit no existe.
           fetch-depth: 0
+      # El punto 3 de la cabecera. En un PR el checkout es el commit de fusión:
+      # HEAD^1 es `main` y HEAD^2 la rama, así que `HEAD^1..HEAD` es lo que el PR
+      # cambia. Fuera de un PR (corrida a mano) corre siempre.
+      - name: ¿Cambió algo que estas pruebas miran?
+        id: cambios
+        shell: bash
+        run: |
+          correr=si
+          if [ "${{ github.event_name }}" = "pull_request" ] && git rev-parse -q --verify HEAD^2 > /dev/null; then
+            git diff --name-only HEAD^1 HEAD > cambiados.txt
+            if [ -s cambiados.txt ] && ! grep -qvE "$SIN_PRUEBAS" cambiados.txt; then
+              correr=no
+              echo "::notice title=Suite salteada::Este PR sólo toca carpetas que ninguna prueba lee."
+            fi
+          fi
+          echo "correr=$correr" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
+        if: steps.cambios.outputs.correr == 'si'
         with:
           python-version: "3.11"    # matches the Dockerfile's runtime stage
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
+        if: steps.cambios.outputs.correr == 'si'
         working-directory: backend
       # El cliente de Postgres de la MISMA versión mayor que el servicio (16).
       # El `pg_dump`/`pg_restore` por defecto del runner es más nuevo y vuelca
       # `SET transaction_timeout`, que un servidor 16 rechaza: la prueba de ida
       # y vuelta del respaldo fallaba por la máquina, no por el código.
       - name: Cliente de Postgres 16
+        if: steps.cambios.outputs.correr == 'si'
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/pg_restore ]; then
             sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
@@ -115,6 +161,7 @@ jobs:
       # `DATABASE_URL_PG_PRUEBA` dejara de llegar, se saltarían en verde. `-rs`
       # lista los motivos de cada salto; el de ésas dice «Postgres descartable».
       - name: pytest
+        if: steps.cambios.outputs.correr == 'si'
         working-directory: backend
         shell: bash
         env:
@@ -147,31 +194,58 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Dos commits: el de fusión del PR y sus padres, para saber qué cambió.
+          fetch-depth: 2
+      # El punto 3 de la cabecera. En un PR el checkout es el commit de fusión:
+      # HEAD^1 es `main` y HEAD^2 la rama, así que `HEAD^1..HEAD` es lo que el PR
+      # cambia. Fuera de un PR (corrida a mano) corre siempre.
+      - name: ¿Cambió algo que estas pruebas miran?
+        id: cambios
+        shell: bash
+        run: |
+          correr=si
+          if [ "${{ github.event_name }}" = "pull_request" ] && git rev-parse -q --verify HEAD^2 > /dev/null; then
+            git diff --name-only HEAD^1 HEAD > cambiados.txt
+            if [ -s cambiados.txt ] && ! grep -qvE "$SIN_PRUEBAS" cambiados.txt; then
+              correr=no
+              echo "::notice title=Suite salteada::Este PR sólo toca carpetas que ninguna prueba lee."
+            fi
+          fi
+          echo "correr=$correr" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
+        if: steps.cambios.outputs.correr == 'si'
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-python@v5
+        if: steps.cambios.outputs.correr == 'si'
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
+        if: steps.cambios.outputs.correr == 'si'
         working-directory: backend
       - run: npm ci --legacy-peer-deps
+        if: steps.cambios.outputs.correr == 'si'
         working-directory: frontend
       - name: Tipos de los recorridos
+        if: steps.cambios.outputs.correr == 'si'
         run: npx tsc -p e2e
         working-directory: frontend
       - name: Build
+        if: steps.cambios.outputs.correr == 'si'
         run: npm run build
         working-directory: frontend
       # El Chromium que pide la versión de @playwright/test del lockfile.
       - name: Navegador de Playwright
+        if: steps.cambios.outputs.correr == 'si'
         run: npx playwright install --with-deps chromium
         working-directory: frontend
       - name: Recorridos E2E
+        if: steps.cambios.outputs.correr == 'si'
         run: npm run e2e
         working-directory: frontend
         env:
@@ -190,8 +264,9 @@ jobs:
   deploy-vps:
     name: Deploy al VPS vía SSH
     needs: [frontend, backend, e2e]
+    # A mano y sobre `main` (ya no hay corrida al entrar a `main`: ver la cabecera).
     if: >-
-      github.event_name == 'push'
+      github.event_name == 'workflow_dispatch'
       && github.ref == 'refs/heads/main'
       && vars.DEPLOY_TARGET == 'vps'
     runs-on: ubuntu-latest
