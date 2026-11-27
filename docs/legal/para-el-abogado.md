@@ -2,7 +2,7 @@
 
 Lista de trabajo para la próxima versión de la **Política de Tratamiento de Datos Personales**
 (`docs/legal/politica-datos.md`, idéntica a `frontend/src/legal/politica-datos.md`). Vigente hoy:
-**2026-11-v4**.
+**2026-11-v5** (2026-11-27: el pago en línea por medio de Wompi, en 2.6 y 9.1).
 
 **Decisión del dueño (2026-11-22):** en esta tanda **no se cambió el texto ni la versión** de la
 política. Sólo se arregló cómo se ve en la pantalla (las cursivas salían con asteriscos y los
@@ -135,6 +135,10 @@ cuando se publiquen. Cada punto dice qué hace hoy la aplicación.
     de cobro. [COMPLETAR: si el primer período corre desde la activación o desde el pago.] Si más
     adelante se conecta una pasarela (el sistema quedó preparado, no conectado), cambian este punto,
     la Política (un encargado nuevo) y la portada, que hoy dice que no se usa pasarela.
+    **Actualización del 2026-11-27:** la pasarela ya está conectada (Wompi) y la Política lo dice
+    desde la 2026-11-v5 (2.6 y 9.1). Falta este punto de los Términos (§5.3, que todavía dice «no se
+    usa pasarela») y [VALIDAR CON ABOGADO] si Wompi va en la Política como encargado o como tercero
+    con el que el titular se relaciona directamente.
 
 17. **Términos §6–§8: bajar de pago a gratis no es «sólo lectura».** RECABRA puede pasar un
     supermercado de pago a gratis (con motivo, que queda en un historial). En ese caso los contratos

@@ -1365,7 +1365,7 @@ def test_t49_la_version_subio_y_la_cabecera_la_dice(client):
 
     # Subió otra vez en la revisión de privacidad (2026-10-30): lo que se fija
     # es que la cabecera la diga, sea cual sea.
-    assert VERSION_POLITICA == "2026-11-v4", VERSION_POLITICA
+    assert VERSION_POLITICA == "2026-11-v5", VERSION_POLITICA
     texto = (REPO / "docs" / "legal" / "politica-datos.md").read_text(encoding="utf-8")
     cabecera = "\n".join(texto.splitlines()[:12])
     assert VERSION_POLITICA in cabecera, cabecera

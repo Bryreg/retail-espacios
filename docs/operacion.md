@@ -878,9 +878,8 @@ de eventos contesta «no existe». Los pagos que ya entraron quedan registrados.
 
 ### Antes de encenderlo en producción
 
-- Los textos legales: la política de datos y los términos todavía no nombran a Wompi como
-  procesador del pago. El párrafo propuesto está para que lo apruebes (y lo vea el abogado); se
-  publica con una versión nueva de la política.
+- Los textos legales: la política de datos nombra a Wompi desde la versión 2026-11-v5 (2026-11-27).
+  Los términos siguen en borrador y todavía dicen «no se usa pasarela»: se corrigen al publicarlos.
 - Si el precio lleva IVA, lo ves con tu contador (el pago en línea cobra el valor tal cual).
 
 
