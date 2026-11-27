@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useAuthStore } from "../store/authStore";
 import { usePlanStore } from "../store/planStore";
-import { esPorElPlan } from "./porElPlan";
+import { esPorElPlan, sedesFueraDelPlan } from "./porElPlan";
 
 const client = axios.create({
   baseURL: "/api",
@@ -96,12 +96,19 @@ function sesionCerradaSola(): void {
 client.interceptors.response.use(
   (r) => r,
   (err) => {
+    // El cobro por sede (2026-11-27): «Agregar la sede … a tu plan», encima de
+    // la pantalla; lo armado no se toca. A cualquier rol (el equipo también
+    // planifica): el diálogo dice lo que le toca a cada uno. Es otro 402
+    // (`X-Plan: sede`): ni el del plan gratis ni el del estado de cuenta.
+    const fuera = sedesFueraDelPlan(err);
+    if (fuera?.[0]) usePlanStore.getState().abrirSede(fuera[0]);
     if (err.response?.status === 401) {
       sesionCerradaSola();
     } else if (esPorElPlan(err)) {
       // Plan gratis (`./porElPlan.ts`): se abre «Activar el plan» encima de la
       // pantalla en uso. Sólo a quien administra: un trabajador no hace
-      // contratos (y el servidor le contesta 403 antes que esto).
+      // contratos (y el servidor le contesta 403 antes que esto). Con el
+      // cobro por sede, «Activar el plan» es agregar la sede en uso.
       if (useAuthStore.getState().role === "admin") usePlanStore.getState().abrir();
     } else {
       const estado = estadoDelCorte(err);

@@ -1,3 +1,4 @@
+import { CuentaPorSedes, SedesDeTuPlan } from "./SedesDeTuPlan";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { describeError } from "../../api/client";
 import { diaEnColombia } from "../../utils/canon";
@@ -322,7 +323,7 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
         <>
           <div style={s.bloque}>
             <div style={s.titulo}>Lo pactado</div>
-            <Fila etiqueta={sus.unidad === "sede_mes" ? `Por sede al mes · ${sus.cantidad} sedes` : "Por mes"}>
+            <Fila etiqueta={datos.cobro_por_sede ? "Por sede al mes" : sus.unidad === "sede_mes" ? `Por sede al mes · ${sus.cantidad} sedes` : "Por mes"}>
               {pesos(sus.valor_cop)}
             </Fila>
             <Fila etiqueta="Se cobra">
@@ -339,6 +340,9 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
             )}
           </div>
 
+          {/* El cobro por sede (2026-11-27): qué sedes están en el plan. */}
+          {datos.cobro_por_sede && <SedesDeTuPlan />}
+
           <div style={s.bloque}>
             <div style={s.titulo}>Próxima a pagar</div>
             {prox ? (
@@ -346,6 +350,7 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
                 <Fila etiqueta={`${prox.electronica ? "Factura" : "Cuenta de cobro"} ${prox.numero ?? ""} · ${mesDeCobro(prox.periodo)}`}>
                   {cuandoVence(prox, datos.hoy)}
                 </Fila>
+                {prox.por_sede && <CuentaPorSedes cuenta={prox.por_sede} />}
                 <Fila etiqueta="Total">{pesos(prox.total_cop)}</Fila>
                 <Fila etiqueta="Retenciones estimadas">−{pesos(prox.retenciones_estimadas_cop)}</Fila>
                 <Fila etiqueta="Neto a pagar">{pesos(prox.neto_esperado_cop)}</Fila>

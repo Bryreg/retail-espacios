@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { FlaskConical } from "lucide-react";
 import type { MiPlan } from "../../api/plan";
+import type { SedesDeMiPlan } from "../../api/sedesDelPlan";
+import { cuandoSePaga } from "../../utils/cobroPorSede";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { usePlanStore } from "../../store/planStore";
 import { pesos } from "../../utils/indicadores";
 import { porUnidad } from "./FormasDePago";
-import { fechaCorta, leerPlan, unidadDelPrecio, usePlan } from "./usePlan";
+import { abrirAgregarSede, fechaCorta, fueraDelPlan, leerPlan, unidadDelPrecio, usePlan, useSedesDelPlan } from "./usePlan";
 import "../../plan.css";
 
 /**
@@ -263,4 +265,93 @@ export function FranjaDeEjemplo({ esAdmin }: { esAdmin: boolean }) {
       )}
     </div>
   );
+}
+
+// ─── El cobro por sede (2026-11-27; dibujos 1, 3a, 3b y 5) ──────────────────
+//
+// Con la regla encendida para este supermercado, una sede que no está en el
+// plan no guarda contratos, reservas ni planogramas. Lo que se dice, por rol
+// (lo manda el servidor en `GET /clientes/mi-plan/sedes`): al dueño el precio
+// de hoy y «Agregar esta sede»; al administrador, a quién pedírselo; al
+// trabajador, que se lo pida a quien administra. Ningún monto fuera del dueño.
+
+function rotuloNoEsta(sedes: SedesDeMiPlan, sede: string): string {
+  return sedes.agregar || sedes.proxima ? `${sede} no está en tu plan` : `${sede} no está en el plan`;
+}
+
+/** La línea de Contratos (y donde se guardan reservas) y de Planogramas. */
+export function LineaDeSedeSinPagar({ que, esAdmin }: { que: "contrato" | "planograma"; esAdmin: boolean }) {
+  const sede = useFixtureStore((s) => s.sede);
+  const sedes = useSedesDelPlan();
+  return <LineaDeSedeSinPagarDe sedes={sedes} sede={sede} que={que} esAdmin={esAdmin} />;
+}
+
+/** La línea, dadas las sedes que mandó el servidor (lo que dibuja `probar-plan.mjs`). */
+export function LineaDeSedeSinPagarDe({ sedes, sede, que, esAdmin }: {
+  sedes: SedesDeMiPlan | null; sede: string | null; que: "contrato" | "planograma"; esAdmin: boolean;
+}) {
+  if (!sedes || !sede || sedes.plan === "gratis" || !fueraDelPlan(sedes, sede)) return null;
+  const nombre = sede.trim().toUpperCase();
+  const arma = que === "contrato" ? "Puedes armar el contrato y ver el total" : "Puedes armar el planograma y ver cómo queda";
+  const a = sedes.agregar;
+  const aQuien = sedes.duenos && sedes.duenos.length > 0 ? ` (${sedes.duenos.join(", ")})` : "";
+  return (
+    <section className="ini-plan plan-en-contratos" data-sede-sin-pagar={nombre} aria-label="Sede sin pagar">
+      <span className="plan-rotulo">{rotuloNoEsta(sedes, nombre)}</span>
+      <span className="txt">
+        {arma}; para guardarlo,{" "}
+        {a && sedes.hoy
+          ? a.cotizar
+            ? <>agrega la sede a tu plan: con ella pasas de {a.cotizar_mas_de_sedes} sedes y el valor se cotiza.</>
+            : <>agrega la sede a tu plan:{" "}
+                {a.en_linea_mes_cop !== null && sedes.en_linea
+                  ? <><b data-plata>{pesos(a.en_linea_mes_cop)}</b> al mes en línea o <b data-plata>{pesos(a.transferencia_mes_cop)}</b> por transferencia</>
+                  : <><b data-plata>{pesos(a.transferencia_mes_cop)}</b> al mes</>}
+                {" "}({cuandoSePaga(sedes.hoy, a.mitad, sedes.dia_de_la_mitad)}).</>
+          : sedes.agregar === null
+            ? "agrega la sede a tu plan."
+            : esAdmin
+              ? <>el dueño del supermercado tiene que agregar la sede al plan{aQuien}.</>
+              : "la sede tiene que estar en el plan: pídeselo a quien administra."}
+      </span>
+      {sedes.agregar !== undefined && (
+        <button type="button" onClick={() => abrirAgregarSede(nombre)} data-agregar-sede-desde-linea>
+          {a?.cotizar ? "Pedir cotización" : "Agregar esta sede"}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** El Inicio de una sede sin pagar: a todos (el trabajador, sin montos). */
+export function SedeSinPagarEnElInicio({ esAdmin }: { esAdmin: boolean }) {
+  const sede = useFixtureStore((s) => s.sede);
+  const sedes = useSedesDelPlan();
+  if (!sedes || !sede || sedes.plan === "gratis" || !fueraDelPlan(sedes, sede)) return null;
+  const nombre = sede.trim().toUpperCase();
+  const a = sedes.agregar;
+  const aQuien = sedes.duenos && sedes.duenos.length > 0 ? ` (${sedes.duenos.join(", ")})` : "";
+  return (
+    <section className="ini-plan" style={{ margin: "0 0 14px" }} data-sede-sin-pagar-inicio={nombre} aria-label="Sede sin pagar">
+      <span className="plan-rotulo">{rotuloNoEsta(sedes, nombre)}</span>
+      <span className="txt">
+        {a && sedes.hoy
+          ? <>Puedes dibujarla y armar contratos para ver el total. Para guardarlos, agrega la sede:{" "}
+              {a.cotizar ? "con ella el valor se cotiza." : `${cuandoSePaga(sedes.hoy, a.mitad, sedes.dia_de_la_mitad).replace(", el mes completo", " pagas el mes completo")}.`}</>
+          : esAdmin
+            ? <>Puedes dibujarla y armar contratos para ver el total. Para guardarlos, el dueño del supermercado tiene que agregarla al plan{aQuien}.</>
+            : "En esta sede todavía no se guardan contratos, reservas ni planogramas. Si los necesitas, pídeselo a quien administra."}
+      </span>
+      {sedes.agregar !== undefined && (
+        <button type="button" onClick={() => abrirAgregarSede(nombre)} data-agregar-sede-desde-inicio>Agregar esta sede</button>
+      )}
+    </section>
+  );
+}
+
+/** «Sin pagar», al lado del selector de sede (a quien administra). */
+export function RotuloSinPagar({ sede }: { sede: string | null }) {
+  const sedes = useSedesDelPlan();
+  if (!sedes || sedes.plan === "gratis" || !fueraDelPlan(sedes, sede)) return null;
+  return <span className="plan-rotulo sede-sin-pagar" data-rotulo-sin-pagar>Sin pagar</span>;
 }

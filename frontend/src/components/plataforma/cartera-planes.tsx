@@ -41,9 +41,11 @@ const PLAN_TXT = (c: PlanDeConsola): string =>
   c.plan === "gratis" ? "Gratis" : c.sin_fila ? "Completo (de antes)" : "Pago";
 
 /** «Activar plan»: la referencia del pago y, si falta, la suscripción. */
-function EditorActivar({ fila, precio, onHecho, onCancelar }: {
+function EditorActivar({ fila, precio, porSede, onHecho, onCancelar }: {
   fila: PlanDeConsola;
   precio: PlanesDeConsola["precio"];
+  /** El cobro por sede encendido: activar agrega UNA sede. */
+  porSede?: boolean;
   /** `conSuscripcion`: se registró una suscripción nueva en el mismo paso. */
   onHecho: (conSuscripcion: boolean) => void;
   onCancelar: () => void;
@@ -52,6 +54,7 @@ function EditorActivar({ fila, precio, onHecho, onCancelar }: {
   const [valor, setValor] = useState(precio ? String(precio.valor_cop) : "");
   const [unidad, setUnidad] = useState<UnidadCobro>(precio?.unidad ?? "supermercado_mes");
   const [cantidad, setCantidad] = useState("1");
+  const [sede, setSede] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const conSuscripcion = !fila.tiene_suscripcion;
@@ -69,6 +72,7 @@ function EditorActivar({ fila, precio, onHecho, onCancelar }: {
         suscripcion: conSuscripcion
           ? { modo: "manual", valor_cop: Math.round(pesos ?? 0), unidad, cantidad: Math.max(1, Math.round(Number(cantidad) || 1)) }
           : null,
+        ...(porSede && sede.trim() ? { sede: sede.trim() } : {}),
       });
       onHecho(conSuscripcion);
     } catch (err) {
@@ -85,6 +89,12 @@ function EditorActivar({ fila, precio, onHecho, onCancelar }: {
           <span>Referencia del pago</span>
           <input type="text" value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="La de la transferencia" />
         </label>
+        {porSede && (
+          <label className="campo corto">
+            <span>Sede que se agrega</span>
+            <input type="text" value={sede} onChange={(e) => setSede(e.target.value)} placeholder="La que pidió el dueño" data-sede-al-activar />
+          </label>
+        )}
         {conSuscripcion && (
           <>
             <label className="campo corto">
@@ -245,7 +255,7 @@ export function TablaPlanes({ planes, error, onCambio, onSuscripcion }: {
                   <span className="cod">{c.slug}</span>
                   {!c.activo && <span className="mut"> · archivado</span>}
                   {abierto?.slug === c.slug && abierto.que === "activar" && (
-                    <EditorActivar fila={c} precio={planes.precio} onHecho={hecho} onCancelar={() => setAbierto(null)} />
+                    <EditorActivar fila={c} precio={planes.precio} porSede={!!planes.cobro_por_sede} onHecho={hecho} onCancelar={() => setAbierto(null)} />
                   )}
                   {abierto?.slug === c.slug && abierto.que !== "activar" && (
                     <EditorCambiar fila={c} a={abierto.que} onHecho={() => hecho()} onCancelar={() => setAbierto(null)} />

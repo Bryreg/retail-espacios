@@ -20,3 +20,22 @@ export function esPorElPlan(err: unknown): boolean {
   const crudo = (res.headers as Record<string, unknown> | undefined)?.["x-plan"];
   return typeof crudo === "string" && crudo.trim().toLowerCase() === "gratis";
 }
+
+/**
+ * ¿Este error es el 402 del COBRO POR SEDE? (2026-11-27). Con `X-Plan: sede`
+ * el servidor dice que se quiso guardar algo de una sede que no está en el
+ * plan; `X-Plan-Sede` trae cuáles (codificadas, separadas por coma). Devuelve
+ * las sedes, o `null` si no es este 402.
+ */
+export function sedesFueraDelPlan(err: unknown): string[] | null {
+  const res = (err as { response?: { status?: number; headers?: unknown } } | null | undefined)?.response;
+  if (res?.status !== 402) return null;
+  const cab = res.headers as Record<string, unknown> | undefined;
+  const plan = cab?.["x-plan"];
+  if (typeof plan !== "string" || plan.trim().toLowerCase() !== "sede") return null;
+  const crudo = cab?.["x-plan-sede"];
+  const sedes = typeof crudo === "string"
+    ? crudo.split(",").map((s) => { try { return decodeURIComponent(s).trim(); } catch { return s.trim(); } }).filter(Boolean)
+    : [];
+  return sedes;
+}

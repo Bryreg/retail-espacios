@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { getMiPlan, type MiPlan } from "../../api/plan";
+import { getSedesDeMiPlan, type SedesDeMiPlan } from "../../api/sedesDelPlan";
+import { useFixtureStore } from "../../store/fixtureStore";
 import { useAuthStore } from "../../store/authStore";
 import { usePlanStore } from "../../store/planStore";
 
@@ -41,9 +43,76 @@ export async function sigueGratis(): Promise<boolean> {
   return ahora?.plan === "gratis";
 }
 
-/** Abre «Activar el plan» encima de la pantalla en uso. */
+/** Abre «Activar el plan» encima de la pantalla en uso. (Con el cobro por
+ *  sede, el tablero lo dibuja como «Agregar la sede … a tu plan».) */
 export function abrirActivarElPlan(): void {
   usePlanStore.getState().abrir();
+}
+
+// ─── El cobro por sede (2026-11-27) ─────────────────────────────────────────
+
+let sedesEnVuelo: { token: string; promesa: Promise<SedesDeMiPlan | null> } | null = null;
+
+/** Lee las sedes del plan y las deja en el store. `null` si no se pudo: la
+ *  pantalla sigue sin rótulos y, llegado el caso, decide el servidor. */
+export function leerSedes(): Promise<SedesDeMiPlan | null> {
+  const token = useAuthStore.getState().token;
+  if (!token) return Promise.resolve(null);
+  if (sedesEnVuelo && sedesEnVuelo.token === token) return sedesEnVuelo.promesa;
+  const promesa = (async () => {
+    try {
+      const sedes = await getSedesDeMiPlan();
+      if (useAuthStore.getState().token === token) usePlanStore.getState().setSedes(sedes, token);
+      return sedes;
+    } catch {
+      return null;
+    } finally {
+      if (sedesEnVuelo?.token === token) sedesEnVuelo = null;
+    }
+  })();
+  sedesEnVuelo = { token, promesa };
+  return promesa;
+}
+
+/** Las sedes del plan de esta sesión (`null` mientras no se leyeron). Con la
+ *  regla apagada para este supermercado llega `{ aplica: false }` y nada de la
+ *  pantalla cambia. */
+export function useSedesDelPlan(): SedesDeMiPlan | null {
+  const token = useAuthStore((s) => s.token);
+  const sedes = usePlanStore((s) => (s.deSedes === token ? s.sedes : null));
+  const de = usePlanStore((s) => s.deSedes);
+  useEffect(() => {
+    if (token && de !== token) void leerSedes();
+  }, [token, de]);
+  return sedes;
+}
+
+/** ¿Esa sede está fuera del plan? (`false` si no hay regla, si es la de
+ *  ejemplo o si no se sabe). */
+export function fueraDelPlan(sedes: SedesDeMiPlan | null, sede: string | null | undefined): boolean {
+  if (!sedes?.aplica || !sede) return false;
+  const nombre = sede.trim().toUpperCase();
+  if (sedes.sede_de_ejemplo && nombre === sedes.sede_de_ejemplo) return false;
+  const fila = sedes.sedes?.find((s) => s.sede === nombre);
+  return !fila?.en_plan;
+}
+
+/** ¿La sede SIGUE fuera del plan? Vuelve a preguntar (la pudieron agregar con
+ *  la pantalla abierta). Si no se puede preguntar, `false`: decide el servidor.
+ *  Si está fuera, abre «Agregar la sede … a tu plan» y no se manda nada. */
+export async function sedeSinPagar(sede: string | null | undefined): Promise<boolean> {
+  const antes = usePlanStore.getState().sedes;
+  if (antes && !antes.aplica) return false;
+  const ahora = await leerSedes();
+  if (!fueraDelPlan(ahora, sede)) return false;
+  usePlanStore.getState().abrirSede((sede ?? "").trim().toUpperCase());
+  return true;
+}
+
+/** «Agregar esta sede»: la sede elegida en el selector. */
+export function abrirAgregarSede(sede?: string | null): void {
+  const nombre = (sede ?? useFixtureStore.getState().sede ?? "").trim().toUpperCase();
+  if (nombre) usePlanStore.getState().abrirSede(nombre);
 }
 
 /** El plan de esta sesión (o `null` mientras no se leyó). Lo pide una vez por

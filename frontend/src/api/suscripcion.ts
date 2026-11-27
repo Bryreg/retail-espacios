@@ -70,6 +70,22 @@ export interface ProximaFactura extends FacturaDeLaSuscripcion {
   /** Con cobro automático: desde qué día la cuenta pasaría a sólo lectura si
    *  sigue impaga. `null` con cobro manual o en disputa. */
   solo_lectura_desde: string | null;
+  /** El cobro por sede (2026-11-27): la cuenta salió de la cuenta propuesta
+   *  del mes; un renglón por sede en uso y lo ya pagado al agregar sedes. */
+  por_sede?: CuentaPorSede | null;
+}
+
+export interface CuentaPorSede {
+  periodo: string;
+  sedes_en_uso: number;
+  detalle: { sede: string; contratos: number; reservas: number; planogramas: number }[];
+  valor_sede_en_linea_cop: number | null;
+  valor_sede_transferencia_cop: number;
+  descuento_pct: number;
+  total_cop: number;
+  descuento_transferencia_cop: number;
+  ya_pagado: { sede: string; periodo: string; mitad: boolean; monto_cop: number; medio: string | null;
+    numero_cuenta: string | null; desde: string | null }[];
 }
 
 export interface PagoDeLaSuscripcion {
@@ -129,6 +145,8 @@ export interface MiSuscripcion {
   instrucciones_transferencia: string | null;
   /** Si se puede pagar en línea con Wompi (las cuatro variables cargadas). */
   pago_en_linea?: boolean;
+  /** El cobro por sede: «Sedes de tu plan» (sólo si se le cobra por sede). */
+  cobro_por_sede?: boolean;
 }
 
 /** **Nunca se guarda en localStorage**: es plata, y la máquina puede ser
@@ -145,7 +163,9 @@ export const pagarFacturaEnLinea = (facturaId: number): Promise<{ referencia: st
 
 export interface EstadoDelPagoEnLinea {
   referencia: string;
-  concepto: "activacion" | "cuenta_de_cobro";
+  concepto: "activacion" | "cuenta_de_cobro" | "sede";
+  /** El cobro por sede: la sede que se agregó con este pago. */
+  sede?: string;
   estado: "pendiente" | "aprobado" | "rechazado" | "anulado" | "error" | "monto_distinto";
   monto_cop: number;
   /** El plan quedó activo, o el pago quedó registrado contra la cuenta de cobro. */

@@ -168,3 +168,38 @@ html[data-tema="oscuro"] .plan-fondo { background: rgba(4, 7, 10, 0.62); }
 .plan-estado-pago p b { color: var(--ink-1); }
 .plan-estado-pago svg { margin-top: 3px; color: var(--ink-2); }
 .plan-estado-pago[data-pago-estado="confirmado"] svg { color: var(--success, var(--ink-2)); }
+
+/* ── El cobro por sede (2026-11-27) ───────────────────────────────────────── */
+/* «Agregar la sede … a tu plan»: más ancho, por la tabla de la mitad. */
+.sede-dialogo { width: min(100%, 620px); gap: 12px; }
+.sede-subtitulo { margin: 0 0 6px; }
+.sede-cuenta { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: var(--t-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sede-cuenta th { font-weight: 700; text-align: right; padding: 4px 0 4px 12px; color: var(--ink-3); font-size: var(--t-2xs, 11px); text-transform: uppercase; letter-spacing: .08em; }
+.sede-cuenta td { padding: 5px 0 5px 12px; text-align: right; border-top: 1px solid var(--line-soft, var(--line)); white-space: nowrap; }
+.sede-cuenta td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+.sede-cuenta tr.tot td { font-weight: 700; color: var(--ink-1); border-top: 1px solid var(--line-strong); }
+
+/* «Sedes de tu plan» (Ajustes › Cuenta › Suscripción). */
+.sp-regla { font-size: 12px; color: var(--ink-2); line-height: 1.5; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--r-md); padding: 7px 10px; margin-bottom: 6px; }
+.sp-lista { border-top: 1px solid var(--line-soft); }
+.sp-fila { display: grid; grid-template-columns: minmax(64px, auto) 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-2); }
+.sp-sede { font-weight: 700; color: var(--ink-1); font-family: var(--font-mono); }
+.sp-chip { justify-self: start; display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink-2); }
+.sp-chip.ok { border-color: color-mix(in srgb, var(--success) 45%, transparent); color: var(--success); background: color-mix(in srgb, var(--success) 8%, var(--surface)); }
+.sp-chip.no { border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); background: color-mix(in srgb, var(--danger) 6%, var(--surface)); }
+.sp-det { line-height: 1.45; }
+.sp-prox { margin-top: 10px; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+.sp-tit { font-size: 12px; font-weight: 600; color: var(--ink-1); margin-bottom: 4px; }
+.sp-cuenta { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--ink-2); }
+.sp-cuenta b { color: var(--ink-1); font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+.sp-mut { font-size: 12px; color: var(--ink-3); line-height: 1.5; margin-top: 2px; }
+.sp-fila .aj-btn, .sp-fila button { justify-self: end; }
+@media (max-width: 560px) { .sp-fila { grid-template-columns: 1fr auto; } .sp-det { grid-column: 1 / -1; } }
+
+/* La cuenta de cobro con un renglón por sede. */
+.cc-ren { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 12px; color: var(--ink-2); padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+.cc-ren b { color: var(--ink-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-ren .m { grid-column: 1 / -1; color: var(--ink-3); }
+.cc-ren.tot b { font-size: 14px; }
+/* «Sin pagar», al lado del selector de sede. */
+.sede-sin-pagar { margin-left: 8px; font-size: 11px; min-height: 20px; }

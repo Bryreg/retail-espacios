@@ -3,7 +3,7 @@ import { AlarmClock, Banknote, CircleCheck, CircleDashed, FilePlus2, FileText, H
 import { getBitacora, type LineaBitacora } from "../../api/auth";
 import { useNavigate } from "react-router-dom";
 import ConfiguracionInicial, { useConfiguracionInicial } from "./ConfiguracionInicial";
-import { PlanEnElInicio } from "../Plan/PlanEnPantalla";
+import { PlanEnElInicio, SedeSinPagarEnElInicio } from "../Plan/PlanEnPantalla";
 import { useArmazon } from "../../store/armazonStore";
 import { fechaCorta } from "../../utils/propuesta";
 import { diaEnColombia, horaEnColombia, hoyEnColombia } from "../../utils/canon";
@@ -258,6 +258,7 @@ export default function Inicio({
       </header>
 
       <PlanEnElInicio esAdmin={esAdmin} />
+      <SedeSinPagarEnElInicio esAdmin={esAdmin} />
 
       {/* Lo que se acaba de registrar desde acá: sin esto se volvía al Inicio
           sin ninguna señal de que el reporte entró. */}

@@ -92,9 +92,14 @@ export default function PagoEnLineaVuelta() {
         <div>
           <h1>Pago confirmado</h1>
           <p>
-            {pago.concepto === "activacion"
-              ? "Tu plan quedó activo: ya puedes guardar contratos, reservas y planogramas."
-              : "Quedó registrado contra tu cuenta de cobro."}
+            {pago.concepto === "sede"
+              // El cobro por sede (2026-11-27): se agregó una sede al plan.
+              ? `${pago.sede ?? "La sede"} quedó en tu plan: ya puedes guardar contratos, reservas y planogramas en ella. Si tenías algo armado en la otra pestaña, vuelve y toca el botón de guardar.`
+              : pago.concepto === "activacion"
+                ? pago.sede
+                  ? `Tu plan quedó activo con la sede ${pago.sede}: ya puedes guardar contratos, reservas y planogramas en ella.`
+                  : "Tu plan quedó activo: ya puedes guardar contratos, reservas y planogramas."
+                : "Quedó registrado contra tu cuenta de cobro."}
           </p>
           <p>Valor: <b>{pesos(pago.monto_cop)}</b></p>
         </div>

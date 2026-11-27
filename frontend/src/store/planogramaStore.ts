@@ -5,7 +5,7 @@ import { rechazoDe } from "../api/participaciones";
 import type { CaraDelPlanograma, DestinoOut, ProblemaDePlanograma, ResumenDePlanogramas } from "../api/planogramas";
 import { useAuthStore } from "./authStore";
 import { usePlanStore } from "./planStore";
-import { sigueGratis } from "../components/Plan/usePlan";
+import { fueraDelPlan, sedeSinPagar, sigueGratis } from "../components/Plan/usePlan";
 import { mismasPiezas, piezasDeEntrada, type PiezaEnEdicion } from "../utils/planograma";
 import type { FormaDePieza } from "../utils/piezas";
 import type { Poligono, Punto } from "../utils/zonasGeometria";
@@ -39,9 +39,15 @@ export function destinoEnPantalla(campos: Omit<DestinoOut, "id">): DestinoOut {
 
 /** Lo que dice la pantalla cuando no se guarda por el plan (el mismo texto del servidor). */
 export const GUARDAR_ES_DEL_PLAN_PAGO = "Guardar el planograma es del plan pago: activa el plan para guardarlo. Lo que armaste sigue en pantalla.";
+/** El cobro por sede: la sede de la cara no está en el plan (sin montos). */
+export const GUARDAR_LA_SEDE_ES_DEL_PLAN = "Esta sede no está en el plan: para guardar el planograma hay que agregarla. Lo que armaste sigue en pantalla.";
 
 /** ¿El plan que ya se leyó es el gratis? (sin preguntar: para el autoguardado). */
 export const enPlanGratis = (): boolean => usePlanStore.getState().plan?.plan === "gratis";
+/** El cobro por sede (2026-11-27): la sede de la cara no está en el plan. Como
+ *  en gratis, el autoguardado se apaga (no llueve el diálogo cada 20 s). */
+export const enSedeSinPagar = (sede: string | null | undefined): boolean =>
+  fueraDelPlan(usePlanStore.getState().sedes, sede);
 
 /** Guardar es del plan pago: a quien administra se le abre «Activar el plan»
  *  (el trabajador no lo ve: la línea de arriba le dice a quién pedírselo). */
@@ -263,9 +269,16 @@ export const usePlanograma = create<Estado>()((set, get) => {
       const s = get();
       if (!s.abierta || !s.datos || s.guardado.estado === "guardando") return false;
       if (automatico && enPlanGratis()) return false;
+      if (automatico && enSedeSinPagar(s.abierta.sede)) return false;
       // Plan gratis: se pregunta ANTES de mandar (la operadora pudo activarlo).
       if (await sigueGratis()) {
         if (!automatico) avisarDelPlan();
+        set({ guardado: { estado: "plan" } });
+        return false;
+      }
+      // Cobro por sede: la sede de la cara fuera del plan abre «Agregar la
+      // sede … a tu plan» y no se manda nada (lo armado queda en pantalla).
+      if (await sedeSinPagar(s.abierta.sede)) {
         set({ guardado: { estado: "plan" } });
         return false;
       }
@@ -303,6 +316,10 @@ export const usePlanograma = create<Estado>()((set, get) => {
         avisarDelPlan();
         set({ guardado: { estado: "plan" } });
         return { ok: false, mensaje: GUARDAR_ES_DEL_PLAN_PAGO, errores: [] };
+      }
+      if (await sedeSinPagar(s.abierta.sede)) {
+        set({ guardado: { estado: "plan" } });
+        return { ok: false, mensaje: GUARDAR_LA_SEDE_ES_DEL_PLAN, errores: [] };
       }
       if (haySinGuardar(s) && !(await get().guardarBorrador(false))) {
         const g = get().guardado;

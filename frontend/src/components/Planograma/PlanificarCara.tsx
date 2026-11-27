@@ -8,7 +8,7 @@ import * as API from "../../api/planogramas";
 import type { DestinoOut } from "../../api/planogramas";
 import { avisarDelPlan, haySinGuardar, usePlanograma } from "../../store/planogramaStore";
 import { sigueGratis, usePlan } from "../Plan/usePlan";
-import { LineaDelPlanEnPlanogramas } from "../Plan/PlanEnPantalla";
+import { LineaDeSedeSinPagar, LineaDelPlanEnPlanogramas } from "../Plan/PlanEnPantalla";
 import { useAuthStore, selectIsAdmin } from "../../store/authStore";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { pct } from "../../utils/participaciones";
@@ -511,6 +511,8 @@ function Pantalla() {
           {gratis && datos?.permisos.planificar && !mirando && (
             <LineaDelPlanEnPlanogramas plan={plan} esAdmin={esAdmin} onActivar={avisarDelPlan} />
           )}
+          {/* Cobro por sede: la sede de la cara no está en el plan. */}
+          {!gratis && datos?.permisos.planificar && !mirando && <LineaDeSedeSinPagar que="planograma" esAdmin={esAdmin} />}
 
           {/* Los 3 pasos: dónde se está y qué falta. Quien sólo mira, no. */}
           {datos?.permisos.planificar && !mirando && (

@@ -47,6 +47,7 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { describeError } from "../../api/client";
 import { useListaLarga } from "./lista-larga";
+import { SedesDelPlan } from "./sedes-del-plan";
 import {
   anularFactura,
   correrCobranza,
@@ -1102,7 +1103,7 @@ function PagosEnLinea({ datos, hoy, onCambio }: {
   );
 }
 
-type Abierto = { slug: string; que: "suscripcion" | "factura" | "facturas" };
+type Abierto = { slug: string; que: "suscripcion" | "factura" | "facturas" | "sedes" };
 const SIN_CLIENTES: ClienteCartera[] = [];
 const textoDelCliente = (c: ClienteCartera): string => `${c.nombre} ${c.slug}`;
 
@@ -1208,7 +1209,10 @@ export function TablaCobros({
                         <>
                           {plata(s.valor_cop)}
                           <div className="mut">
-                            {s.unidad === "sede_mes" ? `por sede · ${plural(s.cantidad, "sede", "sedes")}` : "por mes"}
+                            {c.cobro_por_sede?.por_sede
+                              // El cobro por sede: las sedes en el plan este mes.
+                              ? `por sede · ${c.cobro_por_sede.en_el_plan} en el plan`
+                              : s.unidad === "sede_mes" ? `por sede · ${plural(s.cantidad, "sede", "sedes")}` : "por mes"}
                           </div>
                         </>
                       ) : (
@@ -1266,6 +1270,17 @@ export function TablaCobros({
                           </button>
                         </>
                       )}
+                      {c.cobro_por_sede && !c.base_principal && (
+                        // El cobro por sede (2026-11-27): abrirlo LEE la base del
+                        // cliente, con constancia en su reporte.
+                        <>
+                          {" "}
+                          <button type="button" className="plat-btn mini" onClick={() => abrir(c.slug, "sedes")} data-abrir-sedes={c.slug}>
+                            {abierto?.slug === c.slug && abierto.que === "sedes" ? "Cerrar" : "Sedes del plan"}
+                            {c.cobro_por_sede.propuesta?.estado === "propuesta" || c.cobro_por_sede.solicitudes > 0 ? " · por hacer" : ""}
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                   {abierto?.slug === c.slug && (
@@ -1296,6 +1311,7 @@ export function TablaCobros({
                             }}
                           />
                         )}
+                        {abierto.que === "sedes" && <SedesDelPlan slug={c.slug} onCambio={onCambio} />}
                         {abierto.que === "facturas" && (
                           <FacturasDe
                             fila={c}

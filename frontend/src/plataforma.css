@@ -952,3 +952,14 @@ html[data-tema="oscuro"] .plat {
 .plat .bandeja-chat .chat-lista { min-height: 180px; }
 .plat .bandeja-pago { flex: none; }
 .plat .bandeja-conv { overflow-y: auto; }
+
+/* El cobro por sede (2026-11-27): «Sedes del plan» de un cliente, en Cobros. */
+.plat .sp-cons .cab { display: flex; flex-wrap: wrap; gap: var(--s5, 20px); margin: 8px 0 10px; }
+.plat .sp-cons .cab div { display: flex; flex-direction: column; gap: 2px; }
+.plat .sp-cons .cab span { font-size: var(--t-3xs, 10px); font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-3); }
+.plat .sp-cons .cab b { font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.plat .sp-cons table { width: 100%; border-collapse: collapse; margin: 4px 0 10px; }
+.plat .sp-cons table th { font-size: var(--t-3xs, 10px); letter-spacing: .13em; text-transform: uppercase; color: var(--ink-3); text-align: left; padding: 4px 8px 4px 0; }
+.plat .sp-cons table td { background: none; padding: 5px 8px 5px 0; border-top: 1px solid var(--line-soft); font-size: var(--t-xs); vertical-align: top; }
+.plat .sp-cons .calc { font-size: var(--t-xs); line-height: 1.6; font-variant-numeric: tabular-nums; margin-top: 8px; }
+.plat .sp-cons .calc b { font-weight: 700; }

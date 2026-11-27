@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { MiPlan } from "../api/plan";
+import type { SedesDeMiPlan } from "../api/sedesDelPlan";
 
 /**
  * El plan del supermercado y el diálogo «Activar el plan» (2026-11-23).
@@ -22,6 +23,15 @@ interface EstadoDelPlan {
   abierto: boolean;
   abrir: () => void;
   cerrar: () => void;
+  // ── El cobro por sede (2026-11-27) ──
+  /** Las sedes del plan (de la sesión `deSedes`); `null`: sin leer. */
+  sedes: SedesDeMiPlan | null;
+  deSedes: string | null;
+  setSedes: (sedes: SedesDeMiPlan | null, de: string | null) => void;
+  /** La sede de «Agregar la sede … a tu plan», abierto; `null`: cerrado. */
+  sedeAbierta: string | null;
+  abrirSede: (sede: string) => void;
+  cerrarSede: () => void;
 }
 
 export const usePlanStore = create<EstadoDelPlan>()((set) => ({
@@ -31,4 +41,10 @@ export const usePlanStore = create<EstadoDelPlan>()((set) => ({
   abierto: false,
   abrir: () => set((s) => (s.abierto ? s : { abierto: true })),
   cerrar: () => set((s) => (s.abierto ? { abierto: false } : s)),
+  sedes: null,
+  deSedes: null,
+  setSedes: (sedes, deSedes) => set({ sedes, deSedes }),
+  sedeAbierta: null,
+  abrirSede: (sede) => set({ sedeAbierta: sede }),
+  cerrarSede: () => set((s) => (s.sedeAbierta ? { sedeAbierta: null } : s)),
 }));
