@@ -532,6 +532,9 @@ def olvidar_cliente(reg, slug: str) -> None:
         (SolicitudDeActivacion, SolicitudDeActivacion.cliente_slug),
     ):
         reg.query(modelo).filter(columna == slug).delete(synchronize_session=False)
+    from app.services import cobro_por_sede
+
+    cobro_por_sede.olvidar_cliente(reg, slug)
     invalidar_cache_plan(slug)
 
 

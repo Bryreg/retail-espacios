@@ -495,3 +495,59 @@ def test_en_gratis_guardar_un_planograma_contesta_402_y_con_el_plan_activo_no(gr
     for metodo, path in sorted(GUARDAN_PLANOGRAMAS):
         r = gratis.request(metodo, _url(path), headers=duena, json={})
         assert r.status_code != 402 and "x-plan" not in r.headers, (metodo, path, r.status_code)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# El cobro por sede (2026-11-27): las mismas dependencias marcan la sesión
+# ════════════════════════════════════════════════════════════════════════════
+
+def test_con_el_cobro_por_sede_las_compuertas_que_guardan_marcan_la_sesion(client):
+    """Las rutas que GUARDAN contratos, reservas o planogramas no tienen que
+    saber de dónde sacar la sede: la dependencia que ya declaran marca la
+    sesión del pedido (``cobro_por_sede.marcar``) y, al guardar, se mira la
+    sede de lo que se escribe. Las de baja NO marcan (cancelar no es guardar
+    algo nuevo). Si alguien saca la marca de una, esto falla."""
+    from app import plan
+
+    for dep in (plan.exige_plan_pago, plan.exige_plan_pago_salvo_previa, plan.exige_plan_pago_para_planogramas):
+        fuente = inspect.getsource(dep)
+        assert "_marcar_por_sede(db, cliente)" in fuente, dep.__name__
+        assert "Depends(get_db)" in fuente, dep.__name__
+    assert "_marcar_por_sede" not in inspect.getsource(plan.exige_plan_para_dar_de_baja)
+    # La vista previa vuelve ANTES de marcar: no escribe nada.
+    previa = inspect.getsource(plan.exige_plan_pago_salvo_previa)
+    assert previa.index("return") < previa.index("_marcar_por_sede")
+    # La compuerta directa (la nota del espacio) marca cuando recibe la sesión.
+    assert "_marcar_por_sede(db, cliente)" in inspect.getsource(plan.exigir_plan_pago)
+
+
+def test_con_el_cobro_por_sede_cada_ruta_marcada_frena_una_sede_fuera_del_plan(client, monkeypatch):
+    """Con el interruptor encendido y el cliente en la regla, toda ruta con una
+    compuerta que guarda deja la marca en la MISMA sesión que recibe la ruta
+    (FastAPI da una por pedido): se comprueba con la marca puesta a mano en
+    una sesión de esa base, sin depender de cada cuerpo de pedido."""
+    from app.clientes import buscar, sesion_de
+    from app.services import cobro_por_sede
+
+    monkeypatch.setenv("COBRO_POR_SEDE", "1")
+    monkeypatch.setattr(cobro_por_sede, "aplica_a", lambda slug: True)
+    monkeypatch.setattr(cobro_por_sede, "nombres_en_el_plan", lambda slug, db=None, dia=None: {"NORTE"})
+    duena = fundar(client, "uid-z", "z@mercado.example", "zeta", "Zeta")
+    assert duena
+    db = sesion_de(buscar("zeta"))
+    try:
+        from app.models.planogramas import Destino
+
+        cobro_por_sede.marcar(db, buscar("zeta"))
+        db.add(Destino(sede="SUR", nombre="X", tipo="categoria", color="d1"))
+        try:
+            db.flush()
+            raise AssertionError("tenía que frenar")
+        except cobro_por_sede.SedeFueraDelPlan as e:
+            assert e.sedes == ["SUR"]
+        db.rollback()
+        db.add(Destino(sede="NORTE", nombre="X", tipo="categoria", color="d1"))
+        db.flush()
+    finally:
+        db.rollback()
+        db.close()

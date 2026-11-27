@@ -638,7 +638,7 @@ def guardar_nota(
     if lease is not None:
         # La nota de un contrato ES el contrato: en plan gratis no se edita
         # (`app/plan.py`). La del espacio sin contrato, sí.
-        exigir_plan_pago(cliente)
+        exigir_plan_pago(cliente, db=db)
         lease.notes = texto or None
         donde = "contrato"
     else:
@@ -648,7 +648,7 @@ def guardar_nota(
                            ReservaDeEspacio.caduca >= dia, ReservaDeEspacio.hasta >= dia)
                    .order_by(ReservaDeEspacio.desde, ReservaDeEspacio.id).first())
         if reserva is not None:
-            exigir_plan_pago(cliente)
+            exigir_plan_pago(cliente, db=db)
             reserva.notas = texto or None
             donde = "reserva"
         else:

@@ -325,6 +325,21 @@ def _run_lease_maintenance():
     except Exception:
         logger.exception("La cobranza automática falló")
 
+    # El cobro por sede (2026-11-27): la cuenta PROPUESTA del mes de cada
+    # cliente con la regla que todavía no la tiene (cuenta las sedes en uso,
+    # con constancia). Apagado (`COBRO_POR_SEDE`), no hace nada. De la
+    # plataforma, una vez por vuelta, en su try. Ver `services/cobro_por_sede.py`.
+    if _stop_mantenimiento.is_set():
+        return resumen
+    try:
+        from app.services import cobro_por_sede
+        if cobro_por_sede.encendido():
+            contadas = cobro_por_sede.contar_los_que_falten(parar=_stop_mantenimiento.is_set)
+            logger.warning("Cobro por sede: %d cuenta(s) propuesta(s) nueva(s)", contadas)
+            resumen["cuentas_propuestas"] = contadas
+    except Exception:
+        logger.exception("El conteo de sedes en uso falló")
+
     # Las cuentas sin uso (2026-11-23): con `ELIMINAR_INACTIVAS` apagado —el
     # valor por defecto— sólo ENSAYA y deja una línea con lo que haría; prendido,
     # avisa por correo y ELIMINA a las del plan gratis que nadie usa. De la
@@ -597,6 +612,29 @@ app = FastAPI(
     redoc_url="/redoc" if _DOCS else None,
     openapi_url="/openapi.json" if _DOCS else None,
 )
+
+
+# El cobro por sede (2026-11-27): la compuerta frena AL GUARDAR lo que es de
+# una sede fuera del plan (`services/cobro_por_sede.py`). Nada se guardó: la
+# sesión del pedido se cierra sin commit. 402 con `X-Plan: sede` y las sedes
+# que faltan (`X-Plan-Sede`, codificadas), que el navegador lee para abrir
+# «Agregar la sede … a tu plan» sin perder lo armado.
+from app.services.cobro_por_sede import CABECERA_SEDES as _CABECERA_SEDES  # noqa: E402
+from app.services.cobro_por_sede import PLAN_SEDE as _PLAN_SEDE  # noqa: E402
+from app.services.cobro_por_sede import SedeFueraDelPlan as _SedeFueraDelPlan  # noqa: E402
+
+
+@app.exception_handler(_SedeFueraDelPlan)
+async def _sede_fuera_del_plan(_request: Request, exc: _SedeFueraDelPlan):
+    from urllib.parse import quote
+
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        status_code=402,
+        content={"detail": str(exc), "sedes": exc.sedes},
+        headers={"X-Plan": _PLAN_SEDE, _CABECERA_SEDES: ",".join(quote(s) for s in exc.sedes)},
+    )
 
 # CORS: set ALLOWED_ORIGINS env var in production (comma-separated).
 # Falls back to localhost dev ports so the app works out of the box.

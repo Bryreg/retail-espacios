@@ -742,6 +742,8 @@ def cartera(hoy: date | None = None) -> dict:
                     pagos_por_factura[p.factura_id].append(p)
 
         filas = []
+        from app.services import cobro_por_sede as por_sede
+
         for c in clientes:
             e = estados.get(c.slug)
             s = suscripciones.get(c.slug)
@@ -793,6 +795,10 @@ def cartera(hoy: date | None = None) -> dict:
                         for f in sorted(propias, key=lambda f: (f.emitida_el or f.vence_el, f.id), reverse=True)
                     ],
                 })
+            if por_sede.encendido():
+                # El cobro por sede (2026-11-27): lo que está en el registro,
+                # sin abrir la base del cliente.
+                fila["cobro_por_sede"] = por_sede.resumen_del_registro(reg, c.slug)
             filas.append(fila)
     finally:
         reg.close()
@@ -1327,6 +1333,15 @@ def mi_suscripcion(slug: str, *, hoy: date | None = None) -> dict:
                 avisada = avisos_formales(reg, sus, facturas, dia).get(primera.id)
                 proxima["solo_lectura_desde"] = fecha_de_solo_lectura(sus, primera, avisada or dia)
             cuerpo["proxima_factura"] = proxima
+        from app.services import cobro_por_sede
+
+        if cobro_por_sede.aplica_a(slug):
+            # El cobro por sede (2026-11-27): «Sedes de tu plan» y, si la
+            # próxima cuenta salió de una propuesta, su renglón por sede.
+            cuerpo["cobro_por_sede"] = True
+            if cuerpo.get("proxima_factura"):
+                cuerpo["proxima_factura"]["por_sede"] = cobro_por_sede.detalle_de_la_factura(
+                    reg, cuerpo["proxima_factura"]["id"])
         numeros = {f.id: f.numero for f in facturas}
         pagos = sorted(
             (p for lista in pagos_por_factura.values() for p in lista if p.estado == "aprobado"),

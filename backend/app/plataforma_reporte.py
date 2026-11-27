@@ -655,6 +655,11 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
       ``plan_visto`` y ``solicitud_descartada`` -- lo que la operadora hizo con
       el plan de ESTE cliente, sólo desde que se fundó.
 
+    * ``sedes_contadas``, ``sedes_del_plan``, ``sede_agregada`` (2026-11-27,
+      el cobro por sede) -- contar las sedes en uso de ESTE cliente (lee su
+      base), mirar sus sedes del plan en la consola (lee su base) y agregar una
+      sede a su plan. Sólo desde que se fundó.
+
     * ``mensajes`` (2026-11-25) -- la bandeja del chat de servicio: alcanza
       siempre. ``mensajes_cliente``, ``mensaje_respuesta`` y
       ``mensaje_resuelto`` -- la conversación de ESTE cliente, sólo desde que
@@ -703,6 +708,15 @@ def _accesos_del_cliente(reg, slug: str, desde_dt: datetime, hasta_dt: datetime)
             # El plan de todos y las solicitudes de activación (2026-11-23):
             # barre a todos, como `cobros`.
             alcanza = True
+        elif f.accion in ("sedes_contadas", "sedes_del_plan", "sede_agregada"):
+            # El cobro por sede (2026-11-27): RECABRA contó las sedes en uso de
+            # ESTE cliente para armar la cuenta del mes (lee su base), la
+            # operadora miró sus sedes del plan (también lee su base) o agregó
+            # una sede a su plan. `periodo="<slug>:<YYYY-MM>"`, sólo desde que
+            # se fundó.
+            alcanza = periodo.startswith(f"{slug}:") and not (
+                creado is not None and _como_utc(f.en) < creado
+            )
         elif f.accion in ("plan", "plan_activado", "plan_visto", "solicitud_descartada"):
             # Lo que la operadora hizo con el plan de ESTE cliente
             # (`periodo="<slug>:<YYYY-MM>"`), y no con el del que tuvo el mismo
