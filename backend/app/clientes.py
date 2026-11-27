@@ -1415,6 +1415,10 @@ _EXENTOS_POR_HABEAS_DATA = (
 _EXENTOS_PARA_PONERSE_AL_DIA = (
     "/api/clientes/mi-suscripcion",
     "/api/auth/estado-cuenta",
+    # El chat de servicio al cliente (2026-11-25): en sólo lectura o
+    # suspendida es justo cuando la dueña tiene que mandar el comprobante.
+    # Sólo la dueña (`require_owner`) y sólo con el chat encendido.
+    "/api/clientes/mi-chat",
 )
 
 # El panel del operador opera sobre el REGISTRO, no sobre datos de negocio de

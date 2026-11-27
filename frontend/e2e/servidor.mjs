@@ -23,13 +23,21 @@
  * Con `E2E_WOMPI=1` levanta el TERCERO (2026-11-25): el mismo `app_e2e.py`, con
  * el pago en línea encendido (llaves de Wompi ficticias de prueba y los dos
  * precios), en el puerto de siempre + 200 (`pago-en-linea.e2e.ts`).
+ *
+ * Con `E2E_CHAT=1` levanta el CUARTO (2026-11-25): el mismo `app_e2e.py`, con el
+ * chat de servicio al cliente encendido, en el puerto de siempre + 300
+ * (`chat-de-servicio.e2e.ts`).
+ *
+ * Con `E2E_ERP=1` levanta el QUINTO (2026-11-26): el mismo `app_e2e.py`, con la
+ * API de integración con el ERP encendida, en el puerto de siempre + 400
+ * (`integracion-erp.e2e.ts`).
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_E2E, PUERTO_WOMPI_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
+import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_CHAT_E2E, PUERTO_E2E, PUERTO_ERP_E2E, PUERTO_WOMPI_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const backend = join(aqui, "..", "..", "backend");
@@ -41,8 +49,10 @@ if (!existsSync(dist)) {
 
 const carpeta = mkdtempSync(join(process.env.E2E_TMP || tmpdir(), "recabra-e2e-"));
 const conWompi = process.env.E2E_WOMPI === "1";
-const conAltas = process.env.E2E_ALTAS === "1" || conWompi;
-const puerto = String(conWompi ? PUERTO_WOMPI_E2E : conAltas ? PUERTO_ALTAS_E2E : PUERTO_E2E);
+const conChat = process.env.E2E_CHAT === "1";
+const conErp = process.env.E2E_ERP === "1";
+const conAltas = process.env.E2E_ALTAS === "1" || conWompi || conChat || conErp;
+const puerto = String(conErp ? PUERTO_ERP_E2E : conChat ? PUERTO_CHAT_E2E : conWompi ? PUERTO_WOMPI_E2E : conAltas ? PUERTO_ALTAS_E2E : PUERTO_E2E);
 const python = process.env.E2E_PYTHON || "python3";
 // `--app-dir`: la carpeta de `app_e2e.py`; `app` (el backend) sale del `cwd`.
 const queApp = conAltas ? ["--app-dir", aqui, "app_e2e:app"] : ["app.main:app"];
@@ -68,6 +78,13 @@ const hijo = spawn(python, ["-m", "uvicorn", ...queApp, "--host", "127.0.0.1", "
       PLAN_MOSTRAR_TRANSFERENCIA: "", COBRO_INSTRUCCIONES_TRANSFERENCIA: TRANSFERENCIA_E2E } : {}),
     // El del pago en línea: los dos precios y las llaves ficticias de prueba.
     ...(conWompi ? WOMPI_E2E : {}),
+    // El del chat de servicio al cliente: encendido. En los demás, apagado
+    // (aunque la máquina lo tenga en su entorno).
+    CHAT_DE_SERVICIO: conChat ? "1" : "",
+    // El de la integración con el ERP: encendida, y los supermercados que se
+    // fundan, en plan pago (venden contratos). En los demás, apagada.
+    INTEGRACION_ERP: conErp ? "1" : "",
+    ...(conErp ? { PLAN_AL_FUNDAR: "pago" } : {}),
   },
 });
 

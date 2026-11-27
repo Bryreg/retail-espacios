@@ -23,6 +23,9 @@ class Supplier(Base):
     phone = Column(String)
     email = Column(String)
     notes = Column(Text)
+    # El NIT, para cruzar con el ERP del supermercado (integración, 2026-11-26):
+    # tal como se escribió (``900.123.456-7``). Migración 0005, aditiva.
+    nit = Column(String, nullable=True)
 
     leases = relationship("SpaceLease", back_populates="supplier")
 

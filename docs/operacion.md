@@ -875,3 +875,149 @@ de eventos contesta «no existe». Los pagos que ya entraron quedan registrados.
   publica con una versión nueva de la política.
 - Si el precio lleva IVA, lo ves con tu contador (el pago en línea cobra el valor tal cual).
 
+
+## 19. El chat de servicio al cliente (2026-11-25)
+
+El dueño de cada supermercado puede escribirle a RECABRA desde la app —el botón **«Ayuda»**, abajo
+a la derecha— y adjuntar **un archivo por mensaje: PDF o imagen (JPG, PNG o WEBP), hasta 5 MB**.
+Sirve sobre todo para mandar el comprobante de una transferencia. Tú lo lees y respondes desde la
+consola, en **Mensajes**.
+
+**Está apagado.** Mientras `CHAT_DE_SERVICIO` no esté encendida, la app y la consola son
+exactamente las de antes: no aparece «Ayuda», ni «Enviar el comprobante por el chat», ni
+«Mensajes», y las direcciones del chat contestan «no existe».
+
+### Quién lo usa
+
+- **Sólo el dueño** del supermercado (la persona con el rol «Dueño» en Equipo). Un administrador o
+  un trabajador no ve «Ayuda» ni puede usar el chat.
+- Con la cuenta en **sólo lectura** o **suspendida**, el dueño puede escribir y adjuntar igual: la
+  pantalla de bloqueo también muestra «Ayuda».
+- En **Cuenta y suscripción › Cómo pagar**, el botón **«Enviar el comprobante por el chat»** abre el
+  chat con el mensaje ya asociado a la cuenta de cobro pendiente: el número (por ejemplo
+  `CC-0001`) se ve en el mensaje.
+- El chat no es en tiempo real: el panel abierto se actualiza solo cada 15 segundos, y el botón
+  «Ayuda» muestra un punto cuando respondiste y el dueño no lo ha leído.
+
+### Encenderlo y apagarlo (Render → el servicio → Environment)
+
+| Variable | Valor |
+|---|---|
+| `CHAT_DE_SERVICIO` | `1` lo enciende (también valen `true`, `si`, `sí`, `on`). Vacía, borrada o cualquier otro valor: apagado. |
+
+Guarda; Render reinicia el servicio (no hace falta reconstruir). **Enciéndelo cuando la política de
+datos publicada diga qué se guarda del chat y de los adjuntos, quién lo ve y por cuánto tiempo**: el
+párrafo propuesto está para que lo apruebes con el abogado. Apagarlo no borra nada: los mensajes
+quedan guardados y vuelven a verse al encenderlo.
+
+### Cómo se usa la bandeja (Consola › Mensajes)
+
+1. En la consola, a la izquierda, arriba de «En esta pieza»: **Bandeja › Mensajes**, con cuántas
+   conversaciones tienen algo **sin leer**.
+2. A la izquierda de la bandeja, los supermercados que escribieron, el más reciente arriba. El
+   **punto** azul quiere decir que hay mensajes sin leer.
+3. Al abrir uno ves arriba una franja con lo que la consola ya sabe de ese cliente: su **plan**, su
+   **estado de cuenta** y la **cuenta de cobro pendiente** (número, vencimiento y cuánto falta).
+4. En un mensaje con adjunto: **«Ver»** abre el archivo (se puede descargar desde ahí).
+   **«Registrar el pago»** abre el mismo formulario de siempre de la cartera de cobros para esa
+   cuenta de cobro (la que el dueño asoció al mensaje o, si no asoció ninguna, la pendiente): llenas
+   la referencia y el valor como siempre. No es un camino nuevo: queda igual que si lo hubieras
+   registrado desde Lo operativo › Cobros.
+5. **Responder**: escribe y toca «Enviar»; puedes adjuntar un PDF o una imagen. Al dueño nunca le
+   llega quién de RECABRA respondió: ve «RECABRA».
+6. **«Marcar resuelto»** cuando no queda nada por hacer. Si el supermercado vuelve a escribir, la
+   conversación se reabre sola.
+
+### Los correos
+
+- Cuando un supermercado escribe, te llega **«RECABRA · mensaje nuevo de un supermercado»** (a los
+  correos de `OPERADOR_EMAILS`), como los avisos de activación.
+- Cuando respondes, al dueño le llega **«RECABRA te respondió»** con el enlace a la app.
+- Como mucho **un correo cada 30 minutos por conversación** en cada sentido, para no llenar los
+  buzones. Los correos **no llevan** el texto del mensaje ni el adjunto: sólo avisan. Salen por la
+  cola de correos de siempre (§7: si no salen, se reintentan).
+
+### Lo que conviene saber
+
+- **Lo que lees queda anotado.** Abrir la conversación de un supermercado (o un adjunto suyo),
+  responder y marcarla resuelta deja una línea en la bitácora de la consola, como las demás
+  consultas sobre un cliente, y el dueño la ve en su reporte de transparencia («Leyó la conversación
+  de tu supermercado con RECABRA»). Si la tienes abierta, se anota una vez cada 10 minutos.
+- **Freno**: un supermercado puede mandar hasta 30 mensajes y 10 adjuntos por hora; pasado eso, la
+  app le pide esperar un rato.
+- **Los adjuntos se guardan en la base** (no en el disco de Render, que se borra), y se revisan por
+  su contenido: un archivo que no es de verdad un PDF o una imagen no entra, aunque se llame
+  `.pdf`. Cuentan en el tamaño de la base (§15).
+- **Al borrar un supermercado** (desde la consola, o una cuenta gratis sin uso, §15) se borran su conversación, sus mensajes y
+  sus adjuntos: son datos personales y, por los comprobantes, bancarios. Quien funde de nuevo el
+  mismo código empieza con el chat vacío.
+- **Nunca** pidas por el chat claves, contraseñas ni números de tarjeta.
+
+## 20. La API de integración con el ERP del supermercado (2026-11-26)
+
+RECABRA **no se conecta** al ERP del supermercado (Siesa, SAP, el que sea): le **ofrece una API** y
+el ERP la llama. Con ella el ERP manda su catálogo de productos y las ventas de cada proveedor, y
+recoge lo que hay que cobrarle a cada proveedor y contesta si lo registró. La guía para la persona de
+sistemas del supermercado es [`docs/integracion/api.md`](integracion/api.md), con la colección de
+Postman al lado.
+
+**Está apagada.** Mientras `INTEGRACION_ERP` no esté encendida, la app es exactamente la de antes y
+las direcciones de la API contestan «no existe».
+
+### Encenderla y apagarla (Render → el servicio → Environment)
+
+| Variable | Valor |
+|---|---|
+| `INTEGRACION_ERP` | `1` la enciende (también valen `true`, `si`, `sí`, `on`). Vacía, borrada o cualquier otro valor: apagada. |
+
+Guarda; Render reinicia el servicio. **Enciéndela cuando la política de datos y los términos digan
+lo que hace falta** (el NIT de proveedores que son personas naturales, los datos que llegan del ERP,
+quién responde por la llave): el texto propuesto está para que lo apruebes con el abogado. Apagarla
+no borra nada: las llaves, los productos, las ventas y las respuestas de los cobros quedan guardados
+y vuelven a usarse al encenderla. Se enciende para todos los supermercados a la vez (no depende del
+plan).
+
+### Ayudar a un supermercado a conectarse
+
+1. El **dueño** entra a **Ajustes › Cuenta**, tarjeta **«Integraciones»**, escribe un nombre
+   («Pruebas en Postman») y toca **«Generar una llave»**. La llave se muestra **una sola vez**: que
+   la copie ahí mismo. Nadie en RECABRA puede verla después (sólo se guarda una huella).
+2. Que baje la colección con **«Descargar la colección de Postman»** y se la pase, con la llave y la
+   dirección de la API que muestra la tarjeta, a quien administra su ERP. La llave, por un canal
+   seguro (nunca por el chat de servicio ni por correo abierto).
+3. Que su persona de sistemas siga «La primera prueba, en orden» de `api.md`: estado, sedes,
+   proveedores, productos, ventas, cobros.
+4. **El NIT de cada proveedor** lo pone el supermercado en **Ajustes › Comercial › «Proveedores y su
+   NIT»**. Sin NIT, sus ventas no se cruzan y sus cobros no se le ofrecen al ERP (la columna de
+   Contratos dice «Falta el NIT del proveedor» y lleva ahí).
+5. Para ver que anda: la tarjeta pasa a **«Conectado»** con el último pedido y lo recibido; en un
+   planograma, «Producto o grupo» busca en el catálogo; en Pendientes, el corte de un contrato por %
+   de las ventas sale «Según tu ERP»; en Indicadores › Contratos, la columna «Cobro en tu ERP».
+
+Errores frecuentes: `401` (la llave está mal copiada o la revocaron), `402` (la cuenta del
+supermercado está en sólo lectura o suspendida: lee, pero no escribe), `422` con «La sede … no
+existe» (usar los códigos de `GET /sedes`), `429` (más de 120 pedidos por minuto con la misma llave).
+
+### Revocar una llave
+
+El dueño, en la misma tarjeta: **«Revocar»** al lado de la llave (pide confirmación). Desde ese
+momento la llave da `401`. Se recomienda revocar la de las pruebas cuando el ERP ya tenga la suya, y
+revocar de inmediato una llave que se haya filtrado. Cada supermercado tiene a lo sumo 5 llaves
+vivas. Generar y revocar quedan en la bitácora del supermercado.
+
+Si el dueño no puede entrar y hay que cortar una llave ya (filtrada, por ejemplo): **apagar
+`INTEGRACION_ERP`** corta todas las llaves de todos los supermercados a la vez; archivar el
+supermercado corta las suyas. Al **borrar** un supermercado se borran sus llaves, y quien funde el
+mismo código no hereda ninguna.
+
+### Lo que hay que saber
+
+- **Nada se carga solo.** Las ventas del ERP sólo PROPONEN el corte; lo guarda una persona.
+- **El valor de un cobro** es lo que la app ya cuenta como ingreso de ese contrato en ese mes (el
+  canon del mes) o, en un contrato por % de las ventas, el corte ya cargado. Si un cobro ya
+  registrado cambia de valor (alguien corrigió el contrato), el ERP lo ve marcado «revisar» y la
+  columna dice «el valor cambió: revísalo»: nunca se cambia en silencio.
+- **Un cobro rechazado** se vuelve a ofrecer desde Indicadores › Contratos («Volver a ofrecer»),
+  después de corregir lo que dijo el ERP (por ejemplo, crear el proveedor allá).
+- Lo que escribe el ERP queda en la bitácora del supermercado como «Integración · <nombre de la
+  llave>».

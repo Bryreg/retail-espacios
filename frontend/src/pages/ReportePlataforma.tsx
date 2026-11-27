@@ -183,6 +183,10 @@ const ACCION_LABEL: Record<string, string> = {
   plan: "Cambió el plan de tu supermercado",
   plan_activado: "Activó el plan pago de tu supermercado",
   solicitud_descartada: "Cerró tu pedido de activación sin activar el plan",
+  mensajes: "Vio la bandeja de mensajes de los supermercados",
+  mensajes_cliente: "Leyó la conversación de tu supermercado con RECABRA",
+  mensaje_respuesta: "Respondió un mensaje de tu supermercado",
+  mensaje_resuelto: "Marcó como resuelta la conversación de tu supermercado",
 };
 const etiquetaAccion = (a: string): string => ACCION_LABEL[a] ?? a;
 

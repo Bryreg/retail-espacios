@@ -196,6 +196,7 @@ const PIEZAS = [
   "src/components/plataforma/cartera-cobros.tsx",
   "src/components/plataforma/sesion-datos.ts",
   "src/components/plataforma/sesion-piezas.tsx",
+  "src/components/plataforma/bandeja-mensajes.tsx",
 ];
 
 const LEGADO = ["src/components/plataforma/consola.tsx"];
@@ -246,9 +247,10 @@ for (const clave of ["ocupacion_pct", "spread_pct", "tarifa_configurada", "bench
 
 for (const l of literalesDe(contrato)) vocab.add(l);
 
-/* Los otros módulos de API que el área importa de verdad —— hoy sólo
-   `derechos.ts` (las supresiones son una operación, no análisis). */
-const OTROS_API = ["src/api/derechos.ts"].filter((p) => hay(p));
+/* Los otros módulos de API que el área importa de verdad —— `derechos.ts`
+   (las supresiones son una operación, no análisis) y `chat.ts` (la bandeja de
+   Mensajes del chat de servicio, 2026-11-25). */
+const OTROS_API = ["src/api/derechos.ts", "src/api/chat.ts"].filter((p) => hay(p));
 for (const p of OTROS_API) for (const c of camposDe(leer(p))) vocab.add(c);
 
 /* Y lo que el área declara ella misma: `SENALES.cobra_debajo`, los tipos

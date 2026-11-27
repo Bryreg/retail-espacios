@@ -870,3 +870,85 @@ html[data-tema="oscuro"] .plat {
   .plat table { break-inside: auto; }
   .plat tr { break-inside: avoid; }
 }
+
+/* ── Mensajes: la bandeja del chat de servicio al cliente (2026-11-25) ──────
+   Dos columnas: los supermercados que escribieron y la conversación elegida,
+   con la franja de contexto. Los mensajes y el redactor son los del panel del
+   dueño (`components/Chat/chat.css`): los mismos tokens del tema. */
+.plat .plat-bandeja-nav { margin-bottom: var(--s5); }
+.plat .plat-bandeja-nav a { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.plat .bandeja {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  min-height: 560px;
+  height: calc(100dvh - 260px);
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.plat .bandeja-lista { border-right: var(--hair) solid var(--line); overflow-y: auto; padding: var(--s3) 0; }
+.plat .bandeja-lista h4 {
+  margin: 0 0 var(--s2);
+  padding: 0 var(--s3);
+  font-size: var(--t-3xs);
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.plat .bandeja-fila {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  width: 100%;
+  padding: var(--s3) var(--s3) var(--s3) var(--s2);
+  border: 0;
+  border-left: 2px solid transparent;
+  border-bottom: var(--hair) solid var(--line-soft);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plat .bandeja-fila:hover { background: var(--surface-2); }
+.plat .bandeja-fila.on { background: var(--surface-2); border-left-color: var(--dato); }
+.plat .bandeja-fila .punto { flex: none; width: 10px; font-size: var(--t-3xs); line-height: 18px; color: var(--dato); }
+.plat .bandeja-fila .cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.plat .bandeja-fila .arriba { display: flex; align-items: baseline; gap: var(--s2); }
+.plat .bandeja-fila .arriba b { flex: 1; min-width: 0; font-size: var(--t-xs); color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plat .bandeja-fila .cuando { flex: none; font-size: var(--t-3xs); color: var(--ink-3); }
+.plat .bandeja-fila .vista { display: flex; align-items: center; gap: 4px; font-size: var(--t-2xs); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plat .bandeja-fila[data-sin-leer] .vista { color: var(--ink-1); }
+.plat .bandeja-fila .resuelta { font-size: var(--t-3xs); color: var(--ink-3); }
+.plat .bandeja-conv { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.plat .bandeja-cab { display: flex; align-items: baseline; gap: var(--s2); padding: var(--s3) var(--s4); border-bottom: var(--hair) solid var(--line); font-size: var(--t-sm); }
+.plat .bandeja-cab b { color: var(--ink-1); }
+.plat .bandeja-cab .cod { font-family: var(--f-mono); font-size: var(--t-2xs); color: var(--ink-3); }
+.plat .bandeja-contexto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s6);
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border-bottom: var(--hair) solid var(--line);
+  background: var(--surface-2);
+}
+.plat .bandeja-contexto dt { font-size: var(--t-3xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.plat .bandeja-contexto dd { margin: 2px 0 0; font-size: var(--t-xs); color: var(--ink-1); }
+.plat .bandeja-contexto .cod { font-family: var(--f-mono); }
+.plat .bandeja-chat { flex: 1; min-height: 0; }
+.plat .bandeja-pago { margin: 0 var(--s4) var(--s3); }
+.plat .bandeja-aviso { margin: 0 var(--s4) var(--s2); }
+@media (max-width: 900px) {
+  .plat .bandeja { grid-template-columns: 1fr; height: auto; }
+  .plat .bandeja-lista { border-right: 0; border-bottom: var(--hair) solid var(--line); max-height: 260px; }
+  .plat .bandeja-chat { min-height: 520px; }
+}
+.plat .plat-doc--bandeja { max-width: none; }
+/* «Registrar el pago» adentro de la conversación: con su propio scroll, sin
+   aplastar los mensajes. */
+.plat .bandeja-chat .chat-lista { min-height: 180px; }
+.plat .bandeja-pago { flex: none; }
+.plat .bandeja-conv { overflow-y: auto; }

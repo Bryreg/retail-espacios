@@ -73,7 +73,10 @@ RATES_UPDATED_KEY = "layout_reference_rates_updated_at"
 #: ``borrar`` saca además de lo que cuelga de los espacios. ``audit_log`` no
 #: está: la bitácora del supermercado no se reescribe.
 TABLAS_POR_SEDE = ("layout_snapshots", "mount_confirmations", "planogramas", "destinos",
-                   "renumeracion_nombres", "sedes_en_papelera", "archived_spaces", "spaces")
+                   "renumeracion_nombres", "sedes_en_papelera", "archived_spaces", "spaces",
+                   # Las ventas que el ERP haya mandado a nombre de la sede de
+                   # ejemplo (integración con el ERP, 2026-11-26): son de ella.
+                   "ventas_del_erp")
 
 #: Las tarifas de referencia de la sede de ejemplo (sólo de ella: ``by_sede``;
 #: las generales del supermercado quedan vacías para que cargue las suyas).

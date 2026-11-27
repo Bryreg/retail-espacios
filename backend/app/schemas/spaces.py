@@ -19,6 +19,9 @@ class SupplierCreate(SupplierBase):
 
 class SupplierOut(SupplierBase):
     id: int
+    # El NIT (integración con el ERP, 2026-11-26): sólo de salida, para quien
+    # administra. Se escribe por su propia ruta, que lo valida.
+    nit: Optional[str] = None
 
     model_config = {"from_attributes": True}
 

@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useAuthStore } from "../store/authStore";
 import MiSuscripcion from "./suscripcion/MiSuscripcion";
 import { useEstadoCuentaVivo } from "./suscripcion/useEstadoCuenta";
+
+// El chat de servicio al cliente (2026-11-25): suspendida es justo cuando el
+// dueño tiene que mandar el comprobante. Sólo el dueño, con el chat encendido.
+const BotonAyuda = lazy(() => import("./Chat/BotonAyuda"));
 
 /**
  * Pantalla de bloqueo a pantalla completa — reemplaza TODA la app cuando el
@@ -48,6 +52,7 @@ export default function BloqueoCuenta() {
           </div>
           <MiSuscripcion />
         </div>
+        {duena && <Suspense fallback={null}><BotonAyuda enBloqueo /></Suspense>}
       </div>
     );
   }
@@ -117,6 +122,7 @@ export default function BloqueoCuenta() {
           {error ?? "Cuando RECABRA reactive la cuenta, esta pantalla se levanta sola: se vuelve a consultar cada pocos minutos."}
         </p>
       </div>
+      {duena && <Suspense fallback={null}><BotonAyuda enBloqueo /></Suspense>}
     </div>
   );
 }

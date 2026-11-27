@@ -3,6 +3,8 @@ import { describeError } from "../../api/client";
 import { diaEnColombia } from "../../utils/canon";
 import { fechaCorta } from "../../utils/propuesta";
 import { irAlCheckout } from "../Plan/usePlan";
+import { MessageCircle } from "lucide-react";
+import { useChatStore } from "../../store/chatStore";
 import {
   getMiSuscripcion,
   guardarMiFacturacion,
@@ -129,6 +131,27 @@ function Fila({ etiqueta, children }: { etiqueta: string; children: ReactNode })
   );
 }
 
+/** «Enviar el comprobante por el chat» (2026-11-25, dibujo aprobado): abre el
+ *  chat de servicio al cliente con el mensaje ya asociado a esta cuenta de
+ *  cobro. Sólo con el chat encendido y para el dueño (`chatStore.disponible`,
+ *  que decide el servidor); si no, no se dibuja nada. */
+function ComprobantePorChat({ prox }: { prox: Datos["proxima_factura"] }) {
+  const disponible = useChatStore((st) => st.disponible);
+  const abrir = useChatStore((st) => st.abrir);
+  if (!disponible || !prox) return null;
+  return (
+    <div style={{ borderTop: "1px solid var(--line-soft)", marginTop: 8, paddingTop: 10 }} data-comprobante-por-chat>
+      <button type="button" onClick={() => abrir({ id: prox.id, numero: prox.numero })}
+        style={{ ...s.boton, height: 34, display: "inline-flex", alignItems: "center", gap: 8, color: "var(--ink-1)", fontSize: 12.5 }}>
+        <MessageCircle size={15} strokeWidth={1.9} aria-hidden /> Enviar el comprobante por el chat
+      </button>
+      <div style={{ ...s.nota, marginTop: 6 }}>
+        Abre el chat de Ayuda para que adjuntes el comprobante: PDF o imagen, hasta 5 MB.
+      </div>
+    </div>
+  );
+}
+
 /** Las dos cajas de «Cómo pagar», con el pago en línea encendido. */
 function DosFormasDePagar({ prox, instrucciones }: { prox: Datos["proxima_factura"]; instrucciones: string | null }) {
   const [abriendo, setAbriendo] = useState(false);
@@ -180,6 +203,7 @@ function DosFormasDePagar({ prox, instrucciones }: { prox: Datos["proxima_factur
         <div style={s.nota}>
           RECABRA registra el pago cuando lo ve en el banco, y desde ahí sale de las cuentas pendientes.
         </div>
+        <ComprobantePorChat prox={prox} />
       </div>
     </div>
   );
@@ -368,6 +392,7 @@ export default function MiSuscripcion({ alCargar }: { alCargar?: () => void } = 
           <div style={{ ...s.nota, marginTop: 4 }}>
             RECABRA registra el pago cuando lo ve en el banco, y desde ahí sale de las cuentas pendientes.
           </div>
+          <ComprobantePorChat prox={prox} />
         </div>
       )}
 

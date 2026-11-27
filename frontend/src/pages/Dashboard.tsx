@@ -34,6 +34,10 @@ const MetasPorSede = lazy(() => import("../components/Ajustes/Metas"));
 const SedesDeAjustes = lazy(() => import("../components/Ajustes/Sedes"));
 const PermisosDePlanogramas = lazy(() => import("../components/Ajustes/Permisos"));
 const CortarEnlace = lazy(() => import("../components/Ajustes/CortarEnlace"));
+// La integración con el ERP (2026-11-26): la tarjeta de Cuenta y el NIT de los
+// proveedores. Con la integración apagada no dibujan nada.
+const TarjetaDeIntegraciones = lazy(() => import("../components/Integracion/TarjetaDeIntegraciones"));
+const ProveedoresConNit = lazy(() => import("../components/Integracion/ProveedoresConNit"));
 const RatesModal = lazy(() => import("../components/RatesModal/RatesModal"));
 const SeasonsModal = lazy(() => import("../components/SeasonPicker/SeasonsModal"));
 import { mostrarConfiguracionInicial } from "../components/Inicio/ConfiguracionInicial";
@@ -46,9 +50,13 @@ import { usePlan } from "../components/Plan/usePlan";
 import { usePlanStore } from "../store/planStore";
 // «Activar el plan» (plan gratis): baja recién cuando se abre.
 const ActivarElPlan = lazy(() => import("../components/Plan/ActivarElPlan"));
+// El botón «Ayuda» del chat de servicio al cliente (2026-11-25): sólo el dueño,
+// sólo con el chat encendido (lo decide el servidor). Se pide aparte.
+const BotonAyuda = lazy(() => import("../components/Chat/BotonAyuda"));
 import MiSuscripcion from "../components/suscripcion/MiSuscripcion";
 import { soyOperador } from "../api/plataforma";
 import { useAuthStore, selectIsAdmin } from "../store/authStore";
+import { useDisponible } from "../store/integracionStore";
 import {
   getNotificationConfig,
   updateNotificationConfig,
@@ -408,6 +416,7 @@ function rolDeLaBitacora(rol: string): string {
   if (rol === "sistema") return "Sistema";
   if (rol === "plataforma") return "RECABRA";
   if (rol === "montaje") return "Enlace de montaje";
+  if (rol === "integracion") return "Integración";
   return rol;
 }
 
@@ -1292,6 +1301,12 @@ function SettingsModal({
   // que guardan solos— así que sólo apaga, no enciende.
   useModalAbierto();
 
+  // La integración con el ERP: el NIT de los proveedores, sólo encendida y para
+  // quien administra.
+  const integracion = useDisponible();
+  const esAdmin = useAuthStore((s) => s.role) === "admin";
+  const esDuenio = useAuthStore((s) => s.rolCliente) === "owner";
+
   const bloque = (titulo: string, texto: string, boton: string, hacer: () => void, dato?: string) => (
     <div className="aj-bloque" data-bloque-ajustes={dato}>
       <div style={sectionLabelStyle}>{titulo}</div>
@@ -1324,6 +1339,9 @@ function SettingsModal({
                   <div style={sectionLabelStyle}>Metas por sede</div>
                   <Suspense fallback={null}><MetasPorSede sedes={sedes} /></Suspense>
                 </div>
+                {integracion && esAdmin && (
+                  <Suspense fallback={null}><ProveedoresConNit titulo={sectionLabelStyle} /></Suspense>
+                )}
               </>
             )}
             {tema === "sede" && (
@@ -1399,6 +1417,7 @@ function SettingsModal({
               <>
                 <PlanEnAjustes titulo={sectionLabelStyle} />
                 <SuscripcionSection enfocar={enfocar === "suscripcion"} />
+                {esDuenio && <Suspense fallback={null}><TarjetaDeIntegraciones titulo={sectionLabelStyle} /></Suspense>}
                 <CopiaSection />
                 <TusDatosSection />
                 <BitacoraSection />
@@ -2188,6 +2207,15 @@ export default function Dashboard() {
       </div>
 
       <BarraDeAbajo actual={efectivo} esAdmin={isAdmin} />
+
+      {/* «Ayuda»: el chat de servicio al cliente, fijo abajo a la derecha.
+          Convive con el «?» de la guía de cada pantalla. A quien no es dueño ni
+          se le pide el pedazo. */}
+      {rolDeLaCuenta === "owner" && (
+        <Suspense fallback={null}>
+          <BotonAyuda />
+        </Suspense>
+      )}
 
       {temaAjustes && isAdmin && (
         <SettingsModal enfocar={seccionConfig} tema={temaAjustes} onTema={(t) => useArmazon.getState().abrirAjustes(t)}

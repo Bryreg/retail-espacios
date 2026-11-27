@@ -1,0 +1,348 @@
+{
+  "info": {
+    "name": "RECABRA · API de integración (v1)",
+    "_postman_id": "8f1d3c52-6a0e-4b4e-9a51-6f3c0e2d7a10",
+    "description": "La API que RECABRA le ofrece al ERP del supermercado. Antes de empezar, pon en las variables de la colección «base» (la dirección que muestra Ajustes › Cuenta › Integraciones) y «llave» (la que generaste ahí; se muestra una sola vez). Todos los datos de los ejemplos son ficticios. Guía completa: docs/integracion/api.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{llave}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "https://retail-espacios.onrender.com/api/integracion/v1",
+      "type": "string"
+    },
+    {
+      "key": "llave",
+      "value": "rcb_pega_aqui_tu_llave",
+      "type": "string"
+    },
+    {
+      "key": "periodo",
+      "value": "2026-11",
+      "type": "string"
+    },
+    {
+      "key": "cobro",
+      "value": "123-202611",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Comprobar la llave",
+      "item": [
+        {
+          "name": "Estado (ping)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/estado",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "estado"
+              ]
+            },
+            "description": "De quién es la llave, la versión y qué ha recibido RECABRA. Es el primer pedido de la prueba."
+          }
+        },
+        {
+          "name": "Sedes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/sedes",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "sedes"
+              ]
+            },
+            "description": "Las sedes del supermercado con el código que se usa en las ventas."
+          }
+        },
+        {
+          "name": "Proveedores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/proveedores",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "proveedores"
+              ]
+            },
+            "description": "Los proveedores con su NIT (sólo lectura). Un proveedor sin NIT no recibe cobros."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · Productos",
+      "item": [
+        {
+          "name": "Cargar productos",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/productos",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "description": "Crea o actualiza por id_externo. Hasta 1.000 por pedido. Lo que no cumple se devuelve en «rechazados», renglón por renglón.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": [\n    {\n      \"id_externo\": \"0012345\",\n      \"nombre\": \"Yogur griego natural 150 g\",\n      \"codigo_barras\": \"7700000000017\",\n      \"categoria\": \"Lácteos\",\n      \"nit_proveedor\": \"900.000.001-1\",\n      \"activo\": true\n    },\n    {\n      \"id_externo\": \"0012346\",\n      \"nombre\": \"Yogur griego con miel 4 × 100 g\",\n      \"codigo_barras\": \"7700000000024\",\n      \"categoria\": \"Lácteos\",\n      \"nit_proveedor\": \"900.000.001-1\"\n    },\n    {\n      \"id_externo\": \"0020001\",\n      \"nombre\": \"Galletas de avena 300 g\",\n      \"categoria\": \"Galletería\",\n      \"nit_proveedor\": \"900.000.002-2\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Buscar productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/productos?buscar=yogur&pagina=1",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "productos"
+              ],
+              "query": [
+                {
+                  "key": "buscar",
+                  "value": "yogur"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Por nombre, ID o código de barras, de a 100 por página."
+          }
+        },
+        {
+          "name": "Dar de baja un producto",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/productos/0020001",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "productos",
+                "0020001"
+              ]
+            },
+            "description": "Lo deja inactivo (no lo borra: puede estar en un planograma)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · Ventas",
+      "item": [
+        {
+          "name": "Cargar ventas",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/ventas",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "ventas"
+              ]
+            },
+            "description": "Un renglón por proveedor, sede y día (o por producto). Volver a mandar el mismo renglón lo reemplaza, no lo suma. Hasta 2.000 por pedido.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ventas\": [\n    {\n      \"fecha\": \"2026-11-01\",\n      \"sede\": \"CENTRO\",\n      \"nit_proveedor\": \"900.000.001-1\",\n      \"valor_cop\": 152300\n    },\n    {\n      \"fecha\": \"2026-11-02\",\n      \"sede\": \"CENTRO\",\n      \"nit_proveedor\": \"900.000.001-1\",\n      \"valor_cop\": 148900\n    },\n    {\n      \"fecha\": \"2026-11-02\",\n      \"sede\": \"CENTRO\",\n      \"nit_proveedor\": \"900.000.002-2\",\n      \"id_producto\": \"0020001\",\n      \"valor_cop\": 45600,\n      \"unidades\": 12\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar ventas recibidas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/ventas?desde=2026-11-01&hasta=2026-11-30&sede=CENTRO&nit_proveedor=900000001",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "ventas"
+              ],
+              "query": [
+                {
+                  "key": "desde",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-11-30"
+                },
+                {
+                  "key": "sede",
+                  "value": "CENTRO"
+                },
+                {
+                  "key": "nit_proveedor",
+                  "value": "900000001"
+                }
+              ]
+            },
+            "description": "Para comprobar lo que RECABRA tiene."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 · Cobros",
+      "item": [
+        {
+          "name": "Cobros del mes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/cobros?periodo={{periodo}}&estado=pendiente",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "cobros"
+              ],
+              "query": [
+                {
+                  "key": "periodo",
+                  "value": "{{periodo}}"
+                },
+                {
+                  "key": "estado",
+                  "value": "pendiente"
+                }
+              ]
+            },
+            "description": "Lo que hay que cobrarle a cada proveedor: uno por contrato y por mes. Copia el «id» de un cobro en la variable «cobro»."
+          }
+        },
+        {
+          "name": "Registrar un cobro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/cobros/{{cobro}}/resultado",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "cobros",
+                "{{cobro}}",
+                "resultado"
+              ]
+            },
+            "description": "Tu ERP creó el documento: manda su número. Repetirlo con el mismo número no cambia nada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"registrado\",\n  \"documento\": \"FV-000123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rechazar un cobro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/cobros/{{cobro}}/resultado",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "cobros",
+                "{{cobro}}",
+                "resultado"
+              ]
+            },
+            "description": "Tu ERP no pudo registrarlo: manda el motivo. El supermercado lo ve y lo vuelve a ofrecer.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"rechazado\",\n  \"motivo\": \"El proveedor no existe en el ERP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

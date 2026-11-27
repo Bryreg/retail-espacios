@@ -510,7 +510,7 @@ function EditorFactura({
 
 // ─── Registrar un pago ─────────────────────────────────────────────────────
 
-function EditorPago({
+export function EditorPago({
   fila,
   factura,
   hoy,
