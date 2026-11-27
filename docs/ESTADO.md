@@ -2002,7 +2002,7 @@ para quien toque la pantalla:
   enlace se firma como el del correo, con el secreto de la prueba) · el trabajador sin plata
   (pantalla y respuestas de `/api`) · la recuperación (pedazo que falta → recarga una vez →
   «Recargar»; error de la app; lista que no se lee; tarifas; 3D sin WebGL) · axe. Job **«E2E ·
-  recorridos y accesibilidad»** en `.github/workflows/deploy.yml`, en cada PR y en `main`
+  recorridos y accesibilidad»** en `.github/workflows/deploy.yml`, en cada PR (hasta el 2026-11-27, también en `main`)
   (`deploy-vps` lo espera). Localmente: `E2E_PYTHON=<python con el backend> npm run e2e`;
   `PW_CHROMIUM` si el Chromium no es el de esa versión. **Regla nueva:** un flujo principal que
   cambia de botones o de textos actualiza su recorrido en el mismo PR.
