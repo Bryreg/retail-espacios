@@ -97,10 +97,12 @@ await prueba("el administrador: a quién pedírselo, sin montos ni botón; el tr
   for (const x of [a, t]) assert.ok(!/\$/.test(x), "un monto a quien no es dueño");
 });
 
-await prueba("con la regla apagada, en gratis o en la sede de ejemplo, ninguna línea", () => {
+await prueba("con la regla apagada o en gratis, ninguna línea; en la sede de ejemplo, que es para practicar (sin plata)", () => {
   assert.equal(linea({ aplica: false }, "NORTE", true), "");
   assert.equal(linea({ ...DUENO, plan: "gratis" }, "NORTE", true), "");
-  assert.equal(linea({ ...DUENO, sede_de_ejemplo: "NORTE" }, "NORTE", true), "");
+  const ej = linea({ ...DUENO, sede_de_ejemplo: "NORTE" }, "NORTE", true);
+  assert.match(ej, /^Sede de ejemplo Puedes armar el contrato y ver el total, pero en la sede de ejemplo no se guarda: es para practicar\. Para trabajar de verdad, usa una sede propia/);
+  assert.ok(!/\$|Agregar/.test(ej), "la sede de ejemplo no se paga ni se agrega");
 });
 
 console.log("cobro por sede · «Sedes de tu plan» y la cuenta");
