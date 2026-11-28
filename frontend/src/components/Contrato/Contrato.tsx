@@ -1,4 +1,4 @@
-import { abrirActivarElPlan, sigueGratis } from "../Plan/usePlan";
+import { abrirActivarElPlan, sedeSinPagar, sigueGratis } from "../Plan/usePlan";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFixtureStore, selectFixtures } from "../../store/fixtureStore";
 import { useFichasPropias } from "../../store/fichasPropias";
@@ -966,6 +966,9 @@ export function useContrato({
       abrirActivarElPlan();
       return;
     }
+    // El cobro por sede (2026-11-27): la sede del contrato no está en el plan.
+    // Se abre «Agregar la sede … a tu plan» sin mandar nada.
+    if (await sedeSinPagar(lineas[0]?.fixture.sede || sede)) return;
     setEstado("guardando");
     setError("");
     setRechazo(null);

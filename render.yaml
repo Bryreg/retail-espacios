@@ -254,6 +254,13 @@ services:
       # (docs/operacion.md §19).
       - key: CHAT_DE_SERVICIO
         sync: false
+      # El cobro por sede (2026-11-27): APAGADO salvo que valga 1 (o
+      # true/si/sí/on). Apagado, la app, la consola, las cuentas y la activación
+      # son las de antes. Encendido, cada sede se paga por mes y RECABRA cuenta
+      # las sedes en uso para la cuenta del mes: se enciende cuando la política
+      # de datos publicada lo diga (docs/operacion.md §21).
+      - key: COBRO_POR_SEDE
+        sync: false
       # La API de integración con el ERP del supermercado (2026-11-26): APAGADA
       # salvo que valga 1 (o true/si/sí/on). Apagada, sus rutas contestan 404 y
       # ninguna pantalla cambia (docs/operacion.md §20, docs/integracion/api.md).

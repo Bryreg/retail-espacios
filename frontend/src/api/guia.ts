@@ -55,7 +55,7 @@ export interface Guia {
   superficie: Pick<SuperficieOut, "orientacion" | "ancho" | "alto" | "exclusiones">;
   version: {
     id: number; numero: number; rige_desde: string; hasta: string | null;
-    estado: "vigente" | "programada" | "reemplazada";
+    estado: "vigente" | "programada" | "reemplazada" | "retirada";
     vencida_hace_dias: number | null;
     hay_una_mas_nueva: boolean;
     para_revisar: boolean;

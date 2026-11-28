@@ -318,9 +318,18 @@ def planes_para_la_consola() -> dict:
             ],
             "solicitudes": [_solicitud_dict(s, nombres.get(s.cliente_slug)) for s in solicitudes],
             "precio": precio(),
+            # El cobro por sede (2026-11-27): sólo encendido, para que «Activar
+            # plan» pregunte qué sede se agrega.
+            **({"cobro_por_sede": True} if _cobro_por_sede_encendido() else {}),
         }
     finally:
         reg.close()
+
+
+def _cobro_por_sede_encendido() -> bool:
+    from app.services.cobro_por_sede import encendido
+
+    return encendido()
 
 
 # ─── Escrituras ───────────────────────────────────────────────────────────────
@@ -532,6 +541,9 @@ def olvidar_cliente(reg, slug: str) -> None:
         (SolicitudDeActivacion, SolicitudDeActivacion.cliente_slug),
     ):
         reg.query(modelo).filter(columna == slug).delete(synchronize_session=False)
+    from app.services import cobro_por_sede
+
+    cobro_por_sede.olvidar_cliente(reg, slug)
     invalidar_cache_plan(slug)
 
 

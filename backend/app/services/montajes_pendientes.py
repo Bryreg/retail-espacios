@@ -120,7 +120,7 @@ def con_planograma_publicado(db: Session, sede: Optional[str], codigo_cara: Opti
     if not codigo_cara:
         return False
     q = (db.query(VersionDePlanograma.id).join(Planograma, Planograma.id == VersionDePlanograma.planograma_id)
-         .filter(Planograma.codigo == codigo_cara.strip().upper()))
+         .filter(Planograma.codigo == codigo_cara.strip().upper(), VersionDePlanograma.retirada_en.is_(None)))
     if sede:
         q = q.filter(Planograma.sede == sede.strip().upper())
     return q.first() is not None

@@ -27,7 +27,7 @@ const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 export default function GuiaDeMontaje() {
   const [guia, setGuia] = useState<Guia | null>(null);
-  const [estado, setEstado] = useState<"cargando" | "listo" | "vencido" | "error">("cargando");
+  const [estado, setEstado] = useState<"cargando" | "listo" | "vencido" | "retirado" | "error">("cargando");
   const [error, setError] = useState("");
   const [subiendo, setSubiendo] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -53,6 +53,7 @@ export default function GuiaDeMontaje() {
       .catch((e) => {
         const status = (e as { response?: { status?: number } })?.response?.status;
         if (status === 401) setEstado("vencido");
+        else if (status === 410) setEstado("retirado");
         else { setError(describeError(e, "No se pudo abrir la guía.")); setEstado("error"); }
       });
   };
@@ -107,6 +108,12 @@ export default function GuiaDeMontaje() {
           <div className="rounded-2xl border border-line bg-surface p-4 text-sm">
             <p className="font-semibold">Este enlace ya no sirve.</p>
             <p className="mt-1 text-ink-2">Venció o no es de una guía. Pídele a quien administra que te la mande de nuevo.</p>
+          </div>
+        )}
+        {estado === "retirado" && (
+          <div className="rounded-2xl border border-line bg-surface p-4 text-sm" data-guia-retirada>
+            <p className="font-semibold">Este planograma se retiró.</p>
+            <p className="mt-1 text-ink-2">No hay nada que montar con este enlace. Si te dijeron que lo montes, pídele a quien administra la guía nueva.</p>
           </div>
         )}
         {estado === "error" && (

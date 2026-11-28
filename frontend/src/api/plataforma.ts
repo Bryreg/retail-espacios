@@ -247,6 +247,8 @@ export interface UltimoPagoCobro extends PagoCobro {
 }
 
 export interface ClienteCartera {
+  /** El cobro por sede (sólo con `COBRO_POR_SEDE` encendido). */
+  cobro_por_sede?: CobroPorSedeEnCartera | null;
   slug: string;
   nombre: string;
   activo: boolean;
@@ -1115,6 +1117,8 @@ export interface PlanesDeConsola {
   solicitudes: SolicitudDeActivacion[];
   /** El precio configurado (`PLAN_PRECIO_COP`), o `null`. */
   precio: { valor_cop: number; unidad: UnidadCobro } | null;
+  /** El cobro por sede encendido: «Activar plan» pregunta qué sede se agrega. */
+  cobro_por_sede?: boolean;
 }
 
 export const getPlanes = (): Promise<PlanesDeConsola> =>
@@ -1125,6 +1129,8 @@ export interface ActivarPlanPayload {
   motivo?: string | null;
   /** Sólo si el cliente todavía no tiene suscripción. */
   suscripcion?: Pick<SuscripcionPayload, "modo" | "valor_cop" | "unidad" | "cantidad"> | null;
+  /** El cobro por sede: la sede que se agrega al activar. */
+  sede?: string | null;
 }
 
 export const activarPlan = (slug: string, payload: ActivarPlanPayload): Promise<{ plan: string; movido: boolean; avisados: number }> =>
@@ -1135,3 +1141,86 @@ export const cambiarPlan = (slug: string, plan: "gratis" | "pago", motivo: strin
 
 export const descartarSolicitud = (id: number): Promise<SolicitudDeActivacion> =>
   client.post<SolicitudDeActivacion>(`/plataforma/solicitudes-de-activacion/${id}/descartar`).then((r) => r.data);
+
+
+// ─── El cobro por sede (2026-11-27) ─────────────────────────────────────────
+//
+// Con `COBRO_POR_SEDE` encendido. «Sedes del plan» de un cliente LEE su base
+// (dibujadas y en uso), con constancia en su reporte de transparencia. Plata:
+// sólo la consola. Nunca en `localStorage`.
+
+export interface SedeDelPlanFila {
+  id: number; sede: string; periodo: string; origen: string; medio: string | null; mitad: boolean;
+  monto_cop: number | null; referencia: string | null; numero_cuenta: string | null; cuenta_id: number | null;
+  en_papelera: boolean; desde: string | null; creado_por: string;
+}
+
+export interface CuentaPropuestaDeConsola {
+  id: number; cliente_slug: string; periodo: string; contada_el: string | null; contada_por: string;
+  sedes_dibujadas: number; sedes_en_uso: number;
+  detalle: { sede: string; contratos: number; reservas: number; planogramas: number }[];
+  valor_sede_en_linea_cop: number | null; valor_sede_transferencia_cop: number; descuento_pct: number;
+  total_cop: number; descuento_transferencia_cop: number; cotizar: boolean;
+  estado: "propuesta" | "emitida" | "sin_cobro" | "descartada"; factura_id: number | null;
+}
+
+export interface ReglaPorSede {
+  por_sede: boolean; origen: string; motivo: string | null; cambiado_por: string; cambiado_en: string | null;
+  primer_periodo: string | null;
+}
+
+export interface SedesDelPlanDeConsola {
+  slug: string; nombre: string | null; aplica: boolean; regla: ReglaPorSede | null;
+  hoy: string; periodo: string; dia_de_la_mitad: number;
+  sedes: { sede: string; dibujada: boolean; en_plan: boolean;
+    en_uso: { contratos: number; reservas: number; planogramas: number } | null; filas: SedeDelPlanFila[] }[];
+  dibujadas: number; en_uso: number; en_el_plan: number;
+  proxima: { periodo: string; cuenta: { sedes: number; descuento_pct: number; valor_sede_transferencia_cop: number;
+    valor_sede_en_linea_cop: number | null; total_cop: number; descuento_transferencia_cop: number;
+    total_transferencia_cop: number; cotizar: boolean } | null };
+  solicitudes: { id: number; sede: string; medio: string; mitad: boolean; monto_cop: number | null;
+    es_activacion: boolean; email: string | null; pedida_el: string | null }[];
+  propuestas: CuentaPropuestaDeConsola[];
+  /** La cuenta del mes no se pudo contar (desde el día 2): siguen las del mes anterior. */
+  sin_contar?: SinContar | null;
+}
+
+export interface SinContar {
+  periodo: string; anterior: string; texto: string; error: string | null; intentos: number; avisado: boolean;
+}
+
+/** Lo que trae cada fila de la cartera, sin abrir la base del cliente. */
+export interface CobroPorSedeEnCartera {
+  por_sede: boolean | null;
+  regla: ReglaPorSede | null;
+  en_el_plan: number;
+  propuesta: CuentaPropuestaDeConsola | null;
+  solicitudes: number;
+  sin_contar?: SinContar | null;
+}
+
+export const getSedesDelPlanDeConsola = (slug: string): Promise<SedesDelPlanDeConsola> =>
+  client.get<SedesDelPlanDeConsola>(`${rutaCliente(slug)}/sedes-del-plan`).then((r) => r.data);
+
+export const cambiarCobroPorSede = (slug: string, por_sede: boolean, motivo: string): Promise<ReglaPorSede> =>
+  client.put<ReglaPorSede>(`${rutaCliente(slug)}/cobro-por-sede`, { por_sede, motivo }).then((r) => r.data);
+
+export const agregarSedeAMano = (slug: string, payload: {
+  sede: string; referencia: string; medio?: string; monto_cop?: number | null; numero_cuenta?: string | null;
+}): Promise<SedeDelPlanFila> =>
+  client.post<SedeDelPlanFila>(`${rutaCliente(slug)}/sedes-del-plan`, payload).then((r) => r.data);
+
+export const contarSedesAhora = (slug: string): Promise<CuentaPropuestaDeConsola> =>
+  client.post<CuentaPropuestaDeConsola>(`${rutaCliente(slug)}/cuenta-propuesta/contar`).then((r) => r.data);
+
+export const emitirCuentaPropuesta = (id: number, payload: { numero: string; vence_el?: string | null; cufe?: string | null }) =>
+  client.post(`/plataforma/cuentas-propuestas/${id}/emitir`, payload).then((r) => r.data);
+
+export const descartarCuentaPropuesta = (id: number): Promise<CuentaPropuestaDeConsola> =>
+  client.post<CuentaPropuestaDeConsola>(`/plataforma/cuentas-propuestas/${id}/descartar`).then((r) => r.data);
+
+export const descartarSolicitudDeSede = (id: number) =>
+  client.post(`/plataforma/solicitudes-de-sede/${id}/descartar`).then((r) => r.data);
+
+export const anotarNumeroDeSede = (id: number, numero: string): Promise<SedeDelPlanFila> =>
+  client.post<SedeDelPlanFila>(`/plataforma/sedes-del-plan/${id}/numero`, { numero }).then((r) => r.data);

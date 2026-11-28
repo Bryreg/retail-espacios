@@ -41,7 +41,7 @@ export interface PiezaOut {
   destino: DestinoOut | null;
 }
 
-export type EstadoDeVersion = "vigente" | "programada" | "reemplazada";
+export type EstadoDeVersion = "vigente" | "programada" | "reemplazada" | "retirada";
 
 export interface VersionOut {
   id: number;
@@ -212,6 +212,11 @@ export const guardarBorrador = (body: CaraIn & { piezas: PiezaIn[]; automatico?:
 
 export const publicar = (body: CaraIn & { rige_desde: string; hasta: string | null }): Promise<CaraDelPlanograma> =>
   client.post<CaraDelPlanograma>(`${P}/publicar`, body).then((r) => r.data);
+
+/** «Retirar el planograma publicado» (2026-11-28): la vigente y las
+ *  programadas dejan de regir; no se borran. Sólo quien administra. */
+export const retirar = (body: CaraIn): Promise<CaraDelPlanograma> =>
+  client.post<CaraDelPlanograma>(`${P}/retirar`, body).then((r) => r.data);
 
 export const descartar = (body: CaraIn): Promise<CaraDelPlanograma> =>
   client.post<CaraDelPlanograma>(`${P}/descartar`, body).then((r) => r.data);

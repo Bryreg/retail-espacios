@@ -45,11 +45,12 @@ import "../components/Ajustes/ajustes.css";
 import "../armazon.css";
 import SyncStatus from "../components/SyncStatus/SyncStatus";
 import AvisoCuentaBanner from "../components/AvisoCuentaBanner";
-import { FilaDelPlan, FranjaDeEjemplo, PlanEnAjustes, PlanEnContratos } from "../components/Plan/PlanEnPantalla";
-import { usePlan } from "../components/Plan/usePlan";
+import { FilaDelPlan, FranjaDeEjemplo, LineaDeSedeSinPagar, PlanEnAjustes, PlanEnContratos, RotuloSinPagar } from "../components/Plan/PlanEnPantalla";
+import { esEjemploPorSede, fueraDelPlan, usePlan, useSedesDelPlan } from "../components/Plan/usePlan";
 import { usePlanStore } from "../store/planStore";
 // «Activar el plan» (plan gratis): baja recién cuando se abre.
 const ActivarElPlan = lazy(() => import("../components/Plan/ActivarElPlan"));
+const AgregarSede = lazy(() => import("../components/Plan/AgregarSede"));
 // El botón «Ayuda» del chat de servicio al cliente (2026-11-25): sólo el dueño,
 // sólo con el chat encendido (lo decide el servidor). Se pide aparte.
 const BotonAyuda = lazy(() => import("../components/Chat/BotonAyuda"));
@@ -1575,13 +1576,15 @@ function SelectorDeSede() {
   /** Con un contrato a medio cargar, cambiar de sede lo vacía: se pregunta. */
   const borrador = useArmazon((s) => s.borradorDeVenta);
   const [pedida, setPedida] = useState<string | null>(null);
+  // El cobro por sede (2026-11-27): «sin pagar» en la lista y al lado.
+  const delPlan = useSedesDelPlan();
   return (
     <div className="selector-sede">
       <MapPin {...ICONO_BARRA} className="ico" />
       <select className="sede-sel" value={sede} aria-label="Sede"
         onChange={(e) => { const v = e.target.value; if (borrador && v !== sede) setPedida(v); else setSede(v); }}>
         {(sedes.includes(sede) ? sedes : [sede, ...sedes]).map((x) => (
-          <option key={x} value={x}>{x}</option>
+          <option key={x} value={x}>{delPlan?.plan !== "gratis" && fueraDelPlan(delPlan, x) && !esEjemploPorSede(delPlan, x) ? `${x} · sin pagar` : x}</option>
         ))}
       </select>
       {/* Cuál de cuántas y cuántos muebles tiene: el selector lista TODAS las
@@ -1592,6 +1595,7 @@ function SelectorDeSede() {
         {sedes.includes(sede) && sedes.length > 1 && <>{sedes.indexOf(sede) + 1} de {sedes.length}{" · "}</>}
         {muebles} mueble{muebles === 1 ? "" : "s"}
       </span>
+      <RotuloSinPagar sede={sede} />
       {pedida && borrador && (
         <AvisoCambioDeSede actual={sede} nueva={pedida} borrador={borrador}
           onSeguir={() => setPedida(null)}
@@ -1838,7 +1842,16 @@ export default function Dashboard() {
   const logout = useAuthStore((s) => s.logout);
   const clienteNombre = useAuthStore((s) => s.clienteNombre);
   const planAbierto = usePlanStore((s) => s.abierto);
+  const sedeAbierta = usePlanStore((s) => s.sedeAbierta);
+  const sedesDelPlan = useSedesDelPlan();
   const sede = useFixtureStore((s) => s.sede);
+  // El cobro por sede (2026-11-27): con la regla, «Activar el plan» (en
+  // gratis) es agregar LA sede en uso: se abre «Agregar la sede … a tu plan».
+  useLayoutEffect(() => {
+    if (planAbierto && sedesDelPlan?.aplica && sede) {
+      usePlanStore.setState({ abierto: false, sedeAbierta: sede.toUpperCase() });
+    }
+  }, [planAbierto, sedesDelPlan, sede]);
 
   /** El módulo lo dice la dirección (`modulos.ts`). */
   const modulo = moduloDeRuta(location.pathname);
@@ -2126,6 +2139,9 @@ export default function Dashboard() {
             </div>
           )}
 
+          {/* El cobro por sede (2026-11-27): la sede elegida no está en el plan. */}
+          {efectivo === "contratos" && <LineaDeSedeSinPagar que="contrato" esAdmin={isAdmin} />}
+
           {/* En Contratos y en plan gratis: el precio, otra vez, mientras se
               arma el contrato (no recién al guardarlo). Va ANTES del área, como
               las barras de arriba: el área mide su alto (`--alto-area`) con lo
@@ -2239,6 +2255,20 @@ export default function Dashboard() {
         <Suspense fallback={null}>
           <ActivarElPlan onCerrar={() => usePlanStore.getState().cerrar()}
             onVerPlanes={efectivo === "planes" ? undefined : () => { usePlanStore.getState().cerrar(); ir("planes"); }} />
+        </Suspense>
+      )}
+      {/* El cobro por sede (2026-11-27): «Agregar la sede … a tu plan». Lo abre
+          un 402 `X-Plan: sede`, Contratos o Planogramas antes de guardar, o
+          «Agregar esta sede». Con la regla, «Activar el plan» (en gratis) es
+          agregar la sede en uso. */}
+      {sedeAbierta && (
+        <Suspense fallback={null}>
+          <AgregarSede sede={sedeAbierta.toUpperCase()}
+            onCerrar={() => { usePlanStore.getState().cerrarSede(); usePlanStore.getState().cerrar(); }}
+            onVerSedes={() => {
+              usePlanStore.getState().cerrarSede(); usePlanStore.getState().cerrar();
+              setSeccionConfig(null); useArmazon.getState().abrirAjustes("cuenta");
+            }} />
         </Suspense>
       )}
       {/* «Planificar la cara» (planogramas con destinos): encima de todo,

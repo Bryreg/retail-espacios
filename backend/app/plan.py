@@ -22,11 +22,14 @@ import threading
 import time
 
 from fastapi import Depends, HTTPException, Request
+from sqlalchemy.orm import Session
 
 from app.auth import require_admin, require_auth
 from app.clientes import Cliente, cliente_del_pedido
+from app.database import get_db
 # Registra las tablas en `Base.metadata` antes de `create_all()`.
 from app.models import plan as _tablas  # noqa: F401
+from app.models import sedes_del_plan as _tablas_de_sedes  # noqa: F401
 from app.models.plan import PLANES
 
 PLAN_GRATIS = "gratis"
@@ -121,12 +124,15 @@ def rechazo_por_plan(detalle: str = CONTRATOS_SON_DEL_PLAN_PAGO) -> HTTPExceptio
     )
 
 
-def exigir_plan_pago(cliente: Cliente, detalle: str = CONTRATOS_SON_DEL_PLAN_PAGO) -> None:
+def exigir_plan_pago(cliente: Cliente, detalle: str = CONTRATOS_SON_DEL_PLAN_PAGO, db: Session | None = None) -> None:
     """La compuerta, para el camino que no puede ser una dependencia (una ruta
     que sólo A VECES toca un contrato: la nota del espacio; la llave de la
-    integración, que pide ser dueño antes)."""
+    integración, que pide ser dueño antes). Con ``db``, además el cobro por
+    sede (lo que se guarde en esa sesión tiene que ser de una sede del plan)."""
     if es_gratis(cliente.slug):
         raise rechazo_por_plan(detalle)
+    if db is not None:
+        _marcar_por_sede(db, cliente)
 
 
 # ─── Las dependencias ─────────────────────────────────────────────────────────
@@ -134,20 +140,35 @@ def exigir_plan_pago(cliente: Cliente, detalle: str = CONTRATOS_SON_DEL_PLAN_PAG
 # Las tres piden `require_admin` ANTES de mirar el plan: sin sesión contesta el
 # 401 de siempre y un trabajador el 403 de siempre —nunca un 402 que le abra
 # «Activar el plan» a quien no puede hacer contratos de ninguna manera—.
+#
+# El cobro por sede (2026-11-27, `services/cobro_por_sede.py`): con
+# `COBRO_POR_SEDE` encendido y el cliente en la regla, las que GUARDAN marcan
+# además la sesión del pedido (`db`, la MISMA que recibe la ruta: FastAPI da
+# una por pedido) y, al guardar, lo que se escribe tiene que ser de una sede
+# del plan. Las de baja no marcan: cancelar no es guardar algo nuevo.
+
+
+def _marcar_por_sede(db: Session, cliente: Cliente) -> None:
+    from app.services import cobro_por_sede
+
+    cobro_por_sede.marcar(db, cliente)
 
 
 def exige_plan_pago(
     rol: str = Depends(require_admin),
     cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
 ) -> None:
     """Toda ruta que crea, renueva, edita o confirma un contrato o una reserva."""
     exigir_plan_pago(cliente)
+    _marcar_por_sede(db, cliente)
 
 
 def exige_plan_pago_salvo_previa(
     request: Request,
     rol: str = Depends(require_admin),
     cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
 ) -> None:
     """SÓLO para ``POST /api/contratos/vender``: con ``?validar=1`` revisa y no
     escribe nada, y en plan gratis tiene que seguir contestando —se arma el
@@ -158,6 +179,7 @@ def exige_plan_pago_salvo_previa(
     if crudo in ("1", "true", "on", "yes"):
         return
     exigir_plan_pago(cliente)
+    _marcar_por_sede(db, cliente)
 
 
 def deja_dar_de_baja() -> bool:
@@ -171,6 +193,7 @@ def deja_dar_de_baja() -> bool:
 def exige_plan_pago_para_planogramas(
     rol: str = Depends(require_auth),
     cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
 ) -> None:
     """Toda ruta que GUARDA un planograma (2026-11-26): el borrador, publicar,
     los destinos y quién publica. Pide ``require_auth`` y no ``require_admin``:
@@ -179,6 +202,7 @@ def exige_plan_pago_para_planogramas(
     publicada sigue corriendo: esas rutas no la llevan (ver
     ``tests/test_compuerta_del_plan.py``, ``SIN_COMPUERTA_PLANOGRAMAS``)."""
     exigir_plan_pago(cliente, PLANOGRAMAS_SON_DEL_PLAN_PAGO)
+    _marcar_por_sede(db, cliente)
 
 
 def exige_plan_para_dar_de_baja(

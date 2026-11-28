@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session
 from app.auth import create_guia_token, dias_del_enlace_de_guia, require_admin, require_auth
 from app.clientes import Cliente, cliente_del_pedido
 from app.database import get_db
-from app.plan import exige_plan_pago_para_planogramas
+from app.plan import exige_plan_para_dar_de_baja, exige_plan_pago_para_planogramas
 from app.services import guia as guia_servicio
 from app.services import planogramas as servicio
 from app.services import supervision_planogramas as supervision
@@ -249,6 +249,25 @@ def cambiar_destino(
     anotar(db, request, rol, "destino.cambiado", entidad="destino", entidad_id=d.id, detalle=d.nombre)
     db.commit()
     return servicio.destino_out(d)
+
+
+@router.post("/retirar", dependencies=[Depends(exige_plan_para_dar_de_baja)])
+def retirar(
+    cuerpo: CaraIn,
+    request: Request,
+    rol: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """«Retirar el planograma publicado» (2026-11-28): la versión vigente (y las
+    programadas) dejan de regir; no se borran. Sólo quien administra. Es dar
+    de baja: la compuerta es la de las bajas (no pide que la sede esté en el
+    plan: quien quiere dejar de pagarla tiene que poder retirarlo)."""
+    cara, _pl, numeros = servicio.retirar(db, cuerpo.model_dump(), actor_de(request, rol))
+    anotar(db, request, rol, "planograma.retirado", entidad="planograma", entidad_id=cara.codigo,
+           detalle="Se retiró " + ("la versión " if len(numeros) == 1 else "las versiones ")
+           + ", ".join(str(n) for n in numeros))
+    db.commit()
+    return servicio.bloque(db, cara, rol)
 
 
 @router.put("/ajustes")

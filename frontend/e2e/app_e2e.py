@@ -35,3 +35,45 @@ class VerificadorDeLosRecorridos:
 
 
 app.dependency_overrides[get_verificador] = lambda: VerificadorDeLosRecorridos()
+
+
+# ─── El cobro por sede (2026-11-27), sólo en el sexto servidor ───────────────
+#
+# Con `E2E_SEDES=1` (lo pone `servidor.mjs`): una ruta de PRUEBA, que no existe
+# en el producto, para que un supermercado del recorrido figure como que entró
+# a la regla el mes pasado (así «Contar ahora» arma la cuenta propuesta de este
+# mes sin esperar un mes de verdad). Y, con `E2E_HOY_COBRO=AAAA-MM-DD` (sólo
+# para las capturas), el día del cobro por sede.
+import os as _os
+
+if _os.getenv("E2E_SEDES") == "1":
+    from datetime import date as _date
+
+    from fastapi import HTTPException as _HTTPException
+
+    from app.services import cobro_por_sede as _cps
+
+    if _os.getenv("E2E_HOY_COBRO"):
+        _dia = _date.fromisoformat(_os.environ["E2E_HOY_COBRO"])
+        _cps.hoy = lambda: _dia
+
+    @app.post("/api/e2e/cobro-por-sede/{slug}/mes-anterior")
+    def _entro_el_mes_pasado(slug: str):
+        from app.clientes import sesion_registro
+        from app.models.sedes_del_plan import ReglaDeCobroPorSede, SedeDelPlan
+
+        reg = sesion_registro()
+        try:
+            fila = reg.query(ReglaDeCobroPorSede).filter(ReglaDeCobroPorSede.slug == slug).first()
+            if fila is None:
+                raise _HTTPException(status_code=404, detail="sin regla")
+            antes = _cps.periodo_anterior(_cps.periodo_de(_cps.hoy()))
+            fila.primer_periodo = antes
+            # Lo que estaba en el plan este mes pasa a ser del mes pasado: la
+            # cuenta de este mes lo vuelve a contar.
+            reg.query(SedeDelPlan).filter(SedeDelPlan.cliente_slug == slug).update(
+                {SedeDelPlan.periodo: antes}, synchronize_session=False)
+            reg.commit()
+        finally:
+            reg.close()
+        return {"primer_periodo": antes}

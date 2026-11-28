@@ -290,6 +290,7 @@ def test_las_rutas_del_encargo_llevan_compuerta(client):
         ("DELETE", "/api/spaces/{space_id}/leases/{lease_id}"),
         ("DELETE", "/api/reservas/{reserva_id}"),
         ("POST", "/api/participaciones/{participacion_id}/cancelar"),
+        ("POST", "/api/planogramas/retirar"),                            # retirar un planograma (2026-11-28)
     }
     for ruta in sorted(bajas):
         assert con.get(ruta) == {exige_plan_para_dar_de_baja}, ruta
@@ -314,7 +315,9 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
 
     duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
     rutas = sorted(_con_compuerta(app))
-    assert len(rutas) == 15, rutas
+    # 15 de contratos y reservas, más «Retirar el planograma publicado»
+    # (2026-11-28), que lleva la de las bajas.
+    assert len(rutas) == 16, rutas
 
     for metodo, path in rutas:
         r = gratis.request(metodo, _url(path), headers=duena)
@@ -423,6 +426,13 @@ SIN_COMPUERTA_PLANOGRAMAS = {
         "quien monta avisa desde el enlace de una versión ya publicada (sin sesión del supermercado)",
     ("POST", "/api/guia/foto"):
         "la foto del montaje, desde el enlace de una versión ya publicada",
+    # «Retirar el planograma publicado» (2026-11-28, decisión del dueño): es
+    # DAR DE BAJA, no guardar algo nuevo. Lleva la compuerta de las bajas
+    # (`exige_plan_para_dar_de_baja`, ver `test_las_rutas_del_encargo…`) y no
+    # pide que la sede esté en el plan: quien quiere dejar de pagarla tiene
+    # que poder retirarlo.
+    ("POST", "/api/planogramas/retirar"):
+        "retirar es dar de baja: lleva la compuerta de las bajas, no la de guardar",
 }
 
 #: Las que el dueño nombró como «guardar un planograma», una por una.
@@ -495,3 +505,59 @@ def test_en_gratis_guardar_un_planograma_contesta_402_y_con_el_plan_activo_no(gr
     for metodo, path in sorted(GUARDAN_PLANOGRAMAS):
         r = gratis.request(metodo, _url(path), headers=duena, json={})
         assert r.status_code != 402 and "x-plan" not in r.headers, (metodo, path, r.status_code)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# El cobro por sede (2026-11-27): las mismas dependencias marcan la sesión
+# ════════════════════════════════════════════════════════════════════════════
+
+def test_con_el_cobro_por_sede_las_compuertas_que_guardan_marcan_la_sesion(client):
+    """Las rutas que GUARDAN contratos, reservas o planogramas no tienen que
+    saber de dónde sacar la sede: la dependencia que ya declaran marca la
+    sesión del pedido (``cobro_por_sede.marcar``) y, al guardar, se mira la
+    sede de lo que se escribe. Las de baja NO marcan (cancelar no es guardar
+    algo nuevo). Si alguien saca la marca de una, esto falla."""
+    from app import plan
+
+    for dep in (plan.exige_plan_pago, plan.exige_plan_pago_salvo_previa, plan.exige_plan_pago_para_planogramas):
+        fuente = inspect.getsource(dep)
+        assert "_marcar_por_sede(db, cliente)" in fuente, dep.__name__
+        assert "Depends(get_db)" in fuente, dep.__name__
+    assert "_marcar_por_sede" not in inspect.getsource(plan.exige_plan_para_dar_de_baja)
+    # La vista previa vuelve ANTES de marcar: no escribe nada.
+    previa = inspect.getsource(plan.exige_plan_pago_salvo_previa)
+    assert previa.index("return") < previa.index("_marcar_por_sede")
+    # La compuerta directa (la nota del espacio) marca cuando recibe la sesión.
+    assert "_marcar_por_sede(db, cliente)" in inspect.getsource(plan.exigir_plan_pago)
+
+
+def test_con_el_cobro_por_sede_cada_ruta_marcada_frena_una_sede_fuera_del_plan(client, monkeypatch):
+    """Con el interruptor encendido y el cliente en la regla, toda ruta con una
+    compuerta que guarda deja la marca en la MISMA sesión que recibe la ruta
+    (FastAPI da una por pedido): se comprueba con la marca puesta a mano en
+    una sesión de esa base, sin depender de cada cuerpo de pedido."""
+    from app.clientes import buscar, sesion_de
+    from app.services import cobro_por_sede
+
+    monkeypatch.setenv("COBRO_POR_SEDE", "1")
+    monkeypatch.setattr(cobro_por_sede, "aplica_a", lambda slug: True)
+    monkeypatch.setattr(cobro_por_sede, "nombres_en_el_plan", lambda slug, db=None, dia=None: {"NORTE"})
+    duena = fundar(client, "uid-z", "z@mercado.example", "zeta", "Zeta")
+    assert duena
+    db = sesion_de(buscar("zeta"))
+    try:
+        from app.models.planogramas import Destino
+
+        cobro_por_sede.marcar(db, buscar("zeta"))
+        db.add(Destino(sede="SUR", nombre="X", tipo="categoria", color="d1"))
+        try:
+            db.flush()
+            raise AssertionError("tenía que frenar")
+        except cobro_por_sede.SedeFueraDelPlan as e:
+            assert e.sedes == ["SUR"]
+        db.rollback()
+        db.add(Destino(sede="NORTE", nombre="X", tipo="categoria", color="d1"))
+        db.flush()
+    finally:
+        db.rollback()
+        db.close()

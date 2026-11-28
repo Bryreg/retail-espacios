@@ -555,6 +555,40 @@ def publicar(db: Session, e: dict, actor: str, rol: str) -> Publicada:
     return Publicada(cara, pl, v, detalle)
 
 
+def retirar(db: Session, e: dict, actor: str) -> tuple[Cara, Planograma, list[int]]:
+    """«Retirar el planograma publicado» (decisión del dueño, 2026-11-28): la
+    versión vigente y las programadas dejan de regir. NO se borran: quedan en
+    «Versiones» (estado ``retirada``) y la cara se puede volver a publicar: si
+    no había borrador, queda de borrador lo de la versión que regía.
+    Su guía deja de mostrarse a quien monta (el enlace contesta 410) y, con
+    el cobro por sede, la sede deja de contar el planograma como «en uso».
+    Es dar de baja: no pide el plan pago ni que la sede esté en el plan."""
+    cara = resolver(db, e["sede"], e["fixture_id"], e["cara"])
+    pl = _planograma(db, cara)
+    if pl is None:
+        raise _error(409, "sin_publicado", "Esta cara no tiene un planograma publicado.")
+    versiones = db.query(VersionDePlanograma).filter(VersionDePlanograma.planograma_id == pl.id).all()
+    _vig, estados = _estados(versiones, hoy())
+    vivas = [v for v in versiones if estados.get(v.id) in ("vigente", "programada")]
+    if not vivas:
+        raise _error(409, "sin_publicado", "Esta cara no tiene un planograma publicado.")
+    # La versión optimista, como al guardar: otra sesión pudo cambiarlo.
+    pl = _para_escribir(db, cara, e["version"], actor)
+    ahora = _ahora()
+    # Para volver a publicarlo con un toque: si no había borrador, el de la
+    # versión que regía (o la última retirada) queda como borrador.
+    base = _vig or max(vivas, key=lambda x: x.numero)
+    if pl.borrador_en is None:
+        for k, p in enumerate(_piezas_de(db, pl, base.id)):
+            db.add(PiezaDePlanograma(planograma_id=pl.id, version_id=None, destino_id=p.destino_id,
+                                     puntos_basicos=p.puntos_basicos, vertices_json=p.vertices_json, orden=k))
+        pl.borrador_en, pl.borrador_por = ahora, actor
+    for v in vivas:
+        v.retirada_en, v.retirada_por = ahora, actor
+    db.flush()
+    return cara, pl, [v.numero for v in vivas]
+
+
 # ─── Lo que se lee ────────────────────────────────────────────────────────────
 
 
@@ -563,15 +597,19 @@ def _estados(versiones: list[VersionDePlanograma], dia: date) -> tuple[Optional[
     siendo ella) y el estado de cada versión: vigente, programada (rige más
     adelante y nada posterior la tapa) o reemplazada."""
     vigente = None
-    for v in sorted(versiones, key=lambda x: x.numero):
+    vivas = [v for v in versiones if getattr(v, "retirada_en", None) is None]
+    for v in sorted(vivas, key=lambda x: x.numero):
         if v.rige_desde <= dia:
             vigente = v
     estados = {}
     for v in versiones:
-        if vigente is not None and v.id == vigente.id:
+        if getattr(v, "retirada_en", None) is not None:
+            # «Retirar el planograma publicado» (2026-11-28): no rige.
+            estados[v.id] = "retirada"
+        elif vigente is not None and v.id == vigente.id:
             estados[v.id] = "vigente"
         elif v.rige_desde > dia and (vigente is None or v.numero > vigente.numero) and not any(
-                o.numero > v.numero and o.rige_desde <= v.rige_desde for o in versiones):
+                o.numero > v.numero and o.rige_desde <= v.rige_desde for o in vivas):
             estados[v.id] = "programada"
         else:
             estados[v.id] = "reemplazada"

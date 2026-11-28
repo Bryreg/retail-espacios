@@ -1033,3 +1033,46 @@ mismo código no hereda ninguna.
   después de corregir lo que dijo el ERP (por ejemplo, crear el proveedor allá).
 - Lo que escribe el ERP queda en la bitácora del supermercado como «Integración · <nombre de la
   llave>».
+
+
+## 21. El cobro por sede (2026-11-27)
+
+**Encender.** Cuando la política publicada diga que RECABRA cuenta las sedes en uso para cobrar
+(texto propuesto entregado al dueño): en Render → *Environment*, `COBRO_POR_SEDE=1` (también
+`true`, `si`, `on`). Hace falta el precio por sede (`PLAN_PRECIO_COP`, `PLAN_PRECIO_UNIDAD=sede_mes`;
+para el en línea, las variables de §18). Apagar: borrar la variable; lo pagado queda guardado.
+
+**Quién queda en la regla.** Se decide la primera vez que se mira a cada cliente: los que nacieron
+en la app (con fila de plan) y no tienen una suscripción de precio acordado. Galerías, los de antes
+y los de precio acordado siguen como hoy. Se ve y se cambia en Consola › Cobros › «Sedes del plan»
+del cliente → «Cobrarle por sede» / «Dejar de cobrarle por sede», con motivo.
+
+**Cada mes.** El día 1 (al arrancar el servicio y cada 12 h) RECABRA cuenta las sedes en uso de cada
+cliente con la regla y deja la **cuenta propuesta** (la línea «Cobro por sede: N cuenta(s)
+propuesta(s)» del log). En Cobros, los clientes con algo pendiente dicen «Sedes del plan · por
+hacer». La operadora:
+1. abre «Sedes del plan» (queda en el reporte de transparencia del cliente), revisa el detalle por
+   sede y el total (con el 20 % si hay 6 o más en uso; con más de 10, se cotiza);
+2. emite la cuenta de cobro FUERA de RECABRA por ese total y la registra con «Registrar la cuenta
+   emitida» (número y vencimiento): queda en Cobros con su descuento por transferencia;
+3. si la cuenta sale en $ 0 no hay nada que emitir. «Contar ahora» la arma si todavía no salió.
+Si el conteo falla (la base del cliente no se lee), **el cliente sigue guardando** con las sedes
+del mes anterior: nada se le corta. Se reintenta en cada vuelta; desde el día 2 la fila del cliente
+en Cobros dice «No se pudo contar las sedes de <mes>: siguen valiendo las de <mes anterior>» con el
+error resumido, el botón dice «Sedes del plan · sin contar», y llega UN correo por cliente y mes
+(«no se pudo contar las sedes de un supermercado»). Qué hacer: revisar la base de ese cliente
+(log del servicio, «Salud»), y cuando vuelva, «Contar ahora» o esperar la vuelta siguiente; el mes
+queda con lo que esté en uso ese día.
+
+**Agregar una sede.** En línea queda sola; en «Pagos en línea» aparece «por hacer»: emitir afuera la
+cuenta de cobro de ese pago y anotar su número (no va a Cobros: un mes se cobra una vez allá). Por
+transferencia llega un correo («piden agregar una sede al plan»): al ver el pago, «Agregar» en la
+fila de la sede, con la referencia y el monto. «Pedir cotización»: escribirle con el valor y
+agregarla a mano.
+
+**Si un cliente reclama.** «Pagué y no puedo guardar»: mirar «Sedes del plan» (¿la sede está en el
+plan del mes? ¿el pago en línea quedó `monto_distinto` o `sede_ya_estaba`?) y, si corresponde,
+«Agregar» a mano con la referencia. «Me cobraron una sede que no uso»: el detalle de la propuesta
+dice qué tenía en uso el día del conteo (un planograma publicado cuenta, y hoy no se puede retirar
+desde la app). Lo pagado de un mes no se devuelve; un error de la cuenta se corrige anulándola en
+Cobros y descartando la propuesta (sus sedes salen del plan) antes de volver a contar.

@@ -17,6 +17,7 @@ Mismo prefijo ``/clientes`` que ``alta``, ``derechos``, ``copia`` y
 ``suscripcion``, con rutas literales.
 """
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin, require_auth, sub_y_email_de_la_sesion
@@ -101,3 +102,92 @@ def borrar_sede_de_ejemplo(
            detalle=f"{hecho['espacios']} espacios y {hecho['contratos']} contratos de ejemplo")
     db.commit()
     return hecho
+
+
+# ─── El cobro por sede (2026-11-27) ──────────────────────────────────────────
+#
+# * ``GET /api/clientes/mi-plan/sedes`` — cualquier rol. Qué sedes están en el
+#   plan, SEGÚN QUIÉN PREGUNTA (``cobro_por_sede.para_la_pantalla``): el
+#   trabajador ningún monto; el administrador, a quién pedírselo; el dueño, lo
+#   pagado, cuánto cuesta agregar hoy y la próxima cuenta. Con la regla
+#   apagada para este cliente: ``{"aplica": false}``.
+# * ``POST /api/clientes/mi-plan/sedes/solicitud`` — «Pedir que se agregue»
+#   (transferencia) o «Pedir cotización». Sólo el dueño. Correo a quienes operan.
+# * ``POST /api/clientes/mi-plan/sedes/pago-en-linea`` — «Pagar en línea» una
+#   sede. Sólo el dueño. En gratis, es la activación con esa sede.
+
+
+class SedeIn(BaseModel):
+    sede: str = Field(min_length=1, max_length=120)
+    cotizacion: bool = False
+
+
+def _sede(hacer):
+    from app.services import cobro_por_sede
+
+    try:
+        return hacer()
+    except cobro_por_sede.ErrorDeSede as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from e
+
+
+@router.get("/mi-plan/sedes")
+def sedes_de_mi_plan(
+    rol: str = Depends(require_auth),
+    identidad: tuple = Depends(sub_y_email_de_la_sesion),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    from app.services import cobro_por_sede
+
+    duena = rol == "admin" and _es_duena(identidad[0], cliente.slug)
+    return cobro_por_sede.para_la_pantalla(db, cliente.slug, es_admin=rol == "admin", es_duena=duena)
+
+
+@router.post("/mi-plan/sedes/solicitud")
+def pedir_sede(
+    payload: SedeIn,
+    request: Request,
+    tareas: BackgroundTasks,
+    duena: tuple = Depends(require_owner),
+    db: Session = Depends(get_db),
+):
+    from app.plataforma_estado import correos_de_operador
+    from app.services import cobro_por_sede
+    from app.services.mailer import send_mail_to_bg
+
+    cliente, usuario_id, email = duena
+    if not cobro_por_sede.aplica_a(cliente.slug):
+        raise HTTPException(status_code=404, detail="Not Found")
+    sol, creada = _sede(lambda: cobro_por_sede.pedir(db, cliente.slug, payload.sede, usuario_id, email,
+                                                      cotizacion=payload.cotizacion))
+    if creada:
+        destino = correos_de_operador()
+        if destino:
+            asunto, html = cobro_por_sede.correo_de_solicitud(cliente.nombre, cliente.slug, email, sol)
+            tareas.add_task(send_mail_to_bg, destino, asunto, html)
+        anotar(db, request, "admin", "plan.sede", entidad="sede", entidad_id=sol["sede"],
+               detalle="Pidió cotizar una sede más" if payload.cotizacion else "Pidió agregar la sede al plan")
+        db.commit()
+    cuerpo = cobro_por_sede.para_la_pantalla(db, cliente.slug, es_admin=True, es_duena=True)
+    cuerpo["solicitud_nueva"] = creada
+    return cuerpo
+
+
+@router.post("/mi-plan/sedes/pago-en-linea")
+def pagar_sede_en_linea(
+    payload: SedeIn,
+    request: Request,
+    duena: tuple = Depends(require_owner),
+    db: Session = Depends(get_db),
+):
+    from app.services import cobro_por_sede
+
+    cliente, usuario_id, _email = duena
+    if not cobro_por_sede.aplica_a(cliente.slug):
+        raise HTTPException(status_code=404, detail="Not Found")
+    cuerpo = _sede(lambda: cobro_por_sede.iniciar_pago_en_linea(db, cliente.slug, payload.sede, usuario_id))
+    anotar(db, request, "admin", "plan.pago_en_linea", entidad="sede", entidad_id=cuerpo["sede"],
+           detalle="Abrió el pago en línea para agregar la sede al plan")
+    db.commit()
+    return cuerpo

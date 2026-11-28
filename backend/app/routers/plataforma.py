@@ -978,6 +978,9 @@ def guardar_suscripcion(
     cuerpo = _cobranza(lambda: cobranza.guardar_suscripcion(slug, payload.model_dump(), email))
     _anotar_consulta(email, "suscripcion", f"{(slug or '').strip().lower()}:{periodo_actual()}")
     tareas.add_task(_escalera_de_la_suscripcion, cuerpo["id"], "la suscripción")
+    from app.services import cobro_por_sede
+
+    cobro_por_sede.redecidir((slug or "").strip().lower())
     return cuerpo
 
 
@@ -1048,7 +1051,9 @@ def registrar_cuenta_de_un_pago_en_linea(
 
     cuerpo = _pago_en_linea(lambda: pago_en_linea.registrar_cuenta_de_cobro(pago_id, payload.model_dump(), email))
     _anotar_consulta(email, "factura", f"{cuerpo['cliente_slug']}:{periodo_actual()}")
-    tareas.add_task(_escalera_de_la_factura, cuerpo["factura_registrada_id"], "la cuenta de un pago en línea")
+    if cuerpo.get("factura_registrada_id"):
+        # Una sede agregada en línea (cobro por sede) no registra cuenta en Cobros.
+        tareas.add_task(_escalera_de_la_factura, cuerpo["factura_registrada_id"], "la cuenta de un pago en línea")
     return cuerpo
 
 
@@ -1211,6 +1216,9 @@ class ActivarPlanIn(BaseModel):
     # La suscripción, si se registra en el mismo paso (lo normal al activar a
     # un cliente nuevo). Sin ella, sólo se activa el plan.
     suscripcion: SuscripcionIn | None = None
+    # El cobro por sede (2026-11-27): la sede que se agrega al activar. Sin
+    # ella, la de la solicitud de activación del dueño.
+    sede: str | None = None
 
 
 def _plan(hacer):
@@ -1268,17 +1276,39 @@ def activar_plan_del_cliente(
     from app.services import cobranza
     from app.services import plan as plan_srv
 
+    from app.services import cobro_por_sede
+
     limpio = (slug or "").strip().lower()
     suscripcion = None
     if payload.suscripcion is not None:
         suscripcion = _cobranza(lambda: cobranza.guardar_suscripcion(limpio, payload.suscripcion.model_dump(), email))
         _anotar_consulta(email, "suscripcion", f"{limpio}:{periodo_actual()}")
         tareas.add_task(_escalera_de_la_suscripcion, suscripcion["id"], "la suscripción")
+        cobro_por_sede.redecidir(limpio)
+    # Con el cobro por sede, activar es agregar UNA sede: la que dice la
+    # operadora o la que pidió el dueño. Sin ninguna, no se activa nada.
+    sede_al_activar = None
+    if cobro_por_sede.aplica_a(limpio):
+        sede_al_activar = cobro_por_sede.normalizar(payload.sede) or cobro_por_sede.sede_pedida_al_activar(limpio)
+        if not sede_al_activar:
+            raise HTTPException(status_code=422, detail=(
+                "Este cliente se cobra por sede: escribe qué sede se agrega al activar "
+                "(el dueño no la pidió desde la app)."))
     cuerpo = _plan(lambda: plan_srv.activar_plan(
         limpio, origen="operadora", referencia_pago=payload.referencia_pago, actor=email,
         motivo=payload.motivo, tareas=tareas,
     ))
     _anotar_consulta(email, "plan_activado", f"{limpio}:{periodo_actual()}")
+    if sede_al_activar and cuerpo.get("movido"):
+        from app.fechas import hoy as hoy_
+        dia = hoy_()
+        precio = cobro_por_sede.precio_de_agregar(limpio, dia, 0)
+        cobro_por_sede.agregar(
+            limpio, sede_al_activar, origen="activacion", medio="transferencia", mitad=cobro_por_sede.con_mitad(dia),
+            monto_cop=precio["transferencia_cop"] if precio else None, referencia=payload.referencia_pago, actor=email,
+        )
+        cobro_por_sede.empezar_regla(limpio, cobro_por_sede.periodo_de(dia))
+        cuerpo["sede"] = sede_al_activar
     return {**cuerpo, "suscripcion": suscripcion}
 
 
@@ -1386,3 +1416,147 @@ def detalle_de_negocio_del_cliente(
 
     _anotar_consulta(email, "detalle", f"{slug}:{anio_mes}")
     return cuerpo
+
+
+# ─── El cobro por sede (2026-11-27) ──────────────────────────────────────────
+#
+# Todo 404 con `COBRO_POR_SEDE` apagado. «Sedes del plan» de un cliente LEE su
+# base (dibujadas y en uso) con constancia (`sedes_del_plan`); contar deja la
+# suya (`sedes_contadas`); agregar a mano, `sede_agregada`. Las tres llegan al
+# reporte de transparencia del cliente. La lógica, en `services/cobro_por_sede.py`.
+
+
+def _por_sede(hacer):
+    from app.services import cobro_por_sede
+
+    if not cobro_por_sede.encendido():
+        raise HTTPException(status_code=404, detail="Not Found")
+    try:
+        return hacer()
+    except cobro_por_sede.ErrorDeSede as e:
+        raise HTTPException(status_code=e.status, detail=str(e)) from e
+
+
+class ReglaPorSedeIn(BaseModel):
+    por_sede: bool
+    motivo: str
+
+
+class SedeAMano(BaseModel):
+    sede: str
+    medio: str = "transferencia"
+    monto_cop: int | None = None
+    mitad: bool | None = None
+    referencia: str
+    numero_cuenta: str | None = None
+
+
+class EmitirPropuestaIn(BaseModel):
+    numero: str
+    cufe: str | None = None
+    emitida_el: date | None = None
+    vence_el: date | None = None
+    subtotal_cop: int | None = None
+    descuento_transferencia_cop: int | None = None
+
+
+class NumeroIn(BaseModel):
+    numero: str
+
+
+@router.get("/clientes/{slug}/sedes-del-plan")
+def sedes_del_plan(slug: str, email: str = Depends(require_operador)):
+    from app.services import cobro_por_sede
+
+    return _por_sede(lambda: cobro_por_sede.para_la_consola((slug or "").strip().lower(), email))
+
+
+@router.put("/clientes/{slug}/cobro-por-sede")
+def cambiar_cobro_por_sede(slug: str, payload: ReglaPorSedeIn, email: str = Depends(require_operador)):
+    from app.plataforma_metricas import periodo_actual
+    from app.services import cobro_por_sede
+
+    limpio = (slug or "").strip().lower()
+    cuerpo = _por_sede(lambda: cobro_por_sede.cambiar_regla(limpio, payload.por_sede, payload.motivo, email))
+    _anotar_consulta(email, "plan", f"{limpio}:{periodo_actual()}")
+    return cuerpo
+
+
+@router.post("/clientes/{slug}/sedes-del-plan")
+def agregar_sede_a_mano(slug: str, payload: SedeAMano, email: str = Depends(require_operador)):
+    """La operadora vio entrar la transferencia de una sede (o la agrega por
+    otro motivo): queda en el plan de este mes y se cierra la solicitud."""
+    from app.services import cobro_por_sede
+
+    limpio = (slug or "").strip().lower()
+    if payload.medio not in ("transferencia", "en_linea", "otro"):
+        raise HTTPException(status_code=422, detail="Medio inválido.")
+    referencia = " ".join((payload.referencia or "").split())
+    if not referencia or len(referencia) > 200:
+        raise HTTPException(status_code=422, detail="La referencia del pago es obligatoria.")
+
+    def hacer():
+        if not cobro_por_sede.aplica_a(limpio):
+            raise cobro_por_sede.Conflicto("A este cliente no se le cobra por sede.")
+        dia = cobro_por_sede.hoy()
+        mitad = cobro_por_sede.con_mitad(dia) if payload.mitad is None else payload.mitad
+        return cobro_por_sede.agregar(
+            limpio, payload.sede, origen="operadora", medio=payload.medio if payload.medio != "otro" else None,
+            mitad=mitad, monto_cop=payload.monto_cop, referencia=referencia, actor=email,
+            numero_cuenta=payload.numero_cuenta,
+        )
+
+    return _por_sede(hacer)
+
+
+@router.post("/clientes/{slug}/cuenta-propuesta/contar")
+def contar_sedes_ahora(slug: str, email: str = Depends(require_operador)):
+    """Arma la cuenta propuesta del mes de este cliente si todavía no la tiene
+    (la vuelta de mantenimiento lo hace sola al empezar el mes)."""
+    from app.services import cobro_por_sede
+
+    limpio = (slug or "").strip().lower()
+
+    def hacer():
+        hecho = cobro_por_sede.contar(limpio, actor=email)
+        if hecho is None:
+            raise cobro_por_sede.Conflicto(
+                "No hay nada que contar: ya tiene la cuenta de este mes, está en gratis, no se le cobra por sede "
+                "o es su primer mes con la regla (ese mes no se cobra).")
+        return hecho
+
+    return _por_sede(hacer)
+
+
+@router.post("/cuentas-propuestas/{propuesta_id}/emitir")
+def emitir_cuenta_propuesta(propuesta_id: int, payload: EmitirPropuestaIn, tareas: BackgroundTasks,
+                            email: str = Depends(require_operador)):
+    from app.plataforma_metricas import periodo_actual
+    from app.services import cobranza, cobro_por_sede
+
+    datos = {k: v for k, v in payload.model_dump().items() if v is not None}
+    hecho = _por_sede(lambda: _cobranza(lambda: cobro_por_sede.emitir_propuesta(propuesta_id, datos, email)))
+    _anotar_consulta(email, "factura", f"{hecho['propuesta']['cliente_slug']}:{periodo_actual()}")
+    _ = cobranza
+    return hecho
+
+
+@router.post("/cuentas-propuestas/{propuesta_id}/descartar")
+def descartar_cuenta_propuesta(propuesta_id: int, email: str = Depends(require_operador)):
+    from app.services import cobro_por_sede
+
+    return _por_sede(lambda: cobro_por_sede.descartar_propuesta(propuesta_id, email))
+
+
+@router.post("/solicitudes-de-sede/{solicitud_id}/descartar")
+def descartar_solicitud_de_sede(solicitud_id: int, email: str = Depends(require_operador)):
+    from app.services import cobro_por_sede
+
+    return _por_sede(lambda: cobro_por_sede.descartar_solicitud(solicitud_id, email))
+
+
+@router.post("/sedes-del-plan/{fila_id}/numero")
+def numero_de_la_sede(fila_id: int, payload: NumeroIn, email: str = Depends(require_operador)):
+    from app.services import cobro_por_sede
+
+    return _por_sede(lambda: cobro_por_sede.anotar_numero(fila_id, payload.numero, email))

@@ -1286,6 +1286,7 @@ def renombrar_sede(
     request: Request,
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
+    cliente: Cliente = Depends(cliente_del_pedido),
 ) -> RenombreSedeOut:
     """Renombra la sede de verdad: sus códigos pasan al nombre nuevo y lo
     vendido sigue vivo (``services/renombre_sede.py``). Antes el navegador lo
@@ -1406,6 +1407,11 @@ def renombrar_sede(
             detail={"code": "sede_existe", "message": f"Ya hay una sede «{hecho.nuevo}»: elige otro nombre.",
                     "motivos": []},
         )
+    # El cobro por sede (2026-11-27): renombrar no cambia nada; lo pagado
+    # sigue con el nombre nuevo (`services/cobro_por_sede.renombrar`).
+    from app.services import cobro_por_sede
+
+    cobro_por_sede.renombrar(cliente.slug, hecho.viejo, hecho.nuevo)
     fila = db.get(LayoutSnapshot, snap_id) if snap_id is not None else None
     out = _to_out(fila) if fila is not None else LayoutOut(sede=hecho.nuevo, fixtures=[])
     _con_nombre_viejo(db, [out])
@@ -1554,7 +1560,7 @@ def papelera_de_sedes(response: Response, rol: str = Depends(require_admin), db:
 
 @router.post("/papelera/{papelera_id}/restaurar")
 def restaurar_sede(papelera_id: int, request: Request, rol: str = Depends(require_admin),
-                   db: Session = Depends(get_db)):
+                   db: Session = Depends(get_db), cliente: Cliente = Depends(cliente_del_pedido)):
     """Devuelve una sede borrada: el plano, sus espacios con sus códigos y los
     contratos que el borrado cerró y siguen en fecha (``services/papelera.py``).
     Todo o nada, con la bitácora adentro."""
@@ -1566,6 +1572,10 @@ def restaurar_sede(papelera_id: int, request: Request, rol: str = Depends(requir
     except Exception:
         db.rollback()
         raise
+    # El cobro por sede: restaurada, lo pagado del mes vuelve a contar.
+    from app.services import cobro_por_sede
+
+    cobro_por_sede.a_la_papelera(cliente.slug, hecho["sede"], vuelve=True)
     return hecho
 
 
@@ -1972,6 +1982,7 @@ def delete_layout(
     request: Request,
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
+    cliente: Cliente = Depends(cliente_del_pedido),
 ):
     """Drop a sede's snapshot entirely.
 
@@ -2035,6 +2046,11 @@ def delete_layout(
         ),
     )
     db.commit()
+    # El cobro por sede: en la papelera, lo pagado deja de contar (una sede
+    # nueva con el mismo nombre paga); si se restaura, vuelve.
+    from app.services import cobro_por_sede
+
+    cobro_por_sede.a_la_papelera(cliente.slug, sede)
     if archived["spaces"] or archived["mounts_archived"]:
         logger.info(
             "sede %s eliminada: %s espacios archivados, %s contratos cerrados, "

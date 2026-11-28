@@ -52,6 +52,12 @@ def pagar_activacion(
     db: Session = Depends(get_db),
 ):
     cliente, usuario_id, _email = duena
+    from app.services import cobro_por_sede
+
+    if cobro_por_sede.aplica_a(cliente.slug):
+        # Con el cobro por sede se activa agregando UNA sede
+        # (`POST /clientes/mi-plan/sedes/pago-en-linea`), no todas las dibujadas.
+        raise HTTPException(status_code=409, detail="Activa el plan agregando la sede desde la que trabajas.")
     sedes = servicio.sedes_que_se_cobran(db)
     cuerpo = _pago(lambda: servicio.iniciar_activacion(cliente.slug, usuario_id, sedes))
     anotar(db, request, "admin", "plan.pago_en_linea", entidad="plan",

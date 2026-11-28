@@ -84,6 +84,13 @@ TABLAS_DEL_REGISTRO = frozenset({
     # `models/integracion.py`): hay que saber de quién es la llave ANTES de
     # abrir su base. Del registro; se BORRAN con el cliente (`services/baja.py`).
     "llaves_de_integracion",
+    # El cobro por sede (2026-11-27, `models/sedes_del_plan.py`): la regla de
+    # cada cliente, las sedes de su plan mes por mes, lo que pidió agregar y la
+    # cuenta que RECABRA propone cada mes. De la plataforma, como los pagos: ni
+    # se copian ni se vacían, y se conservan al borrar el cliente (constancia
+    # de lo cobrado; las lecturas filtran por la fundación).
+    "reglas_cobro_por_sede", "sedes_del_plan", "solicitudes_de_sede", "cuentas_propuestas",
+    "conteos_pendientes",
 })
 
 # Las de NEGOCIO de un supermercado: lo que se copia. Incluye la configuración

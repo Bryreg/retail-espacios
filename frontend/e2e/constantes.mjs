@@ -61,3 +61,15 @@ export const PUERTO_CHAT_E2E = Number(process.env.E2E_PORT_CHAT || PUERTO_E2E + 
  * apagada.
  */
 export const PUERTO_ERP_E2E = Number(process.env.E2E_PORT_ERP || PUERTO_E2E + 400);
+
+/**
+ * El SEXTO servidor (2026-11-27): el del COBRO POR SEDE encendido
+ * (`COBRO_POR_SEDE=1`), con los dos precios y las llaves ficticias de Wompi
+ * (sólo para `SLUG_SEDES_E2E`). Las mismas cuentas que el segundo
+ * (`app_e2e.py`), en el puerto de siempre + 500. Va aparte para que los demás
+ * recorridos sigan viendo la app como está en producción: con la regla apagada.
+ */
+export const PUERTO_SEDES_E2E = Number(process.env.E2E_PORT_SEDES || PUERTO_E2E + 500);
+export const SLUG_SEDES_E2E = "sedesprueba";
+// Con el reintento de CI, el recorrido usa el segundo código (el primero ya existe).
+export const SEDES_E2E = { ...WOMPI_E2E, WOMPI_PRUEBAS_PARA: `${SLUG_SEDES_E2E},${SLUG_SEDES_E2E}2`, COBRO_POR_SEDE: "1" };

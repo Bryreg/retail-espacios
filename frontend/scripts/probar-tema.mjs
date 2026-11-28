@@ -418,6 +418,10 @@ const MULTIPASO = {
   // que aprobó el dueño (excepción consciente, no un descuido). Después de
   // pedir la activación queda uno solo.
   "src/components/Plan/FormasDePago.tsx": 2,
+  // «Agregar la sede … a tu plan» (el cobro por sede, 2026-11-27): las mismas
+  // dos tarjetas del dibujo aprobado («Pagar en línea» y «Pedir que se
+  // agregue»); «Pedir cotización» sale SÓLO en lugar de las dos.
+  "src/components/Plan/AgregarSede.tsx": 2,
 };
 
 prueba("existe una clase de botón principal y es la única que pinta con --signal", () => {

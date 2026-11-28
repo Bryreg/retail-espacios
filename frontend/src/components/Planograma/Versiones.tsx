@@ -10,7 +10,7 @@ import { diaEnColombia } from "../../utils/canon";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
-const ESTADO_DE_VERSION: Record<API.EstadoDeVersion, string> = { vigente: "vigente", programada: "programada", reemplazada: "reemplazada" };
+const ESTADO_DE_VERSION: Record<API.EstadoDeVersion, string> = { vigente: "vigente", programada: "programada", reemplazada: "reemplazada", retirada: "retirada" };
 const TONO = {
   libre: { background: "rgb(var(--libre-suave-rgb))", color: "rgb(var(--libre-txt-rgb))" },
   entra: { background: "rgb(var(--entra-suave-rgb))", color: "rgb(var(--entra-txt-rgb))" },
@@ -75,7 +75,7 @@ export default function Versiones({ versiones, hoy, onCerrar, onVer, onGuia, onM
           </div>
         ))}
         {error && <p role="alert" style={{ color: "rgb(var(--ocupado-txt-rgb))" }}>{error}</p>}
-        <p className="text-ink-3">Una versión publicada no se borra ni se cambia: para cambiarla se publica la siguiente.</p>
+        <p className="text-ink-3">Una versión publicada no se borra ni se cambia: para cambiarla se publica la siguiente. Una retirada no rige; para que vuelva, se publica de nuevo.</p>
       </div>
     </Dialogo>
   );

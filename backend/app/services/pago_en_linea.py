@@ -427,10 +427,21 @@ def estado_para_la_duena(slug: str, referencia: str) -> dict:
             "monto_cop": fila.monto_cop,
             # Lo que la pantalla puede decir sin mentir: el plan quedó activo, o
             # el pago quedó registrado contra la cuenta de cobro.
-            "aplicado": fila.resultado in ("plan_activado", "pago_registrado"),
+            "aplicado": fila.resultado in ("plan_activado", "pago_registrado", "sede_agregada"),
+            **_sede_del_pago(fila),
         }
     finally:
         reg.close()
+
+
+def _sede_del_pago(fila) -> dict:
+    """La sede que se agregó con este pago (cobro por sede), si la hay."""
+    if fila.concepto not in ("sede", "activacion"):
+        return {}
+    from app.services import cobro_por_sede
+
+    sol = cobro_por_sede.solicitud_del_pago(fila.referencia)
+    return {"sede": sol.nombre_sede} if sol is not None else {}
 
 
 def _como_utc(instante):
@@ -607,6 +618,13 @@ def _aplicar(fila_id: int, tareas) -> None:
     try:
         if fila.concepto == "activacion":
             resultado, pendiente, nota = _activar(fila, tareas)
+        elif fila.concepto == "sede":
+            # El cobro por sede (2026-11-27): agregar una sede al plan.
+            from app.services import cobro_por_sede
+
+            resultado, pendiente, nota = cobro_por_sede.aplicar_pago_en_linea(fila)
+            if resultado == "sede_agregada":
+                _bitacora("pago_en_linea", fila.cliente_slug)
         else:
             resultado, pendiente, nota = _pagar_factura(fila, tareas)
     except Exception:  # noqa: BLE001
@@ -651,6 +669,12 @@ def _activar(fila, tareas) -> tuple[str, bool, str]:
             "unidad": "sede_mes" if _por_sede() else "supermercado_mes",
             "cantidad": fila.sedes or 1,
         }, ACTOR_PASARELA)
+    from app.services import cobro_por_sede
+
+    if cobro_por_sede.aplica_a(fila.cliente_slug):
+        # El cobro por sede (2026-11-27): activar es agregar LA sede desde la
+        # que se activó; la regla empieza este mes.
+        cobro_por_sede.activar_con_sede(fila.cliente_slug, fila)
     return "plan_activado", True, ("El plan quedó activo con un pago en línea. Falta emitir la cuenta de cobro "
                                    "de ese pago y registrarla en la consola (Cobros › Pagos en línea).")
 
@@ -731,7 +755,7 @@ def _avisar_operadora(tareas, fila, nota: str) -> None:
     asunto = "RECABRA · pago en línea: algo por hacer"
     filas = [
         ("Supermercado", escape(fila.cliente_slug)),
-        ("Concepto", "Activar el plan" if fila.concepto == "activacion" else "Cuenta de cobro"),
+        ("Concepto", {"activacion": "Activar el plan", "sede": "Agregar una sede"}.get(fila.concepto, "Cuenta de cobro")),
         ("Monto", f"$ {fila.monto_cop:,}".replace(",", ".")),
         ("Transacción de Wompi", escape(fila.transaccion_id or "—")),
         ("Referencia", escape(fila.referencia)),
@@ -808,6 +832,9 @@ def registrar_cuenta_de_cobro(pago_id: int, datos: dict, actor: str) -> dict:
         fila = reg.query(PagoEnLinea).filter(PagoEnLinea.id == pago_id).first()
         if fila is None:
             raise NoDisponible("No hay un pago en línea con ese número.")
+        if fila.concepto == "sede" and fila.estado == "aprobado" and fila.resultado == "sede_agregada":
+            reg.expunge(fila)
+            return _numero_de_la_sede(fila, datos, actor)
         if fila.concepto != "activacion" or fila.estado != "aprobado" or fila.resultado != "plan_activado":
             raise Conflicto("Ese pago en línea no espera una cuenta de cobro.")
         if fila.factura_registrada_id is not None:
@@ -844,6 +871,39 @@ def registrar_cuenta_de_cobro(pago_id: int, datos: dict, actor: str) -> dict:
         fila.atendido_en = datetime.now(timezone.utc)
         reg.commit()
         return _fila_de_consola(fila, {})
+    finally:
+        reg.close()
+
+
+def _numero_de_la_sede(fila, datos: dict, actor: str) -> dict:
+    """Una sede agregada en línea: la cuenta de cobro de ese pago se emite
+    afuera y su número queda en la sede del plan, no en Cobros (allá un mes se
+    cobra una sola vez, y la cuenta del mes es la propuesta)."""
+    from app.clientes import sesion_registro
+    from app.models.cobro import PagoEnLinea
+    from app.models.sedes_del_plan import SedeDelPlan
+    from app.services import cobro_por_sede
+
+    reg = sesion_registro()
+    try:
+        sede = reg.query(SedeDelPlan).filter(SedeDelPlan.pago_en_linea_id == fila.id).first()
+        sede_id = sede.id if sede is not None else None
+    finally:
+        reg.close()
+    if sede_id is None:
+        raise Conflicto("Ese pago en línea no tiene una sede del plan.")
+    try:
+        cobro_por_sede.anotar_numero(sede_id, datos.get("numero"), actor)
+    except cobro_por_sede.ErrorDeSede as e:
+        raise ErrorDePago(str(e)) from e
+    reg = sesion_registro()
+    try:
+        f = reg.query(PagoEnLinea).filter(PagoEnLinea.id == fila.id).first()
+        f.pendiente_operadora = False
+        f.atendido_por = actor
+        f.atendido_en = datetime.now(timezone.utc)
+        reg.commit()
+        return _fila_de_consola(f, {})
     finally:
         reg.close()
 
