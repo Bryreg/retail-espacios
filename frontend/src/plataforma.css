@@ -963,3 +963,19 @@ html[data-tema="oscuro"] .plat {
 .plat .sp-cons table td { background: none; padding: 5px 8px 5px 0; border-top: 1px solid var(--line-soft); font-size: var(--t-xs); vertical-align: top; }
 .plat .sp-cons .calc { font-size: var(--t-xs); line-height: 1.6; font-variant-numeric: tabular-nums; margin-top: 8px; }
 .plat .sp-cons .calc b { font-weight: 700; }
+
+/* Que nada se salga de la tarjeta a 1440 px (2026-11-28): los botones de la
+   fila parten en dos renglones si no caben, y «Sedes del plan» cabe en el
+   ancho de la tabla (texto que parte, columnas fijas, campos que se encogen). */
+.plat .plat-acciones-fila { white-space: normal; text-align: right; }
+.plat .plat-acciones-fila .plat-btn { white-space: nowrap; margin: 0 0 4px 0; }
+.plat .sp-cons { max-width: 100%; box-sizing: border-box; }
+.plat .sp-cons table { table-layout: fixed; }
+.plat .sp-cons table th:nth-child(1) { width: 12%; }
+.plat .sp-cons table th:nth-child(2) { width: 20%; }
+.plat .sp-cons table th:nth-child(4) { width: 18%; }
+.plat .sp-cons table th:nth-child(5) { width: 12%; }
+.plat .sp-cons table th { white-space: normal; }
+.plat .sp-cons td, .plat .sp-cons .calc, .plat .sp-cons .cab b { overflow-wrap: anywhere; }
+.plat .sp-cons input { min-width: 0; max-width: 100%; }
+.plat .sp-cons .linea { flex-wrap: wrap; }

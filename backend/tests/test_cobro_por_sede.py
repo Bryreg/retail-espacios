@@ -328,16 +328,76 @@ def test_fin_de_mes_y_cambio_de_mes(encendido, monkeypatch):
     # El 1.º, mientras no se contó: sigue la del mes anterior.
     poner_dia(monkeypatch, date(2026, 12, 1))
     assert cobro_por_sede.nombres_en_el_plan("mercado") == {"NORTE"}
-    # Pasados los días para contar sin cuenta, nada guarda (nunca gratis en silencio).
-    poner_dia(monkeypatch, date(2026, 12, 6))
-    assert cobro_por_sede.nombres_en_el_plan("mercado") == set()
-    assert vender(encendido, duena, "NORTE", codigo="PUN-02").status_code == 402
-    # Al contar, NORTE (en uso) entra en la cuenta de diciembre y vuelve a guardar.
+    # Sin fecha tope: el 20, todavía sin contar (una falla nuestra), NORTE sigue
+    # guardando. El sistema nunca corta solo.
+    poner_dia(monkeypatch, date(2026, 12, 20))
+    assert cobro_por_sede.nombres_en_el_plan("mercado") == {"NORTE"}
+    assert vender(encendido, duena, "NORTE", codigo="PUN-02").status_code == 200
+    assert vender(encendido, duena, "SUR").status_code == 402  # la que nunca se pagó, no
+    # Cuando por fin se cuenta, el mes queda con lo contado ese día.
     prop = cobro_por_sede.contar("mercado")
     assert prop["periodo"] == "2026-12" and prop["sedes_en_uso"] == 1 and prop["estado"] == "propuesta"
     assert cobro_por_sede.nombres_en_el_plan("mercado") == {"NORTE"}
-    assert vender(encendido, duena, "NORTE", codigo="PUN-02").status_code == 200
     assert cobro_por_sede.contar("mercado") is None  # un mes se cuenta una vez
+
+
+def test_si_no_se_puede_contar_se_reintenta_y_se_avisa_una_sola_vez(encendido, monkeypatch, correos):
+    poner_dia(monkeypatch, date(2026, 11, 30))
+    duena, op = _activo(encendido, monkeypatch)
+    assert vender(encendido, duena, "NORTE").status_code == 200
+    from app import clientes
+    from app.services import cobro_por_sede
+
+    real = clientes.sesion_de_paso
+
+    def rota(c):
+        raise RuntimeError("la base no responde")
+
+    monkeypatch.setattr(clientes, "sesion_de_paso", rota)
+    # El 1.º falla: queda anotado, sin aviso todavía (el aviso es desde el día 2).
+    poner_dia(monkeypatch, date(2026, 12, 1))
+    assert cobro_por_sede.contar_los_que_falten() == 0
+    assert not any("contar las sedes" in a for _d, a in correos)
+    # El 3, dos vueltas que fallan: UN correo a quienes operan y la marca en la consola.
+    poner_dia(monkeypatch, date(2026, 12, 3))
+    cobro_por_sede.contar_los_que_falten()
+    cobro_por_sede.contar_los_que_falten()
+    avisos = [d for d, a in correos if "no se pudo contar las sedes" in a]
+    assert avisos == [["op@plataforma.co"]], correos
+    fila = next(c for c in encendido.get("/api/plataforma/cobros", headers=op).json()["clientes"] if c["slug"] == "mercado")
+    marca = fila["cobro_por_sede"]["sin_contar"]
+    assert marca["texto"] == "No se pudo contar las sedes de diciembre: siguen valiendo las de noviembre."
+    assert marca["error"] == "RuntimeError: la base no responde" and marca["intentos"] == 3 and marca["avisado"]
+    # Mientras tanto, NORTE sigue guardando.
+    assert vender(encendido, duena, "NORTE", codigo="PUN-02").status_code == 200
+    # La base vuelve: la vuelta siguiente cuenta, la marca se va y no hay otro correo.
+    monkeypatch.setattr(clientes, "sesion_de_paso", real)
+    poner_dia(monkeypatch, date(2026, 12, 4))
+    assert cobro_por_sede.contar_los_que_falten() == 1
+    fila = next(c for c in encendido.get("/api/plataforma/cobros", headers=op).json()["clientes"] if c["slug"] == "mercado")
+    assert fila["cobro_por_sede"]["sin_contar"] is None
+    assert fila["cobro_por_sede"]["propuesta"]["sedes_en_uso"] == 1
+    assert len([a for _d, a in correos if "no se pudo contar las sedes" in a]) == 1
+
+
+def test_el_dia_2_sin_contar_se_marca_aunque_no_haya_error(encendido, monkeypatch, correos):
+    """Si la vuelta ni siquiera corrió, la consola lo marca igual desde el día 2."""
+    poner_dia(monkeypatch, date(2026, 11, 30))
+    _activo(encendido, monkeypatch)
+    from app.clientes import sesion_registro
+    from app.services import cobro_por_sede
+
+    poner_dia(monkeypatch, date(2026, 12, 1))
+    reg = sesion_registro()
+    try:
+        assert cobro_por_sede.sin_contar(reg, "mercado") is None
+        poner_dia(monkeypatch, date(2026, 12, 2))
+        marca = cobro_por_sede.sin_contar(reg, "mercado")
+    finally:
+        reg.close()
+    assert marca["periodo"] == "2026-12" and marca["error"] is None
+    assert cobro_por_sede.avisar_si_sigue_sin_contar("mercado") is True
+    assert cobro_por_sede.avisar_si_sigue_sin_contar("mercado") is False
 
 
 def test_en_uso_por_contrato_por_reserva_y_por_planograma(encendido, monkeypatch):

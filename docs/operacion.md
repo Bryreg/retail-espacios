@@ -1056,7 +1056,13 @@ hacer». La operadora:
 2. emite la cuenta de cobro FUERA de RECABRA por ese total y la registra con «Registrar la cuenta
    emitida» (número y vencimiento): queda en Cobros con su descuento por transferencia;
 3. si la cuenta sale en $ 0 no hay nada que emitir. «Contar ahora» la arma si todavía no salió.
-Si pasan 5 días sin cuenta del mes, el cliente no puede guardar: revisar el log del conteo.
+Si el conteo falla (la base del cliente no se lee), **el cliente sigue guardando** con las sedes
+del mes anterior: nada se le corta. Se reintenta en cada vuelta; desde el día 2 la fila del cliente
+en Cobros dice «No se pudo contar las sedes de <mes>: siguen valiendo las de <mes anterior>» con el
+error resumido, el botón dice «Sedes del plan · sin contar», y llega UN correo por cliente y mes
+(«no se pudo contar las sedes de un supermercado»). Qué hacer: revisar la base de ese cliente
+(log del servicio, «Salud»), y cuando vuelva, «Contar ahora» o esperar la vuelta siguiente; el mes
+queda con lo que esté en uso ese día.
 
 **Agregar una sede.** En línea queda sola; en «Pagos en línea» aparece «por hacer»: emitir afuera la
 cuenta de cobro de ese pago y anotar su número (no va a Cobros: un mes se cobra una vez allá). Por

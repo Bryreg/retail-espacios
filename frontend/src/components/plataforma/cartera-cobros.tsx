@@ -1202,6 +1202,13 @@ export function TablaCobros({
                         {!c.activo && " · archivado"}
                         {c.base_principal && " · base principal"}
                       </div>
+                      {c.cobro_por_sede?.sin_contar && (
+                        // El cobro por sede: la cuenta del mes no se pudo contar (se reintenta sola).
+                        <div className="mut" role="status" data-sin-contar={c.slug}>
+                          {c.cobro_por_sede.sin_contar.texto}
+                          {c.cobro_por_sede.sin_contar.error ? ` (${c.cobro_por_sede.sin_contar.error})` : ""}
+                        </div>
+                      )}
                     </td>
                     <td>{s ? MODO_TXT[s.modo] : "exento"}</td>
                     <td className="num">
@@ -1254,7 +1261,7 @@ export function TablaCobros({
                         SIN_DATO
                       )}
                     </td>
-                    <td style={{ whiteSpace: "nowrap" }}>
+                    <td className="plat-acciones-fila">
                       <button type="button" className="plat-btn mini" onClick={() => abrir(c.slug, "suscripcion")}>
                         {s ? "Suscripción" : "Cargar suscripción"}
                       </button>{" "}
@@ -1277,7 +1284,9 @@ export function TablaCobros({
                           {" "}
                           <button type="button" className="plat-btn mini" onClick={() => abrir(c.slug, "sedes")} data-abrir-sedes={c.slug}>
                             {abierto?.slug === c.slug && abierto.que === "sedes" ? "Cerrar" : "Sedes del plan"}
-                            {c.cobro_por_sede.propuesta?.estado === "propuesta" || c.cobro_por_sede.solicitudes > 0 ? " · por hacer" : ""}
+                            {c.cobro_por_sede.sin_contar
+                              ? " · sin contar"
+                              : c.cobro_por_sede.propuesta?.estado === "propuesta" || c.cobro_por_sede.solicitudes > 0 ? " · por hacer" : ""}
                           </button>
                         </>
                       )}

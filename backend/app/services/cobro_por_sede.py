@@ -63,11 +63,12 @@ VALORES_ENCENDIDO = frozenset({"1", "true", "si", "sí", "on"})
 ACTOR_SISTEMA = "sistema:cobro_por_sede"
 #: Hasta este día del mes se paga el mes completo; desde el siguiente, la mitad.
 DIA_DE_LA_MITAD = 15
-#: Mientras la cuenta del mes no se contó, las sedes del mes anterior siguen en
-#: el plan estos primeros días (la vuelta de mantenimiento corre al arrancar y
-#: cada 12 h). Pasados, una sede que no entró en una cuenta no guarda: si el
-#: conteo no pudo correr, se frena (nunca se guarda gratis en silencio).
-DIAS_PARA_CONTAR = 5
+#: Mientras la cuenta del mes no se contó, las sedes del mes anterior SIGUEN en
+#: el plan, sin fecha tope: una falla nuestra (la base no se leyó) no le corta
+#: nada a un cliente que paga —el sistema nunca corta solo—. El conteo se
+#: reintenta en cada vuelta de mantenimiento y, desde este día del mes sin
+#: contar, la consola lo marca y sale UN correo a quienes operan.
+DIA_DEL_AVISO_SIN_CONTAR = 2
 #: La marca que las dependencias de la compuerta dejan en la sesión del pedido.
 MARCA = "cobro_por_sede"
 #: La cabecera del 402 (``X-Plan``) y la de las sedes que faltan.
@@ -457,8 +458,8 @@ def _propuesta_viva(reg, slug: str, periodo: str):
 
 def filas_en_el_plan(reg, slug: str, dia: date) -> dict:
     """``{SEDE: fila}`` de las sedes en el plan ese día (la fila más vieja del
-    mes; las del mes anterior mientras la cuenta del mes no se contó, los
-    primeros ``DIAS_PARA_CONTAR`` días)."""
+    mes; y las del mes anterior mientras la cuenta del mes no se contó, sin
+    fecha tope: ver ``DIA_DEL_AVISO_SIN_CONTAR``)."""
     p = periodo_de(dia)
     anterior = periodo_anterior(p)
     filas = [f for f in _filas(reg, slug, (p, anterior)) if not f.en_papelera]
@@ -466,7 +467,7 @@ def filas_en_el_plan(reg, slug: str, dia: date) -> dict:
     for f in filas:
         if f.periodo == p:
             actuales.setdefault(f.nombre_sede, f)
-    if dia.day <= DIAS_PARA_CONTAR and _propuesta_viva(reg, slug, p) is None:
+    if _propuesta_viva(reg, slug, p) is None:
         for f in filas:
             if f.periodo == anterior:
                 actuales.setdefault(f.nombre_sede, f)
@@ -1106,6 +1107,10 @@ def contar(slug: str, periodo: str | None = None, actor: str = ACTOR_SISTEMA) ->
             reg.add(SedeDelPlan(cliente_slug=slug, nombre_sede=s, periodo=periodo, origen="cuenta",
                                 cuenta_id=prop.id, creado_por=actor, creado_en=ahora))
         _bitacora(reg, actor, "sedes_contadas", slug, periodo)
+        from app.models.sedes_del_plan import ConteoPendiente
+
+        reg.query(ConteoPendiente).filter(ConteoPendiente.cliente_slug == slug,
+                                          ConteoPendiente.periodo == periodo).delete(synchronize_session=False)
         try:
             reg.commit()
         except IntegrityError:
@@ -1138,9 +1143,144 @@ def contar_los_que_falten(parar=lambda: False) -> int:
         try:
             if contar(slug) is not None:
                 hechas += 1
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             log.exception("No se pudo contar las sedes en uso de %s", slug)
+            anotar_falla(slug, e)
+        try:
+            avisar_si_sigue_sin_contar(slug)
+        except Exception:  # noqa: BLE001
+            log.exception("No se pudo avisar que %s sigue sin contar", slug)
     return hechas
+
+
+def _resumen_del_error(e: Exception) -> str:
+    """El tipo y la primera línea, cortos: nada del cliente (ni su base)."""
+    texto = " ".join(str(e).split())[:160]
+    return f"{type(e).__name__}: {texto}" if texto else type(e).__name__
+
+
+def anotar_falla(slug: str, e: Exception, periodo: str | None = None) -> None:
+    from app.clientes import sesion_registro
+    from app.models.sedes_del_plan import ConteoPendiente
+
+    periodo = periodo or periodo_de(hoy())
+    ahora = datetime.now(timezone.utc)
+    reg = sesion_registro()
+    try:
+        fila = (reg.query(ConteoPendiente)
+                .filter(ConteoPendiente.cliente_slug == slug, ConteoPendiente.periodo == periodo).first())
+        if fila is None:
+            fila = ConteoPendiente(cliente_slug=slug, periodo=periodo, intentos=0, primer_fallo_en=ahora)
+            reg.add(fila)
+        fila.error = _resumen_del_error(e)
+        fila.intentos = (fila.intentos or 0) + 1
+        fila.ultimo_fallo_en = ahora
+        reg.commit()
+    except Exception:  # noqa: BLE001 — la constancia no tumba la vuelta
+        reg.rollback()
+        log.exception("No se pudo anotar la falla del conteo de %s", slug)
+    finally:
+        reg.close()
+
+
+def debe_contarse(reg, slug: str, periodo: str) -> bool:
+    """Si a este cliente le toca la cuenta de ``periodo`` (sin abrir su base):
+    con la regla, en plan pago, activo y pasado su primer mes."""
+    from app.clientes import buscar
+    from app.models.sedes_del_plan import ReglaDeCobroPorSede
+    from app.plan import PLAN_PAGO, plan_de
+
+    if not encendido():
+        return False
+    regla = reg.query(ReglaDeCobroPorSede).filter(ReglaDeCobroPorSede.slug == slug).first()
+    if regla is None or not regla.por_sede or not regla.primer_periodo or periodo <= regla.primer_periodo:
+        return False
+    cliente = buscar(slug)
+    return cliente is not None and cliente.activo and plan_de(slug) == PLAN_PAGO
+
+
+def sin_contar(reg, slug: str, dia: date | None = None) -> dict | None:
+    """La marca de la consola: desde el día 2 sin la cuenta del mes, qué mes
+    falta, cuál sigue valiendo y el error resumido (si lo hubo)."""
+    from app.models.sedes_del_plan import ConteoPendiente
+
+    dia = dia or hoy()
+    p = periodo_de(dia)
+    if dia.day < DIA_DEL_AVISO_SIN_CONTAR or _propuesta_viva(reg, slug, p) is not None:
+        return None
+    if not debe_contarse(reg, slug, p):
+        return None
+    fila = (reg.query(ConteoPendiente)
+            .filter(ConteoPendiente.cliente_slug == slug, ConteoPendiente.periodo == p).first())
+    anterior = periodo_anterior(p)
+    return {
+        "periodo": p, "anterior": anterior,
+        "texto": (f"No se pudo contar las sedes de {MESES[int(p[5:7]) - 1]}: siguen valiendo las de "
+                  f"{MESES[int(anterior[5:7]) - 1]}."),
+        "error": fila.error if fila is not None else None,
+        "intentos": fila.intentos if fila is not None else 0,
+        "avisado": bool(fila is not None and fila.avisado_en),
+    }
+
+
+class _YaMismo:
+    """Las «tareas» de la cola de correos, fuera de un pedido: corre ya."""
+
+    def add_task(self, fn, *args, **kwargs):
+        fn(*args, **kwargs)
+
+
+def avisar_si_sigue_sin_contar(slug: str) -> bool:
+    """UN correo por cliente y por mes a ``OPERADOR_EMAILS`` si desde el día 2
+    sigue sin la cuenta del mes. Por la cola de correos del supermercado (si
+    su base no se puede abrir, sale directo). Sólo nombre y código."""
+    from html import escape
+
+    from app.clientes import buscar, motor_de, sesion_registro
+    from app.models.sedes_del_plan import ConteoPendiente
+    from app.plataforma_estado import correos_de_operador
+    from app.services.cola_de_correos import encolar_en_motor
+    from app.services.mailer import html_shell, send_mail_to_bg
+
+    dia = hoy()
+    p = periodo_de(dia)
+    reg = sesion_registro()
+    try:
+        marca = sin_contar(reg, slug, dia)
+        if marca is None:
+            return False
+        fila = (reg.query(ConteoPendiente)
+                .filter(ConteoPendiente.cliente_slug == slug, ConteoPendiente.periodo == p).first())
+        if fila is None:
+            fila = ConteoPendiente(cliente_slug=slug, periodo=p, intentos=0)
+            reg.add(fila)
+        if fila.avisado_en is not None:
+            return False
+        fila.avisado_en = datetime.now(timezone.utc)
+        try:
+            reg.commit()
+        except IntegrityError:
+            reg.rollback()  # otra vuelta lo anotó a la vez: ésa avisa
+            return False
+    finally:
+        reg.close()
+    destino = correos_de_operador()
+    if not destino:
+        return True
+    cliente = buscar(slug)
+    asunto = "RECABRA · no se pudo contar las sedes de un supermercado"
+    html = html_shell(asunto, [("Supermercado", escape(cliente.nombre if cliente else slug)), ("Código", escape(slug))],
+                      escape(marca["texto"]) + " El conteo se reintenta en cada vuelta de mantenimiento; mientras "
+                      "tanto el supermercado sigue guardando en esas sedes. Está en la consola: Lo operativo › "
+                      "Cobros › «Sedes del plan».")
+    try:
+        if cliente is not None:
+            encolar_en_motor(_YaMismo(), motor_de(cliente), None, destino, asunto, html)
+            return True
+    except Exception:  # noqa: BLE001 — si su base no abre, sale directo
+        log.warning("Sin cola de correos de %s: el aviso del conteo sale directo", slug, exc_info=True)
+    send_mail_to_bg(destino, asunto, html)
+    return True
 
 
 def propuesta_dict(p) -> dict:
@@ -1272,6 +1412,7 @@ def resumen_del_registro(reg, slug: str) -> dict | None:
         "en_el_plan": len(filas_en_el_plan(reg, slug, dia)),
         "propuesta": propuesta_dict(prop) if prop is not None else None,
         "solicitudes": len(_solicitudes_pendientes(reg, slug)),
+        "sin_contar": sin_contar(reg, slug, dia),
     }
 
 
@@ -1307,6 +1448,7 @@ def para_la_consola(slug: str, actor: str) -> dict:
                  .order_by(CuentaPropuesta.id.desc()).limit(6).all())
         props = [propuesta_dict(x) for x in props if creado is None or _utc(x.contada_en) >= creado]
         nombre = reg.query(ClienteRow.nombre).filter(ClienteRow.slug == slug).scalar()
+        marca_sin_contar = sin_contar(reg, slug, dia)
         _bitacora(reg, actor, "sedes_del_plan", slug, p)
         reg.commit()
     finally:
@@ -1329,6 +1471,7 @@ def para_la_consola(slug: str, actor: str) -> dict:
         "proxima": {"periodo": periodo_siguiente(p), "cuenta": proxima},
         "solicitudes": [{**x, "cliente_nombre": nombre} for x in solicitudes],
         "propuestas": props,
+        "sin_contar": marca_sin_contar,
     }
 
 
@@ -1354,8 +1497,9 @@ def olvidar_cliente(reg, slug: str) -> None:
     """Con el cliente borrado se van la regla y las solicitudes (llevan el
     correo de quien pidió); lo pagado y las cuentas propuestas quedan como
     constancia y no le llegan a quien funde el mismo código."""
-    from app.models.sedes_del_plan import ReglaDeCobroPorSede, SolicitudDeSede
+    from app.models.sedes_del_plan import ConteoPendiente, ReglaDeCobroPorSede, SolicitudDeSede
 
+    reg.query(ConteoPendiente).filter(ConteoPendiente.cliente_slug == slug).delete(synchronize_session=False)
     reg.query(ReglaDeCobroPorSede).filter(ReglaDeCobroPorSede.slug == slug).delete(synchronize_session=False)
     reg.query(SolicitudDeSede).filter(SolicitudDeSede.cliente_slug == slug).delete(synchronize_session=False)
     invalidar(slug)

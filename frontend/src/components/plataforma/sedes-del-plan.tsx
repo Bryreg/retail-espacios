@@ -79,6 +79,13 @@ export function SedesDelPlan({ slug, onCambio }: { slug: string; onCambio: () =>
   return (
     <div className="plat-editor sp-cons" data-sedes-del-plan={slug}>
       <ReglaDelCliente datos={datos} onHecho={(t) => { setAviso(t); recargar(); }} />
+      {datos.sin_contar && (
+        <div className="calc" role="status" data-sin-contar-panel>
+          <b>{datos.sin_contar.texto}</b>
+          {datos.sin_contar.error ? ` Error: ${datos.sin_contar.error}.` : ""} Se reintenta en cada vuelta de
+          mantenimiento{datos.sin_contar.avisado ? "; ya salió el correo a quienes operan" : ""}.
+        </div>
+      )}
       {datos.aplica && (
         <>
           <div className="cab">

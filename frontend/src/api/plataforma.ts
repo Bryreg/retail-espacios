@@ -1181,6 +1181,12 @@ export interface SedesDelPlanDeConsola {
   solicitudes: { id: number; sede: string; medio: string; mitad: boolean; monto_cop: number | null;
     es_activacion: boolean; email: string | null; pedida_el: string | null }[];
   propuestas: CuentaPropuestaDeConsola[];
+  /** La cuenta del mes no se pudo contar (desde el día 2): siguen las del mes anterior. */
+  sin_contar?: SinContar | null;
+}
+
+export interface SinContar {
+  periodo: string; anterior: string; texto: string; error: string | null; intentos: number; avisado: boolean;
 }
 
 /** Lo que trae cada fila de la cartera, sin abrir la base del cliente. */
@@ -1190,6 +1196,7 @@ export interface CobroPorSedeEnCartera {
   en_el_plan: number;
   propuesta: CuentaPropuestaDeConsola | null;
   solicitudes: number;
+  sin_contar?: SinContar | null;
 }
 
 export const getSedesDelPlanDeConsola = (slug: string): Promise<SedesDelPlanDeConsola> =>

@@ -2096,8 +2096,14 @@ mitad» es el día 15). Todo detrás de **`COBRO_POR_SEDE`** (mismos valores que
 **La regla** (`services/cobro_por_sede.py`, tablas en `models/sedes_del_plan.py`, del registro):
 
 1. Una sede está **en el plan** de un mes si entró en la cuenta de ese mes o se agregó durante el
-   mes (`sedes_del_plan`, por mes). Los primeros 5 días, mientras la cuenta del mes no se contó,
-   siguen las del mes anterior; pasados, sin cuenta no guarda (nunca gratis en silencio).
+   mes (`sedes_del_plan`, por mes). **Mientras la cuenta del mes no se contó, siguen valiendo
+   las sedes del mes anterior, sin fecha tope** (2026-11-28, pedido del coordinador: una falla
+   nuestra no le corta nada a un cliente que paga; el sistema nunca corta solo). El conteo se
+   reintenta en cada vuelta de mantenimiento; cada falla queda en `conteos_pendientes` (error
+   resumido, intentos) y, desde el día 2 sin contar, la consola lo marca en ese cliente («No se
+   pudo contar las sedes de <mes>: siguen valiendo las de <mes anterior>») y sale UN correo por
+   cliente y mes a `OPERADOR_EMAILS` (por la cola de correos; sólo nombre y código). Cuando por
+   fin se cuenta, el mes queda con lo contado ese día y la marca se va.
 2. Fuera del plan **no se guarda** un contrato, una reserva (también la de participación), una
    participación ni un planograma (borrador, publicar, destinos): ver la compuerta en *Reglas
    duras*. `?validar=1` sigue; dibujar sigue libre. La sede de ejemplo no se frena ni se cobra.
@@ -2145,7 +2151,7 @@ el Inicio, «sin pagar» en el selector, «Sedes de tu plan» y la cuenta con un
 Suscripción (`components/suscripcion/SedesDeTuPlan.tsx`), la vuelta del pago con la sede, y en la
 consola `components/plataforma/sedes-del-plan.tsx` (abrirlo LEE la base del cliente).
 
-**Pruebas**: `tests/test_cobro_por_sede.py` (23, una o más por regla), dos más en
+**Pruebas**: `tests/test_cobro_por_sede.py` (25, una o más por regla, con el reintento y el aviso único), dos más en
 `test_compuerta_del_plan.py`; `scripts/probar-cobro-por-sede.mjs`; E2E `cobro-por-sede.e2e.ts`
 contra un SEXTO servidor (`E2E_SEDES=1`, puerto +500; `app_e2e.py` suma una ruta de PRUEBA para
 mover el primer mes de la regla).

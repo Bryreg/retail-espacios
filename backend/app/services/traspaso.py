@@ -90,6 +90,7 @@ TABLAS_DEL_REGISTRO = frozenset({
     # se copian ni se vacían, y se conservan al borrar el cliente (constancia
     # de lo cobrado; las lecturas filtran por la fundación).
     "reglas_cobro_por_sede", "sedes_del_plan", "solicitudes_de_sede", "cuentas_propuestas",
+    "conteos_pendientes",
 })
 
 # Las de NEGOCIO de un supermercado: lo que se copia. Incluye la configuración

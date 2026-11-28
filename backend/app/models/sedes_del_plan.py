@@ -151,3 +151,26 @@ class CuentaPropuesta(Base):
     factura_id = Column(Integer, nullable=True, index=True)
     atendida_por = Column(String, nullable=True)
     atendida_en = Column(DateTime(timezone=True), nullable=True)
+
+
+class ConteoPendiente(Base):
+    """La cuenta de un mes que NO se pudo contar (la base del cliente no se
+    leyó, un error): una fila por cliente y mes. Mientras falta, siguen
+    valiendo las sedes del mes anterior —el sistema nunca corta solo— y el
+    conteo se reintenta en cada vuelta; desde el día 2 la consola lo marca y
+    sale UN correo a quienes operan (``avisado_en``). Se borra al contar."""
+
+    __tablename__ = "conteos_pendientes"
+    __table_args__ = (
+        Index("uq_conteo_pendiente", "cliente_slug", "periodo", unique=True),
+        {"sqlite_autoincrement": True},
+    )
+
+    id = Column(Integer, primary_key=True)
+    cliente_slug = Column(String, nullable=False)
+    periodo = Column(String, nullable=False)
+    error = Column(String, nullable=True)  # resumido, sin datos del cliente
+    intentos = Column(Integer, nullable=False, default=0)
+    primer_fallo_en = Column(DateTime(timezone=True), nullable=True)
+    ultimo_fallo_en = Column(DateTime(timezone=True), nullable=True)
+    avisado_en = Column(DateTime(timezone=True), nullable=True)
