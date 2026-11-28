@@ -113,6 +113,7 @@ ACCIONES.update({
     "destino.cambiado": "Destino de planograma cambiado",
     "planograma.borrador": "Borrador de planograma guardado",
     "planograma.descartado": "Borrador de planograma descartado",
+    "planograma.retirado": "Planograma publicado retirado",
     "planograma.publicado": "Planograma publicado",
     "planograma.quien_publica": "Permiso para publicar planogramas cambiado",
     "planograma.revision": "Montaje de planograma revisado",
