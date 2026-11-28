@@ -91,24 +91,26 @@ export function SedesDelPlan({ slug, onCambio }: { slug: string; onCambio: () =>
             <thead><tr><th>Sede</th><th>En el plan</th><th>Cómo entró</th><th>En uso</th><th /></tr></thead>
             <tbody>
               {datos.sedes.map((s) => {
-                const f = s.filas[0];
+                const f = s.filas.find((x) => x.periodo === datos.periodo) ?? null;
                 return (
                   <tr key={s.sede} data-sede-consola={s.sede}>
                     <td className="cod">{s.sede}</td>
                     <td>{s.en_plan ? `sí · desde ${fechaCorta(f?.desde ?? datos.hoy)}` : s.dibujada ? "no · dibujada, sin pagar" : "no"}</td>
                     <td>
-                      {f ? (
-                        <>
-                          {ORIGEN_TXT[f.origen] ?? f.origen}
-                          {f.mitad && <> · <b>50 %</b></>}
-                          {f.monto_cop ? ` · ${plata(f.monto_cop)}` : ""}
-                          {f.medio ? ` ${f.medio === "en_linea" ? "en línea" : "transferencia"}` : ""}
-                          {f.numero_cuenta ? ` · ${f.numero_cuenta}` : ""}
-                          {f.monto_cop && !f.numero_cuenta && (f.origen === "agregada" || f.origen === "operadora") && (
-                            <NumeroDeCuenta id={f.id} onHecho={() => { setAviso(`Número anotado para ${s.sede}.`); recargar(); }} />
+                      {s.filas.length ? s.filas.map((x) => (
+                        <div key={x.id}>
+                          <span className="mut">{x.periodo}: </span>
+                          {ORIGEN_TXT[x.origen] ?? x.origen}
+                          {x.mitad && <> · <b>50 %</b></>}
+                          {x.monto_cop ? ` · ${plata(x.monto_cop)}` : ""}
+                          {x.medio ? ` ${x.medio === "en_linea" ? "en línea" : "transferencia"}` : ""}
+                          {x.numero_cuenta ? ` · ${x.numero_cuenta}` : ""}
+                          {x.en_papelera ? " · en la papelera" : ""}
+                          {x.monto_cop && !x.numero_cuenta && (x.origen === "agregada" || x.origen === "operadora") && (
+                            <NumeroDeCuenta id={x.id} onHecho={() => { setAviso(`Número anotado para ${s.sede}.`); recargar(); }} />
                           )}
-                        </>
-                      ) : SIN_DATO}
+                        </div>
+                      )) : SIN_DATO}
                     </td>
                     <td>{uso(s.en_uso)}</td>
                     <td>

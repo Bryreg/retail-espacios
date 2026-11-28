@@ -1295,7 +1295,10 @@ def para_la_consola(slug: str, actor: str) -> dict:
         regla_viva = regla_de(slug) if not es_el_de_siempre(cliente) else False
         regla = reg.query(ReglaDeCobroPorSede).filter(ReglaDeCobroPorSede.slug == slug).first()
         regla = _regla_dict(regla) if regla is not None else None
-        filas = [_sede_dict(f) for f in _filas(reg, slug, (p,))]
+        # Este mes y el anterior: cómo entró cada sede (la que se agregó con
+        # el 50 % sigue a la vista cuando la cuenta del mes siguiente la trae).
+        filas = sorted((_sede_dict(f) for f in _filas(reg, slug, (p, periodo_anterior(p)))),
+                       key=lambda x: (x["periodo"], x["id"]), reverse=True)
         en_plan = filas_en_el_plan(reg, slug, dia)
         en_plan = {k: _sede_dict(v) for k, v in en_plan.items()}
         solicitudes = [_solicitud_dict(x) for x in _solicitudes_pendientes(reg, slug)]
