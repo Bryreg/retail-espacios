@@ -258,7 +258,7 @@ services:
       # true/si/sí/on). Apagado, la app, la consola, las cuentas y la activación
       # son las de antes. Encendido, cada sede se paga por mes y RECABRA cuenta
       # las sedes en uso para la cuenta del mes: se enciende cuando la política
-      # de datos publicada lo diga (docs/operacion.md §20).
+      # de datos publicada lo diga (docs/operacion.md §21).
       - key: COBRO_POR_SEDE
         sync: false
       # La API de integración con el ERP del supermercado (2026-11-26): APAGADA
