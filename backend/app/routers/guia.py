@@ -22,6 +22,7 @@ from app.routers.mounts import MAX_PHOTO, PHOTO_TYPES
 from app.services.limites_del_gratis import cupo_de_archivos
 from app.services import guia as servicio
 from app.services import supervision_planogramas as supervision
+from app.models.planogramas import VersionDePlanograma
 from app.services.bitacora import anotar
 from app.services.subidas import leer_con_tope
 
@@ -35,6 +36,10 @@ def _version_pedida(db: Session, quien: QuienGuia, version: int | None) -> int:
     if quien.es_enlace:
         if version is not None and version != quien.version:
             raise HTTPException(status_code=403, detail="Este enlace es de otra versión.")
+        # Un planograma retirado (2026-11-28) no se le muestra a quien monta.
+        v = db.get(VersionDePlanograma, quien.version)
+        if v is not None and v.retirada_en is not None:
+            raise HTTPException(status_code=410, detail="Este planograma se retiró: no hay nada que montar con este enlace.")
         return quien.version
     if version is None:
         raise HTTPException(status_code=422, detail="Falta la versión.")

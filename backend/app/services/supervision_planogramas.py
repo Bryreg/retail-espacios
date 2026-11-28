@@ -251,6 +251,8 @@ def avisar(db: Session, version_id: int, e: dict, avisado_por: str) -> MontajeDe
     _v, _pl, estado_version = _estado_de_la_version(db, version_id)
     if estado_version == "reemplazada":
         raise _error(409, "reemplazada", "Ya hay una versión más nueva de esta cara: pide la guía nueva antes de montar.")
+    if estado_version == "retirada":
+        raise _error(409, "retirada", "Este planograma se retiró: no hay nada que montar.")
     estado = e.get("estado")
     if estado not in ESTADOS_DE_MONTAJE:
         raise _error(422, "estado_invalido", "El aviso es «quedó montada» o «no se pudo».")

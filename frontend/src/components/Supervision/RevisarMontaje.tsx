@@ -75,7 +75,8 @@ export default function RevisarMontaje({ versionId, onCerrar, onRevisada }: {
   const fotos = f ? (fotosNuevas.length ? fotosNuevas : f.fotos) : [];
   const nombre = f ? `${f.codigo} · cara ${f.cara}` : "";
   const titulo = f ? `Revisar el montaje · ${nombre} · versión ${f.version.numero}` : "Revisar el montaje";
-  const reemplazada = f?.version.estado === "reemplazada";
+  const retirada = f?.version.estado === "retirada";
+  const reemplazada = f?.version.estado === "reemplazada" || retirada;
   const problema = f ? faltaParaRevisar({
     resultado: modo === "no" ? "no_coincide" : "coincide", numeros: [...numeros], otraCosa, nota,
     enLaTienda: fotosNuevas.length === 0, hayFotoNueva: fotosNuevas.length > 0, total: destinos.length,
@@ -167,7 +168,7 @@ export default function RevisarMontaje({ versionId, onCerrar, onRevisada }: {
             </div>
 
             {reemplazada ? (
-              <p className="text-xs text-ink-3">Esta versión ya fue reemplazada: se revisa la que rige.</p>
+              <p className="text-xs text-ink-3">{retirada ? "Este planograma se retiró: no hay montaje que revisar." : "Esta versión ya fue reemplazada: se revisa la que rige."}</p>
             ) : modo === "mirar" ? (
               <div className="flex flex-col gap-2.5 border-t border-line pt-3">
                 {/* Un «no se pudo» no se compara con la guía: no hay nada

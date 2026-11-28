@@ -7,7 +7,7 @@ import { useFixtureStore } from "../../store/fixtureStore";
 import { usePlanStore } from "../../store/planStore";
 import { pesos } from "../../utils/indicadores";
 import { porUnidad } from "./FormasDePago";
-import { abrirAgregarSede, fechaCorta, fueraDelPlan, leerPlan, unidadDelPrecio, usePlan, useSedesDelPlan } from "./usePlan";
+import { abrirAgregarSede, esEjemploPorSede, fechaCorta, fueraDelPlan, leerPlan, unidadDelPrecio, usePlan, useSedesDelPlan } from "./usePlan";
 import "../../plan.css";
 
 /**
@@ -292,6 +292,19 @@ export function LineaDeSedeSinPagarDe({ sedes, sede, que, esAdmin }: {
 }) {
   if (!sedes || !sede || sedes.plan === "gratis" || !fueraDelPlan(sedes, sede)) return null;
   const nombre = sede.trim().toUpperCase();
+  if (esEjemploPorSede(sedes, nombre)) {
+    // La sede de ejemplo (2026-11-28): para practicar; no se agrega ni se paga.
+    return (
+      <section className="ini-plan plan-en-contratos" data-sede-de-ejemplo-sin-guardar aria-label="Sede de ejemplo">
+        <span className="plan-rotulo">Sede de ejemplo</span>
+        <span className="txt">
+          {que === "contrato" ? "Puedes armar el contrato y ver el total" : "Puedes armar el planograma y ver cómo queda"}, pero en la
+          sede de ejemplo no se guarda: es para practicar. Para trabajar de verdad, usa una sede propia; la sede de ejemplo se
+          puede borrar desde su franja «Ejemplo».
+        </span>
+      </section>
+    );
+  }
   const arma = que === "contrato" ? "Puedes armar el contrato y ver el total" : "Puedes armar el planograma y ver cómo queda";
   const a = sedes.agregar;
   const aQuien = sedes.duenos && sedes.duenos.length > 0 ? ` (${sedes.duenos.join(", ")})` : "";
@@ -328,6 +341,8 @@ export function SedeSinPagarEnElInicio({ esAdmin }: { esAdmin: boolean }) {
   const sede = useFixtureStore((s) => s.sede);
   const sedes = useSedesDelPlan();
   if (!sedes || !sede || sedes.plan === "gratis" || !fueraDelPlan(sedes, sede)) return null;
+  // La sede de ejemplo ya tiene su franja «Ejemplo» arriba.
+  if (esEjemploPorSede(sedes, sede)) return null;
   const nombre = sede.trim().toUpperCase();
   const a = sedes.agregar;
   const aQuien = sedes.duenos && sedes.duenos.length > 0 ? ` (${sedes.duenos.join(", ")})` : "";
@@ -352,6 +367,6 @@ export function SedeSinPagarEnElInicio({ esAdmin }: { esAdmin: boolean }) {
 /** «Sin pagar», al lado del selector de sede (a quien administra). */
 export function RotuloSinPagar({ sede }: { sede: string | null }) {
   const sedes = useSedesDelPlan();
-  if (!sedes || sedes.plan === "gratis" || !fueraDelPlan(sedes, sede)) return null;
+  if (!sedes || sedes.plan === "gratis" || !fueraDelPlan(sedes, sede) || esEjemploPorSede(sedes, sede)) return null;
   return <span className="plan-rotulo sede-sin-pagar" data-rotulo-sin-pagar>Sin pagar</span>;
 }

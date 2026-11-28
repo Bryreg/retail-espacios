@@ -2106,7 +2106,11 @@ mitad» es el día 15). Todo detrás de **`COBRO_POR_SEDE`** (mismos valores que
    fin se cuenta, el mes queda con lo contado ese día y la marca se va.
 2. Fuera del plan **no se guarda** un contrato, una reserva (también la de participación), una
    participación ni un planograma (borrador, publicar, destinos): ver la compuerta en *Reglas
-   duras*. `?validar=1` sigue; dibujar sigue libre. La sede de ejemplo no se frena ni se cobra.
+   duras*. `?validar=1` sigue; dibujar sigue libre. **La sede de ejemplo** (decisión del dueño,
+   2026-11-28), en una cuenta con la regla: nunca está en el plan, no se agrega ni se paga (409), no
+   cuenta como en uso (sus contratos sembrados no se cobran) y no guarda nada nuevo: el 402 trae
+   `ejemplo` y el aviso dice que es para practicar, que se use una sede propia y que se puede borrar.
+   En plan gratis, como antes. Los espacios viejos sin sede no guardan («escríbele a RECABRA»).
 3. **Agregar** (`POST /clientes/mi-plan/sedes/pago-en-linea` y `…/solicitud`, sólo el dueño):
    hasta el 15 inclusive, el mes completo; desde el 16, el 50 % (redondeo hacia abajo). En línea es
    un pago nuevo de Wompi (`concepto="sede"`, mismo cuidado de firma, monto, moneda y ambiente,
@@ -2118,9 +2122,10 @@ mitad» es el día 15). Todo detrás de **`COBRO_POR_SEDE`** (mismos valores que
    pidió el dueño).
 4. Lo pagado no se devuelve (nada lo borra; borrar la sede sólo lo marca en la papelera).
 5. **En uso** = contratos no cancelados ni reemplazados que no terminaron (vigentes o por empezar),
-   reservas vivas sin caducar, planogramas con una versión publicada. Un planograma publicado deja
-   la sede en uso para siempre: **hoy no hay forma de retirarlo** (sigue vigente la última versión
-   aunque venza su «hasta»); «Sedes de tu plan» lo dice.
+   reservas vivas sin caducar, planogramas con una versión publicada sin retirar. Un planograma
+   publicado deja la sede en uso hasta que se retira con **«Retirar el planograma publicado»**
+   (2026-11-28, decisión del dueño; ver *Retirar el planograma publicado*); «Sedes de tu plan» lo
+   dice y dice dónde.
 6. **La cuenta PROPUESTA** (`cuentas_propuestas`): la vuelta de mantenimiento (arranque y cada 12 h)
    cuenta, por `sesion_de_paso` y en sólo lectura, las sedes en uso de cada cliente con la regla que
    no tenga la del mes, y deja la propuesta con el detalle por sede; sus sedes entran al plan del
@@ -2156,10 +2161,20 @@ consola `components/plataforma/sedes-del-plan.tsx` (abrirlo LEE la base del clie
 contra un SEXTO servidor (`E2E_SEDES=1`, puerto +500; `app_e2e.py` suma una ruta de PRUEBA para
 mover el primer mes de la regla).
 
-**Lo que falta, del dueño**: publicar la política con el texto propuesto (lectura nueva → versión
-nueva) y corregir los términos §5; decidir si la sede de ejemplo debe frenarse; cómo se retira un
-planograma publicado; espacios viejos sin sede (hoy: frena, «escríbele a RECABRA»); restaurar de la
+**Lo que falta, del dueño**: corregir los términos §5 (siguen en borrador); restaurar de la
 papelera una sede en un mes en que no se pagó revive sus contratos sin cobrarla ese mes.
+
+**Retirar el planograma publicado (2026-11-28, decisión del dueño).** En «Distribuir la cara» ›
+«Más», sólo quien administra, con un diálogo que dice qué pasa. `POST /planogramas/retirar`
+(`require_admin` + `exige_plan_para_dar_de_baja`, como toda baja: en plan gratis contesta 402 salvo
+`PLAN_GRATIS_DEJA_CANCELAR=1`; NO pide que la sede esté en el plan) marca la vigente y las
+programadas como retiradas (`versiones_de_planograma.retirada_en/por`, migración `0006`, aditiva):
+no se borran, quedan en «Versiones» con estado «retirada» y lo que regía queda de borrador para
+volver a publicarlo; la cara queda «Sin planograma publicado». El enlace de la guía de esa versión
+contesta 410 («Este planograma se retiró») y su aviso de montaje también; con sesión se sigue
+leyendo. Con el cobro por sede, la sede deja de contar ese planograma en uso. Bitácora
+`planograma.retirado`. Existe con o sin `COBRO_POR_SEDE`. Pruebas: `test_retirar_planograma.py`,
+la compuerta (16 rutas con compuerta; ésta, en `SIN_COMPUERTA_PLANOGRAMAS` con su porqué) y el E2E.
 
 ### Planogramas e integración, del plan pago (2026-11-26)
 

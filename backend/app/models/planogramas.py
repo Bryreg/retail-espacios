@@ -122,6 +122,11 @@ class VersionDePlanograma(Base):
     firma = Column(String, nullable=True)                 # la del mueble al publicar
     publicada_en = Column(DateTime(timezone=True), nullable=False, default=_ahora)
     publicada_por = Column(String, nullable=True)
+    # «Retirar el planograma publicado» (2026-11-28): no se borra; no rige,
+    # su guía no se muestra a quien monta y la sede no la cuenta en uso
+    # (migración 0006, sólo aditiva).
+    retirada_en = Column(DateTime(timezone=True), nullable=True)
+    retirada_por = Column(String, nullable=True)
 
 
 class PiezaDePlanograma(Base):

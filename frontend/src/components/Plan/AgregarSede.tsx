@@ -150,7 +150,10 @@ export default function AgregarSede({ sede, onCerrar, onVerSedes }: {
   const hoy = datos?.hoy ?? "";
   const fin = datos?.fin_de_mes ?? "";
   const mitad = !!precio?.mitad;
-  const tituloTxt = yaEsta
+  const esEjemplo = !!datos?.sede_de_ejemplo && sede === datos.sede_de_ejemplo;
+  const tituloTxt = esEjemplo
+    ? "La sede de ejemplo es para practicar"
+    : yaEsta
     ? `${sede} ya está en tu plan`
     : !esDueno
       ? `${sede} no está en el plan`
@@ -168,7 +171,13 @@ export default function AgregarSede({ sede, onCerrar, onVerSedes }: {
           </button>
         </header>
 
-        {yaEsta ? (
+        {esEjemplo ? (
+          <p data-sede-de-ejemplo>
+            En la sede de ejemplo no se guardan contratos, reservas ni planogramas nuevos, y no se agrega al plan.{" "}
+            <b>Lo que armaste no se pierde</b>: cierra esta ventana y lo encuentras como lo dejaste. Para trabajar de
+            verdad, usa una sede propia. La sede de ejemplo se puede borrar desde su franja «Ejemplo».
+          </p>
+        ) : yaEsta ? (
           <p data-sede-en-el-plan>
             Ya puedes guardar contratos, reservas y planogramas en {sede}: vuelve a tocar el botón de guardar. Lo que
             armaste sigue en pantalla.
@@ -311,18 +320,18 @@ export default function AgregarSede({ sede, onCerrar, onVerSedes }: {
         )}
 
         <div className="plan-acciones">
-          {esDueno && onVerSedes && (
+          {esDueno && onVerSedes && !esEjemplo && (
             <button type="button" className="sec" style={{ marginRight: "auto" }} onClick={onVerSedes} data-ver-sedes>
               Ver las sedes de mi plan
             </button>
           )}
-          {esDueno && precio?.cotizar && !pendiente && !yaEsta && (
+          {esDueno && precio?.cotizar && !pendiente && !yaEsta && !esEjemplo && (
             <button type="button" className="btn-principal" onClick={() => { void pedir(true); }} disabled={pidiendo} data-pedir-cotizacion>
               {pidiendo ? "Enviando…" : "Pedir cotización"}
             </button>
           )}
           <button ref={salida} type="button" className="sec" onClick={onCerrar}>
-            {yaEsta || pendiente || !esDueno ? "Cerrar" : "Ahora no"}
+            {esEjemplo || yaEsta || pendiente || !esDueno ? "Cerrar" : "Ahora no"}
           </button>
         </div>
       </div>

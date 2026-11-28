@@ -101,12 +101,24 @@ class SedeFueraDelPlan(Exception):
     """Lo que levanta la compuerta al guardar: nada se guarda. Sin montos: lo
     lee cualquiera que pueda escribir, también delante de un proveedor."""
 
-    def __init__(self, sedes: list[str]):
+    def __init__(self, sedes: list[str], ejemplo: str | None = None):
         self.sedes = sedes
-        super().__init__(texto_fuera_del_plan(sedes))
+        self.ejemplo = ejemplo if ejemplo in sedes else None
+        super().__init__(texto_fuera_del_plan(sedes, self.ejemplo))
 
 
-def texto_fuera_del_plan(sedes: list[str]) -> str:
+#: La sede de ejemplo, en una cuenta con el cobro por sede (decisión del dueño,
+#: 2026-11-28): es para practicar; nunca está en el plan ni se paga.
+TEXTO_EJEMPLO = (
+    "La sede de ejemplo es para practicar: en ella no se guardan contratos, reservas ni planogramas nuevos. "
+    "Para trabajar de verdad, usa una sede propia. La sede de ejemplo se puede borrar desde su franja «Ejemplo». "
+    "Lo que armaste sigue en pantalla."
+)
+
+
+def texto_fuera_del_plan(sedes: list[str], ejemplo: str | None = None) -> str:
+    if ejemplo and ejemplo in sedes:
+        return TEXTO_EJEMPLO
     nombres = [s if s else "(sin sede)" for s in sedes]
     if any(not s for s in sedes):
         return ("Este espacio no tiene sede, y con el cobro por sede no se puede saber si está en el plan. "
@@ -388,8 +400,9 @@ def en_uso(db, dia: date | None = None) -> dict[str, dict]:
     · contratos que no se cancelaron ni se reemplazaron y no terminaron (los
       vigentes y los que empiezan después: un contrato firmado ocupa la sede);
     · reservas vivas sin caducar (también las provisionales de participación);
-    · planogramas con una versión publicada (sigue vigente la última aunque
-      venza su «hasta»: hoy no hay forma de retirar un planograma publicado).
+    · planogramas con una versión publicada sin retirar (sigue vigente la
+      última aunque venza su «hasta»; se deja de contar al retirarla con
+      «Retirar el planograma publicado», 2026-11-28).
     Sólo lee."""
     from app.models.models import Space, SpaceLease
     from app.models.planogramas import Planograma, VersionDePlanograma
@@ -426,7 +439,8 @@ def en_uso(db, dia: date | None = None) -> dict[str, dict]:
                          .filter(Participacion.estado == "reserva", Participacion.caduca >= dia).all()):
         sumar(_sede_del_espacio(sede, codigo), "reservas")
     for (sede,) in (db.query(Planograma.sede)
-                    .filter(Planograma.id.in_(db.query(VersionDePlanograma.planograma_id))).all()):
+                    .filter(Planograma.id.in_(db.query(VersionDePlanograma.planograma_id)
+                                              .filter(VersionDePlanograma.retirada_en.is_(None)))).all()):
         sumar(normalizar(sede), "planogramas")
     return uso
 
@@ -597,15 +611,12 @@ def _al_guardar(session, _contexto, _instancias) -> None:
         return
     with session.no_autoflush:
         ejemplo = _ejemplo(session)
-    if ejemplo:
-        # La sede de ejemplo es para recorrer: no se cobra ni se frena.
-        sedes.discard(ejemplo)
-    if not sedes:
-        return
-    en_plan = nombres_en_el_plan(slug, session)
+    # La sede de ejemplo (2026-11-28): con la regla, nunca está en el plan ni
+    # se paga; no guarda nada nuevo (es para practicar).
+    en_plan = nombres_en_el_plan(slug, session) - ({ejemplo} if ejemplo else set())
     faltan = sorted(s for s in sedes if s not in en_plan)
     if faltan:
-        raise SedeFueraDelPlan(faltan)
+        raise SedeFueraDelPlan(faltan, ejemplo)
 
 
 # ─── Precios ─────────────────────────────────────────────────────────────────
@@ -746,6 +757,9 @@ def para_la_pantalla(db, slug: str, *, es_admin: bool, es_duena: bool) -> dict:
 
 def sede_valida(db, sede: str) -> str:
     nombre = normalizar(sede)
+    ejemplo = _ejemplo(db)
+    if ejemplo and nombre == ejemplo:
+        raise Conflicto("La sede de ejemplo es para practicar: no se agrega al plan ni se paga. Usa una sede propia.")
     if not nombre or nombre not in sedes_dibujadas(db):
         raise NoEncontrado("No hay una sede con ese nombre.")
     return nombre

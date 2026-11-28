@@ -127,8 +127,8 @@ export function SedesDeTuPlanDe({ datos, onAgregar }: { datos: SedesDeMiPlan; on
       </div>
       <div className="sp-mut" style={{ marginTop: 4 }} data-planogramas-se-cobran>
         Importante: una sede con un planograma publicado sigue en uso todos los meses, aunque nadie lo toque, y se cobra.
-        Hoy un planograma publicado no se puede retirar desde la app: si quieres dejar de pagar una sede que sólo tiene
-        planogramas, escríbele a RECABRA.
+        Para dejar de pagarla, retíralo en Planogramas › «Distribuir la cara» › «Más» › «Retirar el planograma
+        publicado» (lo hace quien administra); la versión no se borra y se puede volver a publicar.
       </div>
     </div>
   );

@@ -290,6 +290,7 @@ def test_las_rutas_del_encargo_llevan_compuerta(client):
         ("DELETE", "/api/spaces/{space_id}/leases/{lease_id}"),
         ("DELETE", "/api/reservas/{reserva_id}"),
         ("POST", "/api/participaciones/{participacion_id}/cancelar"),
+        ("POST", "/api/planogramas/retirar"),                            # retirar un planograma (2026-11-28)
     }
     for ruta in sorted(bajas):
         assert con.get(ruta) == {exige_plan_para_dar_de_baja}, ruta
@@ -314,7 +315,9 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
 
     duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
     rutas = sorted(_con_compuerta(app))
-    assert len(rutas) == 15, rutas
+    # 15 de contratos y reservas, más «Retirar el planograma publicado»
+    # (2026-11-28), que lleva la de las bajas.
+    assert len(rutas) == 16, rutas
 
     for metodo, path in rutas:
         r = gratis.request(metodo, _url(path), headers=duena)
@@ -423,6 +426,13 @@ SIN_COMPUERTA_PLANOGRAMAS = {
         "quien monta avisa desde el enlace de una versión ya publicada (sin sesión del supermercado)",
     ("POST", "/api/guia/foto"):
         "la foto del montaje, desde el enlace de una versión ya publicada",
+    # «Retirar el planograma publicado» (2026-11-28, decisión del dueño): es
+    # DAR DE BAJA, no guardar algo nuevo. Lleva la compuerta de las bajas
+    # (`exige_plan_para_dar_de_baja`, ver `test_las_rutas_del_encargo…`) y no
+    # pide que la sede esté en el plan: quien quiere dejar de pagarla tiene
+    # que poder retirarlo.
+    ("POST", "/api/planogramas/retirar"):
+        "retirar es dar de baja: lleva la compuerta de las bajas, no la de guardar",
 }
 
 #: Las que el dueño nombró como «guardar un planograma», una por una.

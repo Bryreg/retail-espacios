@@ -632,7 +632,7 @@ async def _sede_fuera_del_plan(_request: Request, exc: _SedeFueraDelPlan):
 
     return JSONResponse(
         status_code=402,
-        content={"detail": str(exc), "sedes": exc.sedes},
+        content={"detail": str(exc), "sedes": exc.sedes, "ejemplo": exc.ejemplo},
         headers={"X-Plan": _PLAN_SEDE, _CABECERA_SEDES: ",".join(quote(s) for s in exc.sedes)},
     )
 

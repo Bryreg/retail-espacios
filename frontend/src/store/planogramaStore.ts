@@ -113,6 +113,8 @@ interface Estado {
   guardarBorrador: (automatico: boolean) => Promise<boolean>;
   publicar: (rigeDesde: string, hasta: string | null) => Promise<{ ok: true; numero: number } | { ok: false; mensaje: string; errores: ProblemaDePlanograma[] }>;
   descartarBorrador: () => Promise<boolean>;
+  /** «Retirar el planograma publicado» (2026-11-28): no pide plan ni sede. */
+  retirarPublicado: () => Promise<boolean>;
   mirar: (v: API.VersionOut | null) => void;
   leerResumen: (sede: string) => Promise<void>;
 }
@@ -335,6 +337,20 @@ export const usePlanograma = create<Estado>()((set, get) => {
         const errores = Array.isArray(r?.cuerpo.errores) ? (r!.cuerpo.errores as ProblemaDePlanograma[]) : [];
         if (r?.code === "version_vieja") set({ guardado: { estado: "version_vieja", mensaje: r.message } });
         return { ok: false, mensaje: r?.message || describeError(e, "No se pudo publicar."), errores };
+      }
+    },
+
+    retirarPublicado: async () => {
+      const s = get();
+      if (!s.abierta || !s.datos) return false;
+      try {
+        const d = await API.retirar(cuerpo());
+        llegaron(d);
+        set({ guardado: QUIETO });
+        return true;
+      } catch (e) {
+        set({ guardado: { estado: "error", mensaje: describeError(e, "No se pudo retirar el planograma.") } });
+        return false;
       }
     },
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
+import { Archive,
   ArrowLeftToLine, ArrowRightToLine, BellRing, BoxSelect, Check, CircleAlert, CircleCheck, Eraser, FileText, GripVertical, History, Lock, Maximize2,
   Minimize2, MoreHorizontal, PenLine, Plus, Redo2, RotateCcw, Send, Trash2, Undo2, Users, Wand2, X,
 } from "lucide-react";
@@ -89,7 +89,7 @@ export function queEsLaCara(d: Pick<API.CaraDelPlanograma, "comercializable" | "
   return !d.comercializable ? "Mueble interno · no se vende" : d.por_participacion ? "Se vende por partes de la cara" : "Se vende entera";
 }
 
-type Pregunta = { tipo: "salir" } | { tipo: "cara"; cara: "A" | "B" } | { tipo: "descartar" } | null;
+type Pregunta = { tipo: "salir" } | { tipo: "cara"; cara: "A" | "B" } | { tipo: "descartar" } | { tipo: "retirar" } | null;
 
 export default function PlanificarCara() {
   const abierta = usePlanograma((s) => s.abierta);
@@ -386,7 +386,7 @@ function Pantalla() {
     setPregunta(null);
     setMensajeDePregunta(null);
     if (p.tipo === "salir") st().cerrar();
-    else void st().abrir({ ...abierta, cara: p.cara });
+    else if (p.tipo === "cara") void st().abrir({ ...abierta, cara: p.cara });
   }
 
   /* ── Lo que se ve ─────────────────────────────────────────────────────────── */
@@ -498,6 +498,11 @@ function Pantalla() {
                         onClick={() => { setMas(false); st().descartarCambios(); }}><RotateCcw {...ICONO} />Descartar mis cambios</button>
                       <button role="menuitem" type="button" className={ITEM_MENU} disabled={!puedeEditar || !hayBorrador}
                         onClick={() => { setMas(false); setPregunta({ tipo: "descartar" }); }}><Trash2 {...ICONO} />Descartar el borrador guardado</button>
+                      {esAdmin && (vigente || programada) && (
+                        // «Retirar el planograma publicado» (2026-11-28): sólo quien administra.
+                        <button role="menuitem" type="button" className={ITEM_MENU} data-retirar-publicado
+                          onClick={() => { setMas(false); setPregunta({ tipo: "retirar" }); }}><Archive {...ICONO} />Retirar el planograma publicado</button>
+                      )}
                       {esAdmin && <QuienPublica onListo={() => setMas(false)} />}
                     </div>
                   )}
@@ -886,7 +891,7 @@ function Pantalla() {
       {guiaDe !== null && datos && (
         <VerGuia versionId={guiaDe.id} mandar={guiaDe.mandar} puedeCompartir={datos.permisos.planificar} onCerrar={() => setGuiaDe(null)} />
       )}
-      {pregunta && pregunta.tipo !== "descartar" && (
+      {pregunta && pregunta.tipo !== "descartar" && pregunta.tipo !== "retirar" && (
         <Dialogo titulo={pregunta.tipo === "salir" ? "¿Salir de esta cara?" : `¿Pasar a la cara ${pregunta.cara}?`} onCerrar={() => { setPregunta(null); setMensajeDePregunta(null); }}>
           <p className="text-sm leading-relaxed text-ink-2">
             {gratis
@@ -904,6 +909,26 @@ function Pantalla() {
                 {gratis ? "Activar el plan" : pregunta.tipo === "salir" ? "Guardar y salir" : "Guardar y cambiar"}
               </button>
             )}
+          </div>
+        </Dialogo>
+      )}
+      {pregunta?.tipo === "retirar" && (
+        <Dialogo titulo="Retirar el planograma publicado" onCerrar={() => setPregunta(null)}>
+          <div className="flex flex-col gap-2 text-sm leading-relaxed text-ink-2" data-dialogo-retirar>
+            <p>
+              La cara {abierta.cara} queda <b className="text-ink-1">«Sin planograma publicado»</b>
+              {vigente ? ` (hoy rige la versión ${vigente.numero})` : ""}.
+            </p>
+            <ul className="list-disc pl-5">
+              <li>La guía de montaje de esa versión deja de mostrarse a quien monta.</li>
+              <li>La versión no se borra: queda en «Versiones» y se puede volver a publicar (queda como borrador).</li>
+              <li>Si era lo único en uso de la sede, la sede deja de contarse en la próxima cuenta de cobro.</li>
+            </ul>
+          </div>
+          <div data-pie-del-dialogo className="mt-3 flex justify-end gap-2">
+            <button type="button" className={BOTON} onClick={() => setPregunta(null)}>Dejarlo publicado</button>
+            <button type="button" className={BOTON_PELIGRO} style={ESTILO_PELIGRO} data-confirmar-retirar
+              onClick={async () => { if (await st().retirarPublicado()) { setPregunta(null); st().decir("Se retiró el planograma publicado: la cara queda sin planograma publicado."); } }}>Sí, retirarlo</button>
           </div>
         </Dialogo>
       )}

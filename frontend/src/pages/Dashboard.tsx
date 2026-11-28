@@ -46,7 +46,7 @@ import "../armazon.css";
 import SyncStatus from "../components/SyncStatus/SyncStatus";
 import AvisoCuentaBanner from "../components/AvisoCuentaBanner";
 import { FilaDelPlan, FranjaDeEjemplo, LineaDeSedeSinPagar, PlanEnAjustes, PlanEnContratos, RotuloSinPagar } from "../components/Plan/PlanEnPantalla";
-import { fueraDelPlan, usePlan, useSedesDelPlan } from "../components/Plan/usePlan";
+import { esEjemploPorSede, fueraDelPlan, usePlan, useSedesDelPlan } from "../components/Plan/usePlan";
 import { usePlanStore } from "../store/planStore";
 // «Activar el plan» (plan gratis): baja recién cuando se abre.
 const ActivarElPlan = lazy(() => import("../components/Plan/ActivarElPlan"));
@@ -1584,7 +1584,7 @@ function SelectorDeSede() {
       <select className="sede-sel" value={sede} aria-label="Sede"
         onChange={(e) => { const v = e.target.value; if (borrador && v !== sede) setPedida(v); else setSede(v); }}>
         {(sedes.includes(sede) ? sedes : [sede, ...sedes]).map((x) => (
-          <option key={x} value={x}>{delPlan?.plan !== "gratis" && fueraDelPlan(delPlan, x) ? `${x} · sin pagar` : x}</option>
+          <option key={x} value={x}>{delPlan?.plan !== "gratis" && fueraDelPlan(delPlan, x) && !esEjemploPorSede(delPlan, x) ? `${x} · sin pagar` : x}</option>
         ))}
       </select>
       {/* Cuál de cuántas y cuántos muebles tiene: el selector lista TODAS las

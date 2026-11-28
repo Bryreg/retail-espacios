@@ -87,12 +87,19 @@ export function useSedesDelPlan(): SedesDeMiPlan | null {
   return sedes;
 }
 
-/** ¿Esa sede está fuera del plan? (`false` si no hay regla, si es la de
- *  ejemplo o si no se sabe). */
+/** ¿Esa sede está fuera del plan? (`false` si no hay regla o si no se sabe;
+ *  la de ejemplo, con la regla, siempre está fuera). */
+/** ¿Es la sede de ejemplo (con la regla del cobro por sede)? */
+export function esEjemploPorSede(sedes: SedesDeMiPlan | null, sede: string | null | undefined): boolean {
+  return !!(sedes?.aplica && sede && sedes.sede_de_ejemplo && sede.trim().toUpperCase() === sedes.sede_de_ejemplo);
+}
+
 export function fueraDelPlan(sedes: SedesDeMiPlan | null, sede: string | null | undefined): boolean {
   if (!sedes?.aplica || !sede) return false;
   const nombre = sede.trim().toUpperCase();
-  if (sedes.sede_de_ejemplo && nombre === sedes.sede_de_ejemplo) return false;
+  // La sede de ejemplo (2026-11-28): con la regla, nunca está en el plan
+  // (es para practicar; no guarda nada nuevo ni se paga).
+  if (sedes.sede_de_ejemplo && nombre === sedes.sede_de_ejemplo) return true;
   const fila = sedes.sedes?.find((s) => s.sede === nombre);
   return !fila?.en_plan;
 }

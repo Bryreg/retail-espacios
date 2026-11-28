@@ -20,7 +20,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
   OPERADORA, SECRETO_DE_EVENTOS_E2E, SLUG_SEDES, URL_SEDES, cabecera, entrarConCuenta, fundar, hoyEnColombia, invitar,
-  plano, sesionDeCuenta, venderEntera, type Mueble, type SesionDeCuenta,
+  plano, sesionDeCuenta, slugUnico, venderEntera, type Mueble, type SesionDeCuenta,
 } from "./sembrar";
 
 test.use({ baseURL: URL_SEDES });
@@ -188,4 +188,64 @@ test("cobro por sede: pagar una sede sin perder lo armado, quién ve qué, «Sed
   const rep = await (await request.get("/api/clientes/mi-reporte-plataforma", { headers: cabecera(duenia) })).json();
   expect(rep.accesos.lineas.map((l: { accion: string }) => l.accion)).toEqual(expect.arrayContaining(["sedes_contadas", "sedes_del_plan"]));
   await consola.context().close();
+});
+
+
+test("retirar el planograma publicado (deja la sede sin uso) y la sede de ejemplo no se paga ni guarda", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const slug = slugUnico("rt");
+  const duenia = await fundar(request, slug, `Mercado ${slug}`, `ana@${slug}.example`);
+  const muro: Mueble = { id: "f-NORTE-INT-01", code: "INT-01", sede: "NORTE", type: "metro", label: "INT-01",
+    cx: 2, cz: 2, rotY: 0, w: 1, d: 1, h: 0.05, color: "#818cf8" };
+  await plano(request, duenia, "NORTE", [{ ...muro, rentable: false } as Mueble]);
+  const operadora = await entrarConCuenta(request, OPERADORA);
+  expect((await request.post(`/api/plataforma/clientes/${slug}/plan/activar`, { headers: cabecera(operadora), data: {
+    referencia_pago: "TRF-E2E-2", sede: "NORTE", suscripcion: { modo: "manual", valor_cop: 490000, unidad: "sede_mes", cantidad: 1 } } })).status()).toBe(200);
+  // Un planograma publicado en NORTE (por la API, como lo deja «Publicar»).
+  const d = await (await request.post("/api/planogramas/destinos", { headers: cabecera(duenia),
+    data: { sede: "NORTE", nombre: "Lácteos", tipo: "categoria", color: "d1" } })).json();
+  const base = { sede: "NORTE", fixture_id: "f-NORTE-INT-01", cara: "A" };
+  expect((await request.put("/api/planogramas/borrador", { headers: cabecera(duenia), data: { ...base, version: 0,
+    piezas: [{ destino_id: d.id, pb: 4000, vertices: [[0, 0], [0.4, 0], [0.4, 1], [0, 1]] }] } })).status()).toBe(200);
+  expect((await request.post("/api/planogramas/publicar", { headers: cabecera(duenia),
+    data: { ...base, version: 1, rige_desde: hoyEnColombia() } })).status()).toBe(200);
+  const usoDeNorte = async () => ((await (await request.get("/api/clientes/mi-plan/sedes", { headers: cabecera(duenia) })).json())
+    .sedes as { sede: string; en_uso?: { planogramas: number } | null }[]).find((x) => x.sede === "NORTE")?.en_uso ?? null;
+  expect((await usoDeNorte())?.planogramas).toBe(1);
+
+  // ── «Más» › «Retirar el planograma publicado» ───────────────────────────
+  await sesionDeCuenta(page, duenia, "NORTE");
+  await page.goto("/plano/caras");
+  await page.locator("[data-cara-de-la-lista='INT-01'] [data-abrir-cara]").first().click();
+  await expect(page.locator("[data-planificar-cara]")).toBeVisible();
+  await page.locator("[data-mas]").click();
+  await page.locator("[data-retirar-publicado]").click();
+  const dialogo = page.getByRole("dialog", { name: "Retirar el planograma publicado" });
+  await expect(dialogo).toContainText("«Sin planograma publicado»");
+  await expect(dialogo).toContainText("La guía de montaje de esa versión deja de mostrarse a quien monta.");
+  await expect(dialogo).toContainText("se puede volver a publicar");
+  await expect(dialogo).toContainText("la sede deja de contarse en la próxima cuenta de cobro");
+  expect(await graves(page, "[data-dialogo-retirar]")).toEqual([]);
+  await dialogo.locator("[data-confirmar-retirar]").click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(page.locator("[data-estado-del-planograma]")).not.toContainText("vigente");
+  await expect.poll(usoDeNorte).toBeNull();
+
+  // ── La sede de ejemplo: para practicar; no se agrega ni guarda ─────────
+  const sedes = await (await request.get("/api/clientes/mi-plan/sedes", { headers: cabecera(duenia) })).json();
+  const ejemplo: string = sedes.sede_de_ejemplo;
+  expect(ejemplo).toBeTruthy();
+  expect(sedes.sedes.map((x: { sede: string }) => x.sede)).not.toContain(ejemplo);
+  expect((await request.post("/api/clientes/mi-plan/sedes/solicitud", { headers: cabecera(duenia), data: { sede: ejemplo } })).status()).toBe(409);
+  const r = await request.post("/api/planogramas/destinos", { headers: cabecera(duenia), data: { sede: ejemplo, nombre: "X", tipo: "categoria", color: "d1" } });
+  expect(r.status()).toBe(402);
+  expect((await r.json()).detail).toContain("para practicar");
+  const ej = await (await page.context().browser()!.newContext({ baseURL: URL_SEDES, locale: "es-CO", timezoneId: "America/Bogota", viewport: { width: 1440, height: 900 } })).newPage();
+  await sesionDeCuenta(ej, duenia, ejemplo);
+  await ej.goto("/contratos");
+  const linea = ej.locator("[data-sede-de-ejemplo-sin-guardar]");
+  await expect(linea).toContainText("es para practicar");
+  await expect(linea).not.toContainText("$");
+  expect(await graves(ej, "[data-sede-de-ejemplo-sin-guardar]")).toEqual([]);
+  await ej.context().close();
 });
