@@ -4,7 +4,19 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-27 (segunda): **el repositorio de GitHub pasó a privado y el CI gasta
+Última actualización: 2026-11-27 (tercera): **cobro por sede, programado y APAGADO**
+(`COBRO_POR_SEDE`). El dueño pagaba una sede al activar y después hacía contratos en tres: la
+cantidad quedaba fija en la suscripción. Encendido, cada sede se paga por **mes calendario**; una
+sede fuera del plan no guarda contratos, reservas ni planogramas (se arman y se ve el total) y sale
+«Agregar la sede X a tu plan» (en línea al instante o por transferencia; hasta el 15 el mes
+completo, desde el 16 la mitad; también al activar, que pasa a ser agregar LA sede desde la que se
+activa); RECABRA cuenta las sedes en uso al empezar el mes, con constancia en el reporte de
+transparencia, y deja la cuenta PROPUESTA para la operadora; el 20 % se calcula con las sedes en uso
+de cada cuenta. Los clientes sin fila de plan y los de precio acordado siguen como hoy. Se enciende
+cuando la política publicada lo diga (texto propuesto entregado al dueño, sin tocar los legales).
+Ver *Cobro por sede (2026-11-27)*.
+
+Antes, ese mismo día (segunda): **el repositorio de GitHub pasó a privado y el CI gasta
 menos minutos.** Una revisión de lo expuesto encontró el repositorio PÚBLICO: los respaldos cifrados
 de todas las bases (artefactos de `respaldo.yml`, 14 días) los podía bajar cualquier cuenta de
 GitHub, y estaban a la vista el código, las auditorías, `docs/operacion.md` y los logs de las tareas
@@ -1096,7 +1108,12 @@ una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `
 `exige_plan_para_dar_de_baja`) de `app/plan.py`: en plan gratis contesta 402 con `X-Plan: gratis`.
 Toda ruta que GUARDA un planograma (borrador, publicar, destinos, quién publica) declara
 `exige_plan_pago_para_planogramas` (desde el 2026-11-26; pide `require_auth`, porque el equipo
-también planifica). `tests/test_compuerta_del_plan.py` recorre las rutas y falla si aparece una que
+también planifica). **Con el cobro por sede** (2026-11-27, `COBRO_POR_SEDE`), las tres que
+GUARDAN (no la de baja) marcan además la sesión del pedido (`cobro_por_sede.marcar`) y, al guardar,
+un contrato, una reserva, una participación o un planograma de una sede fuera del plan frena con
+402 `X-Plan: sede` (`before_flush` de esa sesión): una ruta nueva con la compuerta queda cubierta
+sin saber de dónde sale la sede. `exigir_plan_pago(cliente, db=db)` hace lo mismo en el camino
+directo (la nota del espacio). `tests/test_compuerta_del_plan.py` recorre las rutas y falla si aparece una que
 escribe contratos sin compuerta ni excusa escrita en `SIN_COMPUERTA`, o una que escribe planogramas
 sin la suya ni excusa en `SIN_COMPUERTA_PLANOGRAMAS`. La integración con el ERP: generar una llave y
 toda la API con llave salvo `GET /estado` contestan el mismo 402 en gratis (`routers/integracion.py`).
@@ -2068,6 +2085,75 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Cobro por sede (2026-11-27)
+
+Decisión del dueño (2026-11-27), con los dibujos aprobados (`1`, `2a/2b`, `3a/3b`, `4a/4b/4c`, `5`,
+`6`, `7`) y un cambio: **el período es el mes calendario** (los dibujos decían «del 27 al 26»; «la
+mitad» es el día 15). Todo detrás de **`COBRO_POR_SEDE`** (mismos valores que `CHAT_DE_SERVICIO`,
+`render.yaml` con `sync: false`): apagado, app, consola, cuentas y activación son las de antes.
+
+**La regla** (`services/cobro_por_sede.py`, tablas en `models/sedes_del_plan.py`, del registro):
+
+1. Una sede está **en el plan** de un mes si entró en la cuenta de ese mes o se agregó durante el
+   mes (`sedes_del_plan`, por mes). Los primeros 5 días, mientras la cuenta del mes no se contó,
+   siguen las del mes anterior; pasados, sin cuenta no guarda (nunca gratis en silencio).
+2. Fuera del plan **no se guarda** un contrato, una reserva (también la de participación), una
+   participación ni un planograma (borrador, publicar, destinos): ver la compuerta en *Reglas
+   duras*. `?validar=1` sigue; dibujar sigue libre. La sede de ejemplo no se frena ni se cobra.
+3. **Agregar** (`POST /clientes/mi-plan/sedes/pago-en-linea` y `…/solicitud`, sólo el dueño):
+   hasta el 15 inclusive, el mes completo; desde el 16, el 50 % (redondeo hacia abajo). En línea es
+   un pago nuevo de Wompi (`concepto="sede"`, mismo cuidado de firma, monto, moneda y ambiente,
+   idempotente por el UPDATE condicionado y por `pago_en_linea_id` único) y **abre otra pestaña**
+   para no perder lo armado; por transferencia queda pedida y la operadora la agrega al ver el pago.
+   En plan gratis, con la regla, **activar es agregar la sede en uso** (decisión de la sesión, como
+   consecuencia de la regla): la suscripción queda por sede con cantidad 1; el camino viejo de
+   «todas las sedes dibujadas» contesta 409; la consola, al activar, pide la sede (o toma la que
+   pidió el dueño).
+4. Lo pagado no se devuelve (nada lo borra; borrar la sede sólo lo marca en la papelera).
+5. **En uso** = contratos no cancelados ni reemplazados que no terminaron (vigentes o por empezar),
+   reservas vivas sin caducar, planogramas con una versión publicada. Un planograma publicado deja
+   la sede en uso para siempre: **hoy no hay forma de retirarlo** (sigue vigente la última versión
+   aunque venza su «hasta»); «Sedes de tu plan» lo dice.
+6. **La cuenta PROPUESTA** (`cuentas_propuestas`): la vuelta de mantenimiento (arranque y cada 12 h)
+   cuenta, por `sesion_de_paso` y en sólo lectura, las sedes en uso de cada cliente con la regla que
+   no tenga la del mes, y deja la propuesta con el detalle por sede; sus sedes entran al plan del
+   mes. Constancia: `bitacora_plataforma` `sedes_contadas` (y `sedes_del_plan` al abrir la consola,
+   `sede_agregada`), con rama en `plataforma_reporte._accesos_del_cliente` y texto en el reporte
+   del cliente. Sin sedes en uso sale `sin_cobro`, $ 0. La operadora la emite afuera y la registra
+   («Registrar la cuenta emitida» → `cobranza.emitir_factura` con el total y el descuento por
+   transferencia) o la descarta (sus sedes salen del plan). El primer mes de la regla no se cuenta.
+7. **El 20 %** se calcula en cada cuenta con las sedes en uso; la sede agregada a mitad de mes paga
+   el precio normal; con más de 10 en el plan, la siguiente se cotiza («Pedir cotización»).
+8. **Identidad** = (supermercado, NOMBRE): el modelo no tiene un id de sede estable
+   (`layout_snapshots.id` cambia al restaurar de la papelera y SQLite puede reusarlo). Renombrar
+   mueve lo pagado al nombre nuevo; la papelera lo marca (no cuenta) y restaurar lo desmarca; una
+   sede nueva con el nombre de una que está en la papelera paga. Filas filtradas por la fundación.
+9. **Quién entra**: la primera vez se decide y se escribe (`reglas_cobro_por_sede`): sin fila de plan
+   no entra; con suscripción que no es por sede, mensual y a precio de lista, no entra; si no,
+   entra. Si la operadora guarda la suscripción y la regla la puso el sistema, se vuelve a decidir.
+   La operadora la cambia en Cobros › «Sedes del plan», con motivo.
+10. **Al encender**, el primer pedido del cliente deja en el plan del mes lo que está en uso
+    (`al_encender`); ese mes no se cuenta.
+11. **Planilla**: todo o nada; el 402 nombra las sedes que faltan.
+12. **Roles**: `GET /clientes/mi-plan/sedes` arma lo que ve cada uno (trabajador: sólo qué sede está;
+    administrador: uso y a quién pedírselo; dueño: precios, lo pagado y la próxima cuenta).
+
+**La pantalla**: `components/Plan/AgregarSede.tsx` (lazy; lo abren `sedeSinPagar` antes de mandar en
+Contratos y Planogramas y el interceptor ante `X-Plan: sede`), la línea en Contratos, Planogramas y
+el Inicio, «sin pagar» en el selector, «Sedes de tu plan» y la cuenta con un renglón por sede en
+Suscripción (`components/suscripcion/SedesDeTuPlan.tsx`), la vuelta del pago con la sede, y en la
+consola `components/plataforma/sedes-del-plan.tsx` (abrirlo LEE la base del cliente).
+
+**Pruebas**: `tests/test_cobro_por_sede.py` (23, una o más por regla), dos más en
+`test_compuerta_del_plan.py`; `scripts/probar-cobro-por-sede.mjs`; E2E `cobro-por-sede.e2e.ts`
+contra un SEXTO servidor (`E2E_SEDES=1`, puerto +500; `app_e2e.py` suma una ruta de PRUEBA para
+mover el primer mes de la regla).
+
+**Lo que falta, del dueño**: publicar la política con el texto propuesto (lectura nueva → versión
+nueva) y corregir los términos §5; decidir si la sede de ejemplo debe frenarse; cómo se retira un
+planograma publicado; espacios viejos sin sede (hoy: frena, «escríbele a RECABRA»); restaurar de la
+papelera una sede en un mes en que no se pagó revive sus contratos sin cobrarla ese mes.
 
 ### Planogramas e integración, del plan pago (2026-11-26)
 
