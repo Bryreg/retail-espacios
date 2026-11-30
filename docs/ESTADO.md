@@ -4,7 +4,22 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-27 (tercera): **cobro por sede, programado y APAGADO**
+Última actualización: 2026-11-30: **Política de datos 2026-11-v6** — una sola versión para las tres
+cosas que estaban apagadas esperándola, cada una «cuando esté habilitada»: el chat de servicio al
+cliente (2.8: qué se guarda, quién lo ve, cuánto tiempo), los datos que llegan del ERP (2.9, con el
+supermercado como responsable y RECABRA como encargado, 5.2; las llaves, en la 10) y el cobro por
+sede (2.6, 3.7 y 5.3 a bis: RECABRA cuenta las sedes en uso leyendo la base del cliente sólo para
+eso, con constancia en el reporte de transparencia). Los plazos (sección 6) dicen lo que el sistema
+hace hoy: se guardan mientras la cuenta esté activa y se borran con ella; el plazo máximo queda como
+nota al abogado. «Resumen» pasó a ser el 2.10. Texto aprobado por el dueño («Publica la v6»);
+vuelve a pedir la aceptación en el próximo ingreso. `VERSION_POLITICA = "2026-11-v6"`; las dos
+copias, idénticas. El chat muestra ahora «No envíes contraseñas, claves ni los datos completos de
+una tarjeta…», que es lo que hace cierta la frase de la política (hay una prueba que los ata).
+**Desde esta versión los tres interruptores se pueden encender** (`CHAT_DE_SERVICIO`,
+`INTEGRACION_ERP`, `COBRO_POR_SEDE`): falta sólo que el dueño cargue las variables en Render. Los
+términos siguen en borrador.
+
+Antes, el 2026-11-27 (tercera): **cobro por sede, programado y APAGADO**
 (`COBRO_POR_SEDE`). El dueño pagaba una sede al activar y después hacía contratos en tres: la
 cantidad quedaba fija en la suscripción. Encendido, cada sede se paga por **mes calendario**; una
 sede fuera del plan no guarda contratos, reservas ni planogramas (se arman y se ve el total) y sale
@@ -12,8 +27,8 @@ sede fuera del plan no guarda contratos, reservas ni planogramas (se arman y se 
 completo, desde el 16 la mitad; también al activar, que pasa a ser agregar LA sede desde la que se
 activa); RECABRA cuenta las sedes en uso al empezar el mes, con constancia en el reporte de
 transparencia, y deja la cuenta PROPUESTA para la operadora; el 20 % se calcula con las sedes en uso
-de cada cuenta. Los clientes sin fila de plan y los de precio acordado siguen como hoy. Se enciende
-cuando la política publicada lo diga (texto propuesto entregado al dueño, sin tocar los legales).
+de cada cuenta. Los clientes sin fila de plan y los de precio acordado siguen como hoy. La política lo dice
+desde la 2026-11-v6 (2026-11-30): se enciende cargando la variable en Render.
 Ver *Cobro por sede (2026-11-27)*.
 
 Antes, ese mismo día (segunda): **el repositorio de GitHub pasó a privado y el CI gasta
@@ -730,7 +745,7 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
 - **Quiere un chat de servicio al cliente dentro de RECABRA, con adjuntos** (para el comprobante de
   pago y la ayuda). **Dibujos aprobados, programado y APAGADO** (rama local `chat-local`, ver *Chat
   de servicio al cliente con adjuntos* en «Qué está hecho»): sólo el dueño del supermercado escribe;
-  se enciende con `CHAT_DE_SERVICIO=1` cuando la política publicada lo diga (`docs/operacion.md`
+  se enciende con `CHAT_DE_SERVICIO=1`; la política lo dice desde la 2026-11-v6 (`docs/operacion.md`
   §19). Falta del lado del dueño: aprobar con el abogado el párrafo de la política (el plazo de
   conservación está sin decidir) y cargar la variable.
 - **Se va a ofrecer pago en línea con Wompi, además de la transferencia.** La cuenta de Wompi la crea
@@ -2375,9 +2390,9 @@ por el chat» y la bandeja «Mensajes» de la consola. **Programado y APAGADO.**
 **El interruptor.** `CHAT_DE_SERVICIO` en `1`/`true`/`si`/`sí`/`on` lo enciende (`render.yaml`,
 `sync: false`). Apagado, la app y la consola son exactamente las de antes y TODAS las rutas del chat
 contestan 404 a toda sesión válida, antes de mirar el rol (`routers/chat.py`, dependencia del
-router; sin sesión, el 401 de siempre, como pide `test_montaje_enlace`). Se enciende
-cuando la política publicada diga qué se guarda del chat (párrafo propuesto, sin tocar los textos
-legales; `docs/operacion.md` §19).
+router; sin sesión, el 401 de siempre, como pide `test_montaje_enlace`). La política dice qué
+se guarda del chat desde la 2026-11-v6 (2026-11-30): se enciende cargando la variable
+(`docs/operacion.md` §19).
 
 **Quién.** Sólo el dueño (membresía `owner`, `require_owner`): un administrador y un trabajador
 reciben 403 y no ven «Ayuda» (la pantalla ni pide el pedazo con su rol). La operadora, por
@@ -5746,9 +5761,9 @@ suites de cobranza contra un Postgres 16 descartable (ver *Cobro de la suscripci
 `space_faces` (designación explícita de la cara del mueble).
 
 **Reglas duras nuevas:**
-- `VERSION_POLITICA = "2026-11-v5"` (`models/consentimiento.py`; `2026-09-v2` en Fase
+- `VERSION_POLITICA = "2026-11-v6"` (`models/consentimiento.py`; `2026-09-v2` en Fase
   7 Parte C, `2026-10-v3` en la auditoría de privacidad del 2026-10-30, `2026-11-v4` en el
-  recorrido de los manuales del 2026-11-20, `2026-11-v5` con el pago en línea por Wompi el
+  recorrido de los manuales del 2026-11-20, `2026-11-v6` con el chat, el ERP y el cobro por sede el 2026-11-30, `2026-11-v5` con el pago en línea por Wompi el
   2026-11-27) — debe coincidir con el encabezado de `docs/legal/politica-datos.md`,
   y `frontend/src/legal/politica-datos.md` es copia byte a byte (test lo fija).
   El historial de versiones vive en §11 de la política ("Vigencia y

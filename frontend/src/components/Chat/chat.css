@@ -125,6 +125,7 @@
 .chat-adjunto b { font-size: var(--t-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-adjunto span { font-size: var(--t-2xs); color: var(--ink-3); }
 
+.chat-cuidado { flex: none; margin: 0; padding: 8px 16px; font-size: var(--t-2xs); line-height: 1.45; color: var(--ink-3); }
 .chat-redactar { flex: none; border-top: 1px solid var(--line); padding: 12px 16px 4px; display: flex; flex-direction: column; gap: 8px; }
 .chat-redactar textarea {
   width: 100%;

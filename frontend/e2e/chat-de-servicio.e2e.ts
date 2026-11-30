@@ -71,6 +71,8 @@ test("chat: el dueño manda el comprobante, la operadora responde y lo resuelve,
   await expect(comprobante).toContainText("Abre el chat de Ayuda para que adjuntes el comprobante: PDF o imagen, hasta 5 MB.");
   await comprobante.getByRole("button", { name: "Enviar el comprobante por el chat" }).click();
   const dialogo = page.getByRole("dialog", { name: "Servicio al cliente de RECABRA" });
+  // La política (2.8) dice que RECABRA le pide al usuario no enviar esto por el chat.
+  await expect(dialogo.locator("[data-aviso-de-cuidado]")).toContainText("No envíes contraseñas, claves ni los datos completos de una tarjeta");
   await expect(dialogo).toBeVisible();
   await expect(dialogo).toContainText("Respondemos de lunes a viernes, de 8:00 a. m. a 5:00 p. m.");
   await expect(dialogo.locator("[data-va-con-cuenta]")).toContainText(numero);

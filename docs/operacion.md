@@ -912,9 +912,9 @@ exactamente las de antes: no aparece «Ayuda», ni «Enviar el comprobante por e
 |---|---|
 | `CHAT_DE_SERVICIO` | `1` lo enciende (también valen `true`, `si`, `sí`, `on`). Vacía, borrada o cualquier otro valor: apagado. |
 
-Guarda; Render reinicia el servicio (no hace falta reconstruir). **Enciéndelo cuando la política de
-datos publicada diga qué se guarda del chat y de los adjuntos, quién lo ve y por cuánto tiempo**: el
-párrafo propuesto está para que lo apruebes con el abogado. Apagarlo no borra nada: los mensajes
+Guarda; Render reinicia el servicio (no hace falta reconstruir). **La política de datos lo dice desde la versión
+2026-11-v6 (2026-11-30)**, punto 2.8: qué se guarda del chat y de los adjuntos, quién lo ve y por
+cuánto tiempo. Ya se puede encender. Apagarlo no borra nada: los mensajes
 quedan guardados y vuelven a verse al encenderlo.
 
 ### Cómo se usa la bandeja (Consola › Mensajes)
@@ -977,9 +977,10 @@ las direcciones de la API contestan «no existe».
 |---|---|
 | `INTEGRACION_ERP` | `1` la enciende (también valen `true`, `si`, `sí`, `on`). Vacía, borrada o cualquier otro valor: apagada. |
 
-Guarda; Render reinicia el servicio. **Enciéndela cuando la política de datos y los términos digan
-lo que hace falta** (el NIT de proveedores que son personas naturales, los datos que llegan del ERP,
-quién responde por la llave): el texto propuesto está para que lo apruebes con el abogado. Apagarla
+Guarda; Render reinicia el servicio. **La política de datos lo dice desde la versión
+2026-11-v6 (2026-11-30)**, puntos 2.9, 5.2 y 10 (el NIT de proveedores que son personas naturales,
+los datos que llegan del ERP, las llaves): ya se puede encender. Los términos (uso de la API,
+custodia de la llave) siguen en borrador. Apagarla
 no borra nada: las llaves, los productos, las ventas y las respuestas de los cobros quedan guardados
 y vuelven a usarse al encenderla. Se enciende para todos los supermercados a la vez; **es del plan
 pago** (2026-11-26, decisión del dueño: va incluida, sin costo aparte): en plan gratis la tarjeta se
@@ -1037,8 +1038,8 @@ mismo código no hereda ninguna.
 
 ## 21. El cobro por sede (2026-11-27)
 
-**Encender.** Cuando la política publicada diga que RECABRA cuenta las sedes en uso para cobrar
-(texto propuesto entregado al dueño): en Render → *Environment*, `COBRO_POR_SEDE=1` (también
+**Encender.** La política publicada dice que RECABRA cuenta las sedes en uso para cobrar desde la
+versión 2026-11-v6 (2026-11-30, punto 5.3 a bis): en Render → *Environment*, `COBRO_POR_SEDE=1` (también
 `true`, `si`, `on`). Hace falta el precio por sede (`PLAN_PRECIO_COP`, `PLAN_PRECIO_UNIDAD=sede_mes`;
 para el en línea, las variables de §18). Apagar: borrar la variable; lo pagado queda guardado.
 

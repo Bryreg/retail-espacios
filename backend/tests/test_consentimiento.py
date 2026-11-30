@@ -459,10 +459,11 @@ def test_la_constante_es_la_version_de_la_revision_de_privacidad():
     """El literal se afirma acá y en NINGÚN otro test: el resto compara contra
     la constante importada. (Fase 7 la subió a "2026-09-v2"; la revisión de
     privacidad de la auditoría pre-lanzamiento, a "2026-10-v3"; el recorrido de
-    los manuales, a "2026-11-v4"; el pago en línea con Wompi, a "2026-11-v5".)"""
+    los manuales, a "2026-11-v4"; el pago en línea con Wompi, a "2026-11-v5"; el chat, la integración
+    con el ERP y el cobro por sede, a "2026-11-v6".)"""
     from app.models.consentimiento import VERSION_POLITICA
 
-    assert VERSION_POLITICA == "2026-11-v5"
+    assert VERSION_POLITICA == "2026-11-v6"
 
 
 def test_el_encabezado_y_el_versionado_de_la_politica_traen_la_version_vigente():
@@ -486,9 +487,13 @@ def test_el_encabezado_y_el_versionado_de_la_politica_traen_la_version_vigente()
     )
     assert linea is not None, "falta la fila de esta versión en el historial"
     bajo = linea.lower()
-    # La vigente (2026-11-v5) dice qué cambió y que vuelve a pedir la aceptación.
+    # La vigente (2026-11-v6) dice qué cambió y que vuelve a pedir la aceptación.
     assert "re-consentimiento" in bajo
-    assert "wompi" in bajo and "pago en línea" in bajo
+    assert "chat" in bajo and "erp" in bajo and "cobro por sede" in bajo
+    # La v5 sigue en el historial con lo que cambió: es lo que aceptaron sus filas.
+    v5 = next((l for l in versionado.splitlines() if l.startswith("| **2026-11-v5**")), None)
+    assert v5 is not None, "se borró la fila de la 2026-11-v5 del historial"
+    assert "wompi" in v5.lower() and "pago en línea" in v5.lower()
     # La v4 sigue en el historial con lo que cambió: es lo que aceptaron sus filas.
     v4 = next((l for l in versionado.splitlines() if l.startswith("| **2026-11-v4**")), None)
     assert v4 is not None, "se borró la fila de la 2026-11-v4 del historial"
@@ -550,3 +555,17 @@ def test_mi_export_devuelve_la_version_vigente(client):
     r = client.get("/api/clientes/mi-export", headers=cab)
     assert r.status_code == 200, r.text
     assert r.json()["version_politica"] == VERSION_POLITICA
+
+
+def test_la_politica_no_promete_un_aviso_que_el_chat_no_muestra():
+    """La 2026-11-v6 dice que RECABRA «le pide al usuario no enviar» por el
+    chat contraseñas, claves ni datos completos de tarjetas. Eso es cierto
+    sólo mientras el panel del chat muestre ese aviso: si alguien lo quita, la
+    política queda prometiendo algo que la pantalla no hace."""
+    from pathlib import Path
+
+    _fuente, _copia, texto = _texto_politica()
+    assert "le pide al usuario no enviarlos" in texto
+    raiz = Path(__file__).resolve().parents[2]
+    panel = (raiz / "frontend" / "src" / "components" / "Chat" / "PanelDeChat.tsx").read_text(encoding="utf-8")
+    assert "No envíes contraseñas, claves ni los datos completos de una tarjeta" in panel
