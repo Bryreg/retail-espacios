@@ -206,7 +206,7 @@ import { useUnidadDePlata } from "../components/Supervisar/useUnidadDePlata";
 // «Bajo tarifa» (el contrato al mes contra la tarifa): lo cuenta `kpis`, que
 // corre también con Vender abierto, así que vive en `utils/meses`, no en la
 // plata de Supervisar.
-import { bajoLaTarifa, renovacionDe } from "../utils/meses";
+import { bajoLaTarifa, renovacionDe, unMesDesde } from "../utils/meses";
 import { hoyEnColombia } from "../utils/canon";
 import {
   DIAS_SIN_MONTAR_EN_ROJO, SECCION_DE_PARTICIPACIONES, avisoPorClave, contarPorGrupo, cuentaDelBadge,
@@ -6274,16 +6274,15 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
      sin dejar la pantalla en un estado que después hay que acordarse de
      deshacer. El filtro de texto del plano sigue vivo, en Supervisar. */
   /** El periodo que contesta el plano, UNO POR PANTALLA (rediseño UX 2026-10,
-   *  etapa 4): Contratos pregunta «¿para qué fechas?» y arranca en treinta
-   *  días; Indicadores (Supervisar) e Inicio hablan de hoy. Eran uno solo para
+   *  etapa 4): Contratos pregunta «¿para qué fechas?» y arranca en un mes
+   *  justo; Indicadores (Supervisar) e Inicio hablan de hoy. Eran uno solo para
    *  las dos pestañas y se lo ponía la primera que se abría; con el armazón la
    *  aplicación abre en el Inicio, y el contrato —que congela sus fechas al
    *  montarse— arrancaba en «hoy → hoy». Cada pantalla guarda el suyo. */
   const [rangoVender, setRangoVender] = useState<DateRange>(() => {
+    // Un mes justo (el atajo «1 mes»), no «hoy + 30 días», que son 31.
     const from = new Date();
-    const to = new Date(from);
-    to.setDate(to.getDate() + 30);
-    return { from, to };
+    return { from, to: unMesDesde(from) };
   });
   const [rangoSupervisar, setRangoSupervisar] = useState<DateRange>(() => hoyComoRango());
   const mapRange: DateRange | null = modoEfectivo === "vender" ? rangoVender : rangoSupervisar;

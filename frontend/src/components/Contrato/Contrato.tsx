@@ -20,7 +20,7 @@ import { fullSpaceCode } from "../../types/espacio";
 import { fusionarEstadoComercial } from "../../utils/estadoComercial";
 import { nombreDeMueble } from "../../utils/nomenclatura";
 import { modoPorDefecto, numeroDePrecio, precioTecleado, textoDePrecio, textoDePrecioExacto, valoresDeLista } from "../../utils/precioDeLista";
-import { meses, sumarDias, sumarMeses, textoDeMeses } from "../../utils/meses";
+import { meses, sumarDias, sumarMeses, textoDeMeses, unMesDesde } from "../../utils/meses";
 import { pbDeTexto, pct } from "../../utils/participaciones";
 import {
   avisoDeCortes, claveDeProveedor, correoAlCambiarDeProveedor, correoDelProveedorQueQueda, estadoSinElPropio,
@@ -233,10 +233,10 @@ const RELLENADO = /^(Proveedor nuevo|Falta el proveedor|Falta el valor)/i;
  *  Prellenar es deliberado: reescribir dos fechas a mano era el paso que más se
  *  equivocaba, y una pantalla en blanco tampoco dice qué hacer primero. */
 function rangoPorDefecto(): DateRange {
+  // Un mes justo, como el atajo «1 mes»: con «hoy + 30 días» eran 31 días
+  // («1 mes y 1 día») y el total no coincidía con el precio «al mes».
   const hoy = new Date();
-  const to = new Date(hoy);
-  to.setDate(to.getDate() + 30);
-  return { from: hoy, to };
+  return { from: hoy, to: unMesDesde(hoy) };
 }
 
 /** Los días de corte de un cobro por % de las ventas: el último día de cada
