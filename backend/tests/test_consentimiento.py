@@ -562,6 +562,8 @@ def test_la_politica_no_promete_un_aviso_que_el_chat_no_muestra():
     chat contraseñas, claves ni datos completos de tarjetas. Eso es cierto
     sólo mientras el panel del chat muestre ese aviso: si alguien lo quita, la
     política queda prometiendo algo que la pantalla no hace."""
+    from pathlib import Path
+
     _fuente, _copia, texto = _texto_politica()
     assert "le pide al usuario no enviarlos" in texto
     raiz = Path(__file__).resolve().parents[2]
