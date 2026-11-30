@@ -23,6 +23,8 @@ const PUERTO_CHAT = Number(process.env.E2E_PORT_CHAT || PUERTO + 300);
 const PUERTO_ERP = Number(process.env.E2E_PORT_ERP || PUERTO + 400);
 /** El del cobro por sede encendido: `servidor.mjs`. */
 const PUERTO_SEDES = Number(process.env.E2E_PORT_SEDES || PUERTO + 500);
+/** El del conector Siesa encendido, contra un Siesa simulado: `servidor.mjs`. */
+const PUERTO_SIESA = Number(process.env.E2E_PORT_SIESA || PUERTO + 600);
 
 export default defineConfig({
   testDir: ".",
@@ -106,6 +108,17 @@ export default defineConfig({
       cwd: "..",
       env: { E2E_SEDES: "1" },
       url: `http://127.0.0.1:${PUERTO_SEDES}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+    // El del conector Siesa encendido (Siesa simulado): otra base, otro puerto.
+    {
+      command: "node e2e/servidor.mjs",
+      cwd: "..",
+      env: { E2E_SIESA: "1" },
+      url: `http://127.0.0.1:${PUERTO_SIESA}/api/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       stdout: "ignore",

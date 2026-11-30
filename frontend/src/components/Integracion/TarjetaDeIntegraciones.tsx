@@ -24,7 +24,12 @@ import "./integracion.css";
  * el plan». Las llaves de antes (quien bajó de pago a gratis) se ven, dicen que
  * no sirven hasta volver a pago, y se pueden revocar.
  */
-export default function TarjetaDeIntegraciones({ titulo }: { titulo: React.CSSProperties }) {
+export default function TarjetaDeIntegraciones({ titulo, incrustada = false }: {
+  titulo: React.CSSProperties;
+  /** Dentro de «Integraciones» con el conector Siesa (2026-11-30): sólo la
+   *  caja, sin el título ni la nota, que ya están arriba del camino. */
+  incrustada?: boolean;
+}) {
   const token = useAuthStore((s) => s.token);
   const recargarDisponible = useIntegracion((s) => s.cargar);
   const [t, setT] = useState<Tarjeta | null>(null);
@@ -132,11 +137,8 @@ export default function TarjetaDeIntegraciones({ titulo }: { titulo: React.CSSPr
     alerta: c.rechazados > 0,
   };
 
-  return (
-    <div className="aj-bloque" data-bloque-ajustes="integraciones" data-integraciones>
-      <div style={titulo}>Integraciones</div>
-      <p className="aj-nota">Conecta RECABRA con el sistema de tu supermercado para no escribir dos veces lo mismo.</p>
-      <div className="int-caja">
+  const caja = (
+      <div className="int-caja" data-integraciones={incrustada ? "" : undefined}>
         <div className="int-cab">
           <span className="int-ico" aria-hidden><Plug size={16} strokeWidth={1.75} /></span>
           <div className="int-cab-txt">
@@ -256,6 +258,13 @@ export default function TarjetaDeIntegraciones({ titulo }: { titulo: React.CSSPr
         </div>
         {aviso && <p className="aj-ok" role="status" style={{ margin: 0, color: "var(--ink-2)" }}>{aviso}</p>}
       </div>
+  );
+  if (incrustada) return caja;
+  return (
+    <div className="aj-bloque" data-bloque-ajustes="integraciones" data-integraciones>
+      <div style={titulo}>Integraciones</div>
+      <p className="aj-nota">Conecta RECABRA con el sistema de tu supermercado para no escribir dos veces lo mismo.</p>
+      {caja}
     </div>
   );
 }

@@ -120,7 +120,9 @@ class SiesaSimulado:
                              "idCompania": q.get("idCompania"), "cabeceras": sorted(cabeceras)})
         if metodo != "GET" or partes.path != RUTA:
             return 404, _cuerpo({"codigo": 1, "mensaje": "Recurso no encontrado", "detalle": None})
-        if any(cabeceras.get(k) != v for k, v in self.credenciales.items()) or q.get("idCompania") != self.compania:
+        # Las cabeceras HTTP no distinguen mayúsculas (urllib manda «Connikey»).
+        bajas = {k.lower(): v for k, v in cabeceras.items()}
+        if any(bajas.get(k.lower()) != v for k, v in self.credenciales.items()) or q.get("idCompania") != self.compania:
             return 401, _cuerpo({"codigo": 1, "mensaje": NO_AUTORIZADO, "detalle": None})
         descripcion = q.get("descripcion") or ""
         falla = self.fallas.get(descripcion) or self.fallas.get("*")

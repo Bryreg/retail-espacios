@@ -9,6 +9,7 @@ import { DeleteSedeDialog, RenombrarSedeDialog, RenombreRechazadoDialog } from "
 import { isRentable } from "../../types/fixtures";
 import { useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
 import { leerPlan } from "../Plan/usePlan";
+import { NotaDeSedesConSiesa, NotaDeSedesSinEmparejar, SelectorDeCentro, useCentrosDeSiesa } from "../Integracion/SedesConSiesa";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -25,6 +26,9 @@ export default function SedesDeAjustes() {
   const porSede = useFixtureStore((s) => s.fixturesBySede);
   const { addSede, renameSede, removeSede, setSede } = useFixtureStore.getState();
   const ejemplo = useSedeDeEjemplo();
+  /** El conector Siesa (2026-11-30, dibujo 4): con Siesa conectado, cada sede
+   *  con su centro de operación. Si no, `null` y la lista es la de antes. */
+  const siesa = useCentrosDeSiesa();
   const [editando, setEditando] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const [nueva, setNueva] = useState("");
@@ -74,6 +78,7 @@ export default function SedesDeAjustes() {
 
   return (
     <div className="aj-sedes" data-sedes-ajustes>
+      {siesa && <NotaDeSedesConSiesa />}
       <ul className="aj-lista">
         {sedes.map((s) => {
           const fx = porSede[s] ?? [];
@@ -93,6 +98,7 @@ export default function SedesDeAjustes() {
                   <span><b className="mono">{s}</b>{s === ejemplo && <small className="aj-actual"> · de ejemplo</small>}{s === activa && <small className="aj-actual"> · la de ahora</small>}</span>
                   <small>{muebles} {muebles === 1 ? "mueble" : "muebles"} · {contratables} que se venden</small></span>
               )}
+              {siesa && s !== ejemplo && <SelectorDeCentro sede={s} datos={siesa.datos} onCambio={siesa.recargar} />}
               <span className="aj-fila-acc">
                 {/* La sede de ejemplo no se renombra (el servidor lo rechaza) y
                     se puede borrar aunque sea la única. */}
@@ -107,6 +113,7 @@ export default function SedesDeAjustes() {
           );
         })}
       </ul>
+      {siesa && <NotaDeSedesSinEmparejar datos={siesa.datos} />}
       <form className="aj-agregar" onSubmit={(e) => { e.preventDefault(); const n = normalizeSede(nueva); if (n) { addSede(n); setNueva(""); } }}>
         <input className="aj-campo" placeholder="Nombre de la sede nueva" aria-label="Nombre de la sede nueva" value={nueva} onChange={(e) => setNueva(e.target.value)} />
         <button type="submit" className="aj-btn" disabled={!normalizeSede(nueva)}><Plus {...ICONO} /> Agregar sede</button>
