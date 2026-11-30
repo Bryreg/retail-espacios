@@ -4,7 +4,14 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-30: **Política de datos 2026-11-v6** — una sola versión para las tres
+Última actualización: 2026-11-30 (segunda): **Contratos arranca en un mes justo.** El periodo con el
+que abren Contratos y el contrato nuevo era «hoy + 30 días», que con los dos días incluidos son 31:
+«1 mes y 1 día». El dueño escribió $ 950.000 de total, pasó a «Al mes» y el campo mostró $ 919.355
+(el total no cambiaba, pero parecía). Ahora es el mismo plazo del atajo «1 mes» (del 30 de noviembre
+al 29 de diciembre; `unMesDesde`, `utils/meses.ts`), en `rangoPorDefecto` (`Contrato.tsx`) y en el
+periodo de la pantalla (`DashboardView.tsx`): total y «al mes» coinciden.
+
+Antes, ese mismo día: **Política de datos 2026-11-v6** — una sola versión para las tres
 cosas que estaban apagadas esperándola, cada una «cuando esté habilitada»: el chat de servicio al
 cliente (2.8: qué se guarda, quién lo ve, cuánto tiempo), los datos que llegan del ERP (2.9, con el
 supermercado como responsable y RECABRA como encargado, 5.2; las llaves, en la 10) y el cobro por

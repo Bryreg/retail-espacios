@@ -306,12 +306,22 @@ prueba("una respuesta vieja no pisa a una nueva", () => {
     // «tarifa al mes × 1 mes y 1 día = $ 620.000»: la cuenta se puede hacer
     // (decía «× 1,03 meses», y 600.000 × 1,03 = 618.000; 2026-11-22).
     assert.equal(M.textoDelPlazo(M.meses("2026-11-22", "2026-12-22")), "1 mes y 1 día");
+    // El periodo con el que arranca Contratos es UN MES JUSTO (2026-11-30): era
+    // «hoy + 30 días» —1 mes y 1 día— y $ 950.000 de total pasaban a $ 919.355
+    // «al mes». Con un mes justo, total y «al mes» son el mismo número.
+    const isoDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    for (const [desde, hasta] of [["2026-11-30", "2026-12-29"], ["2026-12-01", "2026-12-31"], ["2027-01-31", "2027-02-27"], ["2028-02-29", "2028-03-28"]]) {
+      const fin = isoDe(M.unMesDesde(new Date(+desde.slice(0, 4), +desde.slice(5, 7) - 1, +desde.slice(8, 10), 14, 30)));
+      assert.equal(fin, hasta, `un mes desde ${desde}`);
+      assert.equal(M.meses(desde, fin), 1, `${desde} → ${fin} es un mes`);
+      assert.equal(M.alMesDe(950_000, desde, fin), 950_000);
+    }
     assert.equal(M.textoDelPlazo(3), "3 meses");
     assert.equal(M.textoDelPlazo(1), "1 mes");
     assert.equal(M.textoDelPlazo(20 / 30), "20 días");
     assert.equal(M.textoDelPlazo(2 + 15 / 30), "2 meses y 15 días");
     assert.equal(M.textoDelPlazo(29.9999 / 30), "1 mes");
-    assert.match(codigoContrato, /import \{ meses, sumarDias, sumarMeses, textoDeMeses \} from "\.\.\/\.\.\/utils\/meses";/,
+    assert.match(codigoContrato, /import \{ meses, sumarDias, sumarMeses, textoDeMeses, unMesDesde \} from "\.\.\/\.\.\/utils\/meses";/,
       "el contrato cuenta los meses por su cuenta");
     // Ni un `/ 30` en el contrato: los días sueltos ÷ 30 viven sólo en meses.ts.
     assert.doesNotMatch(codigoContrato, /\/\s*30\b/, "el contrato divide por 30 por su cuenta");

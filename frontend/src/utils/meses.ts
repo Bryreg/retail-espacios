@@ -51,6 +51,17 @@ export function sumarDias(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** El último día de UN MES JUSTO que empieza en `desde` (fecha local): del 30
+ *  de noviembre al 29 de diciembre, lo mismo que pone el atajo «1 mes». Es el
+ *  periodo con el que arrancan Contratos y el contrato nuevo. Era «hoy + 30
+ *  días», que con los dos días incluidos son 31 —«1 mes y 1 día»—, y por eso un
+ *  total de $ 950.000 pasado a «Al mes» mostraba $ 919.355 (2026-11-30). */
+export function unMesDesde(desde: Date): Date {
+  const iso = `${String(desde.getFullYear()).padStart(4, "0")}-${String(desde.getMonth() + 1).padStart(2, "0")}-${String(desde.getDate()).padStart(2, "0")}`;
+  const fin = sumarDias(sumarMeses(iso, 1), -1);
+  return new Date(+fin.slice(0, 4), +fin.slice(5, 7) - 1, +fin.slice(8, 10));
+}
+
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Cuántos meses dura el contrato de `desde` a `hasta`, los dos días incluidos.
