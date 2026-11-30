@@ -58,7 +58,15 @@ from app.database import Base
 # datos de pago los recibe Wompi, no RECABRA) y el 9.1 suma a Wompi. Suma un
 # tercero: cambio material, se vuelve a pedir la aceptación (aviso post-login,
 # que no bloquea). Texto aprobado por el dueño el 2026-11-27.
-VERSION_POLITICA = "2026-11-v5"
+#
+# 2026-11-30 (chat, integración con el ERP y cobro por sede) — sube a
+# "2026-11-v6": el 2.8 (chat de servicio al cliente), el 2.9 y el 5.2 (los
+# datos que llegan del ERP), el 2.6, el 3.7 y el 5.3 a bis (RECABRA cuenta las
+# sedes en uso para la cuenta del mes), sus plazos en la 6 y las llaves en la
+# 10. Tratamientos y finalidades nuevos: cambio material, se vuelve a pedir la
+# aceptación (aviso post-login, que no bloquea). Texto aprobado por el dueño
+# («Publica la v6»). Desde acá los tres interruptores se pueden encender.
+VERSION_POLITICA = "2026-11-v6"
 
 # Dónde se originó la aceptación: al fundar el cliente, al canjear una
 # invitación, o al aceptarla desde el aviso post-login de una cuenta existente.

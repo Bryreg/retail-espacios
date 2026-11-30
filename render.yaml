@@ -249,16 +249,16 @@ services:
         sync: false
       # El chat de servicio al cliente con adjuntos (2026-11-25): APAGADO
       # salvo que valga 1 (o true/si/sí/on). Apagado, la app y la consola son
-      # las de antes y sus rutas contestan 404. Se enciende cuando la política
-      # de datos publicada diga qué se guarda del chat y de los adjuntos
+      # las de antes y sus rutas contestan 404. La política de datos lo dice
+      # desde la 2026-11-v6 (punto 2.8): se enciende cargando la variable
       # (docs/operacion.md §19).
       - key: CHAT_DE_SERVICIO
         sync: false
       # El cobro por sede (2026-11-27): APAGADO salvo que valga 1 (o
       # true/si/sí/on). Apagado, la app, la consola, las cuentas y la activación
       # son las de antes. Encendido, cada sede se paga por mes y RECABRA cuenta
-      # las sedes en uso para la cuenta del mes: se enciende cuando la política
-      # de datos publicada lo diga (docs/operacion.md §21).
+      # las sedes en uso para la cuenta del mes: la política de datos lo
+      # dice desde la 2026-11-v6 (punto 5.3 a bis; docs/operacion.md §21).
       - key: COBRO_POR_SEDE
         sync: false
       # La API de integración con el ERP del supermercado (2026-11-26): APAGADA

@@ -2,7 +2,7 @@
 
 # Política de Tratamiento de Datos Personales — RECABRA
 
-**Versión: 2026-11-v5 · Vigencia: noviembre 2026**
+**Versión: 2026-11-v6 · Vigencia: noviembre 2026**
 
 Esta política explica qué datos de personas maneja RECABRA, para qué los usa, con qué
 permiso, quién responde por ellos y cómo puede cualquier persona pedir que se los
@@ -217,6 +217,13 @@ aviso de Wompi trae también el correo de quien pagó: RECABRA no lo guarda. El 
 que hace Wompi de los datos de quien paga se rige por su propia política de tratamiento de
 datos. En el pago por transferencia, RECABRA anota lo que vio entrar en su cuenta.
 
+**Cobro por sede.** Si el supermercado paga por sede, RECABRA guarda además, mes por mes, qué
+sedes estuvieron en su plan, cómo entraron (por la cuenta del mes, al activar o al
+agregarlas), cuánto se pagó por agregarlas y por qué medio, y la cuenta propuesta de cada
+mes con el detalle por sede (el nombre de la sede y cuántos contratos, reservas y
+planogramas tenía). Lo guarda en el registro de la plataforma, como las demás cuentas de
+cobro, y se conserva por el mismo plazo contable.
+
 > **[VALIDAR CON ABOGADO]** Si el NIT y la razón social de un supermercado que es persona
 > natural (no una sociedad) deben tratarse como dato personal en esta sección.
 
@@ -228,7 +235,61 @@ equipo** (almacenamiento local del navegador). Qué guarda, por qué y hasta cu�
 el punto 10.1; lo más importante: **el plano de las sedes, con el valor de las repisas
 vendidas, queda guardado en el equipo aun después de «Salir»**.
 
-### 2.8 Resumen
+### 2.8 Chat de servicio al cliente
+
+**Chat de servicio al cliente.** Cuando está habilitado, RECABRA ofrece dentro de la
+aplicación un chat de servicio al cliente («Ayuda»). Sólo lo puede usar la persona que
+figura como dueña del supermercado en RECABRA. Sirve para resolver dudas sobre el servicio
+y para enviar el comprobante de pago de la suscripción.
+
+**Qué se guarda:** los mensajes que escribe el dueño y los que responde RECABRA, con su
+fecha y hora; qué cuenta de RECABRA escribió cada mensaje del supermercado (el número
+interno de la cuenta, no su correo); la cuenta de cobro a la que el dueño asocie un
+mensaje; y los archivos adjuntos (un PDF o una imagen por mensaje, de hasta 5 MB). Un
+comprobante de pago puede contener datos bancarios y personales (nombre del titular,
+banco, número o parte del número de la cuenta, valor y fecha de la transferencia): se
+guardan tal como el dueño los envía. RECABRA no pide por este medio contraseñas, claves ni
+datos completos de tarjetas, y le pide al usuario no enviarlos.
+
+**Para qué:** para atender la solicitud del usuario y para verificar y registrar el pago
+de la suscripción. No se usan para publicidad ni para entrenar sistemas de inteligencia
+artificial.
+
+**Quién lo ve:** el dueño del supermercado y el personal de RECABRA que atiende el
+servicio al cliente. Los administradores y los trabajadores del supermercado no ven el
+chat. Cada vez que el personal de RECABRA lee la conversación de un supermercado queda una
+constancia, que el dueño puede ver en el reporte de transparencia de su cuenta. Los avisos
+por correo electrónico de que hay un mensaje nuevo o una respuesta no incluyen el texto
+del mensaje ni los adjuntos.
+
+**Cuánto tiempo:** los mensajes y los adjuntos se conservan mientras la cuenta del
+supermercado esté activa; cuando se elimina la cuenta del supermercado, se eliminan su
+conversación, sus mensajes y sus adjuntos. Las copias de seguridad cifradas que los
+contengan vencen como las demás (sección 6).
+
+**Derechos:** el dueño puede pedir conocer, actualizar o suprimir sus mensajes y adjuntos
+por los canales de la sección 7.
+
+> **[VALIDAR CON ABOGADO]** Si conviene fijar un plazo máximo de conservación de los
+> mensajes y de los comprobantes (hoy no hay borrado automático por plazo), y que
+> «Descargar mis datos» y la supresión de una persona todavía no recorren los mensajes del
+> chat por su cuenta: hoy se atienden a mano.
+
+### 2.9 Datos que llegan del sistema del supermercado (ERP)
+
+**Datos que llegan del sistema del supermercado (ERP).** Cuando está habilitada la
+integración, si el supermercado conecta su sistema de inventario, ventas o contabilidad
+(ERP) con RECABRA, ese sistema nos envía, por cuenta y orden del supermercado: el catálogo
+de sus productos, las ventas de cada proveedor por sede y por día, y el resultado del
+registro de los cobros a los proveedores en ese sistema. Para identificar a cada proveedor
+usamos su **NIT**; cuando el proveedor es una persona natural, su NIT es su número de
+identificación, y lo tratamos como dato personal. Estos datos los usamos únicamente para
+mostrarle al supermercado sus productos al planificar sus exhibiciones, proponerle el
+valor de los cortes de los contratos que se cobran por porcentaje de las ventas y
+mostrarle el estado del cobro de cada contrato. No los usamos para otros fines ni los
+compartimos con otros supermercados.
+
+### 2.10 Resumen
 
 | Categoría | Ejemplos | De quién |
 |---|---|---|
@@ -335,6 +396,9 @@ punto 5.3 describe en detalle y que el reporte de transparencia declara dato por
   vencida, como dicen los términos del servicio, y levantar la restricción cuando se
   registra el pago. La restricción no borra ningún dato.
 - Mostrarle a la dueña del supermercado, dentro de RECABRA, lo que debe y cómo pagarlo.
+- Para cobrar por sede, RECABRA cuenta cada mes las sedes en uso del supermercado (punto
+  5.3 a bis). No usa ese conteo para nada distinto del cobro y del reporte de
+  transparencia.
 
 **Quién ve qué.** Los montos y las cuentas de cobro los ven sólo RECABRA (la operadora de
 la plataforma) y la dueña del supermercado. El resto de su gente ve el estado de la cuenta
@@ -459,6 +523,16 @@ propia base de datos separada; ser operador de la plataforma no abre la base de 
 ningún cliente. La única excepción son las métricas agregadas de operación descritas en el
 punto 5.3, que por construcción no llevan datos personales.
 
+**Los datos que llegan del ERP del supermercado (punto 2.9).** Respecto de los datos que
+el supermercado nos envía desde su ERP —incluidos los de sus proveedores— el supermercado
+es el **Responsable** del tratamiento y RECABRA actúa como **Encargado**, siguiendo sus
+instrucciones. Le corresponde al supermercado contar con la autorización de sus proveedores
+personas naturales para tratar su NIT y sus datos de ventas con este fin.
+
+> **[VALIDAR CON ABOGADO]** Si se mantiene esta calificación de Responsable y Encargado
+> para los datos del ERP, y si hace falta un contrato de transmisión de datos con el
+> supermercado (ver la nota siguiente).
+
 > **[COMPLETAR]** Esta relación debe quedar además en un **contrato de transmisión de
 > datos personales** o en una cláusula del contrato de servicio con cada supermercado
 > (artículo 25 del Decreto 1377 de 2013), que fije la finalidad, las obligaciones del
@@ -581,6 +655,22 @@ operador no puede crear, modificar ni borrar nada del negocio de un cliente desd
 consola— y **queda anotado en la bitácora** con el correo del operador, el día, el cliente
 y el período consultados, de modo que el propio cliente lo ve después en su reporte de
 transparencia.
+
+**a bis) Contar las sedes en uso para la cuenta de cobro.** Cuando el cobro por sede está
+habilitado, si el supermercado paga por sede, al empezar cada mes (si no se puede, se
+reintenta varias veces al día hasta lograrlo) y cuando la operadora lo pide desde la
+consola, RECABRA **lee la base de ese supermercado, sólo para leer**, y cuenta qué sedes
+están en uso ese día: las que tienen contratos vigentes o por empezar, reservas vivas sin
+caducar o planogramas publicados sin retirar (la sede de ejemplo no se cuenta). De cada
+sede toma su nombre y **cuántos** contratos, reservas y planogramas tiene; no toma
+proveedores, marcas, valores ni personas. Con eso arma la cuenta del mes, que queda
+propuesta para que la operadora la emita. La operadora también puede ver, para un
+supermercado, qué sedes tiene dibujadas, cuáles están en uso y cuáles están en su plan
+(«Sedes del plan»), con la misma lectura. Cada conteo y cada consulta quedan en la
+bitácora de la plataforma y aparecen en el reporte de transparencia del supermercado
+(«Contó las sedes en uso de tu supermercado para armar la cuenta del mes (leyó tu base)»,
+«Miró las sedes de tu plan: cuáles están dibujadas y en uso (leyó tu base)»), con la fecha
+y quién lo hizo.
 
 **b) Qué sigue estando prohibido.** Ni el cambio de precisión —cifras exactas, sin
 umbral— ni la ampliación de alcance —el detalle de espacios y contratos— tocan esta lista,
@@ -766,6 +856,8 @@ Decreto 1377).
 | Constancias de aceptación de la política y de los términos | Mientras se traten los datos de la persona y después el tiempo de prescripción de las acciones que la constancia sirve para defender [COMPLETAR: confirmar plazo] | No se borran con la supresión: quedan sin el correo de la persona |
 | Cuentas de cobro, facturas, pagos y el historial del estado de cuenta | **[VALIDAR CON ABOGADO: diez (10) años]** desde [VALIDAR CON ABOGADO: la fecha del último asiento, documento o comprobante], como soporte contable y tributario, también después de que el supermercado deja de ser cliente | — |
 | Datos de facturación de la suscripción | Mientras dure la suscripción | Al borrar el supermercado |
+| Mensajes y adjuntos del chat de servicio al cliente (punto 2.8) | Mientras la cuenta del supermercado esté activa | Al eliminar la cuenta del supermercado, con su conversación; las copias de seguridad cifradas vencen como las demás |
+| Datos que llegan del ERP del supermercado (punto 2.9) | Mientras el supermercado tenga su cuenta en RECABRA | Al eliminar la cuenta del supermercado |
 | Métricas mensuales del operador (sin datos de personas; el nombre del proveedor, saneado) | La ventana del reporte más un año (36 meses); el total de la plataforma, que no lleva ningún dato de un cliente ni de una persona, sin plazo | Se borran solas |
 | Respaldos cifrados de toda la plataforma | **14 días** cada copia | Se borran solos (GitHub y el depósito de respaldos) |
 | Registros técnicos del servidor | Lo que guarde el plan de Render. [COMPLETAR: plazo del plan contratado] | Los borra Render |
@@ -777,6 +869,12 @@ Decreto 1377).
 > de 2005, que modificó el artículo 60 del Código de Comercio (diez años), y para los
 > soportes tributarios el artículo 632 del Estatuto Tributario y el artículo 46 de la Ley
 > 962 de 2005. Un plazo indefinido no cumple la ley.
+
+**Los datos que llegan del ERP.** Los datos que llegan del ERP se conservan mientras el
+supermercado tenga su cuenta en RECABRA y se borran cuando se elimina la cuenta.
+
+> **[VALIDAR CON ABOGADO]** Si se fija un plazo máximo para las ventas por día —por
+> ejemplo, el de la vigencia de los contratos más un período de reclamación— y cuál.
 
 **Una supresión y los respaldos.** Cuando se anonimiza a una persona (sección 7), sus datos
 siguen en los respaldos cifrados hasta que esos respaldos vencen (14 días). Si en ese plazo
@@ -1066,6 +1164,12 @@ presenten violaciones a los códigos de seguridad y existan riesgos en la admini
 la información de los titulares— y a los titulares y clientes afectados.
 [COMPLETAR: plazo interno de reporte y responsable de hacerlo.]
 
+**Las llaves de la integración con el ERP.** Las llaves de integración se muestran una
+sola vez al generarlas; RECABRA guarda sólo una huella que no permite reconstruirlas. Cada
+llave sirve para un solo supermercado y su dueño puede revocarla en cualquier momento.
+Cada uso queda registrado (la fecha del último uso y, en la bitácora del supermercado, lo
+que se escribió con ella).
+
 ### 10.1 Lo que guarda el navegador
 
 RECABRA no pone cookies. Lo que sigue lo guarda el navegador de quien lo usa, **en ese
@@ -1092,7 +1196,7 @@ sobre ese equipo es de quien lo usa, y así lo dicen los Términos del servicio.
 
 ## 11. Vigencia y versionado
 
-- **Versión de esta política: 2026-11-v5.**
+- **Versión de esta política: 2026-11-v6.**
 - **Vigencia: desde noviembre de 2026** y hasta que se publique una versión nueva.
 - El tratamiento de los datos se mantiene mientras dure la relación con cada titular y
   durante los plazos de conservación de la sección 6.
@@ -1112,8 +1216,9 @@ la ley lo exija, se pedirá una nueva aceptación.
 | **2026-10-v3** | Revisión contra el producto (2026-10-30): todos los proveedores de tecnología (correo, respaldos en GitHub y en un depósito, Sentry) y lo que ve cada uno (9.1); lo que guarda el navegador, incluido el plano con valores después de «Salir» (2.7 y 10.1); las bitácoras, los registros técnicos, los errores y la cola de correos (2.5); la autoría de los registros, las altas en espera y la aceptación de los Términos del servicio (2.1 y 4.1); el cobro de la suscripción (2.6 y 3.7); los plazos de conservación por categoría, con lo que se borra solo (6); los derechos persona por persona: «Descargar mis datos» y la atención del operador que exporta o anonimiza (5.3 y 7.1 d y e). Cambio material: dispara el re-consentimiento del punto 4.1. |
 | **2026-11-v4** | Cómo se ejercen los derechos (7.1 y 5.3): cada vía se nombra por dónde está en la pantalla (Ajustes › Cuenta › Tus datos, y el menú de la cuenta) y no por la ruta técnica del sistema; «el dueño» y «su supermercado» en vez de «rol *owner*» y «su cliente». Corrige el plazo de los respaldos cifrados en 7.1 e (14 días, como en la sección 6). No cambia finalidades, datos ni encargados, pero como toda versión nueva dispara el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
 | **2026-11-v5** | Pago en línea (2.6 y 9.1): además de la transferencia, el supermercado puede pagar la suscripción en línea, con tarjeta, PSE o Bancolombia, por medio de Wompi. Los datos de la tarjeta o de la cuenta bancaria los recibe Wompi en su página, no RECABRA, que guarda sólo el identificador de la transacción, su estado, el valor, la moneda y el tipo de medio de pago. Wompi entra en la tabla de proveedores. Suma un tercero: es un cambio material y dispara el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
+| **2026-11-v6** | Tres cosas nuevas, cada una cuando esté habilitada: el chat de servicio al cliente con adjuntos (qué se guarda, quién lo ve y por cuánto tiempo); la integración con el sistema del supermercado (ERP): los productos, las ventas y el NIT de los proveedores que ese sistema envía, con el supermercado como responsable y RECABRA como encargado; y el cobro por sede: RECABRA cuenta cada mes las sedes en uso del supermercado que paga por sede, leyendo su base sólo para eso, con constancia en el reporte de transparencia. Son tratamientos y finalidades nuevos: disparan el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
 
-> Nota técnica para quien mantiene el sistema: el identificador `2026-11-v5` es el mismo
+> Nota técnica para quien mantiene el sistema: el identificador `2026-11-v6` es el mismo
 > valor de la constante `VERSION_POLITICA` del backend (`app/models/consentimiento.py`). Si
 > se publica una versión nueva de este documento hay que cambiar los dos a la vez, o las
 > constancias de consentimiento apuntarán a un texto que ya no existe. Subir la constante no

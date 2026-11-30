@@ -70,6 +70,12 @@ export default function PanelDeChat() {
             onVer={setViendo}
           />
         )}
+        {/* La política (2.8, desde la 2026-11-v6) dice que RECABRA le pide al
+            usuario no enviar esto por el chat: este aviso es lo que la hace
+            cierta (`test_la_politica_no_promete_un_aviso_que_el_chat_no_muestra`). */}
+        <p className="chat-cuidado" data-aviso-de-cuidado>
+          No envíes contraseñas, claves ni los datos completos de una tarjeta: RECABRA no los pide por este chat.
+        </p>
         <Redactar
           placeholder="Escribe tu mensaje"
           etiqueta="Tu mensaje para RECABRA"
