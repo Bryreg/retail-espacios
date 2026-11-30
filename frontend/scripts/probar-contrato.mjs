@@ -321,7 +321,7 @@ prueba("una respuesta vieja no pisa a una nueva", () => {
     assert.equal(M.textoDelPlazo(20 / 30), "20 días");
     assert.equal(M.textoDelPlazo(2 + 15 / 30), "2 meses y 15 días");
     assert.equal(M.textoDelPlazo(29.9999 / 30), "1 mes");
-    assert.match(codigoContrato, /import \{ meses, sumarDias, sumarMeses, textoDeMeses \} from "\.\.\/\.\.\/utils\/meses";/,
+    assert.match(codigoContrato, /import \{ meses, sumarDias, sumarMeses, textoDeMeses, unMesDesde \} from "\.\.\/\.\.\/utils\/meses";/,
       "el contrato cuenta los meses por su cuenta");
     // Ni un `/ 30` en el contrato: los días sueltos ÷ 30 viven sólo en meses.ts.
     assert.doesNotMatch(codigoContrato, /\/\s*30\b/, "el contrato divide por 30 por su cuenta");
