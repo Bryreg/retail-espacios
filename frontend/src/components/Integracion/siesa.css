@@ -63,7 +63,7 @@
 .sz-select { appearance: auto; font: inherit; }
 .sz-camino label:focus-within { outline: 2px solid var(--signal-ink); outline-offset: 2px; }
 .sz-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
-.sz-tabs button { border: 0; cursor: pointer; font: inherit; }
+.sz-tabs button { border: 0; cursor: pointer; font-family: inherit; font-size: var(--t-xs); }
 .sz-tabs button[aria-pressed="true"] { background: var(--ink-1); color: var(--surface); }
 .sz-celda button.int-enlace { color: inherit; }
 .sz-co { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
@@ -72,3 +72,8 @@
 .sz-co small.mal { color: var(--ocupado-txt); font-weight: 600; }
 @media (max-width: 720px) { .sz-camino, .sz-form { grid-template-columns: 1fr; } .sz-ambiente { flex-wrap: wrap; } }
 .aj-lista li .sz-co { margin-left: auto; }
+.sz-co .sz-select { width: 260px; min-width: 0; font-size: var(--t-sm); font-family: var(--font-sans); }
+.sz-co small { display: inline-flex; align-items: center; gap: 4px; }
+.sz-decide .sz-select { font-family: var(--font-sans); }
+.sz-celda svg, .sz-decidido svg, .sz-fuera svg, .sz-resultado svg, .sz-linea-no svg, .sz-solo svg { display: inline-block; }
+.sz-decide .sz-select { width: 170px; }
