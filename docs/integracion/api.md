@@ -18,6 +18,10 @@ En esta carpeta está la colección de Postman con un pedido por ruta:
 [`recabra.postman_collection.json`](recabra.postman_collection.json). También se descarga desde
 RECABRA (Ajustes › Cuenta › Integraciones › «Descargar la colección de Postman»).
 
+**¿Tu supermercado usa Siesa?** No hace falta programar nada: RECABRA lee de Siesa Hub. Mira
+[`conectar-siesa.md`](conectar-siesa.md). Un supermercado usa un solo camino: con Siesa conectado no
+se generan llaves y la API contesta `409` a `PUT /productos`, `DELETE /productos/…` y `PUT /ventas`.
+
 ---
 
 ## 1. Sacar la llave

@@ -4,7 +4,19 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-30 (segunda): **Contratos arranca en un mes justo.** El periodo con el
+Última actualización: 2026-11-30 (tercera): **conector Siesa, programado y APAGADO**
+(`CONECTOR_SIESA`, detrás de `INTEGRACION_ERP`, del plan pago). Siesa no llama sola a otras APIs,
+así que RECABRA LEE de Siesa Hub: el dueño escribe en Ajustes › Cuenta › Integraciones (camino
+«Siesa») las credenciales de su Siesa Hub, que se guardan CIFRADAS con `LLAVE_DE_CREDENCIALES` en el
+registro, y cada noche RECABRA lee productos y ventas y los deja en `productos_del_erp` y
+`ventas_del_erp` (con `origen="siesa"`). Un solo camino por supermercado (Siesa o la API), sedes
+emparejadas con un centro de operación, productos comprados a más de un proveedor FUERA de todo
+contrato por % hasta que una persona decida, y el corte propuesto «Según Siesa» con la cuenta
+escrita. Fase 1: sólo lectura (sólo GET a la consulta de Siesa). Ver *Conector Siesa (2026-11-30)*.
+Falta del dueño: el texto legal (propuesta aparte, sin tocar los textos), cargar las tres variables
+y lo que queda «por confirmar con datos reales».
+
+Antes, ese mismo día: **Contratos arranca en un mes justo.** El periodo con el
 que abren Contratos y el contrato nuevo era «hoy + 30 días», que con los dos días incluidos son 31:
 «1 mes y 1 día». El dueño escribió $ 950.000 de total, pasó a «Al mes» y el campo mostró $ 919.355
 (el total no cambiaba, pero parecía). Ahora es el mismo plazo del atajo «1 mes» (del 30 de noviembre
@@ -2107,6 +2119,142 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### Conector Siesa (2026-11-30)
+
+Decisión del dueño (2026-11-30), con los dibujos aprobados (`1`, `2a`, `2b`, `2c`, `3`, `4`, `5`,
+`6`, `7`, `8`, `8b`) y sus reglas. La API de integración (*API de integración con el ERP*, abajo)
+espera que el ERP llame a RECABRA; **Siesa no llama sola**, así que para Siesa RECABRA lee. Todo
+detrás de **`CONECTOR_SIESA`** (mismos valores que los demás; `render.yaml` con `sync: false`) **y**
+de `INTEGRACION_ERP`: apagado, sus rutas (`/api/integracion/app/siesa/…`) contestan 404, la vuelta
+de la noche no lee y ninguna pantalla cambia (aunque haya una conexión guardada). Es del plan pago
+(la compuerta de la integración: probar, conectar y «Leer ahora» contestan 402 en gratis; la noche
+no lee a los de plan gratis). **Fase 1: sólo lectura**; registrar cobros en Siesa no existe (la
+pantalla: «todavía no está disponible»).
+
+**Dónde vive.** `services/siesa.py` (la lógica), `routers/siesa.py` (las puertas),
+`models/siesa.py` (las tablas), migración `0007_origen_siesa` (aditiva: `origen` en
+`productos_del_erp` y `ventas_del_erp`, y `venta_bruta`, `descuentos`, `devoluciones` en
+`ventas_del_erp`). En pantalla: `components/Integracion/Siesa.tsx` (Integraciones con el camino,
+el formulario, el estado; el bloque «Siesa» del administrador), `ProductosCompartidos.tsx`,
+`SedesConSiesa.tsx` (en `Ajustes/Sedes.tsx`), `NotaDeSiesa.tsx` (en `CobrosYReservas.tsx`),
+`CeldaDeSiesa.tsx` (en Contratos), `api/siesa.ts`, `store/siesaStore.ts`.
+
+**Las credenciales** (Id de la compañía, client_id, ConniKey, ConniToken y el ambiente). Sólo el
+dueño (`require_owner`) prueba, conecta, cambia y desconecta. Van cifradas con Fernet
+(`cryptography`, que ya llega con `PyJWT[crypto]`) usando `LLAVE_DE_CREDENCIALES` (una llave Fernet o
+un texto de ≥ 32 caracteres, derivado con HKDF); sin ella, conectar contesta 503 con «falta la llave
+de cifrado del servidor… no se guardaron». Viven en **`conexiones_siesa`, del REGISTRO**, atadas a la
+fundación: (1) la vuelta de la noche sabe a quién leer sin abrir cada base, (2) la base del cliente
+sale en la copia que descarga el dueño y las credenciales no deben viajar en ningún respaldo, (3) se
+borran al desconectar y con el supermercado (`baja.py`). Al navegador sólo vuelven los últimos 4
+caracteres (el Id de la compañía, entero: es el NIT; el administrador no ve ninguna). No van a la
+bitácora, a los logs ni a los mensajes de error; mientras están descifradas se registran en memoria
+y `observabilidad._limpiar` las tapa en cualquier evento de Sentry; el valor va envuelto
+(`Secreto`) para que no salga en un `repr`. «Cambiar credenciales» con un campo vacío deja el
+guardado. «Conectar» vuelve a probar y sólo guarda si todas las consultas contestan.
+
+**Un solo camino por supermercado.** Con Siesa conectado no se generan llaves (409) y la API con
+llave contesta 409 a `PUT /productos`, `DELETE /productos/…` y `PUT /ventas`. Con llaves vivas,
+conectar contesta 409 salvo `revocar_llaves: true` (la pantalla lo pregunta: «al conectar Siesa se
+revocan… lo que ya mandó se queda»); se revocan con su línea en la bitácora. **Nada se borra al
+cambiar de camino**: lo de cada camino lleva su `origen` y no se mezcla (el buscador y el catálogo
+de `disponible` miran sólo el camino activo; la propuesta de la API suma sólo `origen` vacío; la de
+Siesa, sólo `origen="siesa"`). Desconectar borra las credenciales y deja lo leído.
+
+**Las direcciones** son del servidor: `SIESA_URL_PRUEBAS` (por defecto
+`https://apiqa.siesacloud.com`) y `SIESA_URL_PRODUCCION` (sin valor: «Producción» dice que todavía
+no está disponible). Una sola ruta: `GET /siesahub/siesa/estandar/consulta/v3` con `idCompania`,
+`descripcion`, `paginacion=numPag=N|tamPag=100`, `metadatosPaginacion=true` y `parametros`, y las
+cabeceras `ConniKey`, `ConniToken`, `client_id` (urllib, como `mailer.py`). No existe código que
+haga POST a Siesa (una prueba lee los fuentes).
+
+**Qué lee y dónde lo deja** (base del cliente, `TABLAS_DEL_CLIENTE`): centros de operación
+(`siesa_centros`), terceros proveedores (`siesa_terceros`: rowid, NIT sin DV, razón social; sólo
+`f200_ind_proveedor = 1`), ítems (`siesa_items`: rowid → Id) y sus extensiones (`siesa_extensiones`),
+productos en `productos_del_erp` (`id_externo` = Id del ítem de Siesa, nombre, NIT del proveedor
+habitual `f200_nit_prov`, código de barras = `idBarrasPrincipal` de la extensión; **categoría vacía**:
+en Siesa es un «plan de criterios» y no se puede saber cuál sin inventarlo), compras de 12 meses por
+ítem y NIT (`siesa_compras`; un tercero que no se reconoce cuenta como OTRO proveedor, `?<rowid>`) y
+ventas en `ventas_del_erp` por sede, día e ítem con sus componentes. **La base** = `vlrBrutoVenta` −
+`vlrDsctoVenta` − (`vlrBrutoDev` − `vlrDsctoDev`), sin impuestos.
+
+**Nunca ventas de otro proveedor** (`clasificar`): un producto cuenta para un proveedor sólo si su
+habitual es ése y no hay compras a otro en 12 meses (`propio`). Si no, es **compartido**
+(`por_revisar`): fuera de todo contrato por % hasta que el dueño o el administrador decida en Ajustes
+› Comercial › Productos compartidos «Cuenta para <proveedor>» (sólo entre los que se le compró) o
+«No cuenta» (`productos_compartidos`, bitácora `siesa.compartido`). La decisión guarda a quiénes se
+le había comprado: si aparece uno nuevo, vuelve a «por revisar». Sin proveedor habitual no cuenta
+para nadie. Vale para los cortes no guardados (el guardado tiene su monto). Si la consulta de compras
+no terminó bien en la última lectura (falla, permiso o a medias), `compras_ok` queda en falso y **el
+corte no se propone** (`compras_sin_leer`, con la explicación).
+
+**Sedes.** Una sede con UN centro de operación (`siesa_sedes`, únicos los dos lados), en Ajustes ›
+Sede y plano › Sedes, por el dueño o el administrador (bitácora `siesa.sede`). Sin emparejar: sus
+ventas no se leen y su corte dice por qué. Renombrar la sede muda el emparejamiento y sus ventas de
+Siesa; la sede de ejemplo lo borra con ella (`TABLAS_POR_SEDE`).
+
+**El corte** (Pendientes › Ventas por cargar; `GET /integracion/app/ventas-del-periodo` con
+`fuente: "siesa"`): «Según Siesa», la cuenta escrita (venta bruta, − descuentos, − devoluciones, =
+base, × % = a cobrar), «Días con datos: N de M» (días LEÍDOS de ese centro, aunque no haya vendido;
+los que faltan en rojo), «N productos compartidos quedaron fuera ($ X): revísalos» con la base si
+contaran. Sin propuesta, dice por qué: falta el NIT, el NIT no existe en Siesa, la sede sin
+emparejar, las compras sin leer, nada leído todavía. Siempre lo guarda una persona.
+
+**Cuándo lee** (`leer`, `correr`): en la vuelta de mantenimiento (`leer_los_que_toquen`, después del
+cobro por sede), una vez por día de Colombia por supermercado (o si la última quedó a medias),
+incremental (productos y extensiones por fecha de actualización o creación desde la marca de la
+etapa − 1 día; terceros por `f200_ts`; compras desde el mes anterior; ventas: los días que falten y
+el repaso de los últimos 3), con tope de 240 s y 600 páginas por vuelta, **reanudable** (el plan y la
+página van en `siesa_lectura.cursor`, en la MISMA transacción que los datos de cada página). La
+primera vez, las ventas desde el inicio del corte pendiente más antiguo (a lo sumo 366 días). La
+primera lectura empieza sola al conectar; «Leer ahora» (dueño y administrador) corre en un hilo y no
+bloquea. Candado `ser_lider("siesa:<código>")` (advisory lock en Postgres): no corren dos del mismo
+supermercado. Si Siesa falla, se guarda el error con palabras de persona, el cursor queda donde iba y
+la pantalla dice que sigue con lo último leído.
+
+**Errores con palabras de persona** (`explicar`): 500 «Excepción» con SQL → «Siesa no pudo abrir su
+base de datos»; 401 en una consulta → «El usuario de Siesa no tiene permiso para <la consulta>»; 401 en
+todas → «Siesa no aceptó las credenciales»; 400 «no existe o está inhabilitada»; filtros; tiempo
+(40 s); red; 502/503. El detalle técnico va al log (`recabra.siesa`) sin credenciales. «Probar la
+conexión» prueba las seis consultas (una página cada una) y dice cuál falla.
+
+**Roles.** Dueño: todo (credenciales ocultas). Administrador: el estado en Ajustes › Comercial ›
+«Siesa» (sin credenciales ni botones de conexión, con el correo del dueño), «Leer ahora», emparejar,
+decidir. Trabajador: 403 en todo; `disponible` no le dice nada de Siesa.
+
+**Constancia:** `siesa.conectado`, `.credenciales`, `.desconectado`, `.sede`, `.compartido`,
+`.leer_ahora` en la bitácora del supermercado; revocar llaves al conectar, `integracion.llave_baja`.
+
+**Pruebas.** `tests/test_conector_siesa.py` (41, contra `tests/siesa_simulado.py`, un Siesa Hub
+SIMULADO con la forma exacta de las fichas: paginación, 400/401/500, «Sin registros.»): interruptor,
+cifrado y que la credencial no sale (registro, base del cliente, copia ZIP, respuestas, log,
+bitácora, Sentry), sin llave, un solo camino, sólo GET, probar con cada error, producción,
+emparejar, productos, la base, compartidos, compras caídas, decisión y vuelta a «por revisar» con el
+corte guardado intacto, NIT, la primera lectura, paginación y reanudación (de a 3 páginas da lo mismo
+que de una vez), una vez por noche, candado, Siesa caído, aislamiento, clasificación, renombre,
+borrado. E2E `conector-siesa.e2e.ts` contra un SÉPTIMO servidor (`E2E_SIESA=1`, puerto +600;
+`app_e2e.py` sirve el Siesa simulado en +650 y suma rutas de PRUEBA para hacerlo fallar y ver qué le
+pidieron). Documentación: `docs/operacion.md` §22 y `docs/integracion/conectar-siesa.md`.
+
+**Decisiones del dueño (2026-11-30)**, las de los dibujos: lee, no escribe; credenciales cifradas,
+sólo el dueño; un solo camino; una sede con un centro; compartidos fuera hasta decidir, «para
+siempre» salvo nuevas compras a otro; la primera lectura desde el corte pendiente más viejo; el
+administrador empareja y decide. **Decisiones de la sesión:** la consulta de compras es
+`enterprise_c_acum_compras_v1` (`rowidTerceroProv` → `f200_rowid` de `API_v2_Terceros`); la base
+guarda las devoluciones netas de su descuento; las ventas leídas se guardan por ítem en
+`ventas_del_erp` y la regla del proveedor se aplica AL PROPONER (así una decisión vale enseguida para
+los cortes sin guardar); el código de barras sale de la extensión (no hace falta otra consulta);
+«Leer ahora» también para el administrador (en el dibujo 8 no estaba). **Por confirmar con datos
+reales:** que `rowidTerceroProv` sea `f200_rowid` y `rowidItemExt` el `rowid` de la extensión; el
+formato de `fechaCubo` para filtrar las compras; si `vlrBrutoVenta` ya viene sin IVA; cómo contesta
+Siesa «sin registros» (se acepta como alerta o como tabla vacía); cuál es el `client_id`; la dirección
+de producción; si Siesa Hub cobra por petición; que acepte las cabeceras con otra capitalización
+(urllib manda `Connikey`).
+
+**Lo que falta, del dueño:** el texto legal (propuesta entregada aparte, los textos no se tocaron),
+cargar `CONECTOR_SIESA`, `LLAVE_DE_CREDENCIALES` y `SIESA_URL_PRODUCCION` en Render, y probarlo con
+un supermercado en el ambiente de pruebas de Siesa.
 
 ### Cobro por sede (2026-11-27)
 
