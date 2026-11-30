@@ -2167,7 +2167,9 @@ Siesa, sólo `origen="siesa"`). Desconectar borra las credenciales y deja lo le�
 no está disponible). Una sola ruta: `GET /siesahub/siesa/estandar/consulta/v3` con `idCompania`,
 `descripcion`, `paginacion=numPag=N|tamPag=100`, `metadatosPaginacion=true` y `parametros`, y las
 cabeceras `ConniKey`, `ConniToken`, `client_id` (urllib, como `mailer.py`). No existe código que
-haga POST a Siesa (una prueba lee los fuentes).
+haga POST a Siesa (una prueba lee los fuentes). Sólo valen si son `https` (una
+que no lo sea cuenta como no cargada) y RECABRA no sigue redirecciones de Siesa: las credenciales
+sólo van a la dirección de estas variables (`_direccion_segura`, `_SinRedireccion`).
 
 **Qué lee y dónde lo deja** (base del cliente, `TABLAS_DEL_CLIENTE`): centros de operación
 (`siesa_centros`), terceros proveedores (`siesa_terceros`: rowid, NIT sin DV, razón social; sólo
