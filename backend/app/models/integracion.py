@@ -75,6 +75,9 @@ class ProductoDelErp(Base):
     activo = Column(Boolean, nullable=False, default=True)
     creado_en = Column(DateTime(timezone=True), nullable=False, default=_ahora)
     actualizado_en = Column(DateTime(timezone=True), nullable=False, default=_ahora)
+    # El conector Siesa (2026-11-30, migración 0007): «siesa» si lo leyó
+    # RECABRA de Siesa Hub; NULL si llegó por la API con llave.
+    origen = Column(String, nullable=True)
 
 
 class VentaDelErp(Base):
@@ -100,6 +103,14 @@ class VentaDelErp(Base):
     unidades = Column(Float, nullable=True)
     recibido_en = Column(DateTime(timezone=True), nullable=False, default=_ahora)
     llave = Column(String, nullable=True)  # el nombre de la llave que lo mandó
+    # El conector Siesa (2026-11-30, migración 0007): «siesa» si lo leyó
+    # RECABRA; NULL si llegó por la API. De Siesa, además, los componentes de
+    # la cuenta (sin impuestos): ``valor_cop`` = ``venta_bruta`` −
+    # ``descuentos`` − ``devoluciones`` (éstas, ya netas de su descuento).
+    origen = Column(String, nullable=True)
+    venta_bruta = Column(Float, nullable=True)
+    descuentos = Column(Float, nullable=True)
+    devoluciones = Column(Float, nullable=True)
 
 
 class CobroAlErp(Base):

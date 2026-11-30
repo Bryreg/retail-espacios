@@ -121,6 +121,18 @@ def base_sin_plan(llave: servicio.LlaveValida = Depends(llave_valida)):
     yield from _base(llave)
 
 
+def sin_siesa(llave: servicio.LlaveValida = Depends(llave_del_pedido)) -> servicio.LlaveValida:
+    """Un solo camino (conector Siesa, 2026-11-30): con Siesa conectado, la API
+    no acepta productos ni ventas (409)."""
+    from app.services import siesa
+
+    if siesa.conectado(llave.cliente.slug):
+        raise HTTPException(status_code=409, detail=(
+            "El supermercado está conectado con Siesa: RECABRA lee de ahí los productos y las ventas, así que esta "
+            "llave no puede mandarlos. Un supermercado se conecta por un solo camino."))
+    return llave
+
+
 def _anotar(db, request, llave, accion: str, detalle: str) -> None:
     anotar(db, request, "integracion", accion, entidad="integracion", entidad_id=llave.llave_id,
            detalle=f"{llave.firma} · {detalle}")
@@ -167,7 +179,7 @@ def proveedores(db: Session = Depends(base_de_la_llave)):
 
 
 @api.put("/productos")
-def cargar_productos(request: Request, llave: servicio.LlaveValida = Depends(llave_del_pedido),
+def cargar_productos(request: Request, llave: servicio.LlaveValida = Depends(sin_siesa),
                      cuerpo: Any = Depends(cuerpo_json), db: Session = Depends(base_de_la_llave)):
     r = _hacer(lambda: servicio.cargar_productos(db, cuerpo))
     _anotar(db, request, llave, "integracion.productos",
@@ -182,7 +194,7 @@ def listar_productos(buscar: Optional[str] = None, pagina: int = 1, db: Session 
 
 
 @api.delete("/productos/{id_externo}")
-def baja_producto(id_externo: str, request: Request, llave: servicio.LlaveValida = Depends(llave_del_pedido),
+def baja_producto(id_externo: str, request: Request, llave: servicio.LlaveValida = Depends(sin_siesa),
                   db: Session = Depends(base_de_la_llave)):
     r = _hacer(lambda: servicio.dar_de_baja_producto(db, id_externo))
     _anotar(db, request, llave, "integracion.productos", f"producto {r['id_externo']} inactivo")
@@ -191,7 +203,7 @@ def baja_producto(id_externo: str, request: Request, llave: servicio.LlaveValida
 
 
 @api.put("/ventas")
-def cargar_ventas(request: Request, llave: servicio.LlaveValida = Depends(llave_del_pedido),
+def cargar_ventas(request: Request, llave: servicio.LlaveValida = Depends(sin_siesa),
                   cuerpo: Any = Depends(cuerpo_json), db: Session = Depends(base_de_la_llave)):
     r = _hacer(lambda: servicio.cargar_ventas(db, cuerpo, llave.nombre))
     _anotar(db, request, llave, "integracion.ventas",
@@ -252,7 +264,7 @@ def _cliente(request: Request):
 
 
 @de_la_app.get("/disponible")
-def disponible(request: Request, db: Session = Depends(get_db)):
+def disponible(request: Request, _rol: str = Depends(require_auth), db: Session = Depends(get_db)):
     """Lo que necesita saber cualquier pantalla: si hay catálogo de productos
     para el planograma y si el dueño ya generó alguna llave (sin eso no se
     muestra la columna de Contratos). Sin plata."""
@@ -260,20 +272,37 @@ def disponible(request: Request, db: Session = Depends(get_db)):
 
     from app.models.integracion import ProductoDelErp
 
-    activos = db.query(func.count(ProductoDelErp.id)).filter(ProductoDelErp.activo.is_(True)).scalar() or 0
-    return {"catalogo": int(activos), "llaves": bool(servicio.listar_llaves(_cliente(request).slug))}
+    from app.services import siesa
+
+    cliente = _cliente(request)
+    # El conector Siesa (2026-11-30): con Siesa conectado, el catálogo es el
+    # leído de Siesa; si no, el que mandó la API. Nunca los dos.
+    con_siesa = siesa.conectado(cliente.slug)
+    activos = (db.query(func.count(ProductoDelErp.id))
+               .filter(servicio.filtro_de_origen(ProductoDelErp.origen, con_siesa), ProductoDelErp.activo.is_(True))
+               .scalar() or 0)
+    fuera = {"catalogo": int(activos), "llaves": bool(servicio.listar_llaves(cliente.slug))}
+    # Sólo con el conector encendido, y sólo a quien administra.
+    if siesa.encendido() and _rol == "admin":
+        fuera["siesa"] = {"conectado": con_siesa}
+    return fuera
 
 
 @de_la_app.get("/productos")
-def buscar_productos(buscar: Optional[str] = None, id: Optional[str] = None, db: Session = Depends(get_db)):
+def buscar_productos(request: Request, buscar: Optional[str] = None, id: Optional[str] = None,
+                     db: Session = Depends(get_db)):
     """El buscador del planograma (cualquier sesión: no es plata). Con ``id``,
-    ese producto (para reconocer uno ya elegido)."""
+    ese producto (para reconocer uno ya elegido). Con Siesa conectado, busca en
+    lo leído de Siesa; si no, en lo que mandó la API."""
+    from app.services import siesa
+
+    con_siesa = siesa.conectado(_cliente(request).slug)
     if id is not None:
-        p = servicio.producto_por_id(db, id)
+        p = servicio.producto_por_id(db, id, siesa=con_siesa)
         return {"total": 1 if p else 0, "productos": [servicio._producto_publico(p)] if p else []}
     if len(" ".join((buscar or "").split())) < 2:
         return {"total": 0, "productos": []}
-    return servicio.buscar_productos(db, buscar, 1, solo_activos=True, por_pagina=8)
+    return servicio.buscar_productos(db, buscar, 1, solo_activos=True, por_pagina=8, siesa=con_siesa)
 
 
 @de_la_app.get("/tarjeta")
@@ -297,6 +326,14 @@ def generar_llave(request: Request, duena: tuple = Depends(require_owner), cuerp
     from app.plan import INTEGRACION_ES_DEL_PLAN_PAGO, exigir_plan_pago
 
     exigir_plan_pago(cliente, INTEGRACION_ES_DEL_PLAN_PAGO)
+    # Un solo camino (conector Siesa, 2026-11-30): con Siesa conectado no se
+    # generan llaves.
+    from app.services import siesa
+
+    if siesa.conectado(cliente.slug):
+        raise HTTPException(status_code=409, detail=(
+            "Tu supermercado está conectado con Siesa: RECABRA lee de ahí los productos y las ventas. Para usar otro "
+            "sistema por API, primero desconecta Siesa."))
     nombre = cuerpo.get("nombre") if isinstance(cuerpo, dict) else None
     publica, secreto = _hacer(lambda: servicio.generar_llave(cliente.slug, nombre, uid))
     anotar(db, request, "admin", "integracion.llave_alta", entidad="llave", entidad_id=publica["id"],
@@ -327,16 +364,22 @@ def coleccion(_duena: tuple = Depends(require_owner)):
 
 
 @de_la_app.get("/ventas-del-periodo")
-def ventas_del_periodo(lease_id: int, desde: str, hasta: str, _rol: str = Depends(require_admin),
+def ventas_del_periodo(request: Request, lease_id: int, desde: str, hasta: str, _rol: str = Depends(require_admin),
                        db: Session = Depends(get_db)):
     """Lo que el ERP mandó del proveedor del contrato, en su sede y su período:
-    la PROPUESTA del corte. Nunca se carga sola."""
+    la PROPUESTA del corte. Nunca se carga sola. Con Siesa conectado, la cuenta
+    sale de lo leído de Siesa (``services/siesa.propuesta``)."""
     from app.models.models import Space, SpaceLease
+    from app.services import siesa
 
     d, h = _fecha_opcional(desde, "desde"), _fecha_opcional(hasta, "hasta")
     lease = db.get(SpaceLease, lease_id)
     if lease is None or d is None or h is None or h < d:
         raise HTTPException(status_code=404, detail="Not Found")
+    if siesa.conectado(_cliente(request).slug):
+        r = siesa.propuesta(db, lease, d, h)
+        db.commit()
+        return r
     space = db.get(Space, lease.space_id)
     sede = servicio._sede_del_espacio(space) if space else None
     nit = lease.supplier.nit if lease.supplier else None

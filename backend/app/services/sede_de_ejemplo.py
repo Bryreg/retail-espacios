@@ -76,7 +76,10 @@ TABLAS_POR_SEDE = ("layout_snapshots", "mount_confirmations", "planogramas", "de
                    "renumeracion_nombres", "sedes_en_papelera", "archived_spaces", "spaces",
                    # Las ventas que el ERP haya mandado a nombre de la sede de
                    # ejemplo (integración con el ERP, 2026-11-26): son de ella.
-                   "ventas_del_erp")
+                   "ventas_del_erp",
+                   # Su centro de operación de Siesa, si alguien la emparejó
+                   # (conector Siesa, 2026-11-30).
+                   "siesa_sedes")
 
 #: Las tarifas de referencia de la sede de ejemplo (sólo de ella: ``by_sede``;
 #: las generales del supermercado quedan vacías para que cargue las suyas).

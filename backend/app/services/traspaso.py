@@ -84,6 +84,11 @@ TABLAS_DEL_REGISTRO = frozenset({
     # `models/integracion.py`): hay que saber de quién es la llave ANTES de
     # abrir su base. Del registro; se BORRAN con el cliente (`services/baja.py`).
     "llaves_de_integracion",
+    # La conexión de cada supermercado con Siesa Hub (conector Siesa,
+    # 2026-11-30, `models/siesa.py`): sus credenciales CIFRADAS. Del registro,
+    # para que nunca viajen en la copia de la base del cliente; se BORRAN con el
+    # cliente (`services/baja.py`) y al desconectar.
+    "conexiones_siesa",
     # El cobro por sede (2026-11-27, `models/sedes_del_plan.py`): la regla de
     # cada cliente, las sedes de su plan mes por mes, lo que pidió agregar y la
     # cuenta que RECABRA propone cada mes. De la plataforma, como los pagos: ni
@@ -147,6 +152,14 @@ TABLAS_DEL_CLIENTE = frozenset({
     # ventas por proveedor, sede y día, y la respuesta a cada cobro (que
     # cuelga de `space_leases`, que viaja con ella).
     "productos_del_erp", "ventas_del_erp", "cobros_al_erp",
+    # Lo que RECABRA lee de Siesa Hub (conector Siesa, 2026-11-30,
+    # `models/siesa.py`): los centros de operación y su emparejamiento con las
+    # sedes, los terceros proveedores, los ítems y sus extensiones, las compras
+    # de los últimos 12 meses, las decisiones sobre los productos compartidos,
+    # los días leídos y el estado de la lectura. Datos del supermercado, sin
+    # credenciales (ésas, en `conexiones_siesa`, del registro).
+    "siesa_centros", "siesa_sedes", "siesa_terceros", "siesa_items", "siesa_extensiones", "siesa_compras",
+    "productos_compartidos", "siesa_dias_leidos", "siesa_lectura",
 })
 
 # Las que guardan archivos enteros: se copian de a pocas filas para no cargar

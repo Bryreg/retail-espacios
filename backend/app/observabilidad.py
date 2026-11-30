@@ -163,8 +163,15 @@ def configurar_sentry() -> bool:
         # en la excepción.
         try:
             texto = json.dumps(evento, default=str)
-            if "@" in texto:
-                return json.loads(sin_correos(texto))
+            # Ni una credencial de Siesa que este proceso tenga descifrada
+            # (conector Siesa, 2026-11-30): se tapa donde aparezca.
+            from app.services.siesa import tapar
+
+            tapado = tapar(texto)
+            if "@" in tapado:
+                tapado = sin_correos(tapado)
+            if tapado != texto:
+                return json.loads(tapado)
         except Exception:  # noqa: BLE001
             pass
         return evento
