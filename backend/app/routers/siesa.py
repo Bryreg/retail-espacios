@@ -171,7 +171,9 @@ def conectar(request: Request, duena: tuple = Depends(require_owner), cuerpo: An
            detalle=(f"Siesa {'conectado' if nueva else 'credenciales cambiadas'} · compañía {datos['id_compania']} · "
                     f"ambiente de {amb}"))
     db.commit()
-    return {"conexion": publica, "nueva": nueva, "llaves_revocadas": len(llaves)}
+    # La primera lectura empieza sola (en un hilo: no bloquea el pedido).
+    leyendo = siesa.lanzar(cliente.slug) if nueva else False
+    return {"conexion": publica, "nueva": nueva, "llaves_revocadas": len(llaves), "leyendo": leyendo}
 
 
 @rutas.delete("")

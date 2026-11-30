@@ -132,7 +132,7 @@ if _os.getenv("E2E_SIESA") == "1":
             _simulado.fallas.pop(consulta, None)
         return {"fallas": _simulado.fallas}
 
-    @app.get("/api/e2e/siesa/pedidos")
+    @app.post("/api/e2e/siesa/pedidos")
     def _pedidos():
         return {"metodos": sorted({p["metodo"] for p in _simulado.pedidos}), "total": len(_simulado.pedidos),
                 "rutas": sorted({p["ruta"].split("?")[0] for p in _simulado.pedidos})}
