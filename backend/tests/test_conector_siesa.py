@@ -479,7 +479,8 @@ def test_no_existe_codigo_que_escriba_en_siesa():
         texto = archivo.read_text(encoding="utf-8")
         assert "conector/v3" not in texto and "/conector" not in texto, archivo
         assert 'method="POST"' not in texto and "method='POST'" not in texto, archivo
-        assert "urlopen(" not in texto or 'method="GET"' in texto, archivo
+        assert "urlopen(" not in texto, "se pide con el abridor que no sigue redirecciones"
+        assert texto.count("urllib.request.Request(") == texto.count('urllib.request.Request(url, method="GET")'), archivo
 
 
 @RELOJ
@@ -557,6 +558,81 @@ def test_la_direccion_de_pruebas_por_defecto(monkeypatch):
                               "&metadatosPaginacion=true&parametros=")
     finally:
         c.cerrar()
+
+
+def test_las_credenciales_solo_viajan_por_https(monkeypatch):
+    """Una dirección mal cargada en el servidor cuenta como «no hay»: nada se
+    manda por ``http`` (salvo a la propia máquina, que es como corren las
+    pruebas), ni a una dirección con usuario y contraseña pegados."""
+    from app.services import siesa
+
+    for mala in ("http://apiqa.siesacloud.com", "ftp://apiqa.siesacloud.com", "apiqa.siesacloud.com",
+                 "https://alguien:clave@apiqa.siesacloud.com", "https://"):
+        monkeypatch.setenv("SIESA_URL_PRUEBAS", mala)
+        monkeypatch.setenv("SIESA_URL_PRODUCCION", mala)
+        assert siesa.url_de("pruebas") is None and siesa.url_de("produccion") is None, mala
+    monkeypatch.setenv("SIESA_URL_PRODUCCION", "https://produccion.siesa.example/")
+    assert siesa.url_de("produccion") == "https://produccion.siesa.example"
+    monkeypatch.setenv("SIESA_URL_PRUEBAS", "http://127.0.0.1:8123")
+    assert siesa.url_de("pruebas") == "http://127.0.0.1:8123"
+
+
+def test_una_redireccion_de_siesa_no_se_sigue():
+    """``urllib`` llevaría las cabeceras (las credenciales) a la dirección
+    nueva. No se sigue: el 3xx vuelve tal cual y el otro servidor no ve nada."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from app.services import siesa
+
+    vistos: list[tuple[str, dict]] = []
+
+    class Destino(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            vistos.append(("destino", dict(self.headers)))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, *_):
+            pass
+
+    destino = HTTPServer(("127.0.0.1", 0), Destino)
+
+    class Origen(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            vistos.append(("origen", dict(self.headers)))
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{destino.server_port}/otra")
+            self.end_headers()
+
+        def log_message(self, *_):
+            pass
+
+    origen = HTTPServer(("127.0.0.1", 0), Origen)
+    hilos = [threading.Thread(target=s.serve_forever, daemon=True) for s in (origen, destino)]
+    for h in hilos:
+        h.start()
+    try:
+        status, _cuerpo = siesa._pedir(f"http://127.0.0.1:{origen.server_port}/x",
+                                       (("ConniKey", siesa.Secreto(SECRETOS[1])),), 5)
+    finally:
+        origen.shutdown()
+        destino.shutdown()
+        origen.server_close()
+        destino.server_close()
+    assert status == 302
+    assert [quien for quien, _ in vistos] == ["origen"], "el destino de la redirección no recibe nada"
+
+
+def test_el_detalle_tecnico_de_un_error_no_repite_una_credencial():
+    """Si Siesa devolviera una credencial dentro de su mensaje de error, el
+    detalle que va al log la lleva tapada."""
+    from app.services import siesa
+
+    with siesa.ClienteSiesa("https://x.example", COMPANIA, *SECRETOS):
+        e = siesa.ErrorDeSiesa("respuesta", "ventas", 400, f"HTTP 400 mensaje='token {SECRETOS[2]} inválido'")
+    assert SECRETOS[2] not in e.tecnico and "[credencial]" in e.tecnico
 
 
 def test_los_errores_de_siesa_se_traducen():

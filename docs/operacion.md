@@ -1102,6 +1102,10 @@ guardada: se queda guardada y vuelve a usarse al encenderlo).
 | `SIESA_URL_PRUEBAS` | La dirección de Siesa Hub del ambiente de pruebas. Vacía: `https://apiqa.siesacloud.com`. |
 | `SIESA_URL_PRODUCCION` | La de producción. **Sin valor por defecto**: mientras esté vacía, elegir «Producción» dice que todavía no está disponible. Cárgala cuando Siesa confirme cuál es. |
 
+Las dos direcciones tienen que empezar por `https://`: una que no lo haga cuenta como si no estuviera
+cargada (las credenciales no viajan sin cifrar). RECABRA tampoco sigue una redirección de Siesa: las
+credenciales sólo van a la dirección que está en estas variables.
+
 Las direcciones son del servidor: el supermercado no las escribe. Guarda; Render reinicia.
 
 ### Ayudar a un supermercado a conectarse

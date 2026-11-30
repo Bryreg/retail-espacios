@@ -116,13 +116,34 @@ def encendido() -> bool:
     return propio and integracion_erp.encendido()
 
 
+def _direccion_segura(url: str) -> str | None:
+    """Las credenciales sólo viajan por ``https``. La única excepción es la
+    propia máquina (``http://127.0.0.1``…), que es como corren las pruebas. Una
+    dirección mal cargada en el servidor cuenta como «no hay»: no se le manda
+    nada."""
+    url = (url or "").strip().rstrip("/")
+    if not url:
+        return None
+    try:
+        partes = urllib.parse.urlsplit(url)
+    except ValueError:
+        return None
+    if not partes.hostname or partes.username or partes.password:
+        return None
+    if partes.scheme == "https":
+        return url
+    if partes.scheme == "http" and partes.hostname in ("127.0.0.1", "localhost", "::1"):
+        return url
+    return None
+
+
 def url_de(ambiente: str) -> str | None:
     """La dirección base de Siesa Hub para ese ambiente, o ``None`` si el
-    servidor no la tiene (producción, mientras no se cargue)."""
+    servidor no la tiene (producción, mientras no se cargue) o no es segura."""
     if ambiente == "pruebas":
-        return (os.getenv("SIESA_URL_PRUEBAS") or URL_PRUEBAS_POR_DEFECTO).strip().rstrip("/") or None
+        return _direccion_segura(os.getenv("SIESA_URL_PRUEBAS") or URL_PRUEBAS_POR_DEFECTO)
     if ambiente == "produccion":
-        return (os.getenv("SIESA_URL_PRODUCCION") or "").strip().rstrip("/") or None
+        return _direccion_segura(os.getenv("SIESA_URL_PRODUCCION") or "")
     return None
 
 
@@ -232,7 +253,8 @@ class ErrorDeSiesa(Exception):
         self.tipo = tipo
         self.consulta = consulta
         self.http = http
-        self.tecnico = tecnico
+        # Va al log: si Siesa repitiera una credencial en su respuesta, se tapa.
+        self.tecnico = tapar(tecnico)
 
     def para_persona(self, ambiente: str | None = None) -> dict:
         return explicar(self.tipo, self.consulta, ambiente)
@@ -310,6 +332,19 @@ def explicar(tipo: str, consulta: str | None = None, ambiente: str | None = None
 
 # ─── El pedido HTTP (sólo GET) ───────────────────────────────────────────────
 
+class _SinRedireccion(urllib.request.HTTPRedirectHandler):
+    """Siesa Hub contesta en la dirección que se le pide. Una redirección no se
+    sigue: ``urllib`` llevaría las credenciales (van en cabeceras) a la
+    dirección nueva, que no eligió el servidor de RECABRA. Sale como un 3xx,
+    que la pantalla cuenta como «Siesa contestó algo que RECABRA no entiende»."""
+
+    def redirect_request(self, *_a, **_k):
+        return None
+
+
+_abridor = urllib.request.build_opener(_SinRedireccion)
+
+
 def _pedir(url: str, cabeceras: Iterable[tuple[str, Secreto | str]], timeout: float) -> tuple[int, bytes]:
     """UN GET a Siesa Hub. Devuelve ``(estado HTTP, cuerpo)``; un problema de
     red o de tiempo sale como ``ErrorDeSiesa``. Las pruebas reemplazan esta
@@ -321,7 +356,7 @@ def _pedir(url: str, cabeceras: Iterable[tuple[str, Secreto | str]], timeout: fl
         pedido.add_header(nombre, valor.valor() if isinstance(valor, Secreto) else valor)
     pedido.add_header("Accept", "application/json")
     try:
-        with urllib.request.urlopen(pedido, timeout=timeout) as r:  # noqa: S310 (https fijo del servidor)
+        with _abridor.open(pedido, timeout=timeout) as r:  # noqa: S310 (https fijo del servidor)
             return r.status, r.read(TOPE_RESPUESTA)
     except urllib.error.HTTPError as e:
         try:
