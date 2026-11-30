@@ -87,6 +87,8 @@ import { espaciosSinMueble } from "../utils/espaciosSinMueble";
 import { contratosSinMueble, type ContratoSinMueble } from "../utils/auditoriaDesfase";
 import { repartirAnchos, type Columna as ColumnaTabla } from "../utils/anchosTabla";
 import { CeldaDeCobro, useCobrosDelErp } from "../components/Integracion/CeldaDeCobro";
+import { CeldaDeSiesa, useContratosEnSiesa } from "../components/Integracion/CeldaDeSiesa";
+import type { ContratoEnSiesa } from "../api/siesa";
 import type { CobroEnElErp } from "../api/integracion";
 import {
   alTocarEnVender, alternarParte, cantidadDe, claseDe, claveDeEspacio, codigoDeParte, codigoVisibleDe, concordancia,
@@ -4574,8 +4576,12 @@ function anchoDeTexto(textos: string[], fuente: string): number {
 function SpacesTable({
   fixtures, isAdmin, query, filter, montajeDe, tarifaDe,
   selectedId, onSelect, sinMontar, titulo, sub, derecha, espaciosDe = commercialFacesOf,
-  unidad = "mes", cobroDe, periodo, enParte, libres, pestanas, suma, cobroErp, onCobroErp,
+  unidad = "mes", cobroDe, periodo, enParte, libres, pestanas, suma, cobroErp, onCobroErp, siesaDe,
 }: {
+  /** «Siesa · ventas del proveedor» (conector Siesa, 2026-11-30, dibujo 7): el
+   *  estado de las ventas de Siesa del contrato de esa fila. Sólo con Siesa
+   *  conectado y para quien ve plata; sin esto, la tabla es la de antes. */
+  siesaDe?: (entry: FaceEntry) => ContratoEnSiesa | undefined;
   /** «Cobro en tu ERP» (integración con el ERP, 2026-11-26): el cobro de esa
    *  fila que recoge el ERP. Sólo con la integración encendida, una llave
    *  generada y para quien ve plata; sin esto, la tabla es la de antes. */
@@ -4757,6 +4763,7 @@ function SpacesTable({
   if (isAdmin) pedidas.push({ etiqueta: ROTULO_DEL_VALOR[unidad], ancho: 112, minimo: 112, derecha: true });
   // El cobro en el ERP, después del valor (cede al último: dice todo en su `title`).
   if (isAdmin && cobroErp) pedidas.push({ etiqueta: "Cobro en tu ERP", ancho: 310, minimo: 260, cede: 4 });
+  if (isAdmin && siesaDe) pedidas.push({ etiqueta: "Siesa · ventas del proveedor", ancho: 260, minimo: 220, cede: 4 });
   // La flecha que abre la ficha.
   pedidas.push({ etiqueta: "", ancho: 30, minimo: 30 });
 
@@ -4970,6 +4977,13 @@ function SpacesTable({
                             {formatCOP(enLaUnidad(entry.negotiatedValue, entry.startDate, entry.endDate, unidad))}
                           </span>
                         : formatCOP(enLaUnidad(entry.negotiatedValue, entry.startDate, entry.endDate, unidad)))
+                      : vacio}
+                  </td>
+                )}
+                {isAdmin && siesaDe && (
+                  <td style={celda} data-celda-siesa>
+                    {!libre && !entry.reservaHasta && typeof entry.leaseId === "number"
+                      ? <CeldaDeSiesa contrato={siesaDe(entry)} porVentas={!!cobro} />
                       : vacio}
                   </td>
                 )}
@@ -6876,6 +6890,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   /** «Cobro en tu ERP» (integración, 2026-11-26): por el contrato de la fila. */
   // Sólo con la pestaña Contratos a la vista: el Inicio no pregunta nada.
   const cobrosErp = useCobrosDelErp(sede, isAdmin && !soloLaCuenta && pestanaInd === "contratos");
+  /** «Siesa · ventas del proveedor» (conector Siesa, 2026-11-30): por el contrato de la fila. */
+  const contratosSiesa = useContratosEnSiesa(sede, isAdmin && !soloLaCuenta && pestanaInd === "contratos");
+  const siesaDeFila = useCallback(
+    (e: FaceEntry) => (typeof e.leaseId === "number" ? contratosSiesa.porContrato.get(e.leaseId) : undefined),
+    [contratosSiesa.porContrato],
+  );
   const cobroErpDeFila = useCallback(
     (e: FaceEntry) => (typeof e.leaseId === "number" ? cobrosErp.porContrato.get(e.leaseId) : undefined),
     [cobrosErp.porContrato],
@@ -9346,6 +9366,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
               unidad={unidad}
               cobroDe={isAdmin ? cobroDeFila : undefined}
               cobroErp={cobrosErp.activo ? cobroErpDeFila : undefined}
+              siesaDe={contratosSiesa.activo ? siesaDeFila : undefined}
               onCobroErp={cobrosErp.recargar}
               periodo={periodoIso ?? undefined}
               selectedId={selected?.id ?? null}

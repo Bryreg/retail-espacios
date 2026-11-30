@@ -50,6 +50,7 @@ def borrar_archivado(slug: str) -> str:
     from app.services.cobranza import olvidar_cliente as olvidar_cliente_en_cobranza
     from app.services.chat_de_servicio import olvidar_cliente as olvidar_cliente_en_el_chat
     from app.services.integracion_erp import olvidar_cliente as olvidar_llaves_de_integracion
+    from app.services.siesa import olvidar_cliente as olvidar_conexion_con_siesa
     from app.services.plan import olvidar_cliente as olvidar_cliente_en_planes
 
     reg = sesion_registro()
@@ -115,6 +116,10 @@ def borrar_archivado(slug: str) -> str:
         # Las llaves de la API de integración (de todas sus fundaciones): una
         # llave de un supermercado borrado no abre nada.
         olvidar_llaves_de_integracion(reg, slug_real)
+        # La conexión con Siesa, con sus credenciales cifradas (conector Siesa,
+        # 2026-11-30). Lo leído de Siesa vivía en la base del cliente, que ya se
+        # borró arriba.
+        olvidar_conexion_con_siesa(reg, slug_real)
         if fila is not None:
             reg.delete(fila)
         reg.commit()

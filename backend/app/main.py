@@ -24,6 +24,7 @@ from app.routers import plan as plan_routes
 from app.routers import pago_en_linea as pago_en_linea_routes
 from app.routers import chat as chat_routes
 from app.routers import integracion as integracion_routes
+from app.routers import siesa as siesa_routes
 from app.routers import plataforma as plataforma_routes
 from app.routers import participaciones as participaciones_routes
 from app.routers import planogramas as planogramas_routes
@@ -65,6 +66,9 @@ from app.models import chat as chat_models  # noqa: F401
 # La API de integración con el ERP (una tabla del registro y tres de la base del
 # cliente, `services/integracion_erp.py`, apagada por defecto). Mismo propósito.
 from app.models import integracion as integracion_models  # noqa: F401
+# El conector Siesa (una tabla del registro y nueve de la base del cliente,
+# `services/siesa.py`, apagado por defecto). Mismo propósito.
+from app.models import siesa as siesa_models  # noqa: F401
 
 logger = logging.getLogger("retail.main")
 
@@ -339,6 +343,19 @@ def _run_lease_maintenance():
             resumen["cuentas_propuestas"] = contadas
     except Exception:
         logger.exception("El conteo de sedes en uso falló")
+
+    # El conector Siesa (2026-11-30): una vez por noche por supermercado
+    # conectado, incremental, con tope de tiempo y de páginas (lo que no
+    # alcanza sigue en la próxima vuelta). Apagado (`CONECTOR_SIESA`), nada.
+    # Cada supermercado en su try. Ver `services/siesa.py`.
+    if _stop_mantenimiento.is_set():
+        return resumen
+    try:
+        from app.services import siesa
+        if siesa.encendido():
+            resumen["siesa_leidos"] = siesa.leer_los_que_toquen(parar=_stop_mantenimiento.is_set)
+    except Exception:
+        logger.exception("La lectura de Siesa falló")
 
     # Las cuentas sin uso (2026-11-23): con `ELIMINAR_INACTIVAS` apagado —el
     # valor por defecto— sólo ENSAYA y deja una línea con lo que haría; prendido,
@@ -873,6 +890,9 @@ app.include_router(chat_routes.router, prefix="/api")
 # y la de las pantallas (`/integracion/app`). Apagada (`INTEGRACION_ERP`), 404.
 app.include_router(integracion_routes.api, prefix="/api")
 app.include_router(integracion_routes.de_la_app, prefix="/api")
+# El conector Siesa (2026-11-30, `routers/siesa.py`): RECABRA lee de Siesa Hub.
+# Apagado (`CONECTOR_SIESA` o `INTEGRACION_ERP`), 404.
+app.include_router(siesa_routes.rutas, prefix="/api")
 app.include_router(spaces.router,        prefix="/api")
 app.include_router(suppliers.router,     prefix="/api")
 app.include_router(dashboard.router,     prefix="/api")

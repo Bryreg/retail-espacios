@@ -38,6 +38,10 @@ const CortarEnlace = lazy(() => import("../components/Ajustes/CortarEnlace"));
 // proveedores. Con la integración apagada no dibujan nada.
 const TarjetaDeIntegraciones = lazy(() => import("../components/Integracion/TarjetaDeIntegraciones"));
 const ProveedoresConNit = lazy(() => import("../components/Integracion/ProveedoresConNit"));
+// El conector Siesa (2026-11-30): sólo con su interruptor encendido.
+const IntegracionesDelDuenio = lazy(() => import("../components/Integracion/Siesa"));
+const SiesaParaElAdmin = lazy(() => import("../components/Integracion/Siesa").then((m) => ({ default: m.SiesaParaElAdmin })));
+const ProductosCompartidos = lazy(() => import("../components/Integracion/ProductosCompartidos"));
 const RatesModal = lazy(() => import("../components/RatesModal/RatesModal"));
 const SeasonsModal = lazy(() => import("../components/SeasonPicker/SeasonsModal"));
 import { mostrarConfiguracionInicial } from "../components/Inicio/ConfiguracionInicial";
@@ -1334,12 +1338,19 @@ function SettingsModal({
           <div className="ajustes-tema">
             {tema === "comercial" && (
               <>
+                {/* El conector Siesa: el estado, para el administrador (el dueño lo ve en Cuenta). */}
+                {integracion && integracion.siesa?.conectado && esAdmin && !esDuenio && (
+                  <Suspense fallback={null}><SiesaParaElAdmin titulo={sectionLabelStyle} /></Suspense>
+                )}
                 {bloque("Tarifas", "El canon mensual de referencia por tipo de mueble, general y por sede. Se guarda solo.", "Abrir las tarifas", onTarifas, "tarifas")}
                 {bloque("Temporadas", "Las fechas de cada temporada, los días antes y después, si se vende, y volver al valor sugerido.", "Editar las temporadas", onTemporadas, "temporadas")}
                 <div className="aj-bloque" data-bloque-ajustes="metas">
                   <div style={sectionLabelStyle}>Metas por sede</div>
                   <Suspense fallback={null}><MetasPorSede sedes={sedes} /></Suspense>
                 </div>
+                {integracion && integracion.siesa?.conectado && esAdmin && (
+                  <Suspense fallback={null}><ProductosCompartidos titulo={sectionLabelStyle} /></Suspense>
+                )}
                 {integracion && esAdmin && (
                   <Suspense fallback={null}><ProveedoresConNit titulo={sectionLabelStyle} /></Suspense>
                 )}
@@ -1418,7 +1429,14 @@ function SettingsModal({
               <>
                 <PlanEnAjustes titulo={sectionLabelStyle} />
                 <SuscripcionSection enfocar={enfocar === "suscripcion"} />
-                {esDuenio && <Suspense fallback={null}><TarjetaDeIntegraciones titulo={sectionLabelStyle} /></Suspense>}
+                {/* Con el conector Siesa encendido, arriba se elige el camino (Siesa u otro sistema por API). */}
+                {esDuenio && integracion !== null && (
+                  <Suspense fallback={null}>
+                    {integracion && integracion.siesa
+                      ? <IntegracionesDelDuenio titulo={sectionLabelStyle} />
+                      : <TarjetaDeIntegraciones titulo={sectionLabelStyle} />}
+                  </Suspense>
+                )}
                 <CopiaSection />
                 <TusDatosSection />
                 <BitacoraSection />

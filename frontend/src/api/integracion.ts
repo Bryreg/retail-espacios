@@ -14,6 +14,9 @@ export interface Disponible {
   catalogo: number;
   /** Si el dueño ya generó alguna llave (sin eso, Contratos no cambia). */
   llaves: boolean;
+  /** El conector Siesa (2026-11-30): sólo con su interruptor encendido y para
+   *  quien administra. Sin esto, nada de Siesa se dibuja. */
+  siesa?: { conectado: boolean };
 }
 
 export interface LlavePublica {
@@ -59,8 +62,13 @@ export interface PropuestaDeVentas {
 
 export interface VentasDelPeriodo {
   propuesta: PropuestaDeVentas | null;
-  motivo: "sin_nit" | "sin_sede" | "sin_ventas" | null;
+  motivo: "sin_nit" | "sin_sede" | "sin_ventas" | "nit_no_existe" | "sede_sin_emparejar" | "compras_sin_leer"
+    | "sin_lectura" | null;
   supplier_id?: number;
+  /** «siesa»: la cuenta salió de lo leído de Siesa (conector, 2026-11-30). */
+  fuente?: "siesa";
+  sede?: string | null;
+  explicacion?: { titulo: string; que_hacer: string } | null;
 }
 
 export type EstadoDeCobro = "pendiente" | "registrado" | "rechazado";

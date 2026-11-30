@@ -28,6 +28,10 @@
  * chat de servicio al cliente encendido, en el puerto de siempre + 300
  * (`chat-de-servicio.e2e.ts`).
  *
+ * Con `E2E_SIESA=1` levanta el SÉPTIMO (2026-11-30): el mismo `app_e2e.py`, con
+ * el conector Siesa encendido contra un Siesa Hub SIMULADO, en el puerto de
+ * siempre + 600 (`conector-siesa.e2e.ts`).
+ *
  * Con `E2E_ERP=1` levanta el QUINTO (2026-11-26): el mismo `app_e2e.py`, con la
  * API de integración con el ERP encendida, en el puerto de siempre + 400
  * (`integracion-erp.e2e.ts`).
@@ -37,7 +41,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_CHAT_E2E, PUERTO_E2E, PUERTO_ERP_E2E, PUERTO_SEDES_E2E, PUERTO_WOMPI_E2E, SEDES_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
+import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_CHAT_E2E, PUERTO_E2E, PUERTO_ERP_E2E, PUERTO_SEDES_E2E, PUERTO_SIESA_E2E, PUERTO_WOMPI_E2E, SEDES_E2E, SIESA_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const backend = join(aqui, "..", "..", "backend");
@@ -52,8 +56,9 @@ const conWompi = process.env.E2E_WOMPI === "1";
 const conChat = process.env.E2E_CHAT === "1";
 const conErp = process.env.E2E_ERP === "1";
 const conSedes = process.env.E2E_SEDES === "1";
-const conAltas = process.env.E2E_ALTAS === "1" || conWompi || conChat || conErp || conSedes;
-const puerto = String(conSedes ? PUERTO_SEDES_E2E : conErp ? PUERTO_ERP_E2E : conChat ? PUERTO_CHAT_E2E : conWompi ? PUERTO_WOMPI_E2E : conAltas ? PUERTO_ALTAS_E2E : PUERTO_E2E);
+const conSiesa = process.env.E2E_SIESA === "1";
+const conAltas = process.env.E2E_ALTAS === "1" || conWompi || conChat || conErp || conSedes || conSiesa;
+const puerto = String(conSiesa ? PUERTO_SIESA_E2E : conSedes ? PUERTO_SEDES_E2E : conErp ? PUERTO_ERP_E2E : conChat ? PUERTO_CHAT_E2E : conWompi ? PUERTO_WOMPI_E2E : conAltas ? PUERTO_ALTAS_E2E : PUERTO_E2E);
 const python = process.env.E2E_PYTHON || "python3";
 // `--app-dir`: la carpeta de `app_e2e.py`; `app` (el backend) sale del `cwd`.
 const queApp = conAltas ? ["--app-dir", aqui, "app_e2e:app"] : ["app.main:app"];
@@ -94,6 +99,10 @@ const hijo = spawn(python, ["-m", "uvicorn", ...queApp, "--host", "127.0.0.1", "
     // para su supermercado de prueba. En los demás, apagado.
     COBRO_POR_SEDE: "",
     ...(conSedes ? { ...SEDES_E2E, E2E_SEDES: "1" } : {}),
+    // El del conector Siesa: encendido contra el Siesa SIMULADO. En los demás,
+    // apagado (aunque la máquina lo tenga en su entorno).
+    CONECTOR_SIESA: "", LLAVE_DE_CREDENCIALES: "", SIESA_URL_PRUEBAS: "", SIESA_URL_PRODUCCION: "",
+    ...(conSiesa ? SIESA_E2E : {}),
   },
 });
 

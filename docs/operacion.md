@@ -1077,3 +1077,85 @@ plan del mes? ¿el pago en línea quedó `monto_distinto` o `sede_ya_estaba`?) y
 dice qué tenía en uso el día del conteo (un planograma publicado cuenta, y hoy no se puede retirar
 desde la app). Lo pagado de un mes no se devuelve; un error de la cuenta se corrige anulándola en
 Cobros y descartando la propuesta (sus sedes salen del plan) antes de volver a contar.
+
+
+## 22. El conector Siesa (2026-11-30)
+
+Para los supermercados que usan **Siesa Enterprise** con **Siesa Hub**. Siesa no llama sola a otras
+APIs, así que acá es al revés que en el §20: **RECABRA lee de Siesa** con las credenciales que el
+dueño escribe en Ajustes › Cuenta › Integraciones (camino «Siesa»). Lee de noche los productos y las
+ventas del día anterior por sede y los deja donde ya los usa la integración: el buscador de
+productos del planograma y el corte propuesto de los contratos por % de las ventas. **Sólo lee**:
+no existe código que escriba en Siesa (registrar los cobros allá «todavía no está disponible»).
+La guía para el supermercado es [`docs/integracion/conectar-siesa.md`](integracion/conectar-siesa.md).
+
+**Está apagado.** Mientras `CONECTOR_SIESA` no esté encendido la pantalla es la de antes, sus
+direcciones contestan «no existe» y la vuelta de la noche no lee nada (aunque haya una conexión
+guardada: se queda guardada y vuelve a usarse al encenderlo).
+
+### Encenderlo (Render → el servicio → Environment)
+
+| Variable | Valor |
+|---|---|
+| `CONECTOR_SIESA` | `1` lo enciende (también `true`, `si`, `sí`, `on`). Necesita además `INTEGRACION_ERP` encendida: vive detrás de ella y es del plan pago, como ella. |
+| `LLAVE_DE_CREDENCIALES` | La llave con que se cifran las credenciales de Siesa de cada supermercado. Una llave Fernet o cualquier texto de 32 caracteres o más, al azar (por ejemplo `python -c "import secrets; print(secrets.token_urlsafe(48))"`). **Sin ella, «Conectar» se rechaza** («falta la llave de cifrado del servidor: las credenciales no se guardaron»): nunca se guardan en claro. **No la cambies** con supermercados conectados: lo guardado con la anterior ya no se lee y cada dueño tendría que volver a escribir sus credenciales («Cambiar credenciales»). Guárdala también fuera de Render (en el gestor de contraseñas de la operación). |
+| `SIESA_URL_PRUEBAS` | La dirección de Siesa Hub del ambiente de pruebas. Vacía: `https://apiqa.siesacloud.com`. |
+| `SIESA_URL_PRODUCCION` | La de producción. **Sin valor por defecto**: mientras esté vacía, elegir «Producción» dice que todavía no está disponible. Cárgala cuando Siesa confirme cuál es. |
+
+Las dos direcciones tienen que empezar por `https://`: una que no lo haga cuenta como si no estuviera
+cargada (las credenciales no viajan sin cifrar). RECABRA tampoco sigue una redirección de Siesa: las
+credenciales sólo van a la dirección que está en estas variables.
+
+Las direcciones son del servidor: el supermercado no las escribe. Guarda; Render reinicia.
+
+### Ayudar a un supermercado a conectarse
+
+1. Que su persona de Siesa cree en **Siesa Hub › Administración › Usuarios** un usuario sólo para
+   RECABRA, pulse **«Token»** (ahí salen la ConniKey y la ConniToken) y en **Administración ›
+   Permisos servicios** le dé permiso de **lectura** a las seis consultas de la lista (la pantalla
+   las muestra): `API_v2_CentrosOperacion`, `API_v2_Terceros`, `API_v2_Items`,
+   `enterprise_mc_items_extensiones_v1`, `enterprise_c_acum_compras_v1` y
+   `enterprise_vts_acum_ventas_fecha_v1`. Ningún conector.
+2. El **dueño** (sólo él) escribe en Ajustes › Cuenta › Integraciones › «Siesa» el Id de la
+   compañía (el NIT, sin dígito de verificación), el client_id, la ConniKey, la ConniToken y el
+   ambiente (empezar por **Pruebas**), y pulsa **«Probar la conexión»**: prueba cada consulta y dice
+   cuál falla. Con todo bien, **«Conectar»** (vuelve a probar y sólo guarda si todo contesta). La
+   primera lectura empieza sola y trae las ventas desde el inicio del corte pendiente más antiguo.
+3. El dueño o el administrador **emparejan cada sede con su centro de operación** en Ajustes › Sede y
+   plano › Sedes (un centro no sirve a dos sedes). Una sede sin emparejar no lee ventas: sus cortes
+   se cargan a mano. Después, «Leer ahora».
+4. Que revisen **Ajustes › Comercial › Productos compartidos** (comprados a más de un proveedor en 12
+   meses): quedan fuera de todo contrato por % hasta que alguien decida «Cuenta para…» o «No
+   cuenta». Y el **NIT** de cada proveedor con contrato por % («Proveedores y su NIT»).
+5. Si el supermercado venía usando la API con llaves (§20), conectar Siesa pide revocarlas: **un solo
+   camino por supermercado**. Lo que ya llegó por la API no se borra.
+
+### Qué hacer ante cada error de Siesa
+
+La pantalla lo dice con palabras de persona; el detalle técnico (HTTP, código y mensaje de Siesa,
+nunca las credenciales) queda en el log del servicio, en líneas `recabra.siesa`.
+
+| Lo que dice la pantalla | Qué es | Qué hacer |
+|---|---|---|
+| «Siesa no pudo abrir su base de datos.» | HTTP 500, `codigo 10`, «Excepción» con un detalle de SQL Server: la base del ERP de ese cliente no contesta. | No es de RECABRA ni de las credenciales. Esperar; si sigue al otro día, que el supermercado le escriba a su asesor de Siesa. RECABRA sigue con lo último que leyó. |
+| «El usuario de Siesa no tiene permiso para la consulta de …» | HTTP 401 en ESA consulta (las demás sí contestan). | Que den el permiso de esa consulta en Permisos servicios y vuelvan a probar. Si es la de **compras**, el corte NO se propone hasta arreglarlo (la pantalla lo dice). |
+| «Siesa no aceptó las credenciales.» | 401 en todas: credenciales malas, ambiente equivocado o un usuario sin ningún permiso. | Revisar los cuatro datos (sin espacios) y el ambiente; volver a sacar el Token si hace falta. |
+| «Siesa dice que … no existe o está inhabilitada.» | HTTP 400 «La consulta no existe o está inhabilitada». | Que su asesor de Siesa la habilite para la compañía. |
+| «Siesa no entendió el pedido de …» | HTTP 400 «verifique los filtros». | Es de nuestro lado: mirar en el log la consulta y los `parametros`, y avisar a desarrollo. |
+| «Siesa no contestó a tiempo.» / «No se pudo llegar a Siesa.» / «Siesa no está disponible en este momento.» | Tiempo de espera (40 s por pedido), red o un 502/503 de Siesa Hub. | Esperar a la próxima vuelta o «Leer ahora». Si es de todos los clientes, revisar la salida a internet del servicio. |
+| «RECABRA no puede leer las credenciales guardadas.» | Cambió `LLAVE_DE_CREDENCIALES`. | Volver a poner la llave anterior, o que el dueño use «Cambiar credenciales». |
+
+### Lo que hay que saber
+
+- **Cuándo lee:** en la vuelta de mantenimiento, una vez por día (de Colombia) por supermercado
+  conectado y en plan pago, incremental (productos por fecha de actualización; ventas que falten y
+  repaso de los últimos 3 días), con tope de 240 s y 600 páginas por vuelta. Lo que no alcanza queda
+  «a medias» y sigue en la próxima vuelta o con «Leer ahora» (dueño o administrador; no bloquea la
+  pantalla). Nunca corren dos lecturas del mismo supermercado a la vez. Línea del log: «Siesa
+  (<código>): vuelta de la noche: …».
+- **Consumo de Siesa Hub:** cada página es un pedido; Siesa Hub cuenta «peticiones por servicio» y
+  podría cobrarlas al supermercado (por confirmar con Siesa).
+- **Desconectar** (sólo el dueño) borra las credenciales; lo leído se queda en la base del
+  supermercado y deja de usarse. **Borrar el supermercado** borra la conexión.
+- Constancia en la bitácora del supermercado: `siesa.conectado`, `siesa.credenciales`,
+  `siesa.desconectado`, `siesa.sede`, `siesa.compartido`, `siesa.leer_ahora`.

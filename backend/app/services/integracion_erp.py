@@ -427,7 +427,9 @@ def cargar_productos(db, cuerpo: Any) -> dict:
         # Un campo opcional que no viene se deja como estaba (un renglón con
         # sólo id_externo y nombre no borra el código de barras ya recibido);
         # con `null` explícito, se borra.
-        campos = {"nombre": nombre, "activo": activo}
+        # «origen» vacío: llegó por la API (con Siesa conectado la API no
+        # escribe; ver `services/siesa.py`, un solo camino).
+        campos = {"nombre": nombre, "activo": activo, "origen": None}
         if "codigo_barras" in f:
             campos["codigo_barras"] = barras
         if "categoria" in f:
@@ -458,14 +460,20 @@ def _escapar_like(texto: str) -> str:
     return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def filtro_de_origen(columna, siesa: bool):
+    """Lo de UN camino: lo leído de Siesa (``origen="siesa"``) o lo que llegó
+    por la API (``origen`` vacío). Nunca los dos mezclados."""
+    return columna == "siesa" if siesa else columna.is_(None)
+
+
 def buscar_productos(db, buscar: str | None, pagina: int = 1, *, solo_activos: bool = False,
-                     por_pagina: int = PRODUCTOS_POR_PAGINA) -> dict:
+                     por_pagina: int = PRODUCTOS_POR_PAGINA, siesa: bool = False) -> dict:
     """Por nombre, ID o código de barras (sin mayúsculas), de a páginas."""
     from sqlalchemy import func, or_
 
     from app.models.integracion import ProductoDelErp
 
-    q = db.query(ProductoDelErp)
+    q = db.query(ProductoDelErp).filter(filtro_de_origen(ProductoDelErp.origen, siesa))
     if solo_activos:
         q = q.filter(ProductoDelErp.activo.is_(True))
     termino = " ".join((buscar or "").split())[:80]
@@ -482,14 +490,17 @@ def buscar_productos(db, buscar: str | None, pagina: int = 1, *, solo_activos: b
     return {"total": total, "pagina": pagina, "por_pagina": por_pagina, "productos": [_producto_publico(p) for p in filas]}
 
 
-def producto_por_id(db, id_externo: str):
+def producto_por_id(db, id_externo: str, *, siesa: bool | None = None):
     from app.models.integracion import ProductoDelErp
 
-    return db.query(ProductoDelErp).filter(ProductoDelErp.id_externo == (id_externo or "").strip()).first()
+    q = db.query(ProductoDelErp).filter(ProductoDelErp.id_externo == (id_externo or "").strip())
+    if siesa is not None:
+        q = q.filter(filtro_de_origen(ProductoDelErp.origen, siesa))
+    return q.first()
 
 
 def dar_de_baja_producto(db, id_externo: str) -> dict:
-    p = producto_por_id(db, id_externo)
+    p = producto_por_id(db, id_externo, siesa=False)
     if p is None:
         raise NoExiste(f"No hay un producto con id_externo «{id_externo}».")
     p.activo = False
@@ -621,7 +632,7 @@ def listar_ventas(db, desde: date | None, hasta: date | None, sede: str | None, 
     from app.models.integracion import VentaDelErp
     from app.services.layout_lookup import normalizar
 
-    q = db.query(VentaDelErp)
+    q = db.query(VentaDelErp).filter(VentaDelErp.origen.is_(None))
     if desde:
         q = q.filter(VentaDelErp.fecha >= desde)
     if hasta:
@@ -647,8 +658,10 @@ def ventas_del_periodo(db, sede: str, nit: str, desde: date, hasta: date) -> dic
     norm = nit_normalizado(nit)
     if not norm or not sede:
         return None
+    # Sólo lo que llegó por la API: lo leído de Siesa tiene su propia cuenta
+    # (`services/siesa.py`, que deja fuera los productos compartidos).
     filas = (db.query(VentaDelErp)
-             .filter(VentaDelErp.sede == sede, VentaDelErp.nit_normalizado == norm,
+             .filter(VentaDelErp.origen.is_(None), VentaDelErp.sede == sede, VentaDelErp.nit_normalizado == norm,
                      VentaDelErp.fecha >= desde, VentaDelErp.fecha <= hasta).all())
     if not filas:
         return None
@@ -961,11 +974,14 @@ def estado_de_lo_recibido(db) -> dict:
     from app.fechas import hoy
     from app.models.integracion import CobroAlErp, ProductoDelErp, VentaDelErp
 
-    activos = db.query(func.count(ProductoDelErp.id)).filter(ProductoDelErp.activo.is_(True)).scalar() or 0
-    total = db.query(func.count(ProductoDelErp.id)).scalar() or 0
-    ultimo_producto = db.query(func.max(ProductoDelErp.actualizado_en)).scalar()
-    ultima_venta = db.query(func.max(VentaDelErp.recibido_en)).scalar()
-    ultima_fecha = db.query(func.max(VentaDelErp.fecha)).scalar()
+    # Lo que llegó por la API (lo leído de Siesa tiene su propio estado).
+    api_p = ProductoDelErp.origen.is_(None)
+    api_v = VentaDelErp.origen.is_(None)
+    activos = db.query(func.count(ProductoDelErp.id)).filter(api_p, ProductoDelErp.activo.is_(True)).scalar() or 0
+    total = db.query(func.count(ProductoDelErp.id)).filter(api_p).scalar() or 0
+    ultimo_producto = db.query(func.max(ProductoDelErp.actualizado_en)).filter(api_p).scalar()
+    ultima_venta = db.query(func.max(VentaDelErp.recibido_en)).filter(api_v).scalar()
+    ultima_fecha = db.query(func.max(VentaDelErp.fecha)).filter(api_v).scalar()
     d = hoy()
     periodo = f"{d.year}-{d.month:02d}"
     por_estado = dict(db.query(CobroAlErp.estado, func.count(CobroAlErp.id))

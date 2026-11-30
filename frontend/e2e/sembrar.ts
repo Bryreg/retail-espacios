@@ -6,7 +6,7 @@
  */
 import { createHmac, randomBytes } from "node:crypto";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_CHAT_E2E, PUERTO_ERP_E2E, PUERTO_SEDES_E2E, PUERTO_WOMPI_E2E, SLUG_SEDES_E2E, SLUG_WOMPI_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
+import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_CHAT_E2E, PUERTO_ERP_E2E, PUERTO_SEDES_E2E, PUERTO_SIESA_E2E, PUERTO_WOMPI_E2E, SLUG_SEDES_E2E, SLUG_WOMPI_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
 
 export const CLAVE_ADMIN = process.env.E2E_ADMIN_PASSWORD || "clave-admin-e2e";
 export const CLAVE_WORKER = process.env.E2E_WORKER_PASSWORD || "clave-worker-e2e";
@@ -174,6 +174,8 @@ export const URL_CHAT = `http://127.0.0.1:${PUERTO_CHAT_E2E}`;
 export const URL_ERP = `http://127.0.0.1:${PUERTO_ERP_E2E}`;
 /** El sexto: el cobro por sede encendido (2026-11-27). */
 export const URL_SEDES = `http://127.0.0.1:${PUERTO_SEDES_E2E}`;
+/** El séptimo servidor: el conector Siesa encendido contra un Siesa simulado. */
+export const URL_SIESA = `http://127.0.0.1:${PUERTO_SIESA_E2E}`;
 export const SLUG_SEDES = SLUG_SEDES_E2E;
 export const SECRETO_DE_EVENTOS_E2E = WOMPI_E2E.WOMPI_EVENTS_SECRET;
 export const SLUG_WOMPI = SLUG_WOMPI_E2E;

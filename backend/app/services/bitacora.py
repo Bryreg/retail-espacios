@@ -200,6 +200,13 @@ ACCIONES.update({
     "integracion.cobro": "Cobro contestado por el ERP",
     "integracion.cobro_reofrecido": "Cobro rechazado vuelto a ofrecer al ERP",
     "proveedor.nit": "NIT de un proveedor cambiado",
+    # El conector Siesa (2026-11-30, `routers/siesa.py`).
+    "siesa.conectado": "Siesa conectado",
+    "siesa.credenciales": "Credenciales de Siesa cambiadas",
+    "siesa.desconectado": "Siesa desconectado",
+    "siesa.leer_ahora": "Lectura de Siesa pedida a mano",
+    "siesa.sede": "Sede emparejada con un centro de operación de Siesa",
+    "siesa.compartido": "Producto compartido decidido",
 })
 
 # Lo que ya no puede pasar (2026-10-02) y por eso el filtro de la pantalla no lo

@@ -320,6 +320,17 @@ def renombrar(db: Session, viejo: str, nuevo: str, leido=None, snap_id: int | No
         for fila in db.query(modelo).filter(modelo.sede == v).all():
             fila.sede = n
 
+    # El conector Siesa (2026-11-30): el centro de operación emparejado y las
+    # ventas leídas de Siesa se enlazan a la sede por su nombre; se mudan con
+    # ella (lo que llegó por la API, como hasta hoy, no se toca).
+    from app.models.integracion import VentaDelErp
+    from app.models.siesa import SedeSiesa
+
+    for fila in db.query(SedeSiesa).filter(SedeSiesa.sede == v).all():
+        fila.sede = n
+    db.query(VentaDelErp).filter(VentaDelErp.origen == "siesa", VentaDelErp.sede == v).update(
+        {VentaDelErp.sede: n}, synchronize_session=False)
+
     ahora = datetime.now(timezone.utc)
     avisos: list[str] = []
     if archivadas:

@@ -6,6 +6,8 @@ import { cuando, diaCorto, ventasDelPeriodo, type VentasDelPeriodo } from "../..
 import { useDisponible, useIntegracion } from "../../store/integracionStore";
 import { useArmazon } from "../../store/armazonStore";
 import "../Integracion/integracion.css";
+import { NotaDeSiesa, SinPropuestaDeSiesa } from "../Integracion/NotaDeSiesa";
+import type { PropuestaDeSiesa } from "../../api/siesa";
 import { cargarCorte, cobrosPorVentas, cortesPendientes, type CobroPorVentas, type CortePendiente } from "../../api/cobros";
 import { cancelarReserva, confirmarReserva, reservasDeEspacio, type ReservaDeEspacio } from "../../api/reservas";
 import { money } from "../Contrato/Contrato";
@@ -233,6 +235,8 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
   }, [disponible, monto, corte.lease_id, corte.periodo_desde, corte.periodo_hasta]);
   const propuesta = erp?.propuesta ?? null;
   const segunElErp = propuesta !== null && ventas === propuesta.valor;
+  /** Con el conector Siesa (2026-11-30, dibujo 6): la cuenta sale de lo leído de Siesa. */
+  const deSiesa = erp?.fuente === "siesa";
 
   async function guardar() {
     if (ventas === null || guardando) return;
@@ -271,7 +275,7 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
           onSubmit={(e) => { e.preventDefault(); void guardar(); }}
         >
           <span style={{ color: "var(--ink-3)", flexShrink: 0 }} data-segun-tu-erp={segunElErp ? "" : undefined}>
-            {segunElErp ? "Según tu ERP" : "Vendido"}
+            {segunElErp ? (deSiesa ? "Según Siesa" : "Según tu ERP") : "Vendido"}
           </span>
           <label style={{
             display: "inline-flex", alignItems: "center", gap: 4, height: 28, padding: "0 8px",
@@ -305,11 +309,17 @@ function CorteParaCargar({ corte, sede, monto, onCargado }: {
           </button>
         </form>
       )}
-      {monto === undefined && propuesta && (
+      {monto === undefined && propuesta && deSiesa && (
+        <NotaDeSiesa propuesta={propuesta as unknown as PropuestaDeSiesa} proveedor={corte.proveedor} sede={sede}
+          desde={corte.periodo_desde} hasta={corte.periodo_hasta} pct={porcentaje(corte.porcentaje)}
+          aCobrar={montoDeVentas(propuesta.valor, corte.porcentaje)} cambiada={!segunElErp} />
+      )}
+      {monto === undefined && erp && deSiesa && !propuesta && <SinPropuestaDeSiesa r={erp} proveedor={corte.proveedor} sede={sede} />}
+      {monto === undefined && propuesta && !deSiesa && (
         <NotaDelErp propuesta={propuesta} proveedor={corte.proveedor} sede={sede} desde={corte.periodo_desde}
           hasta={corte.periodo_hasta} cambiada={!segunElErp} />
       )}
-      {monto === undefined && erp?.motivo === "sin_nit" && disponible && disponible.llaves && (
+      {monto === undefined && erp?.motivo === "sin_nit" && !deSiesa && disponible && disponible.llaves && (
         <p style={{ margin: 0, fontSize: "var(--t-2xs)", color: "var(--ink-3)", lineHeight: 1.4 }} data-falta-nit>
           Falta el NIT de {corte.proveedor ?? "este proveedor"}: sin él, RECABRA no cruza las ventas que manda tu ERP.{" "}
           <button type="button" className="int-enlace" onClick={() => {
