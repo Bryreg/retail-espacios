@@ -6,7 +6,7 @@
  * segundo texto que mantener.
  */
 
-/** La versión vigente: «**Versión: 2026-11-v6 · …**» del encabezado. */
+/** La versión vigente: «**Versión: 2026-12-v7 · …**» del encabezado. */
 export function versionDeLaPolitica(md: string): string | null {
   const m = /\*\*Versión:\s*([0-9]{4}-[0-9]{2}-v\d+)/.exec(md);
   return m ? m[1] : null;

@@ -4,7 +4,22 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-30 (tercera): **conector Siesa, programado y APAGADO**
+Última actualización: 2026-12-01: **Política de datos 2026-12-v7** — lo que faltaba para poder
+encender el conector Siesa. El 2.10 nuevo dice qué lee RECABRA de Siesa cuando el supermercado lo
+conecta (centros de operación, productos, proveedores con NIT y nombre, a quién se le compró cada
+producto y ventas por día), para qué, que no escribe nada allá, y cómo guarda las credenciales
+(cifradas, en el registro, sólo los últimos cuatro caracteres a la vista y sólo del dueño; se borran
+al desconectar y con la cuenta). El 5.2 dice que el supermercado es el responsable y RECABRA el
+encargado; la 6, los plazos; la 9.1, que Siesa es proveedor del supermercado y no un suboperador de
+RECABRA; la 10, que las credenciales sólo viajan cifradas a la dirección del servidor. «Resumen»
+pasó a ser el 2.11. Texto aprobado por el dueño («Publica la v7 de la política»); vuelve a pedir la
+aceptación en el próximo ingreso. `VERSION_POLITICA = "2026-12-v7"`; las dos copias, idénticas, y
+una prueba ata cuatro frases del 2.10 al código
+(`test_la_politica_no_promete_de_siesa_lo_que_el_conector_no_hace`). Los términos del servicio
+siguen en borrador. **Desde esta versión `CONECTOR_SIESA` se puede encender**; conviene esperar a
+que Siesa arregle su ambiente de pruebas para probarlo con datos reales.
+
+Antes, el 2026-11-30 (tercera): **conector Siesa, programado y APAGADO**
 (`CONECTOR_SIESA`, detrás de `INTEGRACION_ERP`, del plan pago). Siesa no llama sola a otras APIs,
 así que RECABRA LEE de Siesa Hub: el dueño escribe en Ajustes › Cuenta › Integraciones (camino
 «Siesa») las credenciales de su Siesa Hub, que se guardan CIFRADAS con `LLAVE_DE_CREDENCIALES` en el
@@ -13,8 +28,8 @@ registro, y cada noche RECABRA lee productos y ventas y los deja en `productos_d
 emparejadas con un centro de operación, productos comprados a más de un proveedor FUERA de todo
 contrato por % hasta que una persona decida, y el corte propuesto «Según Siesa» con la cuenta
 escrita. Fase 1: sólo lectura (sólo GET a la consulta de Siesa). Ver *Conector Siesa (2026-11-30)*.
-Falta del dueño: el texto legal (propuesta aparte, sin tocar los textos), cargar las tres variables
-y lo que queda «por confirmar con datos reales».
+El texto legal quedó publicado al día siguiente (política 2026-12-v7). Falta del dueño: cargar las
+tres variables y lo que queda «por confirmar con datos reales».
 
 Antes, ese mismo día: **Contratos arranca en un mes justo.** El periodo con el
 que abren Contratos y el contrato nuevo era «hoy + 30 días», que con los dos días incluidos son 31:
@@ -2254,9 +2269,11 @@ Siesa «sin registros» (se acepta como alerta o como tabla vacía); cuál es el
 de producción; si Siesa Hub cobra por petición; que acepte las cabeceras con otra capitalización
 (urllib manda `Connikey`).
 
-**Lo que falta, del dueño:** el texto legal (propuesta entregada aparte, los textos no se tocaron),
-cargar `CONECTOR_SIESA`, `LLAVE_DE_CREDENCIALES` y `SIESA_URL_PRODUCCION` en Render, y probarlo con
-un supermercado en el ambiente de pruebas de Siesa.
+**El texto legal** está publicado: política de datos 2026-12-v7 (2026-12-01), punto 2.10 y sus
+compañeros (5.2, 6, 9.1 y 10). Los términos del servicio siguen en borrador.
+
+**Lo que falta, del dueño:** cargar `CONECTOR_SIESA`, `LLAVE_DE_CREDENCIALES` y
+`SIESA_URL_PRODUCCION` en Render, y probarlo con un supermercado en el ambiente de pruebas de Siesa.
 
 ### Cobro por sede (2026-11-27)
 
@@ -5918,7 +5935,7 @@ suites de cobranza contra un Postgres 16 descartable (ver *Cobro de la suscripci
 `space_faces` (designación explícita de la cara del mueble).
 
 **Reglas duras nuevas:**
-- `VERSION_POLITICA = "2026-11-v6"` (`models/consentimiento.py`; `2026-09-v2` en Fase
+- `VERSION_POLITICA = "2026-12-v7"` (`models/consentimiento.py`; `2026-12-v7` con el conector Siesa el 2026-12-01; `2026-09-v2` en Fase
   7 Parte C, `2026-10-v3` en la auditoría de privacidad del 2026-10-30, `2026-11-v4` en el
   recorrido de los manuales del 2026-11-20, `2026-11-v6` con el chat, el ERP y el cobro por sede el 2026-11-30, `2026-11-v5` con el pago en línea por Wompi el
   2026-11-27) — debe coincidir con el encabezado de `docs/legal/politica-datos.md`,

@@ -2,7 +2,7 @@
 
 # Política de Tratamiento de Datos Personales — RECABRA
 
-**Versión: 2026-11-v6 · Vigencia: noviembre 2026**
+**Versión: 2026-12-v7 · Vigencia: diciembre 2026**
 
 Esta política explica qué datos de personas maneja RECABRA, para qué los usa, con qué
 permiso, quién responde por ellos y cómo puede cualquier persona pedir que se los
@@ -289,7 +289,62 @@ valor de los cortes de los contratos que se cobran por porcentaje de las ventas 
 mostrarle el estado del cobro de cada contrato. No los usamos para otros fines ni los
 compartimos con otros supermercados.
 
-### 2.10 Resumen
+### 2.10 Datos que RECABRA lee de Siesa
+
+**Datos que RECABRA lee de Siesa.** Cuando está habilitado el conector, si el supermercado
+usa el sistema Siesa con Siesa Hub y decide conectarlo con RECABRA, el dueño del
+supermercado escribe en RECABRA las credenciales de acceso a Siesa Hub de su empresa: el
+identificador de la compañía, el identificador de cliente (`client_id`) y las credenciales
+de un usuario de Siesa Hub (ConniKey y ConniToken), y elige el ambiente (pruebas o
+producción). Con esas credenciales RECABRA **lee** de Siesa Hub, por cuenta y orden del
+supermercado, al conectarlo, una vez al día y cuando el dueño o un administrador del
+supermercado lo pide:
+
+- los **centros de operación** (código y nombre), para relacionar cada uno con una sede;
+- el **catálogo de productos**: el identificador, el nombre, el código de barras principal
+  y el NIT del proveedor habitual de cada producto;
+- los **proveedores**: su identificador interno en Siesa, su NIT (sin dígito de
+  verificación) y su razón social o su nombre. Cuando el proveedor es una persona natural,
+  su NIT es su número de identificación y su nombre es el de una persona: los tratamos como
+  datos personales;
+- las **compras** de los últimos doce meses, de las que RECABRA guarda sólo a qué
+  proveedor se le compró cada producto y la fecha de la última compra;
+- las **ventas** por día, por centro de operación y por producto: el valor bruto, los
+  descuentos, las devoluciones y las unidades.
+
+RECABRA **no escribe nada en Siesa**. Estos datos los usamos únicamente para proponerle al
+supermercado el valor de los cortes de los contratos que se cobran por porcentaje de las
+ventas —que siempre revisa y guarda una persona del supermercado— y para mostrarle sus
+productos al planificar sus exhibiciones. Un producto que se le compró a más de un
+proveedor no se le cuenta a ninguno hasta que el dueño o un administrador del supermercado
+decide de quién es. No los usamos para otros fines ni los compartimos con otros
+supermercados.
+
+**Las credenciales de Siesa.** RECABRA las guarda **cifradas**, en el registro de la
+plataforma y no en la base de datos del supermercado, de modo que no viajan en la copia de
+sus datos que el supermercado descarga. No se vuelven a mostrar: la pantalla enseña sólo
+sus últimos cuatro caracteres, y sólo al dueño. No se escriben en la bitácora ni en los
+registros técnicos. Se usan únicamente para leer de Siesa Hub lo descrito arriba. Sólo el
+dueño puede conectar Siesa, cambiar las credenciales o desconectarlo. Se borran cuando el
+dueño desconecta Siesa y cuando se elimina la cuenta del supermercado; en los respaldos
+cifrados de la plataforma quedan hasta que esos respaldos vencen (sección 6).
+
+**Dónde queda lo leído.** Lo que RECABRA lee de Siesa se guarda en la base de datos propia
+del supermercado y viaja en la copia de sus datos que el supermercado descarga. Si el
+dueño desconecta Siesa, lo ya leído se conserva y deja de usarse para proponer cortes y
+para buscar productos; el supermercado puede pedir que se borre por los canales de la
+sección 7.
+
+**Constancia.** Conectar Siesa, cambiar las credenciales, desconectarlo, pedir una
+lectura, relacionar una sede con un centro de operación y decidir de quién es un producto
+quedan en la bitácora del supermercado, con la fecha y quién lo hizo.
+
+> **[VALIDAR CON ABOGADO]** Si el supermercado necesita la autorización de Siesa, además
+> de la suya, para dar a RECABRA acceso de lectura a su Siesa Hub; y si conviene fijar un
+> plazo máximo para lo leído después de desconectar Siesa (hoy se conserva hasta que se
+> elimina la cuenta o el supermercado pide borrarlo).
+
+### 2.11 Resumen
 
 | Categoría | Ejemplos | De quién |
 |---|---|---|
@@ -528,6 +583,14 @@ el supermercado nos envía desde su ERP —incluidos los de sus proveedores— e
 es el **Responsable** del tratamiento y RECABRA actúa como **Encargado**, siguiendo sus
 instrucciones. Le corresponde al supermercado contar con la autorización de sus proveedores
 personas naturales para tratar su NIT y sus datos de ventas con este fin.
+
+**Los datos que RECABRA lee de Siesa (punto 2.10).** Tienen el mismo tratamiento: respecto
+de lo que RECABRA lee de Siesa —incluidos los datos de los proveedores del supermercado—
+el supermercado es el **Responsable** del tratamiento y RECABRA actúa como **Encargado**,
+siguiendo sus instrucciones. Le corresponde al supermercado contar con la autorización de
+sus proveedores personas naturales para tratar su NIT, su nombre y sus datos de compras y
+de ventas con este fin, y estar facultado para darle a RECABRA acceso de lectura a su
+Siesa.
 
 > **[VALIDAR CON ABOGADO]** Si se mantiene esta calificación de Responsable y Encargado
 > para los datos del ERP, y si hace falta un contrato de transmisión de datos con el
@@ -858,6 +921,8 @@ Decreto 1377).
 | Datos de facturación de la suscripción | Mientras dure la suscripción | Al borrar el supermercado |
 | Mensajes y adjuntos del chat de servicio al cliente (punto 2.8) | Mientras la cuenta del supermercado esté activa | Al eliminar la cuenta del supermercado, con su conversación; las copias de seguridad cifradas vencen como las demás |
 | Datos que llegan del ERP del supermercado (punto 2.9) | Mientras el supermercado tenga su cuenta en RECABRA | Al eliminar la cuenta del supermercado |
+| Datos que RECABRA lee de Siesa (punto 2.10) | Mientras el supermercado tenga su cuenta en RECABRA, también después de desconectar Siesa | Al eliminar la cuenta del supermercado; antes, a mano, si el supermercado lo pide |
+| Credenciales de Siesa del supermercado (punto 2.10) | Mientras Siesa esté conectado | Se borran al desconectar Siesa y al eliminar la cuenta del supermercado; las copias de seguridad cifradas vencen como las demás |
 | Métricas mensuales del operador (sin datos de personas; el nombre del proveedor, saneado) | La ventana del reporte más un año (36 meses); el total de la plataforma, que no lleva ningún dato de un cliente ni de una persona, sin plazo | Se borran solas |
 | Respaldos cifrados de toda la plataforma | **14 días** cada copia | Se borran solos (GitHub y el depósito de respaldos) |
 | Registros técnicos del servidor | Lo que guarde el plan de Render. [COMPLETAR: plazo del plan contratado] | Los borra Render |
@@ -871,7 +936,8 @@ Decreto 1377).
 > 962 de 2005. Un plazo indefinido no cumple la ley.
 
 **Los datos que llegan del ERP.** Los datos que llegan del ERP se conservan mientras el
-supermercado tenga su cuenta en RECABRA y se borran cuando se elimina la cuenta.
+supermercado tenga su cuenta en RECABRA y se borran cuando se elimina la cuenta. Lo mismo vale
+para lo que RECABRA lee de Siesa (punto 2.10).
 
 > **[VALIDAR CON ABOGADO]** Si se fija un plazo máximo para las ventas por día —por
 > ejemplo, el de la vigencia de los contratos más un período de reclamación— y cuál.
@@ -1094,6 +1160,17 @@ RECABRA no usa servicios de publicidad, de análisis de uso ni fuentes tipográf
 terceros: el navegador sólo se conecta con RECABRA, para iniciar sesión con Google y, si
 se paga en línea, con la página de pago de Wompi.
 
+**Siesa.** Cuando el supermercado conecta Siesa (punto 2.10), el servidor de RECABRA se
+conecta con Siesa Hub para leer los datos de ese supermercado. A Siesa Hub RECABRA le
+envía sólo las credenciales que escribió el supermercado, el identificador de su compañía
+y las condiciones de cada consulta (fechas y centro de operación): no le envía datos de
+las personas que usan RECABRA. Siesa es el proveedor del sistema del supermercado, con
+quien el supermercado tiene su propia relación: no procesa datos por cuenta de RECABRA y
+por eso no está en la tabla.
+
+> **[VALIDAR CON ABOGADO]** Si Siesa debe figurar de otra forma en esta sección.
+> [COMPLETAR: la razón social de Siesa.]
+
 > **[VALIDAR CON ABOGADO]** Si Wompi actúa frente a quien paga como **responsable** propio
 > (con su política, sus términos y su autorización) y no como encargado de RECABRA —que es
 > como funciona su página de pago—, quizá va mejor como «tercero con el que el titular se
@@ -1170,6 +1247,11 @@ llave sirve para un solo supermercado y su dueño puede revocarla en cualquier m
 Cada uso queda registrado (la fecha del último uso y, en la bitácora del supermercado, lo
 que se escribió con ella).
 
+**Las credenciales de Siesa.** Las credenciales de Siesa Hub que un supermercado guarda en
+RECABRA (punto 2.10) se guardan cifradas con una llave que sólo tiene el servidor, nunca
+se muestran completas y sólo viajan, por conexión cifrada, a la dirección de Siesa Hub que
+tiene configurada el servidor.
+
 ### 10.1 Lo que guarda el navegador
 
 RECABRA no pone cookies. Lo que sigue lo guarda el navegador de quien lo usa, **en ese
@@ -1196,8 +1278,8 @@ sobre ese equipo es de quien lo usa, y así lo dicen los Términos del servicio.
 
 ## 11. Vigencia y versionado
 
-- **Versión de esta política: 2026-11-v6.**
-- **Vigencia: desde noviembre de 2026** y hasta que se publique una versión nueva.
+- **Versión de esta política: 2026-12-v7.**
+- **Vigencia: desde diciembre de 2026** y hasta que se publique una versión nueva.
 - El tratamiento de los datos se mantiene mientras dure la relación con cada titular y
   durante los plazos de conservación de la sección 6.
 
@@ -1217,8 +1299,9 @@ la ley lo exija, se pedirá una nueva aceptación.
 | **2026-11-v4** | Cómo se ejercen los derechos (7.1 y 5.3): cada vía se nombra por dónde está en la pantalla (Ajustes › Cuenta › Tus datos, y el menú de la cuenta) y no por la ruta técnica del sistema; «el dueño» y «su supermercado» en vez de «rol *owner*» y «su cliente». Corrige el plazo de los respaldos cifrados en 7.1 e (14 días, como en la sección 6). No cambia finalidades, datos ni encargados, pero como toda versión nueva dispara el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
 | **2026-11-v5** | Pago en línea (2.6 y 9.1): además de la transferencia, el supermercado puede pagar la suscripción en línea, con tarjeta, PSE o Bancolombia, por medio de Wompi. Los datos de la tarjeta o de la cuenta bancaria los recibe Wompi en su página, no RECABRA, que guarda sólo el identificador de la transacción, su estado, el valor, la moneda y el tipo de medio de pago. Wompi entra en la tabla de proveedores. Suma un tercero: es un cambio material y dispara el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
 | **2026-11-v6** | Tres cosas nuevas, cada una cuando esté habilitada: el chat de servicio al cliente con adjuntos (qué se guarda, quién lo ve y por cuánto tiempo); la integración con el sistema del supermercado (ERP): los productos, las ventas y el NIT de los proveedores que ese sistema envía, con el supermercado como responsable y RECABRA como encargado; y el cobro por sede: RECABRA cuenta cada mes las sedes en uso del supermercado que paga por sede, leyendo su base sólo para eso, con constancia en el reporte de transparencia. Son tratamientos y finalidades nuevos: disparan el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
+| **2026-12-v7** | El conector Siesa, cuando esté habilitado (2.10, 5.2, 6, 9.1 y 10): si el supermercado conecta su Siesa, RECABRA lee de Siesa Hub, sin escribir nada allá, sus centros de operación, sus productos, sus proveedores (NIT y nombre), a qué proveedor le compró cada producto y sus ventas por día, para proponer el valor de los cortes de los contratos por porcentaje de las ventas y para buscar productos al planificar una exhibición; el supermercado es el responsable y RECABRA el encargado. Las credenciales de Siesa se guardan cifradas, no se vuelven a mostrar y se borran al desconectar. Es un tratamiento nuevo: dispara el re-consentimiento del punto 4.1: el sistema vuelve a pedir la aceptación en el siguiente ingreso. |
 
-> Nota técnica para quien mantiene el sistema: el identificador `2026-11-v6` es el mismo
+> Nota técnica para quien mantiene el sistema: el identificador `2026-12-v7` es el mismo
 > valor de la constante `VERSION_POLITICA` del backend (`app/models/consentimiento.py`). Si
 > se publica una versión nueva de este documento hay que cambiar los dos a la vez, o las
 > constancias de consentimiento apuntarán a un texto que ya no existe. Subir la constante no

@@ -272,7 +272,8 @@ services:
       # LLAVE_DE_CREDENCIALES (sin ella no se conecta nada). Las direcciones de
       # Siesa son del servidor: SIESA_URL_PRUEBAS (por defecto
       # https://apiqa.siesacloud.com) y SIESA_URL_PRODUCCION (sin valor:
-      # «producción» no está disponible). docs/operacion.md §22.
+      # «producción» no está disponible). La política de datos lo dice desde
+      # la 2026-12-v7 (punto 2.10). docs/operacion.md §22.
       - key: CONECTOR_SIESA
         sync: false
       - key: LLAVE_DE_CREDENCIALES
