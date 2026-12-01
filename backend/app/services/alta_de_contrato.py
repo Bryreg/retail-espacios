@@ -63,13 +63,37 @@ def proveedor_por_nombre(
     limpio = (nombre or "").strip()
     supplier = cache.get(limpio.lower())
     if not supplier:
-        supplier = Supplier(name=limpio, email=correo)
-        db.add(supplier)
-        db.flush()
+        supplier = _crear_o_tomar(db, limpio, correo)
         cache[limpio.lower()] = supplier
-    elif correo and not supplier.email:
+    if correo and not supplier.email:
         supplier.email = correo
     return supplier
+
+
+def _crear_o_tomar(db: Session, nombre: str, correo: Optional[str]) -> Supplier:
+    """Crea el proveedor o, si otro pedido lo creó en el medio, toma el suyo.
+
+    Entre «no existe» y el alta puede guardarse otro contrato del mismo
+    proveedor nuevo (dos personas del mismo supermercado a la vez): el alta
+    chocaba con la unicidad de ``suppliers.name`` y la pantalla recibía un 500
+    con la venta sin guardar (2026-12-01; lo encontraron los recorridos E2E en
+    paralelo). «Insertar si falta» lo resuelve la base, sin deshacer nada de lo
+    que este pedido ya escribió (los candados, las líneas): en Postgres espera
+    a que el otro confirme y no inserta; en SQLite, no inserta.
+    """
+    dialecto = db.get_bind().dialect.name
+    if dialecto == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    elif dialecto == "sqlite":
+        from sqlalchemy.dialects.sqlite import insert
+    else:  # otra base: el alta de siempre
+        supplier = Supplier(name=nombre, email=correo)
+        db.add(supplier)
+        db.flush()
+        return supplier
+    db.flush()
+    db.execute(insert(Supplier).values(name=nombre, email=correo).on_conflict_do_nothing(index_elements=["name"]))
+    return db.query(Supplier).filter(Supplier.name == nombre).one()
 
 
 def area_de_espacio(fixture: Optional[dict], parte: Optional[Parte]) -> float:

@@ -4,7 +4,54 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-11-30 (tercera): **conector Siesa, programado y APAGADO**
+Última actualización: 2026-12-01: **Política de datos 2026-12-v7** — lo que faltaba para poder
+encender el conector Siesa. El 2.10 nuevo dice qué lee RECABRA de Siesa cuando el supermercado lo
+conecta (centros de operación, productos, proveedores con NIT y nombre, a quién se le compró cada
+producto y ventas por día), para qué, que no escribe nada allá, y cómo guarda las credenciales
+(cifradas, en el registro, sólo los últimos cuatro caracteres a la vista y sólo del dueño; se borran
+al desconectar y con la cuenta). El 5.2 dice que el supermercado es el responsable y RECABRA el
+encargado; la 6, los plazos; la 9.1, que Siesa es proveedor del supermercado y no un suboperador de
+RECABRA; la 10, que las credenciales sólo viajan cifradas a la dirección del servidor. «Resumen»
+pasó a ser el 2.11. Texto aprobado por el dueño («Publica la v7 de la política»); vuelve a pedir la
+aceptación en el próximo ingreso. `VERSION_POLITICA = "2026-12-v7"`; las dos copias, idénticas, y
+una prueba ata cuatro frases del 2.10 al código
+(`test_la_politica_no_promete_de_siesa_lo_que_el_conector_no_hace`). Los términos del servicio
+siguen en borrador. **Desde esta versión `CONECTOR_SIESA` se puede encender**; conviene esperar a
+que Siesa arregle su ambiente de pruebas para probarlo con datos reales.
+
+Ese mismo día, de paso: **un solo reloj al activar con sede.** `POST /plataforma/clientes/{slug}/plan/
+activar` tomaba el día de `app.fechas.hoy` y el resto del cobro por sede de `cobro_por_sede.hoy`. En
+producción son el mismo día, pero las pruebas sólo mueven el segundo: el 1 de diciembre de verdad, el
+mes en que «empezaba la regla» salió diciembre mientras la prueba vivía en noviembre, y cinco pruebas
+de `test_cobro_por_sede.py` se pusieron rojas (habrían estado así todo diciembre, en cada PR). Ahora
+la ruta usa `cobro_por_sede.hoy()`. No cambia nada de lo que ve un cliente.
+
+También ese día: **el recorrido E2E del plano reservado dejó de fallar a ratos**, y de paso apareció
+un 500 real. Eran dos causas distintas:
+
+- **El clic caía en la otra cara.** Al abrir, el plano 2D se encuadra solo una vez, 120 ms después de
+  que llegan los muebles, y cambia de tamaño (medido: una góndola pasó de 37 a 145 px de alto). Tres
+  recorridos medían la góndola y después hacían clic «en la mitad de abajo» con esa medida: si el
+  encuadre caía en el medio, el clic terminaba en la cara de arriba y la ficha decía «Disponible». No
+  era del producto (a una persona el clic le abre la cara que tocó). El plano dice ahora en su raíz
+  cuándo quedó quieto (`data-encuadrada`, `FloorPlan2D.tsx`) y los recorridos esperan esa marca antes
+  de medir (`clicEnLaCaraA`, `e2e/sembrar.ts`). **Quien escriba un recorrido que mida algo del plano
+  2D tiene que esperar esa marca.**
+- **Dos ventas que crean a la vez el mismo proveedor nuevo daban 500.** `proveedor_por_nombre`
+  miraba si existía y después lo creaba; si otro pedido lo creaba en el medio, chocaba con la
+  unicidad de `suppliers.name` y la venta no se guardaba («Internal Server Error»). Lo destapó correr
+  el mismo recorrido dos veces en paralelo. Ahora el alta es «insertar si falta»
+  (`_crear_o_tomar`, `services/alta_de_contrato.py`): la segunda se queda con el proveedor de la
+  primera, sin deshacer nada de lo que ya escribió. Probado en SQLite (`test_proveedor_a_la_vez.py`)
+  y a mano contra Postgres (confirmado antes, sin confirmar todavía y veinte a la vez: un solo
+  proveedor). Vale para Vender, Editar contrato, la planilla y las participaciones, que usan la misma
+  función.
+
+Para repetir un recorrido muchas veces (`--repeat-each`): cada vuelta crea una sede nueva y la
+configuración admite 100 sedes, así que más de 100 vueltas en un mismo servidor de pruebas fallan al
+sembrar (422), no por el recorrido.
+
+Antes, el 2026-11-30 (tercera): **conector Siesa, programado y APAGADO**
 (`CONECTOR_SIESA`, detrás de `INTEGRACION_ERP`, del plan pago). Siesa no llama sola a otras APIs,
 así que RECABRA LEE de Siesa Hub: el dueño escribe en Ajustes › Cuenta › Integraciones (camino
 «Siesa») las credenciales de su Siesa Hub, que se guardan CIFRADAS con `LLAVE_DE_CREDENCIALES` en el
@@ -13,8 +60,8 @@ registro, y cada noche RECABRA lee productos y ventas y los deja en `productos_d
 emparejadas con un centro de operación, productos comprados a más de un proveedor FUERA de todo
 contrato por % hasta que una persona decida, y el corte propuesto «Según Siesa» con la cuenta
 escrita. Fase 1: sólo lectura (sólo GET a la consulta de Siesa). Ver *Conector Siesa (2026-11-30)*.
-Falta del dueño: el texto legal (propuesta aparte, sin tocar los textos), cargar las tres variables
-y lo que queda «por confirmar con datos reales».
+El texto legal quedó publicado al día siguiente (política 2026-12-v7). Falta del dueño: cargar las
+tres variables y lo que queda «por confirmar con datos reales».
 
 Antes, ese mismo día: **Contratos arranca en un mes justo.** El periodo con el
 que abren Contratos y el contrato nuevo era «hoy + 30 días», que con los dos días incluidos son 31:
@@ -2254,9 +2301,11 @@ Siesa «sin registros» (se acepta como alerta o como tabla vacía); cuál es el
 de producción; si Siesa Hub cobra por petición; que acepte las cabeceras con otra capitalización
 (urllib manda `Connikey`).
 
-**Lo que falta, del dueño:** el texto legal (propuesta entregada aparte, los textos no se tocaron),
-cargar `CONECTOR_SIESA`, `LLAVE_DE_CREDENCIALES` y `SIESA_URL_PRODUCCION` en Render, y probarlo con
-un supermercado en el ambiente de pruebas de Siesa.
+**El texto legal** está publicado: política de datos 2026-12-v7 (2026-12-01), punto 2.10 y sus
+compañeros (5.2, 6, 9.1 y 10). Los términos del servicio siguen en borrador.
+
+**Lo que falta, del dueño:** cargar `CONECTOR_SIESA`, `LLAVE_DE_CREDENCIALES` y
+`SIESA_URL_PRODUCCION` en Render, y probarlo con un supermercado en el ambiente de pruebas de Siesa.
 
 ### Cobro por sede (2026-11-27)
 
@@ -5918,7 +5967,7 @@ suites de cobranza contra un Postgres 16 descartable (ver *Cobro de la suscripci
 `space_faces` (designación explícita de la cara del mueble).
 
 **Reglas duras nuevas:**
-- `VERSION_POLITICA = "2026-11-v6"` (`models/consentimiento.py`; `2026-09-v2` en Fase
+- `VERSION_POLITICA = "2026-12-v7"` (`models/consentimiento.py`; `2026-12-v7` con el conector Siesa el 2026-12-01; `2026-09-v2` en Fase
   7 Parte C, `2026-10-v3` en la auditoría de privacidad del 2026-10-30, `2026-11-v4` en el
   recorrido de los manuales del 2026-11-20, `2026-11-v6` con el chat, el ERP y el cobro por sede el 2026-11-30, `2026-11-v5` con el pago en línea por Wompi el
   2026-11-27) — debe coincidir con el encabezado de `docs/legal/politica-datos.md`,

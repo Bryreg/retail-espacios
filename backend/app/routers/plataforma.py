@@ -1300,8 +1300,10 @@ def activar_plan_del_cliente(
     ))
     _anotar_consulta(email, "plan_activado", f"{limpio}:{periodo_actual()}")
     if sede_al_activar and cuerpo.get("movido"):
-        from app.fechas import hoy as hoy_
-        dia = hoy_()
+        # El mismo reloj que usa todo el cobro por sede (`cobro_por_sede.hoy`):
+        # con otro, el mes en que empieza la regla podía no ser el mes de la
+        # sede que se agrega (lo encontraron las pruebas el 2026-12-01).
+        dia = cobro_por_sede.hoy()
         precio = cobro_por_sede.precio_de_agregar(limpio, dia, 0)
         cobro_por_sede.agregar(
             limpio, sede_al_activar, origen="activacion", medio="transferencia", mitad=cobro_por_sede.con_mitad(dia),

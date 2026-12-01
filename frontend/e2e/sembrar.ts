@@ -5,7 +5,7 @@
  * pisan entre sí aunque compartan el servidor.
  */
 import { createHmac, randomBytes } from "node:crypto";
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { JWT_SECRET_E2E, OPERADORA_E2E, PUERTO_ALTAS_E2E, PUERTO_CHAT_E2E, PUERTO_ERP_E2E, PUERTO_SEDES_E2E, PUERTO_SIESA_E2E, PUERTO_WOMPI_E2E, SLUG_SEDES_E2E, SLUG_WOMPI_E2E, TRANSFERENCIA_E2E, WOMPI_E2E } from "./constantes.mjs";
 
 export const CLAVE_ADMIN = process.env.E2E_ADMIN_PASSWORD || "clave-admin-e2e";
@@ -88,6 +88,23 @@ export async function plano(api: APIRequestContext, s: Sesion, sede: string, mue
 
 /** El día de hoy en Colombia, que es el que usa el servidor. Con la fecha UTC
  *  del runner, de 19:00 a 24:00 de Colombia las pruebas esperaban «mañana». */
+/**
+ * Clic en la cara A de una góndola doble del plano 2D (sin girar, la franja
+ * del frente va al sur: es la mitad de abajo).
+ *
+ * Espera primero a que el plano quede quieto (`data-encuadrada`): al abrir,
+ * el plano se encuadra solo una vez, un instante después de que llegan los
+ * muebles, y cambia de tamaño. Medir antes y hacer clic después caía en la
+ * otra cara (la ficha decía «Disponible» en vez de «Reservado», de vez en
+ * cuando). Medir y hacer clic van después de esa marca.
+ */
+export async function clicEnLaCaraA(page: Page, mueble: Locator) {
+  await expect(page.locator(".plano2d[data-encuadrada]")).toBeVisible();
+  const caja = await mueble.boundingBox();
+  expect(caja).not.toBeNull();
+  await mueble.click({ position: { x: caja!.width / 2, y: caja!.height - 4 } });
+}
+
 export const hoyEnColombia = (): string =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
 

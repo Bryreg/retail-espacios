@@ -1731,12 +1731,20 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
   // pantalla (antes, sólo por debajo de 640 px: en un portátil abría al 100 %
   // con medio plano afuera). Una vez por sede y por sesión, cuando ya llegaron
   // los muebles; después se respeta lo que la persona acercó o movió.
+  //
+  // `encuadrada` dice de qué sede ya quedó quieto el plano (sale en la raíz
+  // como `data-encuadrada`). Mientras falta, el plano todavía va a cambiar de
+  // tamaño y de lugar una vez: quien mida un mueble antes y haga clic después
+  // cae en otro punto (le pasaba a un recorrido E2E: medía la góndola, el
+  // plano se acercaba, y el clic «en la mitad de abajo» caía en la de arriba).
+  const [encuadrada, setEncuadrada] = useState<string | null>(() => (SEDES_ENCUADRADAS.has(sede) ? sede : null));
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (items.length === 0 || SEDES_ENCUADRADAS.has(sede)) return;
+    if (items.length === 0) return;
+    if (SEDES_ENCUADRADAS.has(sede)) { setEncuadrada(sede); return; }
     // Se marca al encuadrar, no antes: si los muebles terminan de llegar
     // dentro de la espera, el efecto vuelve a correr y encuadra con todos.
-    const t = window.setTimeout(() => { SEDES_ENCUADRADAS.add(sede); centrarEnTodo(); }, 120);
+    const t = window.setTimeout(() => { SEDES_ENCUADRADAS.add(sede); centrarEnTodo(); setEncuadrada(sede); }, 120);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items.length, sede]);
@@ -1759,7 +1767,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
   // ─────────────────────────────────────────────────────────────────────────────
 
   return (
-    <div ref={raizRef} className="plano2d flex flex-col h-full w-full overflow-hidden" data-pantalla-completa={pantallaCompleta || undefined}>
+    <div ref={raizRef} className="plano2d flex flex-col h-full w-full overflow-hidden" data-pantalla-completa={pantallaCompleta || undefined}
+      data-encuadrada={encuadrada === sede || undefined}>
 
       {/* ── La barra de arriba ─────────────────────────────────────────────
           1 · la sede (la misma pieza que Vender y Supervisar), 2 · Editar |

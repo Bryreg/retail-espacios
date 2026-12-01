@@ -66,7 +66,16 @@ from app.database import Base
 # 10. Tratamientos y finalidades nuevos: cambio material, se vuelve a pedir la
 # aceptación (aviso post-login, que no bloquea). Texto aprobado por el dueño
 # («Publica la v6»). Desde acá los tres interruptores se pueden encender.
-VERSION_POLITICA = "2026-11-v6"
+#
+# 2026-12-01 (conector Siesa) — sube a "2026-12-v7": el 2.10 (lo que RECABRA
+# lee de Siesa cuando el supermercado lo conecta, y cómo guarda sus
+# credenciales), el 5.2 (el supermercado responsable, RECABRA encargado), sus
+# plazos en la 6, Siesa en la 9.1 y las credenciales en la 10. «Resumen» pasa
+# a ser el 2.11. Tratamiento nuevo: cambio material, se vuelve a pedir la
+# aceptación (aviso post-login, que no bloquea). Texto aprobado por el dueño
+# («Publica la v7 de la política»). Desde acá `CONECTOR_SIESA` se puede
+# encender.
+VERSION_POLITICA = "2026-12-v7"
 
 # Dónde se originó la aceptación: al fundar el cliente, al canjear una
 # invitación, o al aceptarla desde el aviso post-login de una cuenta existente.

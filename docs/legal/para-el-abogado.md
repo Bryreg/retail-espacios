@@ -2,11 +2,16 @@
 
 Lista de trabajo para la próxima versión de la **Política de Tratamiento de Datos Personales**
 (`docs/legal/politica-datos.md`, idéntica a `frontend/src/legal/politica-datos.md`). Vigente hoy:
-**2026-11-v6** (2026-11-30: el chat de servicio al cliente, 2.8; los datos que llegan del ERP, 2.9 y
-5.2; y el cobro por sede, 2.6, 3.7 y 5.3 a bis. La anterior, 2026-11-v5, del 2026-11-27: el pago en
+**2026-12-v7** (2026-12-01: lo que RECABRA lee de Siesa cuando el supermercado lo conecta y cómo
+guarda sus credenciales, 2.10, 5.2, 6, 9.1 y 10; «Resumen» pasó a ser el 2.11. Las anteriores:
+2026-11-v6, del 2026-11-30: el chat de servicio al cliente, 2.8; los datos que llegan del ERP, 2.9 y
+5.2; y el cobro por sede, 2.6, 3.7 y 5.3 a bis. 2026-11-v5, del 2026-11-27: el pago en
 línea por medio de Wompi, en 2.6 y 9.1). Las notas [VALIDAR CON ABOGADO] nuevas están en esos puntos
 y en la sección 6: el plazo máximo de los mensajes del chat y de las ventas del ERP, y si se mantiene
-la calificación de Responsable y Encargado para los datos del ERP.
+la calificación de Responsable y Encargado para los datos del ERP. De la v7: si el supermercado
+necesita la autorización de Siesa para dar acceso de lectura a RECABRA, si se fija un plazo máximo
+para lo leído después de desconectar Siesa, cómo debe figurar Siesa en la sección 9 y su razón social
+(un [COMPLETAR]).
 
 **Decisión del dueño (2026-11-22):** en esta tanda **no se cambió el texto ni la versión** de la
 política. Sólo se arregló cómo se ve en la pantalla (las cursivas salían con asteriscos y los

@@ -1093,6 +1093,11 @@ La guía para el supermercado es [`docs/integracion/conectar-siesa.md`](integrac
 direcciones contestan «no existe» y la vuelta de la noche no lee nada (aunque haya una conexión
 guardada: se queda guardada y vuelve a usarse al encenderlo).
 
+**El texto legal ya está:** la política de datos dice qué lee RECABRA de Siesa, para qué, y cómo
+guarda las credenciales desde la **versión 2026-12-v7 (2026-12-01)**, puntos 2.10, 5.2, 6, 9.1 y 10.
+Los términos del servicio siguen en borrador (lo de Siesa que les toca está en la propuesta que
+recibió el dueño: quién responde por el usuario de Siesa Hub y por el costo de las lecturas).
+
 ### Encenderlo (Render → el servicio → Environment)
 
 | Variable | Valor |

@@ -10,7 +10,7 @@
  */
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import {
-  conSesion, entrar, gondola, gondolaPorParticipacion, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, venderEntera,
+  clicEnLaCaraA, conSesion, entrar, gondola, gondolaPorParticipacion, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, venderEntera,
   venderParticipacion, type Sesion,
 } from "./sembrar";
 
@@ -60,9 +60,7 @@ test("una reserva hecha en Contratos se ve «Reservado» (azul) en el Plano de l
   await expect(filtros.locator("[data-filtro='partial']")).toContainText("Vendido en parte 1");
   // La ficha del mueble reservado dice «Reservado», en el mismo azul.
   // (La mitad de abajo es la cara A: sin girar, la franja del frente va al sur.)
-  const caja = await mueble("GON-02").boundingBox();
-  expect(caja).not.toBeNull();
-  await mueble("GON-02").click({ position: { x: caja!.width / 2, y: caja!.height - 4 } });
+  await clicEnLaCaraA(page, mueble("GON-02"));
   const estado = page.locator("[data-estado-del-mueble]");
   await expect(estado).toHaveText("Reservado");
   await expect.poll(() => estado.evaluate((e) => getComputedStyle(e).color)).toBe(AZUL_TXT);

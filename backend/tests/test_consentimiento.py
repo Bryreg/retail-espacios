@@ -460,10 +460,10 @@ def test_la_constante_es_la_version_de_la_revision_de_privacidad():
     la constante importada. (Fase 7 la subió a "2026-09-v2"; la revisión de
     privacidad de la auditoría pre-lanzamiento, a "2026-10-v3"; el recorrido de
     los manuales, a "2026-11-v4"; el pago en línea con Wompi, a "2026-11-v5"; el chat, la integración
-    con el ERP y el cobro por sede, a "2026-11-v6".)"""
+    con el ERP y el cobro por sede, a "2026-11-v6"; el conector Siesa, a "2026-12-v7".)"""
     from app.models.consentimiento import VERSION_POLITICA
 
-    assert VERSION_POLITICA == "2026-11-v6"
+    assert VERSION_POLITICA == "2026-12-v7"
 
 
 def test_el_encabezado_y_el_versionado_de_la_politica_traen_la_version_vigente():
@@ -477,7 +477,7 @@ def test_el_encabezado_y_el_versionado_de_la_politica_traen_la_version_vigente()
 
     cabecera = texto.splitlines()[4]
     assert VERSION_POLITICA in cabecera, cabecera
-    assert "Vigencia: noviembre 2026" in cabecera, cabecera
+    assert "Vigencia: diciembre 2026" in cabecera, cabecera
 
     versionado = texto[texto.index("## 11. Vigencia y versionado"):]
     assert f"**Versión de esta política: {VERSION_POLITICA}.**" in versionado
@@ -487,9 +487,13 @@ def test_el_encabezado_y_el_versionado_de_la_politica_traen_la_version_vigente()
     )
     assert linea is not None, "falta la fila de esta versión en el historial"
     bajo = linea.lower()
-    # La vigente (2026-11-v6) dice qué cambió y que vuelve a pedir la aceptación.
+    # La vigente (2026-12-v7) dice qué cambió y que vuelve a pedir la aceptación.
     assert "re-consentimiento" in bajo
-    assert "chat" in bajo and "erp" in bajo and "cobro por sede" in bajo
+    assert "siesa" in bajo and "credenciales" in bajo and "encargado" in bajo
+    # La v6 sigue en el historial con lo que cambió: es lo que aceptaron sus filas.
+    v6 = next((l for l in versionado.splitlines() if l.startswith("| **2026-11-v6**")), None)
+    assert v6 is not None, "se borró la fila de la 2026-11-v6 del historial"
+    assert "chat" in v6.lower() and "erp" in v6.lower() and "cobro por sede" in v6.lower()
     # La v5 sigue en el historial con lo que cambió: es lo que aceptaron sus filas.
     v5 = next((l for l in versionado.splitlines() if l.startswith("| **2026-11-v5**")), None)
     assert v5 is not None, "se borró la fila de la 2026-11-v5 del historial"
@@ -569,3 +573,34 @@ def test_la_politica_no_promete_un_aviso_que_el_chat_no_muestra():
     raiz = Path(__file__).resolve().parents[2]
     panel = (raiz / "frontend" / "src" / "components" / "Chat" / "PanelDeChat.tsx").read_text(encoding="utf-8")
     assert "No envíes contraseñas, claves ni los datos completos de una tarjeta" in panel
+
+
+def test_la_politica_no_promete_de_siesa_lo_que_el_conector_no_hace():
+    """La 2026-12-v7 (punto 2.10) dice cuatro cosas que se pueden comprobar en
+    el código: que de las credenciales sólo se ven los últimos cuatro
+    caracteres, que se guardan en el registro (y por eso no viajan en la copia
+    del supermercado), que lo leído sí viaja en esa copia, y que RECABRA no
+    escribe en Siesa. Si el conector cambia, la política tiene que cambiar con
+    él (y su versión)."""
+    from pathlib import Path
+
+    from app.services import siesa
+    from app.services.traspaso import TABLAS_DEL_CLIENTE, TABLAS_DEL_REGISTRO
+
+    _fuente, _copia, texto = _texto_politica()
+    assert "### 2.10 Datos que RECABRA lee de Siesa" in texto and "### 2.11 Resumen" in texto
+    punto = texto[texto.index("### 2.10 Datos que RECABRA lee de Siesa"):texto.index("### 2.11 Resumen")]
+    plano = " ".join(punto.split())
+
+    assert "sólo sus últimos cuatro caracteres" in plano
+    assert siesa.pista("abcdefgh") == "efgh"
+
+    assert "en el registro de la plataforma y no en la base de datos del supermercado" in plano
+    assert "conexiones_siesa" in TABLAS_DEL_REGISTRO and "conexiones_siesa" not in TABLAS_DEL_CLIENTE
+
+    assert "viaja en la copia de sus datos que el supermercado descarga" in plano
+    assert {"siesa_terceros", "siesa_compras", "ventas_del_erp"} <= TABLAS_DEL_CLIENTE
+
+    assert "**no escribe nada en Siesa**" in plano
+    fuente = (Path(__file__).resolve().parents[1] / "app" / "services" / "siesa.py").read_text(encoding="utf-8")
+    assert 'method="POST"' not in fuente and "/conector" not in fuente
