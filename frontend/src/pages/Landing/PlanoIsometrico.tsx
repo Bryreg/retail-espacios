@@ -34,7 +34,7 @@ import { bbox, caras, leerPaleta, proy, quieto, PALETA_VACIA, type Paleta } from
  */
 const Vista3D = lazy(() => import("./Vista3D"));
 
-/* ── el mapa de escenas: nueve encuadres, no veinticuatro ─────────────────── */
+/* ── el mapa de escenas: diez encuadres, no veinticuatro ──────────────────── */
 
 interface Escena {
   /** Encuadre por punto de la sala… */
@@ -57,6 +57,8 @@ const ESC: Record<string, Escena> = {
   "qh-4": { key: CARA_A, z: 1.85, fx: ["fxTarifa"] },
   "qh-5": { cx: 15, cy: 10, z: 1.18, fx: ["fxAvisos"] },
   "qh-6": { key: "CENTRO/CRS-01", z: 1.9, fx: ["fxMontaje"] },
+  /* La tarjeta 07 (planogramas, 2026-12-01): una góndola gris, de la casa. */
+  "qh-7": { key: "CENTRO/GON-08", z: 1.7, fx: ["fxPlanograma"] },
   "qh-cierre": { cx: 29.4, cy: 10, z: 0.55 },
 };
 
@@ -66,6 +68,7 @@ const ANCLAS: Record<string, { key: string; dx: number; dy: number }> = {
   fxContrato: { key: "CENTRO/PUN-01", dx: 0, dy: -20 },
   fxTarifa: { key: CARA_A, dx: 0, dy: -18 },
   fxMontaje: { key: "CENTRO/CRS-01", dx: 140, dy: -24 },
+  fxPlanograma: { key: "CENTRO/GON-08", dx: 0, dy: -22 },
 };
 
 const TEMPORADAS = [
@@ -893,6 +896,11 @@ function Escenario() {
               <div className="dot3"><i /><b>6</b><span>días</span></div>
             </div>
           </div>
+          <div className="fxbox glass" id="lp-fxPlanograma" ref={(el) => { fx.current.fxPlanograma = el; }}>
+            <b>Una góndola de la casa</b>
+            GON-08 no se alquila: lleva planograma.{" "}
+            <i className="plg">1</i>marca propia <i className="plg">2</i>categoría <i className="plg">3</i>promoción
+          </div>
           <div className="fxbox glass" id="lp-fxMontaje" ref={(el) => { fx.current.fxMontaje = el; }}>
             <div className="scr">
               <div className="photo" />
@@ -962,7 +970,7 @@ function Escenario() {
             <div className="escena3d__caja">
               <p>
                 {error3d === "soporte"
-                  ? "Este navegador no puede mostrar la vista 3D. Dentro de RECABRA se puede abrir desde un equipo de escritorio."
+                  ? "Este navegador no puede mostrar la vista 3D. Dentro de RECABRA la puedes abrir desde un computador de escritorio."
                   : "No pudimos abrir la vista 3D en este dispositivo. El plano sigue disponible."}
               </p>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => setError3d(null)}>

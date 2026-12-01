@@ -64,6 +64,9 @@ ARG WOMPI_PUBLIC_KEY
 # La integración con el ERP (2026-11-26): con la variable encendida, las
 # páginas públicas dicen que el plan pago la trae. La misma que lee la app.
 ARG INTEGRACION_ERP
+# El chat de ayuda (2026-12-01): con la variable encendida, la portada y las
+# páginas públicas lo anuncian. La misma que lee la app.
+ARG CHAT_DE_SERVICIO
 ENV SITIO_URL=$SITIO_URL \
     PLAN_PRECIO_COP=$PLAN_PRECIO_COP \
     PLAN_PRECIO_UNIDAD=$PLAN_PRECIO_UNIDAD \
@@ -73,6 +76,7 @@ ENV SITIO_URL=$SITIO_URL \
     PLAN_PRECIO_EN_LINEA_COP=$PLAN_PRECIO_EN_LINEA_COP \
     WOMPI_PUBLIC_KEY=$WOMPI_PUBLIC_KEY \
     INTEGRACION_ERP=$INTEGRACION_ERP \
+    CHAT_DE_SERVICIO=$CHAT_DE_SERVICIO \
     SITIO_CORREO_CONTACTO=$SITIO_CORREO_CONTACTO \
     SITIO_RAZON_SOCIAL=$SITIO_RAZON_SOCIAL \
     SITIO_NIT=$SITIO_NIT \

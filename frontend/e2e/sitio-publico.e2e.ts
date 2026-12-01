@@ -68,7 +68,7 @@ test("sin JavaScript se lee todo: la portada y cada página de contenido", async
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Recabra cada metro.");
   // Lo que anima al entrar tiene que verse igual sin el script que lo enciende.
-  for (const texto of ["El contrato se registra sobre el mueble", "Tres perfiles, tres vistas distintas del mismo sistema", "Planes y precio", "Empieza por una sede"]) {
+  for (const texto of ["Registra el contrato sobre el mueble", "Planogramas para lo que no se alquila", "Se conecta con Siesa y con el ERP de tu supermercado", "Tres perfiles, tres vistas distintas del mismo sistema", "Planes y precio", "Empieza por una sede"]) {
     await expect(page.getByRole("heading", { name: texto }).first()).toBeVisible();
   }
   await expect(page.getByText("Plan gratis").first()).toBeVisible();

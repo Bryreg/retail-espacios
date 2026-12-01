@@ -43,13 +43,13 @@ const RAIZ = resolve(AQUI, "..", "..");
 /** Cuándo se tocó por última vez el TEXTO de la portada. Va al sitemap: se
  *  cambia a mano con el copy, no con cada build (un `lastmod` que cambia solo
  *  le enseña a los buscadores a no creerle). */
-export const PORTADA_ACTUALIZADA = "2026-11-23";
+export const PORTADA_ACTUALIZADA = "2026-12-01";
 
 export const PORTADA = {
   ruta: "/",
   titulo: "RECABRA — Espacios comerciales de tu supermercado",
   descripcion: "Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo. RECABRA lleva el alquiler de los espacios de exhibición de tu supermercado, sede por sede.",
-  ogDescripcion: "Dibuja el plano de cada sede, marca qué muebles se alquilan y vende sobre el plano. Contratos, tarifas, vencimientos y montaje con foto.",
+  ogDescripcion: "Dibuja el plano de cada sede, marca qué muebles alquilas y vende sobre el plano. Contratos, tarifas, vencimientos, montaje con foto y planogramas.",
   actualizada: PORTADA_ACTUALIZADA,
 };
 
@@ -318,9 +318,13 @@ export async function generarSitio(o = {}) {
   /* `{{INTEGRACION|con la API de integración|sin ella}}` (2026-11-26): la
      integración con el ERP se nombra sólo con `INTEGRACION_ERP` encendido en
      el build; apagada no existe y la página no la promete. */
+  /* `{{CHAT|con el chat de ayuda|sin él}}` (2026-12-01): el chat de ayuda
+     dentro de la app se anuncia sólo con `CHAT_DE_SERVICIO` encendido en el
+     build; apagado, no existe y la página no lo promete. */
   const segunElPago = (texto) =>
     texto.replace(/\{\{EN_LINEA\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.precioEnLinea ? con : sin))
-      .replace(/\{\{INTEGRACION\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.integracion ? con : sin));
+      .replace(/\{\{INTEGRACION\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.integracion ? con : sin))
+      .replace(/\{\{CHAT\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.chat ? con : sin));
   const fraseContacto = c.correoContacto
     ? `Para cadenas con varias sedes, o para cualquier duda sobre el pago, el correo es [${c.correoContacto}](mailto:${c.correoContacto}).`
     : "";
@@ -477,6 +481,7 @@ ${cabeza({
     "# RECABRA",
     "",
     "> RECABRA es un sistema en línea con el que un supermercado administra y vende sus espacios de exhibición a los proveedores: puntas de góndola, caras de góndola, entrepaños, neveras e islas. Cada sede se dibuja en un plano, cada contrato queda registrado sobre el mueble y el sistema muestra qué está libre, quién ocupa cada espacio, a cuánto y hasta cuándo.",
+
     "",
     "Datos para citar con precisión:",
     "",
@@ -484,8 +489,11 @@ ${cabeza({
     "- Un mueble se vende entero, por entrepaños (o puertas, o tramos) o por porcentaje de una cara. Se cobra a precio fijo mensual o por porcentaje de las ventas.",
     "- Quien monta la exhibición la confirma con una foto desde un enlace sin contraseña; la administración la verifica contra la planometría.",
     "- Hay tres roles: dueño de la cuenta, administrador y trabajador. El trabajador y quien monta no ven ningún valor en dinero. El proveedor no necesita cuenta.",
-    `- Tiene un plan gratis (el plano, los muebles, las tarifas y el equipo) y un plan pago (contratos, reservas y planogramas${c.integracion ? ", con la integración con el ERP" : ""}). ${frasePlanPago} Se paga por transferencia bancaria, sin tarjeta.`,
-    "- No cobra a los proveedores, no emite facturas, no genera ni firma el contrato legal y no se integra con sistemas contables ni de punto de venta.",
+    "- Planogramas: las góndolas que no se alquilan (y lo libre de las que sí) se reparten entre destinos —marca propia, categoría, producto o grupo, promoción—, se publican por versiones con una guía de montaje numerada sin precios y se pueden retirar. Guardarlos y publicarlos es del plan pago.",
+    "- Conexión con Siesa o con el ERP (plan pago, se activa a pedido; un supermercado usa un solo camino): el conector Siesa LEE de Siesa Hub productos y ventas una vez al día y no escribe nada en Siesa; la API con llave sirve para otro sistema. Se usa para buscar productos al armar un planograma y para PROPONER el corte de los contratos por porcentaje de las ventas, que siempre revisa y guarda una persona. Un producto comprado a más de un proveedor no se le cuenta a ninguno hasta que alguien decide.",
+    ...(c.chat ? ["- Chat de ayuda dentro de la aplicación: lo usa sólo el dueño de la cuenta, para dudas del servicio y para mandar el comprobante de pago; un adjunto por mensaje (PDF o imagen, hasta 5 MB). No hay tiempos de respuesta comprometidos."] : []),
+    `- Tiene un plan gratis (el plano, los muebles, las tarifas y el equipo) y un plan pago (contratos, reservas y planogramas${c.integracion ? ", con la integración con el ERP" : ""}). ${frasePlanPago}${c.precioEnLinea ? "" : " Se paga por transferencia bancaria, sin tarjeta."}`,
+    "- No cobra a los proveedores, no emite facturas, no genera ni firma el contrato legal, no escribe en Siesa y no se conecta con sistemas contables ni de punto de venta salvo por el conector Siesa o la API.",
     "",
     "## Páginas",
     "",

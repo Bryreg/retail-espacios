@@ -36,6 +36,10 @@
  *                              `services/integracion_erp.py`), las páginas
  *                              dicen que el plan pago la trae; apagada, no la
  *                              nombran (no existe). Es la MISMA variable.
+ *   CHAT_DE_SERVICIO           el chat de ayuda dentro de la app (2026-12-01):
+ *                              encendido (los mismos valores que la app,
+ *                              `services/chat_de_servicio.py`), la portada y las
+ *                              páginas lo anuncian; apagado, no lo nombran.
  *   SITIO_CORREO_CONTACTO      correo comercial; vacío, no se nombra ninguno.
  *   SITIO_RAZON_SOCIAL, SITIO_NIT, SITIO_CIUDAD, SITIO_CORREO_DATOS
  *                              el pie legal; vacíos, quedan los `[COMPLETAR]`
@@ -81,6 +85,9 @@ export function precioEntero(valor) {
   const n = Number(solo);
   return n > 0 ? n : null;
 }
+
+/** Un interruptor de la app: `1`, `true`, `si`, `sí` u `on` lo encienden. */
+const encendida = (v) => ["1", "true", "si", "sí", "on"].includes(limpio(v).toLowerCase());
 
 const esArchivo = (p) => {
   try { return existsSync(p) && statSync(p).isFile() && statSync(p).size > 0; } catch { return false; }
@@ -167,7 +174,9 @@ export function configDelSitio(env = process.env, carpetaPublica = "") {
     precioEnLinea: enLinea,
     precioEnLineaTexto: enLinea ? pesos(enLinea) : "",
     /** La integración con el ERP, encendida en el build. */
-    integracion: ["1", "true", "si", "sí", "on"].includes(limpio(env.INTEGRACION_ERP).toLowerCase()),
+    integracion: encendida(env.INTEGRACION_ERP),
+    /** El chat de servicio al cliente, encendido en el build. */
+    chat: encendida(env.CHAT_DE_SERVICIO),
     correoContacto: limpio(env.SITIO_CORREO_CONTACTO),
     razonSocial: limpio(env.SITIO_RAZON_SOCIAL),
     nit: limpio(env.SITIO_NIT),
@@ -190,6 +199,7 @@ export function paraElNavegador(c) {
     precioUnidad: c.precioUnidad,
     precioEnLinea: c.precioEnLineaTexto,
     integracion: c.integracion,
+    chat: c.chat,
     correoContacto: c.correoContacto,
     razonSocial: c.razonSocial,
     nit: c.nit,

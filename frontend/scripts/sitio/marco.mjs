@@ -157,7 +157,7 @@ function otras(paginas, actual) {
 
 const LLAMADA = `<aside class="doc__cta" aria-label="Empezar">
   <h2 class="h3">Empieza por una sede</h2>
-  <p class="body">El plan gratis sirve para dibujar el plano y los muebles y conocer el sistema. El registro se hace con Google o con correo.</p>
+  <p class="body">Con el plan gratis dibujas el plano y los muebles y conoces el sistema. Te registras con Google o con correo.</p>
   <div class="cta-row">
     <a class="btn btn--primary" href="/login#registro">Crear mi cuenta</a>
     <a class="btn btn--ghost" href="/login">Ya tengo cuenta</a>

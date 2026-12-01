@@ -2,8 +2,9 @@
 
 Fuente única del texto de la portada pública (`frontend/src/pages/Landing/`). Lo que está entre
 comillas o en bloque `>` es texto final. Reescrito entero el **2026-11-23**, para el lanzamiento
-comercial: la versión anterior (Fases 9 a 17) está en el historial de git, que es donde va lo que ya
-no se publica.
+comercial, y pasado a **«tú»** el **2026-12-01**, con tres funciones nuevas: planogramas con tarjeta
+propia, la conexión con Siesa o con el ERP y el chat de ayuda. Lo anterior está en el historial de
+git, que es donde va lo que ya no se publica.
 
 Las páginas de contenido (`/que-es-recabra`, `/como-funciona`, la guía, el glosario, las preguntas
 frecuentes y `/precios`) NO viven acá: cada una es un archivo Markdown en
@@ -16,10 +17,12 @@ frecuentes y `/precios`) NO viven acá: cada una es un archivo Markdown en
 **Voz: español neutro** (decisión del dueño, 2026-11-23, para todo lo público: la portada, las
 páginas de contenido, los metadatos, los datos estructurados y `llms.txt`).
 
-- **Impersonal o de «tú».** Se describe lo que el sistema hace («el contrato se registra sobre el
-  mueble») y, cuando se le habla al lector, se le habla de tú: «toca un mueble», «empieza por una
-  sede», «tu supermercado». **Nada de voseo** («dibujás», «tocá», «elegí», «vos») y nada de
-  «usted» mezclado: una sola persona gramatical en todo lo público.
+- **De «tú»** (decisión del dueño, 2026-12-01: la página pública habla como la app por dentro). Al
+  lector se le habla de tú: «Dibuja el plano de cada sede», «Registra el contrato sobre el mueble»,
+  «eliges las fechas», «tu supermercado». El impersonal («se dibuja», «se registra») queda sólo
+  donde se describe a otra persona o al sistema («el proveedor recibe la confirmación», «el
+  servidor quita los valores»). **Nada de voseo** («dibujás», «tocá», «elegí», «vos», «acá») y
+  nada de «usted» mezclado: una sola persona gramatical en todo lo público.
 - **Sin regionalismos.** Fuera «plata» (es *el valor*, *el canon*, *el ingreso*), «acá» (es *aquí*
   o se evita), «recién» por *apenas*, «al toque», «sin vueltas». El texto tiene que leerse natural
   en cualquier país de Hispanoamérica.
@@ -29,7 +32,7 @@ páginas de contenido, los metadatos, los datos estructurados y `llms.txt`).
 - **Frases cortas.** Un punto por idea.
 
 El **interior de la aplicación** (lo que está detrás del ingreso, la pantalla de ingreso y los
-correos) sigue en voseo: no se toca desde acá.
+correos) también va de «tú» desde el 2026-11-23; no se toca desde aquí.
 
 El H1 es **«Recabra cada metro.»** — el imperativo de «tú», que además es el nombre de la marca
 tal como se escribe. Está fijado en `backend/tests/test_landing_ataques.py::TITULAR_E`.
@@ -70,7 +73,7 @@ que diga `SITIO_URL`. `lang="es-CO"`.
 
 **`og:description`**
 
-> Dibuja el plano de cada sede, marca qué muebles se alquilan y vende sobre el plano. Contratos, tarifas, vencimientos y montaje con foto.
+> Dibuja el plano de cada sede, marca qué muebles alquilas y vende sobre el plano. Contratos, tarifas, vencimientos, montaje con foto y planogramas.
 
 **`og:image:alt`**
 
@@ -99,7 +102,7 @@ rehace con `node scripts/generar-og.mjs` cuando cambia el titular.
 
 **Cuerpo:**
 
-> RECABRA es el sistema con el que un supermercado administra y vende sus espacios de exhibición: puntas de góndola, caras de góndola, entrepaños, neveras e islas. Cada sede se dibuja en un plano, se marca qué muebles se alquilan a los proveedores y cada contrato queda registrado sobre el mueble.
+> RECABRA es el sistema con el que administras y vendes los espacios de exhibición de tu supermercado: puntas de góndola, caras de góndola, entrepaños, neveras e islas. Dibujas cada sede en un plano, marcas qué muebles alquilas a los proveedores y registras cada contrato sobre el mueble.
 
 > Cuando esa información está repartida entre hojas de cálculo, conversaciones y la memoria de cada persona, deja de ser administrable.
 
@@ -107,7 +110,7 @@ rehace con `node scripts/generar-og.mjs` cuando cambia el titular.
 
 **Letra chica:**
 
-> Empezar es gratis. El registro se hace con Google o con correo y toma menos de un minuto.
+> Empezar es gratis. Te registras con Google o con correo en menos de un minuto.
 
 > Los datos del plano son ilustrativos. No corresponden a ningún supermercado real.
 
@@ -129,79 +132,155 @@ Cejilla: `01 / FUNCIONES`
 
 > Funciones
 
-> Seis funciones, todas en operación.
+> Siete funciones sobre el plano, todas en operación.
 
-> Seis tarjetas. El plano de al lado acompaña cada una: acerca el mueble del que se habla, lo repinta, lo separa en dos caras y muestra los avisos.
+> Siete tarjetas. El plano de al lado acompaña cada una: acerca el mueble del que se habla, lo repinta, lo separa en dos caras, muestra los avisos y enfoca una góndola que no se alquila. Después: la conexión con tu sistema y la ayuda dentro de la app.
 
-### 01 / 06
+(«y la ayuda dentro de la app» sólo con `CHAT_DE_SERVICIO` encendido en el build.) La frase «todas en
+operación» vale para las siete tarjetas; la conexión con Siesa no se cuenta entre ellas porque se
+activa a pedido.
+
+### 01 / 07
 
 > El inventario como plano, no como lista de códigos
 
-> Cada sede se dibuja tal como está distribuida: góndolas, puntas, islas, neveras, bateas y cajas. Cada mueble conserva su código y sus medidas, y el plano muestra qué está libre, qué está tomado y qué se puede vender todavía. La misma sede se recorre en 3D para mostrarle al proveedor cómo quedará su exhibición.
+> Dibujas cada sede tal como está distribuida: góndolas, puntas, islas, neveras, bateas y cajas. Cada mueble conserva su código y sus medidas, y el plano te muestra qué está libre, qué está tomado y qué puedes vender todavía. Recorres la misma sede en 3D para mostrarle al proveedor cómo quedará su exhibición.
 
 Pie: `Plano 2D para dibujar · vista 3D para mostrar · muebles propios con sus medidas`
 
 Capa sobre el plano: **Una góndola son dos espacios** — `GON-04·A tomada · GON-04·B con 40 % libre. Cada cara se vende aparte.`
 
-### 02 / 06
+### 02 / 07
 
-> El contrato se registra sobre el mueble
+> Registra el contrato sobre el mueble
 
-> Se eligen las fechas, se toca el espacio en el plano y se completa una sola ficha: qué se vende, a quién y cuándo, y cómo se cobra. Un mueble se vende entero, por entrepaños o por porcentaje de una cara, a precio fijo o como porcentaje de las ventas. Antes de guardar, el contrato se lee como una frase.
+> Eliges las fechas, tocas el espacio en el plano y completas una sola ficha: qué vendes, a quién y cuándo, y cómo cobras. Un mueble se vende entero, por entrepaños o por porcentaje de una cara, a precio fijo o como porcentaje de las ventas. Antes de guardar, lees el contrato como una frase.
 
 Maqueta: `Contrato · Qué se vende` · `PUN-01 · Punta de góndola — Entera` · `Precio al mes — $ 1.300.000` · `Del 1 dic 2026 al 28 feb 2027 — 3 meses` · `Total del contrato — $ 3.900.000`
 
 > «Bebidas Zafiro contrata PUN-01 del 1 dic 2026 al 28 feb 2027 por $ 3.900.000 en total.»
 
-Pie: `Un acuerdo puede cubrir varios espacios. Un espacio también se puede reservar hasta una fecha: si no se confirma, se libera solo.`
+Pie: `Un acuerdo puede cubrir varios espacios. Un espacio también lo puedes reservar hasta una fecha: si no se confirma, se libera solo.`
 
 Capa sobre el plano: **Una sola ficha** — proveedor, valor al mes, desde, hasta, `3 meses · 1 espacio`.
 
-### 03 / 06
+### 03 / 07
 
 > Disponibilidad por fechas y por temporada
 
-> Al elegir las fechas —o una temporada: Amor y Amistad, Halloween, Black Friday, Navidad, regreso a clases— el plano se pinta para ese periodo: libre todo el periodo, disponible en parte o tomado. Una línea de tiempo muestra los próximos doce meses de cada espacio y desde qué fecha se libera. Un mueble que se desocupa el 20 ya se puede ofrecer hoy.
+> Eliges las fechas —o una temporada: Amor y Amistad, Halloween, Black Friday, Navidad, regreso a clases— y el plano se pinta para ese periodo: libre todo el periodo, disponible en parte o tomado. Una línea de tiempo te muestra los próximos doce meses de cada espacio y desde qué fecha se libera. Un mueble que se desocupa el 20 ya lo puedes ofrecer hoy.
 
-Pie: `Nueve temporadas del calendario comercial colombiano, con la ventana de venta que cada supermercado defina`
+Pie: `Nueve temporadas del calendario comercial colombiano, con la ventana de venta que tú definas`
 
-### 04 / 06
+### 04 / 07
 
 > Tarifa de referencia y desviación
 
-> Se registra una tarifa mensual por tipo de mueble, con ajuste por sede cuando una tienda vale más. El precio de cada contrato arranca en la tarifa; si se acuerda otro valor, queda a la vista la diferencia. Los contratos por debajo de la tarifa aparecen en Pendientes para revisarlos en la próxima renovación.
+> Registras una tarifa mensual por tipo de mueble, con ajuste por sede cuando una tienda vale más. El precio de cada contrato arranca en la tarifa; si acuerdas otro valor, la diferencia queda a la vista. Los contratos por debajo de la tarifa aparecen en Pendientes para que los revises en la próxima renovación.
 
 Maqueta: `Precio frente a tarifa` · `−17 %` · `Tarifa de referencia — $ 1.150.000`. Capa: `−17 % frente a la tarifa`.
 
 Pie: `Los valores los ve la administración. El trabajador de la tienda y quien monta no ven ningún valor.`
 
-### 05 / 06
+### 05 / 07
 
 > Avisos automáticos por correo
 
-> Al guardar un contrato, el área comercial recibe el acuerdo con su valor y el proveedor recibe la confirmación. Quien monta recibe el aviso de montaje, sin ningún valor y con el enlace para reportar, cuando el espacio ya tiene cargada la imagen de cómo debe quedar. Antes del vencimiento el sistema avisa tres veces: a 30, 15 y 6 días, o en los plazos que cada supermercado configure.
+> Al guardar un contrato, el área comercial recibe el acuerdo con su valor y el proveedor recibe la confirmación. Quien monta recibe el aviso de montaje, sin ningún valor y con el enlace para reportar, cuando el espacio ya tiene cargada la imagen de cómo debe quedar. Antes del vencimiento el sistema avisa tres veces: a 30, 15 y 6 días, o en los plazos que tú configures.
 
 Maqueta: `Comercial — acuerdo — con valor` · `Proveedor — confirmación — del acuerdo` · `Quien monta — aviso de montaje — sin valor`
 
-Pie: `Cuando un contrato está por vencer, Renovar abre el siguiente con el mismo proveedor, la misma marca y el mismo valor al mes.`
+Pie: `Cuando un contrato está por vencer, Renovar te abre el siguiente con el mismo proveedor, la misma marca y el mismo valor al mes.`
 
-### 06 / 06
+### 06 / 07
 
 > Montaje confirmado con foto y verificado
 
-> El aviso de montaje trae un enlace que abre directamente el espacio asignado, sin usuario ni contraseña y sin ningún valor: qué va, cómo debe quedar y dónde queda en el plano de la sede. «Lo monté» exige una foto. «No pude» exige el motivo. Después, la administración compara la foto con lo pedido y marca si coincide.
+> El aviso de montaje trae un enlace que abre directamente el espacio asignado, sin usuario ni contraseña y sin ningún valor: qué va, cómo debe quedar y dónde queda en el plano de la sede. «Lo monté» exige una foto. «No pude» exige el motivo. Después, comparas la foto con lo pedido y marcas si coincide.
 
 Maqueta del teléfono: `PUN-01` · `Punta de góndola · sede CENTRO` · `Del 1 dic 2026 al 28 feb 2027` · botones `Lo monté` y `No pude`.
 
-> «Lo monté» exige una foto: sin foto no hay montaje reportado. Se puede probar en el ejemplo.
+> «Lo monté» exige una foto: sin foto no hay montaje reportado. Pruébalo en el ejemplo.
 
 Aviso al probarlo: `Montaje reportado con foto · PUN-01, sede CENTRO`
 
 Pie: `La foto queda guardada con la fecha y con el nombre de quien la reportó. Es el respaldo ante un reclamo posterior del proveedor.`
 
+### 07 / 07 (nueva, 2026-12-01)
+
+> Planogramas para lo que no se alquila
+
+> Las góndolas de la casa también se planifican, y lo que queda libre de un mueble que vendes. Repartes la cara entre destinos —tu marca propia, una categoría, un producto o grupo, una promoción— con el porcentaje de cada uno. RECABRA no te deja publicar si un destino pisa lo vendido o si la cara no alcanza. Publicas una versión con fecha y mandas la guía de montaje numerada, sin precios.
+
+Maqueta: `GON-08 · Cara A · Versión 2` · `1 Marca propia · arroz y granos — 40 %` · `2 Categoría · aseo del hogar — 35 %` · `3 Promoción de temporada — 25 %`
+
+> La guía dice qué va dónde, en centímetros y por estante, contados desde arriba.
+
+Pie: `Armarlo y ver cómo queda es gratis; guardarlo y publicarlo, del plan pago. Si un planograma deja de regir, quien administra lo retira.`
+
+Capa sobre el plano (enfoca `GON-08`, gris): **Una góndola de la casa** — `GON-08 no se alquila: lleva planograma. 1 marca propia · 2 categoría · 3 promoción`.
+
+Verificado en: `backend/app/services/planogramas.py` (destinos, `PISA_LO_VENDIDO`, `NO_ALCANZA`, publicar,
+retirar), *Guía de montaje (2026-10-24)* y *Planogramas e integración, del plan pago (2026-11-26)* en
+`docs/ESTADO.md`.
+
 ### Cierre de la sección
 
-> Además: planogramas para las góndolas que no se alquilan, con una guía de montaje numerada; carga de contratos desde una planilla de Excel, revisada fila por fila antes de guardar; historial de contratos que se exporta a Excel; todas las sedes en la misma cuenta, y cada integrante del equipo con el permiso que le corresponde.
+> Además: carga de contratos desde una planilla de Excel, revisada fila por fila antes de guardar; historial de contratos que se exporta a Excel; todas tus sedes en la misma cuenta, y cada integrante de tu equipo con el permiso que le corresponde.
+
+Conector: `01` — Conexión con tu sistema y ayuda dentro de la app (sin chat: `Conexión con tu sistema`)
+
+---
+
+## 3 bis. Conexión y ayuda (nueva, 2026-12-01)
+
+Va después de la película del plano, porque no tiene nada que mostrar en él. Cejilla: `01 / CONEXIÓN Y
+AYUDA` (sin chat: `01 / CONEXIÓN`).
+
+> Conexión con tu sistema y ayuda dentro de la app
+
+Sin chat: `Conexión con tu sistema`.
+
+**Tarjeta 1** — rótulo `Conexión · del plan pago`
+
+> Se conecta con Siesa y con el ERP de tu supermercado
+
+> RECABRA puede leer los productos y las ventas de tu supermercado para dos cosas: buscar el producto cuando armas un planograma y proponerte el corte de los contratos que cobras por porcentaje de las ventas. La propuesta trae la cuenta escrita; tú la revisas y la guardas. Nada se carga solo.
+
+> **Con Siesa.** Si usas Siesa Enterprise con Siesa Hub, RECABRA lee de Siesa tus productos y tus ventas una vez al día. Sólo lee: no escribe nada en Siesa. Un producto que le compraste a más de un proveedor no se le cuenta a ninguno hasta que decidas de quién es.
+
+> **Con otro sistema.** Tu equipo de sistemas conecta el ERP con la API de RECABRA, con una llave que genera el dueño de la cuenta: el ERP manda los productos y las ventas, y recoge lo que hay que cobrarle a cada proveedor.
+
+Maqueta (`Corte propuesto · Según Siesa` · `ejemplo`): `Venta bruta — $ 4.200.000` · `− Descuentos —
+$ 150.000` · `− Devoluciones — $ 50.000` · `= Base sin impuestos — $ 4.000.000` · `× 5 % = a cobrar — $ 200.000`.
+Es la cuenta de la nota «Según Siesa» de la app (`components/Integracion/NotaDeSiesa.tsx`), con
+números inventados.
+
+> Tu supermercado usa uno de los dos caminos, no los dos. Es del plan pago, sin costo aparte. Se activa a pedido: escríbenos y lo conectamos contigo.
+
+Con `SITIO_CORREO_CONTACTO`: «escríbenos a *correo* y lo conectamos contigo».
+
+**Por qué «a pedido» y no «ya funciona»:** el conector Siesa está apagado en producción
+(`CONECTOR_SIESA`) y todavía no se probó con datos reales de Siesa; la API también vive detrás de
+`INTEGRACION_ERP`. No se nombra ningún otro ERP: Siesa por el conector, «otro sistema» por la API.
+Nunca «registra los cobros en Siesa» (no existe).
+
+Verificado en: `docs/integracion/conectar-siesa.md`, `docs/integracion/api.md`, `docs/operacion.md`
+§20 y §22, política de datos 2.9 y 2.10.
+
+**Tarjeta 2, sólo con `CHAT_DE_SERVICIO` encendido en el build** — rótulo `Ayuda · para el dueño de la cuenta`
+
+> Chat de ayuda dentro de la app
+
+> Si eres el dueño de la cuenta, tienes el botón «Ayuda» dentro de RECABRA para escribirnos tus dudas sobre el servicio y mandarnos el comprobante de pago. Cuando te respondemos, te llega un aviso por correo.
+
+Maqueta (`Ayuda · RECABRA` · `ejemplo`): el mensaje `Te mando el comprobante de la cuenta de cobro
+CC-0001.` y el adjunto `comprobante.pdf`.
+
+> Un archivo por mensaje: un PDF o una imagen de hasta 5 MB. Los administradores y el equipo de la tienda no ven el chat. Nunca te pedimos por ahí claves, contraseñas ni datos de tarjetas.
+
+Sin tiempos de respuesta: nadie los prometió. Verificado en `docs/operacion.md` §19 y la política de
+datos 2.8.
 
 Conector: `02` — Tres perfiles, tres vistas distintas del mismo sistema
 
@@ -215,7 +294,7 @@ Cejilla: `02 / PARA QUIÉN`
 
 **Dueño o administrador** — *Vende con los datos a la vista*
 
-> Tiene el plano, los valores y el calendario en una sola pantalla. Registra el contrato con la tarifa de referencia a la vista, sabe qué vence en los próximos 30 días y revisa en Indicadores la ocupación y el ingreso. El dueño de la cuenta, además, invita al equipo y maneja la suscripción y los datos del supermercado.
+> Tienes el plano, los valores y el calendario en una sola pantalla. Registras el contrato con la tarifa de referencia a la vista, sabes qué vence en los próximos 30 días y revisas en Indicadores la ocupación y el ingreso. Si eres el dueño de la cuenta, además invitas al equipo y manejas la suscripción y los datos del supermercado.
 
 **Trabajador de la tienda y quien monta** — *Ejecutan y reportan, sin ver valores*
 
@@ -225,11 +304,13 @@ Cejilla: `02 / PARA QUIÉN`
 
 > Recibe por correo la confirmación de su acuerdo: qué espacio, en qué sede, con qué fechas y por qué valor. No necesita cuenta. Antes de firmar puede ver el mueble en 3D con su marca aplicada, en una vista de presentación que no muestra precios.
 
+(Las dos últimas describen a otras personas: quedan en tercera persona.)
+
 Rótulos de las tres maquetas: `Pantalla de la administración` · `Pantalla de quien monta` · `Correo del proveedor` · `Supermercado de ejemplo` · `Proveedor y valores de ejemplo` · `El servidor quita los valores antes de enviar la pantalla.`
 
 ### Lo que muestra Indicadores
 
-> No son proyecciones. Son las cifras que el sistema calcula sobre los contratos cargados, para la fecha o el periodo que se elija.
+> No son proyecciones. Son las cifras que el sistema calcula sobre tus contratos, para la fecha o el periodo que elijas.
 
 | Cifra | Qué dice |
 |---|---|
@@ -241,37 +322,37 @@ Rótulos de las tres maquetas: `Pantalla de la administración` · `Pantalla de 
 
 Bajo el anillo: `8 de 23 espacios con contrato en el periodo` (ejemplo).
 
-> Un mapa de oportunidades señala los espacios con algo por resolver, y cada cifra explica de dónde sale en un diccionario dentro del propio sistema.
+> Un mapa de oportunidades te señala los espacios con algo por resolver, y cada cifra te explica de dónde sale en un diccionario dentro del propio sistema.
 
-Conector: `03` — Cómo se empieza
+Conector: `03` — Cómo empiezas
 
 ---
 
-## 5. Cómo se empieza
+## 5. Cómo empiezas
 
-Cejilla: `03 / CÓMO SE EMPIEZA`
+Cejilla: `03 / CÓMO EMPIEZAS`
 
-> Cómo se empieza
+> Cómo empiezas
 
-> Tres etapas. La primera toma un minuto; la segunda concentra el trabajo y se hace una sola vez por sede.
+> Tres etapas. La primera te toma un minuto; la segunda concentra el trabajo y la haces una sola vez por sede.
 
-**1 · Crear la cuenta y el supermercado**
+**1 · Crea la cuenta y el supermercado**
 
-> El registro se hace con Google o con correo. Quien crea la cuenta queda como dueño y desde ahí invita al equipo: cada persona entra con su propio correo y con el rol que le corresponde.
+> Te registras con Google o con correo y quedas como dueño de la cuenta. Desde ahí invitas al equipo: cada persona entra con su propio correo y con el rol que le corresponde.
 
 Etiquetas: `dueño de la cuenta` · `administrador` · `trabajador`
 
-**2 · Dibujar el plano de cada sede**
+**2 · Dibuja el plano de cada sede**
 
-> Los muebles se colocan según la distribución real de la sala y se marca cuáles se alquilan y cómo: enteros, por entrepaños o por porcentaje. Cajas y columnas quedan como referencia, en gris. Se cargan las tarifas por tipo de mueble y, si los contratos vigentes ya están en una planilla, se suben en un solo paso: el sistema revisa fila por fila cuáles entran y cuáles no, antes de guardar nada.
+> Colocas los muebles según la distribución real de la sala y marcas cuáles se alquilan y cómo: enteros, por entrepaños o por porcentaje. Cajas y columnas quedan como referencia, en gris. Cargas las tarifas por tipo de mueble y, si tus contratos vigentes ya están en una planilla, los subes en un solo paso: el sistema revisa fila por fila cuáles entran y cuáles no, antes de guardar nada.
 
-**3 · Vender sobre el plano**
+**3 · Vende sobre el plano**
 
-> Se eligen las fechas o la temporada, se ven los espacios disponibles y se registra el contrato sobre el mueble. Al guardar salen los avisos y el espacio cambia de estado en el plano.
+> Eliges las fechas o la temporada, ves los espacios disponibles y registras el contrato sobre el mueble. Al guardar salen los avisos y el espacio cambia de estado en el plano.
 
 Rótulos de la sala animada: `Cuenta creada · sala vacía` · `Dibujando la sala · todo en gris` · `10 espacios alquilables, pintados`
 
-> Los datos de cada supermercado son suyos y no se mezclan con los de ningún otro.
+> Los datos de tu supermercado son tuyos y no se mezclan con los de ningún otro.
 
 Conector: `04` — Planes y precio
 
@@ -289,44 +370,51 @@ Cejilla: `04 / PLANES`
 
 > Planes y precio
 
-> Se empieza gratis. El plan pago solo hace falta para registrar contratos y reservas.
+> Empiezas gratis. El plan pago te hace falta para registrar contratos y reservas y para guardar planogramas.
+
+Con `INTEGRACION_ERP` encendida en el build se agrega «, y trae la integración con el ERP».
 
 **Plan gratis** — `$ 0`
 
-> Incluye todo menos los contratos y las reservas: dibujar el plano de cada sede, crear muebles, cargar tarifas, invitar al equipo y recorrer una sede de ejemplo con contratos ya hechos.
+> Te sirve para dibujar el plano y los muebles y conocer el sistema: dibujas el plano de cada sede, creas muebles, cargas tarifas, invitas al equipo y recorres una sede de ejemplo con contratos ya hechos.
 
 Botón: `Empezar gratis`
 
 **Plan pago**
 
-El valor sale de `PLAN_PRECIO_COP` (pesos enteros) y `PLAN_PRECIO_UNIDAD` (`supermercado_mes` o `sede_mes`), las mismas variables de la app, en el build. Con
-la variable: el valor completo (`$ 250.000`) y, debajo, la unidad. Sin ella:
+El valor sale de `PLAN_PRECIO_COP` (pesos enteros) y `PLAN_PRECIO_UNIDAD` (`supermercado_mes` o `sede_mes`), las mismas variables de la app, en el build; con el pago en línea, también de `PLAN_PRECIO_EN_LINEA_COP`. Sin la primera:
 
 > El valor se informa al pedir la activación
 
-> Hace falta para registrar contratos y reservas. La activación se pide desde la propia cuenta, cuando se va a guardar el primer contrato.
+> Te hace falta para registrar contratos y reservas y para guardar planogramas. Pides la activación desde tu propia cuenta, cuando vas a guardar el primer contrato o planograma.
 
-> El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos ni se piden datos de tarjeta.
+(Con `INTEGRACION_ERP`: «…para guardar planogramas, e incluye la integración con el ERP sin costo aparte».)
+
+Sin pago en línea:
+
+> Pagas por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos y no te pedimos datos de tarjeta.
+
+Con pago en línea:
+
+> Pagas en línea, con tarjeta, PSE o Bancolombia, y el plan se activa al instante; o por transferencia bancaria contra cuenta de cobro, con descuento. Los datos de la tarjeta los escribes en Wompi: RECABRA no los recibe ni los guarda.
 
 Sólo si está `SITIO_CORREO_CONTACTO`:
 
-> Para cadenas con varias sedes, el alcance se revisa en conjunto: *correo*.
+> Si tienes una cadena con varias sedes, revisamos el alcance en conjunto: *correo*.
 
 **Si una cuenta de cobro se vence:**
 
-> Primer aviso en pantalla; el servicio continúa sin cambios.
+> Primer aviso en pantalla; el servicio sigue sin cambios.
 
-> Si la mora persiste, la cuenta pasa a solo lectura: se conserva el acceso y la consulta, pero no se registran contratos nuevos.
+> Si la mora persiste, tu cuenta pasa a solo lectura: conservas el acceso y la consulta, pero no registras contratos nuevos.
 
-> Los datos no se eliminan por falta de pago. Regularizada la cuenta, la operación se reanuda donde quedó.
+> Tus datos no se eliminan por falta de pago. Cuando te pones al día, sigues donde quedaste.
 
 Enlace: `Ver el detalle de los planes` (a `/precios`).
 
 Conector: `05` — Empieza por una sede
 
-**Lo que depende del plan gratis (frente B):** «Empezar es gratis», la tarjeta «Plan gratis», «recorrer
-una sede de ejemplo con contratos ya hechos» y «La activación se pide desde la propia cuenta». Si
-el plan gratis no está desplegado, esas cuatro frases no son ciertas todavía.
+**No se anuncia el cobro por sede** (`COBRO_POR_SEDE`): el dueño no lo eligió para la página pública.
 
 ---
 
@@ -338,7 +426,7 @@ el plan gratis no está desplegado, esas cuatro frases no son ciertas todavía.
 
 Botones: `Crear mi cuenta` · `Ya tengo cuenta`
 
-> Registro con Google o con correo. El plano de esta página es un ejemplo; el de cada supermercado se dibuja con sus propias sedes.
+> Te registras con Google o con correo. El plano de esta página es un ejemplo; el tuyo lo dibujas con tus propias sedes.
 
 ### Para saber más
 
@@ -351,9 +439,9 @@ Cejilla: `PARA SABER MÁS`
 | Qué es RECABRA | Qué resuelve y para qué supermercados sirve. |
 | Cómo funciona | Del plano al contrato, al montaje con foto y a los indicadores. |
 | Guía: alquilar espacios de exhibición | Puntas de góndola, caras, entrepaños, neveras, participación y temporadas. |
-| Glosario | Canon, planometría, planograma, entrepaño, participación y más. |
-| Preguntas frecuentes | Precio, datos, roles, proveedores y lo que el sistema no hace. |
-| Planes y precio | Qué incluye el plan gratis y cuándo hace falta el plan pago. |
+| Glosario | Canon, planometría, planograma, entrepaño, participación, conexión con Siesa y más. |
+| Preguntas frecuentes | Precio, datos, roles, proveedores, Siesa y lo que el sistema no hace. |
+| Planes y precio | Qué incluye el plan gratis y cuándo te hace falta el plan pago. |
 
 ---
 
@@ -384,7 +472,7 @@ los `[COMPLETAR: …]` a la vista, que son del dueño y del abogado:
 
 ### 11.1 Barra, botones y controles
 
-Navegación: `Funciones` · `Para quién` · `Cómo se empieza` · `Planes`. Cifras de la barra: `7
+Navegación: `Funciones` · `Para quién` · `Cómo empiezas` · `Planes`. Cifras de la barra: `7
 libres` · `3 en parte` · `6 tomados`. Botones del plano: `Alejar` · `Acercar` · `Centrar` · `Ver en
 3D` · `Volver al plano` · `Recorrerla` · `Salir` · `Cargando…`. Tema: `Cambiar a modo claro` ·
 `Cambiar a modo oscuro`. `Ir al contenido`.
@@ -439,7 +527,7 @@ sala` (gris). Son las palabras del plano de Contratos, dentro de la aplicación.
 |---|---|
 | El plano no pudo dibujarse | `No pudimos dibujar el plano de ejemplo. El resto de la página funciona igual.` · `Reintentar` |
 | El 3D no pudo cargar | `No pudimos abrir la vista 3D en este dispositivo. El plano sigue disponible.` · `Volver al plano` |
-| El navegador no soporta la vista 3D | `Este navegador no puede mostrar la vista 3D. Dentro de RECABRA se puede abrir desde un equipo de escritorio.` |
+| El navegador no soporta la vista 3D | `Este navegador no puede mostrar la vista 3D. Dentro de RECABRA la puedes abrir desde un computador de escritorio.` |
 
 ### 11.5 Accesibilidad
 
@@ -465,7 +553,7 @@ y − para acercar, Esc para volver al plano.` · `Sede CENTRO · vista 3D de ej
 
 ### 11.6 Anclas
 
-`#top` · `#que-hace` · `#para-quien` · `#como-se-usa` · `#precio` · `#cierre` · `#guias` · `#video`
+`#top` · `#que-hace` · `#conexion` · `#para-quien` · `#como-se-usa` · `#precio` · `#cierre` · `#guias` · `#video`
 
 ---
 
@@ -486,6 +574,11 @@ y − para acercar, Esc para volver al plano.` · `Sede CENTRO · vista 3D de ej
 | Ejemplo del contrato | `$ 1.300.000 × 3 meses = $ 3.900.000` | el valor es mensual y el total es el valor por los meses |
 | Ejemplo de ocupación | `35 %`, 8 de 23 | datos sintéticos de la maqueta |
 | Marco legal | Ley 1581 de 2012 · Decreto 1377 de 2013 | `docs/legal/politica-datos.md` |
+| Tarjetas de Funciones | **7** (la 07, planogramas, desde el 2026-12-01) | `Landing.tsx` |
+| Lecturas de Siesa | **una vez al día** (más «Leer ahora») | `docs/operacion.md` §22 |
+| Adjunto del chat | **uno por mensaje**, PDF o imagen, **hasta 5 MB** | `docs/operacion.md` §19 · política 2.8 |
+| Productos compartidos | compras de los **últimos 12 meses** | `docs/integracion/conectar-siesa.md` §4 |
+| Ejemplo del corte propuesto | `$ 4.200.000 − $ 150.000 − $ 50.000 = $ 4.000.000 × 5 % = $ 200.000` | números inventados; la cuenta es la de `NotaDeSiesa.tsx` |
 
 ---
 
@@ -531,9 +624,9 @@ Nada de esto existe hoy, así que no puede aparecer en un titular ni en un texto
 
 **Dinero y facturación**
 
-1. **No hay pasarela de pagos.** Ni tarjeta ni pagos en línea: transferencia contra cuenta de cobro.
+1. **El pago en línea (Wompi) sólo se nombra con sus variables puestas** (`PLAN_PRECIO_EN_LINEA_COP` y una llave pública de producción). Sin ellas: transferencia contra cuenta de cobro.
 2. **No emite facturación electrónica** ni se integra con la DIAN.
-3. **No cobra ni gestiona la cobranza al proveedor.** Registra el acuerdo; cobrar lo hace el supermercado.
+3. **No cobra ni gestiona la cobranza al proveedor.** Registra el acuerdo; cobrar lo hace el supermercado. **No registra los cobros en Siesa** (es una fase futura): el conector sólo lee.
 4. **Ningún precio que no venga de `PLAN_PRECIO_COP`.** Sin la variable, la página no dice un número.
 
 **Contratos y documentos**
@@ -543,15 +636,15 @@ Nada de esto existe hoy, así que no puede aparecer en un titular ni en un texto
 
 **Integraciones**
 
-7. **No se integra con ningún ERP ni con el punto de venta.** La planilla se sube a mano.
-8. **No hay API pública.**
+7. **Con el ERP, sólo dos caminos: el conector Siesa (sólo lectura) y la API con llave para otro sistema.** Ningún otro ERP por nombre (ni SAP ni ningún otro). Los dos son del plan pago y se dicen «a pedido»: el conector Siesa está apagado en producción y sin probar con datos reales. Nada con el punto de venta.
+8. **La API no es pública:** se usa con una llave que genera el dueño de la cuenta.
 9. **No hay aplicación nativa.** Es una página web; el enlace de montaje abre en el celular. No decir «app».
 10. **No manda WhatsApp ni SMS.** Los avisos son por correo.
 11. **No funciona sin internet.**
 
 **Análisis y datos**
 
-12. **No mide ventas, tráfico ni conversión.** En los contratos por % de las ventas, las ventas se escriben a mano.
+12. **No mide ventas, tráfico ni conversión por su cuenta.** En los contratos por % de las ventas, sin conexión las ventas se escriben a mano; con Siesa o el ERP, el corte sale **propuesto** y lo guarda una persona. Nunca «se carga solo».
 13. **No hay pronósticos.** Ninguna cifra de la página dice «va a».
 14. **No se publican tarifas de mercado ni comparaciones entre supermercados.**
 
@@ -568,13 +661,16 @@ Nada de esto existe hoy, así que no puede aparecer en un titular ni en un texto
 
 **Disponibilidad**
 
-20. **No hay soporte 24/7 ni tiempos de respuesta comprometidos.** El canal es un correo.
+20. **No hay soporte 24/7 ni tiempos de respuesta comprometidos.** El chat de ayuda (sólo con `CHAT_DE_SERVICIO`) lo usa sólo el dueño de la cuenta y no es en tiempo real: nada de «respuesta inmediata» ni de plazos.
 21. **No hay certificaciones de seguridad.**
 22. **Ni la disponibilidad ni la copia de seguridad se prometen con números.**
 23. **No se promete que el plan gratis dure para siempre ni cuántas sedes admite:** eso lo decide el dueño.
 
 Lo que la versión anterior prohibía y **hoy sí existe**: editar un contrato ya guardado, el
-historial de contratos por espacio y el plan gratis.
+historial de contratos por espacio, el plan gratis, el pago en línea (con sus variables), la API de
+integración y el conector Siesa (los dos a pedido) y el chat de ayuda (con su variable).
+
+**Lo que el dueño NO eligió anunciar:** el cobro por sede (`COBRO_POR_SEDE`).
 
 ---
 
@@ -583,6 +679,8 @@ historial de contratos por espacio y el plan gratis.
 - Si un texto no entra en su espacio, se pide el recorte acá: el copy tiene una sola fuente.
 - Cambiar el H1 obliga a cambiar `TITULAR_E` en `backend/tests/test_landing_ataques.py` y a rehacer
   la imagen compartida (`node scripts/generar-og.mjs`).
+- El chat de ayuda se anuncia sólo con `CHAT_DE_SERVICIO` encendido en el build (la misma variable
+  que lo enciende en la app; `ARG` del `Dockerfile`).
 - Lo que el dueño tiene que completar antes de hacer publicidad, todo por variables del build:
   **el valor del plan pago y su unidad**, **el correo de contacto**, **la razón social, el NIT y la
   ciudad**, y **el correo de protección de datos**.

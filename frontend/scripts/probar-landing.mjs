@@ -178,7 +178,7 @@ const contiene = (t) => assert.ok(html.includes(t), `falta en la página: «${t.
 prueba("el titular, la frase de qué es y el problema que resuelve", () => {
   contiene("Recabra cada metro.");
   contiene("Qué mueble está");
-  contiene("RECABRA es el sistema con el que un supermercado administra y vende sus");
+  contiene("RECABRA es el sistema con el que administras y vendes los espacios de exhibición");
   contiene("deja de ser administrable.");
 });
 
@@ -189,13 +189,17 @@ prueba("los dos CTA apuntan al login, y el de registro al ancla", () => {
   contiene("Ya tengo cuenta");
 });
 
-prueba("las seis funciones, con la cuenta del contrato verificada", () => {
+prueba("las siete funciones, con la cuenta del contrato verificada", () => {
   contiene("El inventario como plano, no como lista de códigos");
-  contiene("El contrato se registra sobre el mueble");
+  contiene("Registra el contrato sobre el mueble");
   contiene("Disponibilidad por fechas y por temporada");
   contiene("Tarifa de referencia y desviación");
   contiene("Avisos automáticos por correo");
   contiene("Montaje confirmado con foto y verificado");
+  contiene("Planogramas para lo que no se alquila");
+  contiene("Siete funciones sobre el plano, todas en operación.");
+  contiene("07 <b>/</b> 07");
+  assert.ok(!html.includes("/</b> 06"), "quedó una tarjeta numerada «de 06»");
   // El valor es mensual y el total es el valor por los meses: 1.300.000 × 3.
   contiene("$ 1.300.000");
   contiene("$ 3.900.000");
@@ -204,9 +208,9 @@ prueba("las seis funciones, con la cuenta del contrato verificada", () => {
 
 prueba("los tres perfiles y las tres etapas para empezar", () => {
   contiene("Tres perfiles, tres vistas distintas del mismo sistema");
-  contiene("Crear la cuenta y el supermercado");
-  contiene("Dibujar el plano de cada sede");
-  contiene("Vender sobre el plano");
+  contiene("Crea la cuenta y el supermercado");
+  contiene("Dibuja el plano de cada sede");
+  contiene("Vende sobre el plano");
 });
 
 /* Lo que la portada dice tiene que ser cierto HOY. Cada frase de acá es una
@@ -233,6 +237,43 @@ prueba("la portada cuenta el producto de hoy, con los nombres de hoy", () => {
   // Códigos y fechas con el formato de la aplicación.
   contiene("PUN-02·EN2");
   contiene("1 dic 2026");
+});
+
+/* Las tres funciones nuevas (2026-12-01, decisión del dueño): planogramas con
+   tarjeta propia, la conexión con Siesa o con el ERP y el chat de ayuda. Cada
+   frase de acá es lo que se puede decir sin mentir: el conector Siesa está
+   apagado y sin probar con datos reales, así que se dice «a pedido»; sólo lee;
+   el corte lo guarda una persona; y el chat se anuncia sólo con
+   `CHAT_DE_SERVICIO` encendido en el build (sin variables, como corre esto,
+   no aparece; encendido lo prueba `probar-sitio.mjs`). */
+prueba("planogramas, la conexión con Siesa o el ERP y el chat: lo que se puede decir", () => {
+  contiene('data-scene="qh-7"');
+  contiene("guía de montaje numerada, sin precios");
+  contiene("guardarlo y publicarlo, del plan pago");
+  contiene("Se conecta con Siesa y con el ERP de tu supermercado");
+  contiene("Sólo lee: no escribe nada en Siesa.");
+  contiene("tú la revisas y la guardas. Nada se carga solo.");
+  contiene("no se le cuenta a ninguno");
+  contiene("Se activa a pedido");
+  contiene('href="#conexion"');
+  // El párrafo «Además» ya no repite lo que tiene tarjeta propia.
+  assert.ok(!/Además: planogramas/.test(html), "el «Además» repite los planogramas, que ya tienen tarjeta");
+  // Lo que NO existe o no se prometió.
+  ["registra los cobros en Siesa", "en tiempo real", "respuesta inmediata", "SAP", "World Office", "todo el equipo puede escribir"]
+    .forEach((f) => assert.ok(!html.includes(f), `la portada promete «${f}»`));
+  assert.ok(!/Siesa[^.]*ya (est[áa] )?funciona/i.test(html), "la portada da el conector Siesa por funcionando");
+  // Sin `CHAT_DE_SERVICIO` en el build, el chat no se anuncia.
+  assert.ok(!html.includes("Chat de ayuda dentro de la app"), "el chat se anuncia sin estar encendido");
+  assert.ok(!html.includes("y la ayuda dentro de la app"), "la intro de Funciones nombra la ayuda sin chat");
+});
+
+/* La portada le habla al lector de «tú» (decisión del dueño, 2026-12-01). Se
+   buscan las frases impersonales que tuvo hasta ese día. */
+prueba("la portada habla de «tú», no en impersonal", () => {
+  ["Cada sede se dibuja", "Se eligen las fechas", "Se registra una tarifa", "Los muebles se colocan",
+    "El registro se hace con", "Se empieza gratis", "La activación se pide", "Se paga en línea",
+    "la administración compara la foto"].forEach((f) =>
+    assert.ok(!html.includes(f), `quedó en impersonal: «${f}»`));
 });
 
 /* Español neutro en todo lo público (decisión del dueño, 2026-11-23): sin

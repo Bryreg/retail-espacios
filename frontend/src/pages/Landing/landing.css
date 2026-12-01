@@ -500,6 +500,9 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp #lp-fxTarifa .d { color: var(--st-libera-ink); font-size: var(--t-lg); display: block; font-weight: 800; }
 .lp #lp-fxCaras { padding: var(--s3) var(--s4); font-size: var(--t-2xs); color: var(--fg-2); line-height: 1.5; width: min(230px, 64%); }
 .lp #lp-fxCaras b { color: var(--fg); display: block; font-size: var(--t-xs); margin-bottom: 3px; }
+.lp #lp-fxPlanograma { padding: var(--s3) var(--s4); font-size: var(--t-2xs); color: var(--fg-2); line-height: 1.5; width: min(250px, 66%); }
+.lp #lp-fxPlanograma b { color: var(--fg); display: block; font-size: var(--t-xs); margin-bottom: 3px; }
+.lp #lp-fxPlanograma .plg { width: 16px; height: 16px; font-size: 10px; margin-right: 4px; }
 .lp #lp-fxTemporada {
   left: 50%; transform: translateX(-50%) translateY(10px); bottom: clamp(160px, 30vh, 300px);
   display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: min(520px, 86%); padding: var(--s3);
@@ -993,6 +996,37 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp .video__texto p { margin-top: var(--s3); color: var(--fg-2); font-size: var(--t-sm); }
 
 /* planes: gratis y pago, uno al lado del otro cuando entran */
+/* Conexión y ayuda (2026-12-01): lo que no se ve en el plano. Dos tarjetas
+   lado a lado en escritorio, una sola columna en el celular. */
+.lp .extras { display: grid; gap: var(--s5); grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) { .lp .extras[data-con-chat="1"] { grid-template-columns: 58fr 42fr; } }
+.lp .extra { overflow: hidden; min-width: 0; }
+.lp .extra .pad { display: grid; gap: var(--s4); align-content: start; }
+.lp .extra .card__i { margin-bottom: 0; }
+.lp .extra__caminos { list-style: none; padding: 0; display: grid; gap: var(--s3); }
+.lp .extra__caminos li {
+  padding: var(--s3) var(--s4); border-radius: var(--r-md); border: var(--hair) solid var(--brd);
+  background: var(--panel-2); color: var(--fg-2); font-size: var(--t-sm); line-height: 1.55;
+}
+.lp .extra__caminos b { color: var(--fg); font-weight: 700; }
+.lp .extra .mini__bar span:last-child { text-transform: none; letter-spacing: .04em; }
+.lp .burbuja {
+  margin: 0 0 var(--s2) auto; max-width: 30ch; padding: var(--s2) var(--s3); border-radius: 12px 12px 4px 12px;
+  background: color-mix(in srgb, var(--signal) 14%, transparent); border: var(--hair) solid var(--brd);
+  color: var(--fg); font-size: var(--t-xs); line-height: 1.45;
+}
+.lp .adjunto {
+  margin: 0 0 0 auto; width: fit-content; display: flex; align-items: center; gap: 6px; padding: 4px var(--s3);
+  border-radius: 999px; border: var(--hair) dashed var(--brd-strong); color: var(--fg-2);
+  font-family: var(--f-mono); font-size: var(--t-2xs);
+}
+/* Los destinos numerados del planograma de la tarjeta 07. */
+.lp .plg {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 5px;
+  font-style: normal; font-family: var(--f-mono); font-size: 11px; font-weight: 700; color: var(--fg);
+  border: var(--hair) solid var(--brd-strong); background: var(--panel-2); vertical-align: -3px;
+}
+
 .lp .planes { display: grid; gap: var(--s4); grid-template-columns: 1fr; align-items: stretch; }
 @media (min-width: 620px) { .lp .planes { grid-template-columns: 1fr 1fr; } }
 .lp .precio__tag--texto { font-size: var(--t-lg); line-height: 1.2; letter-spacing: -.02em; }
