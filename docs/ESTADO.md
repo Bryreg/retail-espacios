@@ -19,6 +19,13 @@ una prueba ata cuatro frases del 2.10 al código
 siguen en borrador. **Desde esta versión `CONECTOR_SIESA` se puede encender**; conviene esperar a
 que Siesa arregle su ambiente de pruebas para probarlo con datos reales.
 
+Ese mismo día, de paso: **un solo reloj al activar con sede.** `POST /plataforma/clientes/{slug}/plan/
+activar` tomaba el día de `app.fechas.hoy` y el resto del cobro por sede de `cobro_por_sede.hoy`. En
+producción son el mismo día, pero las pruebas sólo mueven el segundo: el 1 de diciembre de verdad, el
+mes en que «empezaba la regla» salió diciembre mientras la prueba vivía en noviembre, y cinco pruebas
+de `test_cobro_por_sede.py` se pusieron rojas (habrían estado así todo diciembre, en cada PR). Ahora
+la ruta usa `cobro_por_sede.hoy()`. No cambia nada de lo que ve un cliente.
+
 Antes, el 2026-11-30 (tercera): **conector Siesa, programado y APAGADO**
 (`CONECTOR_SIESA`, detrás de `INTEGRACION_ERP`, del plan pago). Siesa no llama sola a otras APIs,
 así que RECABRA LEE de Siesa Hub: el dueño escribe en Ajustes › Cuenta › Integraciones (camino
