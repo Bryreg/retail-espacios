@@ -4,7 +4,19 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-01 (segunda): **RECABRA tiene logo.** El dueño mandó su archivo de
+Última actualización: 2026-12-01 (tercera): **la página pública habla de «tú» y anuncia tres
+funciones nuevas** (decisión del dueño). La portada, las seis páginas de contenido, los metadatos,
+los datos estructurados y `llms.txt` pasan del impersonal («se dibuja», «se registra») a «tú»
+(«Dibuja el plano de cada sede», «Registra el contrato sobre el mueble»). Las tres funciones:
+**planogramas**, ahora tarjeta 07 de Funciones con su escena en el plano (enfoca la góndola gris
+`GON-08`); la **conexión con Siesa y con el ERP**, en un bloque aparte después del plano (`#conexion`),
+dicha «a pedido» porque el conector está apagado y sin probar con datos reales; y el **chat de
+ayuda**, que se anuncia **sólo con `CHAT_DE_SERVICIO` encendido en el build** (mismo criterio que
+`INTEGRACION_ERP`: apagado no existe y no se promete; `ARG` nuevo en el `Dockerfile`, `PUBLICO.chat`,
+marcador `{{CHAT|…|…}}` en el Markdown). **No se anuncia el cobro por sede.** Ver *La página
+pública de «tú» y tres funciones nuevas (2026-12-01)*.
+
+Antes, ese mismo día: **RECABRA tiene logo.** El dueño mandó su archivo de
 Illustrator (tres páginas) y eligió «el A»: **los bloques en el hexágono** con el nombre al lado. Va
 en el menú de la app y la barra del teléfono (`LogoRecabra`, `components/Marca/`), en la pantalla de
 ingreso, en la consola de la plataforma, en la portada y las páginas de contenido (`Marca`,
@@ -2181,6 +2193,46 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### La página pública de «tú» y tres funciones nuevas (2026-12-01)
+
+Decisión del dueño: que la página pública hable de «tú», como la app, y que anuncie planogramas, la
+conexión con Siesa y con el ERP, y el chat de ayuda. **No** eligió anunciar el cobro por sede. Los
+precios y sus reglas no cambiaron (salen de `PLAN_*`); sólo se pasaron a «tú».
+
+- **La voz.** Al lector se le habla de tú («eliges las fechas», «tu supermercado»); el impersonal
+  queda donde se describe a otra persona o al sistema («el proveedor recibe…», «el servidor quita los
+  valores…»). El glosario sigue definiendo en tercera persona. `copy.md` (§0) lo dice y
+  `probar-landing.mjs` busca las frases impersonales de antes.
+- **Planogramas: tarjeta 07 de 07** (`data-scene="qh-7"`; `ESC`/`ANCLAS` y la capa `fxPlanograma` en
+  `PlanoIsometrico.tsx`): enfoca `GON-08`, una corrida gris que no se alquila. Dice sólo lo que
+  `services/planogramas.py` hace: destinos con su %, no deja publicar si pisa lo vendido o no alcanza,
+  versión con fecha, guía numerada sin precios (estantes desde arriba, centímetros), lo libre de un
+  mueble que se vende también, armar gratis y guardar/publicar del pago, quien administra lo retira.
+  La intro de Funciones dice «Siete funciones sobre el plano, todas en operación»: la conexión con
+  Siesa no se cuenta entre ellas.
+- **Conexión y ayuda** (`#conexion`, después de `PlanoEnTabla`; clases `.extras`/`.extra`). La
+  tarjeta de Siesa/ERP sale siempre: dos caminos y uno por supermercado (conector Siesa que sólo
+  lee, una vez al día; API con llave para otro sistema), para buscar productos al armar un
+  planograma y **proponer** el corte, que guarda una persona; el producto comprado a más de un
+  proveedor; «del plan pago, sin costo aparte»; «**Se activa a pedido: escríbenos y lo conectamos
+  contigo**» (con `SITIO_CORREO_CONTACTO`, el correo enlazado). Una maqueta de la cuenta de
+  `NotaDeSiesa.tsx` con números inventados. Ningún otro ERP por nombre; nunca «registra los cobros en
+  Siesa». La tarjeta del chat sólo con `PUBLICO.chat`: sólo el dueño, dudas y comprobante, un adjunto
+  (PDF o imagen, 5 MB), aviso por correo al responder, sin tiempos prometidos.
+- **Páginas de contenido.** `que-es-recabra` (lista de funciones y «Qué no hace» reescrito: ya no
+  dice que no se integra ni que las ventas siempre se escriben a mano), `como-funciona` (sección
+  «Si conectas Siesa o tu ERP» y, con chat, «Si tienes una duda»; los `## Paso` siguen siendo el
+  HowTo), `precios`, `preguntas-frecuentes` (tres preguntas nuevas de Siesa/ERP, retirar un
+  planograma y, con chat, «Ayuda»), la guía y el glosario (sección «Conexión con tu sistema»).
+  `featureList` del `SoftwareApplication` y `llms.txt` con lo mismo; de paso, `llms.txt` ya no dice
+  «Se paga por transferencia, sin tarjeta» con el pago en línea encendido.
+- **Pruebas.** `probar-landing.mjs` (las siete, la tarjeta 07, el bloque de conexión, lo que no se
+  promete, la voz), `probar-sitio.mjs` (textos nuevos y una prueba del chat apagado/encendido),
+  `e2e/sitio-publico.e2e.ts` (los titulares nuevos sin JavaScript).
+- **Para que el chat aparezca en la página**: cargar `CHAT_DE_SERVICIO=1` en Render (enciende el chat
+  en la app y, en el próximo build, lo anuncia). Mientras esté apagado, la página no lo nombra.
+
+
 ### Conector Siesa (2026-11-30)
 
 Decisión del dueño (2026-11-30), con los dibujos aprobados (`1`, `2a`, `2b`, `2c`, `3`, `4`, `5`,
@@ -3325,8 +3377,9 @@ React en Node, sin navegador) y lo sirve `backend/app/sitio_publico.py` con el m
   de la app. De su texto salen el HTML, el JSON-LD (`Organization`, `WebSite`, `SoftwareApplication`,
   `FAQPage`, `HowTo`, `DefinedTermSet`, `BreadcrumbList`), `llms.txt`, `llms-full.txt` y `/<ruta>.md`.
   El build falla si un dato estructurado no valida.
-- **Todo lo público está en español neutro** (impersonal o «tú»; H1 «Recabra cada metro.»), decisión
-  del dueño del 2026-11-23; el interior de la app sigue en voseo. La portada se revisó entera contra
+- **Todo lo público está en español neutro** (H1 «Recabra cada metro.»), decisión del dueño del
+  2026-11-23; **desde el 2026-12-01, de «tú»** como el interior de la app (ver *La página pública de
+  «tú» y tres funciones nuevas*). La portada se revisó entera contra
   el producto de hoy (`features/landing/outputs/copy.md` reescrito).
 - **El precio** sale de `PLAN_PRECIO_COP` y `PLAN_PRECIO_UNIDAD`, las mismas variables de la app (ver
   *Plan gratis*): sin la primera, la página dice «El valor se informa al pedir la activación» y no
