@@ -12,7 +12,7 @@
  */
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import {
-  conSesion, entrar, gondola, gondolaPorParticipacion, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, venderEntera,
+  clicEnLaCaraA, conSesion, entrar, gondola, gondolaPorParticipacion, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, venderEntera,
   venderParticipacion, type Mueble, type Sesion,
 } from "./sembrar";
 
@@ -80,10 +80,8 @@ test("el Plano de la sede: la puerta vendida pinta la cara en ámbar, los filtro
   await expect(filtros.locator("[data-filtro='reserved']")).toContainText("Reservados 1");
 
   // ── 3D: el panel del espacio reservado dice «Reservado», en azul ───────────
-  const caja = await mueble("GON-02").boundingBox();
-  expect(caja).not.toBeNull();
   // La mitad de abajo es la cara A: sin girar, la franja del frente va al sur.
-  await mueble("GON-02").click({ position: { x: caja!.width / 2, y: caja!.height - 4 } });
+  await clicEnLaCaraA(page, mueble("GON-02"));
   await expect(page.locator("[data-estado-del-mueble]")).toHaveText("Reservado");
   const abrir3d = page.locator("[data-abrir-en-3d]").first();
   await expect(abrir3d).toBeVisible();
@@ -165,9 +163,7 @@ test("el Plano de la sede: el cartel del mouse del 3D dice «Reservado», en azu
   await page.goto("/plano");
   const mueble = page.locator("svg rect[data-codigo='GON-01']");
   await expect(mueble).toBeVisible();
-  const caja = await mueble.boundingBox();
-  expect(caja).not.toBeNull();
-  await mueble.click({ position: { x: caja!.width / 2, y: caja!.height - 4 } });
+  await clicEnLaCaraA(page, mueble);
   const abrir3d = page.locator("[data-abrir-en-3d]").first();
   await expect(abrir3d).toBeVisible();
   await abrir3d.click();
