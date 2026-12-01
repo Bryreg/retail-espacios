@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { LogoRecabra } from "../components/Marca/Logo";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import {
@@ -553,7 +554,7 @@ function Barra({
         <ArrowLeft size={13} /> Cartera
       </button>
       <div className="plat-marca">
-        RECABRA <span>· sesión de asesoría · {titulo}</span>
+        <LogoRecabra /> <span>· sesión de asesoría · {titulo}</span>
       </div>
       <div className="sep" />
       <div className="plat-ctrl">

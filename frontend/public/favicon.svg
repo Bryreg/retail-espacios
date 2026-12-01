@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" rx="7" fill="#04070A"/>
-  <path d="M16 5.5 26.4 11.5 16 17.5 5.6 11.5Z" fill="#00BE86"/>
-  <path d="M5.6 11.5 16 17.5v9L5.6 20.5Z" fill="#F4544E"/>
-  <path d="M26.4 11.5 16 17.5v9l10.4-6Z" fill="#F5A524"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="32" height="32">
+  <!-- El ícono de RECABRA (2026-12-01): los tres bloques del logo, sin el
+       contorno del hexágono (a 16 px se volvía un borrón), sobre la ficha
+       oscura de siempre. Los trazos son los de src/components/Marca/trazos.ts.
+       Los PNG (apple-touch-icon, icono-512) salen de este archivo:
+       node scripts/generar-iconos.mjs -->
+  <rect width="320" height="320" rx="70" fill="#04070A"/>
+  <g transform="translate(160 160) scale(0.98) translate(-172 -118.5)">
+    <path d="M 86.2 100.57 L 55.28 118.92 L 55.28 157.31 C 55.28 157.31 132.39 203.51 133.41 203.51 C 134.43 203.51 167.73 183.47 167.73 183.47 L 167.73 145.76Z M 86.2 100.57" fill="#EB5844"/>
+    <path d="M 140.21 41.12 L 140.21 75.1 L 254.69 140.66 L 288.32 120.96 C 288.32 120.96 289.34 86.31 288.32 85.29 C 287.3 84.27 173.16 21.08 173.16 21.08Z M 140.21 41.12" fill="#01A872"/>
+    <path d="M 228.2 140.66 L 185.05 165.12 L 185.05 201.13 L 209.51 216.08 L 255.71 189.58 L 255.71 155.27Z M 228.2 140.66" fill="#FABA1B"/>
+  </g>
 </svg>

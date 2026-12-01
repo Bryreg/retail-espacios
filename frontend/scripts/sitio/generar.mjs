@@ -270,7 +270,8 @@ export async function generarSitio(o = {}) {
 
   /* 2 · la portada, dibujada */
   const ssr = await dibujarLaPortada(raiz, publico, o.moduloDelVideo);
-  const marca = (/<svg class="mark__glyph"[\s\S]*?<\/svg>/.exec(ssr.portada) || [""])[0];
+  /* El logo: el símbolo y el nombre, los dos `<svg>` seguidos (`Marca`, `Landing.tsx`). */
+  const marca = (/<svg class="mark__glyph"[\s\S]*?<\/svg>\s*<svg class="mark__letras"[\s\S]*?<\/svg>/.exec(ssr.portada) || [""])[0];
   const pieCrudo = (/<footer class="pie">[\s\S]*?<\/footer>/.exec(ssr.portada) || [""])[0];
   if (!marca || !pieCrudo) throw new Error("sitio público: la portada dibujada no trae la marca o el pie");
   /* El pie de las páginas de contenido es el de la portada: las anclas pasan

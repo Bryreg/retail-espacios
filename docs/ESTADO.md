@@ -4,7 +4,21 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-01: **Política de datos 2026-12-v7** — lo que faltaba para poder
+Última actualización: 2026-12-01 (segunda): **RECABRA tiene logo.** El dueño mandó su archivo de
+Illustrator (tres páginas) y eligió «el A»: **los bloques en el hexágono** con el nombre al lado. Va
+en el menú de la app y la barra del teléfono (`LogoRecabra`, `components/Marca/`), en la pantalla de
+ingreso, en la consola de la plataforma, en la portada y las páginas de contenido (`Marca`,
+`Landing.tsx`; las páginas lo recortan de la portada ya dibujada), en el ícono de la pestaña y del
+celular (`public/favicon.svg` y los PNG, `scripts/generar-iconos.mjs`) y en la imagen que sale al
+compartir el enlace (`scripts/generar-og.mjs`). Antes la marca era la palabra «RECABRA» escrita y un
+cubo de tres colores. El contorno y las letras toman `--marca-tinta`: azul de la marca (`#232958`)
+sobre claro, blanco sobre oscuro. Donde no entra el nombre (riel angosto, teléfono) va sólo el
+símbolo. **Dos piezas son adaptaciones aprobadas por el dueño, no del archivo**: la versión para
+fondo oscuro y el ícono (los tres bloques sin el contorno, sobre la ficha oscura de antes). Las
+versiones limpias, los colores y qué viene de dónde: `docs/marca/README.md`. Lo vigila
+`e2e/logo.e2e.ts`. No se tocaron los correos ni los PDF (siguen con el nombre escrito).
+
+Antes, ese mismo día: **Política de datos 2026-12-v7** — lo que faltaba para poder
 encender el conector Siesa. El 2.10 nuevo dice qué lee RECABRA de Siesa cuando el supermercado lo
 conecta (centros de operación, productos, proveedores con NIT y nombre, a quién se le compró cada
 producto y ventas por día), para qué, que no escribe nada allá, y cómo guarda las credenciales

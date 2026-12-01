@@ -41,14 +41,14 @@
 .menu-lateral .marca {
   display: flex;
   align-items: center;
+  gap: 8px;
   min-height: 40px;
   padding: 0 10px;
   margin-bottom: 10px;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.055em;
-  color: var(--ink-1);
+  color: var(--marca-tinta);
 }
+/* El logo (2026-12-01, `components/Marca/Logo.tsx` y su `marca.css`): antes
+   era la palabra «RECABRA» escrita. */
 .menu-lateral .grupo { display: flex; flex-direction: column; gap: 2px; }
 .menu-lateral .grupo + .grupo {
   margin-top: 10px;
@@ -266,7 +266,9 @@
 @media (max-width: 1023px) {
   .armazon { --menu-w: 88px; }
   .menu-lateral { padding: 10px 6px; }
-  .menu-lateral .marca { justify-content: center; padding: 0; font-size: 12px; letter-spacing: 0.04em; }
+  .menu-lateral .marca { justify-content: center; padding: 0; }
+  /* En el riel angosto no entra el nombre: va sólo el símbolo. */
+  .menu-lateral .marca .logo-letras { display: none; }
   .item-menu {
     flex-direction: column;
     justify-content: center;
@@ -291,8 +293,9 @@
 .armazon[data-modulo="plano"], .armazon[data-modulo="plano3d"], .armazon[data-modulo="muebles"], .armazon[data-modulo="caras"] { --menu-w: 88px; }
 .armazon[data-modulo="plano"] .menu-lateral, .armazon[data-modulo="plano3d"] .menu-lateral, .armazon[data-modulo="muebles"] .menu-lateral, .armazon[data-modulo="caras"] .menu-lateral { padding: 10px 6px; }
 .armazon[data-modulo="plano"] .menu-lateral .marca, .armazon[data-modulo="plano3d"] .menu-lateral .marca, .armazon[data-modulo="muebles"] .menu-lateral .marca, .armazon[data-modulo="caras"] .menu-lateral .marca {
-  justify-content: center; padding: 0; font-size: 12px; letter-spacing: 0.04em;
+  justify-content: center; padding: 0;
 }
+.armazon[data-modulo="plano"] .menu-lateral .marca .logo-letras, .armazon[data-modulo="plano3d"] .menu-lateral .marca .logo-letras, .armazon[data-modulo="muebles"] .menu-lateral .marca .logo-letras, .armazon[data-modulo="caras"] .menu-lateral .marca .logo-letras { display: none; }
 .armazon[data-modulo="plano"] .item-menu, .armazon[data-modulo="plano3d"] .item-menu, .armazon[data-modulo="muebles"] .item-menu, .armazon[data-modulo="caras"] .item-menu {
   flex-direction: column;
   justify-content: center;
@@ -314,13 +317,15 @@
 @media (max-width: 639px) {
   .armazon { grid-template-columns: minmax(0, 1fr); }
   .menu-lateral { display: none; }
+  /* En el teléfono va sólo el símbolo: con el nombre, la sede y la cuenta no
+     entran en 360 px. El nombre lo dice el `aria-label` del logo. */
   .barra-app .marca-movil {
     display: inline-flex;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.055em;
-    color: var(--ink-1);
+    align-items: center;
+    flex: none;
+    color: var(--marca-tinta);
   }
+  .barra-app .marca-movil .logo-letras { display: none; }
   .selector-sede .cuantos, .selector-sede .ico, .cuenta-app .quien-corto { display: none; }
   .barra-app { gap: 8px !important; }
   .selector-sede .sede-sel { max-width: 150px; }

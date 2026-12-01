@@ -105,6 +105,7 @@ html.lp-activa body {
   --brd: rgba(255, 255, 255, .11);
   --brd-strong: rgba(255, 255, 255, .21);
   --fg: #EDF3F2;
+  --marca-tinta: #FFFFFF;         /* el logo: contorno y letras en blanco sobre oscuro */
   --fg-2: #9DAEB6;
   --fg-3: #74868F; /* era #6C7E88: 4,45:1 sobre el panel; ahora 4,9:1 (axe, P2-21) */
   --signal: var(--y-500);
@@ -148,6 +149,7 @@ html.lp-activa[data-lp-tema="claro"] .lp {
   --brd: rgba(11, 17, 22, .14);
   --brd-strong: rgba(11, 17, 22, .28);
   --fg: #0A1014;
+  --marca-tinta: #232958;         /* el logo: azul de la marca sobre claro */
   --fg-2: #4A5B65;
   --fg-3: #506069; /* era #5A6B74: 4,4:1 sobre el pie (`--bg-deep`); ahora 5,2:1 (axe, 2026-11-23) */
   --signal: #F2B300;
@@ -277,8 +279,10 @@ html.lp-activa[data-lp-tema="claro"] .lp {
   background: var(--panel); backdrop-filter: blur(20px) saturate(1.4);
   -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: var(--sh-2); position: relative;
 }
-.lp .mark { display: flex; align-items: center; gap: 9px; flex: none; }
-.lp .mark__glyph { width: 24px; height: 24px; flex: none; }
+.lp .mark { display: flex; align-items: center; gap: 9px; flex: none; color: var(--marca-tinta); }
+/* El logo (2026-12-01): el símbolo y el nombre del archivo del dueño. */
+.lp .mark__glyph { width: 36px; height: 30px; flex: none; }
+.lp .mark__letras { width: 106px; height: 15px; flex: none; }
 .lp .mark__txt { font-family: var(--f-mono); font-weight: 700; font-size: var(--t-xs); letter-spacing: .26em; color: var(--fg); }
 .lp .rail__nav { display: flex; gap: 2px; margin-inline: auto; }
 .lp .rail__nav a {

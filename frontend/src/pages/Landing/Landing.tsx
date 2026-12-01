@@ -1,4 +1,5 @@
 import type React from "react";
+import { BLOQUES, CAJAS, HEXAGONO, LETRAS, TRIANGULO } from "../../components/Marca/trazos";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import PlanoIsometrico, { PlanoEnTabla } from "./PlanoIsometrico";
@@ -84,13 +85,23 @@ const ANIO_DEL_BUILD = 2026;
 
 /** El cubo isométrico con las tres caras del estado. Va en línea (nada de un
  *  `.svg` externo, por la CSP). */
+/** El logo (2026-12-01): los bloques en el hexágono y el nombre, del archivo
+ *  del dueño (`components/Marca/trazos.ts`). El contorno y las letras toman
+ *  `currentColor` (`.lp .mark`, `landing.css`): blanco en oscuro, azul de la
+ *  marca en claro. Las páginas de contenido recortan estos dos `<svg>` de la
+ *  portada ya dibujada (`scripts/sitio/generar.mjs`): no cambiar sus clases. */
 function Marca() {
   return (
-    <svg className="mark__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <path d="M16 3 29 10.5 16 18 3 10.5Z" fill="var(--st-libre)" />
-      <path d="M3 10.5 16 18v11L3 21.5Z" fill="var(--st-tomado)" opacity=".85" />
-      <path d="M29 10.5 16 18v11l13-7.5Z" fill="var(--st-libera)" opacity=".7" />
-    </svg>
+    <>
+      <svg className="mark__glyph" viewBox={CAJAS.simbolo} aria-hidden="true" focusable="false">
+        {BLOQUES.map((b) => <path key={b.color} d={b.d} fill={b.color} />)}
+        <path d={HEXAGONO} fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <svg className="mark__letras" viewBox={CAJAS.letras} aria-hidden="true" focusable="false">
+        {LETRAS.map((d, i) => <path key={i} d={d} fill="currentColor" />)}
+        <path d={TRIANGULO.d} fill={TRIANGULO.color} />
+      </svg>
+    </>
   );
 }
 
@@ -387,7 +398,6 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
           <div className="rail__in">
             <a className="mark" href="#top" aria-label="RECABRA, inicio">
               <Marca />
-              <span className="mark__txt">RECABRA</span>
             </a>
             <nav className="rail__nav" aria-label="Secciones">
               <a href="#que-hace">Funciones</a>
@@ -1032,9 +1042,8 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
         <div className="wrap">
           <div className="pie__grid">
             <div className="pie__col">
-              <a className="mark" href="#top" style={{ marginBottom: 12 }}>
+              <a className="mark" href="#top" aria-label="RECABRA, volver arriba" style={{ marginBottom: 12 }}>
                 <Marca />
-                <span className="mark__txt">RECABRA</span>
               </a>
               <p className="small">RECABRA · Gestión de espacios comerciales en supermercados</p>
               <p style={{ marginTop: 14 }}>
