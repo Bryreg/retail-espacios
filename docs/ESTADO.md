@@ -26,6 +26,31 @@ mes en que «empezaba la regla» salió diciembre mientras la prueba vivía en n
 de `test_cobro_por_sede.py` se pusieron rojas (habrían estado así todo diciembre, en cada PR). Ahora
 la ruta usa `cobro_por_sede.hoy()`. No cambia nada de lo que ve un cliente.
 
+También ese día: **el recorrido E2E del plano reservado dejó de fallar a ratos**, y de paso apareció
+un 500 real. Eran dos causas distintas:
+
+- **El clic caía en la otra cara.** Al abrir, el plano 2D se encuadra solo una vez, 120 ms después de
+  que llegan los muebles, y cambia de tamaño (medido: una góndola pasó de 37 a 145 px de alto). Tres
+  recorridos medían la góndola y después hacían clic «en la mitad de abajo» con esa medida: si el
+  encuadre caía en el medio, el clic terminaba en la cara de arriba y la ficha decía «Disponible». No
+  era del producto (a una persona el clic le abre la cara que tocó). El plano dice ahora en su raíz
+  cuándo quedó quieto (`data-encuadrada`, `FloorPlan2D.tsx`) y los recorridos esperan esa marca antes
+  de medir (`clicEnLaCaraA`, `e2e/sembrar.ts`). **Quien escriba un recorrido que mida algo del plano
+  2D tiene que esperar esa marca.**
+- **Dos ventas que crean a la vez el mismo proveedor nuevo daban 500.** `proveedor_por_nombre`
+  miraba si existía y después lo creaba; si otro pedido lo creaba en el medio, chocaba con la
+  unicidad de `suppliers.name` y la venta no se guardaba («Internal Server Error»). Lo destapó correr
+  el mismo recorrido dos veces en paralelo. Ahora el alta es «insertar si falta»
+  (`_crear_o_tomar`, `services/alta_de_contrato.py`): la segunda se queda con el proveedor de la
+  primera, sin deshacer nada de lo que ya escribió. Probado en SQLite (`test_proveedor_a_la_vez.py`)
+  y a mano contra Postgres (confirmado antes, sin confirmar todavía y veinte a la vez: un solo
+  proveedor). Vale para Vender, Editar contrato, la planilla y las participaciones, que usan la misma
+  función.
+
+Para repetir un recorrido muchas veces (`--repeat-each`): cada vuelta crea una sede nueva y la
+configuración admite 100 sedes, así que más de 100 vueltas en un mismo servidor de pruebas fallan al
+sembrar (422), no por el recorrido.
+
 Antes, el 2026-11-30 (tercera): **conector Siesa, programado y APAGADO**
 (`CONECTOR_SIESA`, detrás de `INTEGRACION_ERP`, del plan pago). Siesa no llama sola a otras APIs,
 así que RECABRA LEE de Siesa Hub: el dueño escribe en Ajustes › Cuenta › Integraciones (camino
