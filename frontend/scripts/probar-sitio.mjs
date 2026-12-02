@@ -114,8 +114,8 @@ function revisarSitio(s, rotulo, sitio) {
       assert.ok(/<main[\s>]/.test(h) && /<footer[\s>]/.test(h), `${ruta}: sin <main> o sin pie`);
     }
     // Una frase de cada fuente, tal como quedó en el HTML (sin ejecutar nada).
-    assert.ok(sinEtiquetas(html("/")).includes("Recabra cada metro."));
-    assert.ok(sinEtiquetas(html("/que-es-recabra")).includes("RECABRA es un sistema en línea con el que un supermercado administra y vende"));
+    assert.ok(sinEtiquetas(html("/")).includes("Todo lo que se exhibe en tu supermercado, en un solo plano."));
+    assert.ok(sinEtiquetas(html("/que-es-recabra")).includes("RECABRA es un sistema en línea con el que administras y vendes"));
     assert.ok(sinEtiquetas(html("/como-funciona")).includes("Paso 6 · Montaje con foto y verificación"));
     assert.ok(sinEtiquetas(html("/guia/espacios-de-exhibicion-en-supermercados")).includes("Tres formas de vender un espacio"));
     assert.ok(sinEtiquetas(html("/glosario")).includes("Planometría"));
@@ -203,17 +203,17 @@ function revisarSitio(s, rotulo, sitio) {
     const p = s.leer("index.html");
     assert.match(p, /<html lang="es-CO" class="lp-activa" data-lp-tema="oscuro" data-pagina="portada">/);
     assert.match(p, /<div id="root"><div class="lp"/, "la raíz no trae la portada dibujada");
-    assert.match(p, /<section class="panel panel--hero is-in"/, "el titular tiene que llegar visible, sin esperar al script");
+    assert.match(p, /<section class="hero" id="top"><div class="wrap"><p class="eti">[^<]*<\/p><h1>Todo lo que se exhibe/, "el titular tiene que llegar visible, sin esperar al script");
     const arranque = p.indexOf("/assets/arranque-");
     assert.ok(arranque > 0 && arranque < p.indexOf('rel="stylesheet"'), "el arranque va antes que los estilos, en el <head>");
     assert.ok(/<script src="\/assets\/arranque-[0-9a-f]{8}\.js"><\/script>/.test(p), "el arranque no es un script propio con hash");
     assert.ok(p.includes('<script type="module" crossorigin src="/assets/index-') , "la portada perdió el script de la aplicación");
-    assert.ok(p.includes("<noscript><style>"), "sin JavaScript las secciones quedarían invisibles");
+    assert.ok(p.includes("<noscript><style>.lp .tienda{height:auto!important}.lp .tienda .stage{display:none!important}"), "sin JavaScript quedaría la caja vacía del plano");
     assert.ok(s.existe((/\/(assets\/arranque-[0-9a-f]{8}\.js)/.exec(p))[1]));
 
     const c = s.leer("publico/app.html");
     assert.match(c, /<div id="root"><\/div>/, "el cascarón de la app tiene que llegar vacío");
-    assert.ok(!c.includes("Recabra cada metro"), "el cascarón trae la portada");
+    assert.ok(!c.includes("Todo lo que se exhibe"), "el cascarón trae la portada");
     assert.ok(!c.includes('rel="canonical"') && !c.includes("application/ld+json") && !c.includes("og:url"));
     assert.ok(!c.includes("arranque-"), "el cascarón no necesita el arranque de la portada");
     assert.ok(c.includes('<script type="module" crossorigin src="/assets/index-'));
@@ -311,8 +311,8 @@ function revisarSitio(s, rotulo, sitio) {
       assert.ok(md.includes(`Dirección: ${sitio}${ruta}`), `${ruta}.md no dice su dirección`);
       assert.ok(!/\]\(\/[a-z]/.test(md), `${ruta}.md tiene enlaces relativos: fuera del sitio no llevan a nada`);
     }
-    assert.ok(completo.includes("Recabra cada metro.") || completo.includes("Qué mueble está libre"), "llms-full.txt no trae la portada");
-    assert.ok(completo.includes("El contrato se registra sobre el mueble"));
+    assert.ok(completo.includes("Lo que alquilas a proveedores y lo que surtes tú") && completo.includes("## Con qué lo resuelve"), "llms-full.txt no trae la portada");
+    assert.ok(completo.includes("Vende cada espacio"));
   });
 
   prueba(`${rotulo}: español neutro en todo lo público, y sin [COMPLETAR] fuera del pie legal`, () => {
@@ -477,7 +477,7 @@ prueba("por defecto: plan gratis publicado, ningún precio inventado, ningún vi
   assert.deepEqual(base.avisos.filter((a) => a.includes("aviso")), []);
 });
 
-prueba("lo que incluye cada plan (2026-11-26): los planogramas son del pago y, apagada, la integración no se nombra", () => {
+prueba("lo que incluye cada plan (2026-11-26): los planogramas son del pago y, apagada, no se dice que el plan trae la integración", () => {
   for (const ruta of B.rutas) {
     const t = sinEtiquetas(B.html(ruta));
     assert.ok(!/todo menos (los )?contratos/i.test(t), `${ruta}: dice que el gratis es «todo menos contratos»`);
@@ -487,7 +487,12 @@ prueba("lo que incluye cada plan (2026-11-26): los planogramas son del pago y, a
   const precios = sinEtiquetas(B.html("/precios")).replace(/\s+/g, " ");
   assert.ok(precios.includes("El plan pago hace falta para registrar contratos y reservas y para armar planogramas."), "precios: el plan pago");
   assert.ok(!/Qué incluye el plan gratis[\s\S]*planograma[\s\S]*Cuándo hace falta el plan pago/.test(precios), "precios: los planogramas siguen en el gratis");
-  assert.ok(sinEtiquetas(B.html("/preguntas-frecuentes")).replace(/\s+/g, " ").includes("No. No tiene integraciones ni interfaz de programación pública."));
+  // La conexión con Siesa o con el ERP se anuncia siempre (2026-12-01, decisión
+  // del dueño), pero como algo que se activa a pedido: el conector Siesa está
+  // apagado y sin probar con datos reales.
+  const faq = sinEtiquetas(B.html("/preguntas-frecuentes")).replace(/\s+/g, " ");
+  assert.ok(faq.includes("Sí, con el plan pago y sin costo aparte. Se activa a pedido"), "faq: la conexión, a pedido");
+  assert.ok(faq.includes("sólo lee, no escribe nada en Siesa"), "faq: sólo lee");
   assert.ok(!base.leer("llms.txt").includes("todo menos"), "llms.txt");
   const app = nodo(jsonLd(B.html("/"))[0], "SoftwareApplication");
   assert.ok(!app.offers[0].description.includes("Todo menos"));
@@ -499,13 +504,37 @@ prueba("con la integración encendida en el build, las páginas dicen que el pla
   const pagina = (ruta) => sinEtiquetas(con.leer(mapa.publicas[ruta])).replace(/\s+/g, " ");
   const precios = pagina("/precios");
   assert.ok(precios.includes("y trae la integración con el ERP sin costo aparte"), "precios: la frase de arriba");
-  assert.ok(precios.includes("Conectar el ERP del supermercado con la API de integración, sin costo aparte."), "precios: la lista");
+  assert.ok(precios.includes("Conectar RECABRA con Siesa o con el ERP de tu supermercado, sin costo aparte. Se activa a pedido; la API para otro sistema la conecta el dueño de la cuenta desde Ajustes."), "precios: la lista");
   const faq = pagina("/preguntas-frecuentes");
-  assert.ok(faq.includes("Sí, con el plan pago y sin costo aparte: RECABRA tiene una API de integración."));
+  assert.ok(faq.includes("Sí, con el plan pago y sin costo aparte."));
   assert.ok(!faq.includes("No tiene integraciones"));
   assert.ok(con.leer("llms.txt").includes("con la integración con el ERP"));
   const app = nodo(jsonLd(con.leer("index.html"))[0], "SoftwareApplication");
   assert.ok(app.offers[1].description.startsWith("Para registrar contratos y reservas y armar planogramas, con la integración con el ERP."));
+});
+
+/* El chat de ayuda (2026-12-01): se anuncia sólo con `CHAT_DE_SERVICIO`
+   encendido en el build, la misma variable que lo enciende en la app. Apagado
+   no existe, y una página que lo anuncia mentiría. */
+prueba("el chat de ayuda: apagado no se nombra; encendido, la portada y las páginas lo anuncian", async () => {
+  for (const ruta of B.rutas) {
+    assert.ok(!/chat de ayuda|botón «Ayuda»/i.test(sinEtiquetas(B.html(ruta))), `${ruta}: anuncia el chat apagado`);
+  }
+  assert.ok(!/chat/i.test(base.leer("llms.txt")), "llms.txt anuncia el chat apagado");
+  const con = await generar({ CHAT_DE_SERVICIO: "1" });
+  const mapa = JSON.parse(con.leer("publico/rutas.json"));
+  const pagina = (ruta) => sinEtiquetas(con.leer(mapa.publicas[ruta])).replace(/\s+/g, " ");
+  const portada = sinEtiquetas(con.leer("index.html")).replace(/\s+/g, " ");
+  assert.ok(portada.includes("Chat de ayuda dentro de la app"), "portada: la tarjeta");
+  assert.ok(portada.includes("Un archivo por mensaje: un PDF o una imagen de hasta 5 MB."), "portada: el adjunto");
+  assert.ok(portada.includes("Si eres el dueño de la cuenta"), "portada: sólo el dueño");
+  assert.ok(!/en tiempo real|respuesta inmediata|en menos de \d|24\/7/i.test(portada), "portada: promete tiempos");
+  assert.ok(pagina("/preguntas-frecuentes").includes("¿Cómo le escribo a RECABRA si tengo una duda?"), "faq");
+  assert.ok(pagina("/glosario").includes("Chat de ayuda"), "glosario");
+  assert.ok(con.leer("llms.txt").includes("Chat de ayuda dentro de la aplicación"), "llms.txt");
+  const app = nodo(jsonLd(con.leer("index.html"))[0], "SoftwareApplication");
+  assert.ok(app.featureList.some((f) => f.startsWith("Chat de ayuda")), "featureList");
+  for (const ruta of Object.keys(mapa.publicas)) assert.ok(!con.leer(mapa.publicas[ruta]).includes("{{"), `${ruta}: marca sin reemplazar`);
 });
 
 prueba("por defecto: el pie legal conserva los [COMPLETAR] del abogado, y nada más los tiene", () => {
@@ -524,10 +553,16 @@ prueba("generar dos veces da lo mismo (el segundo parte del cascarón, no de la 
 
 prueba("la portada en Markdown trae los títulos y los cuerpos, sin las maquetas", () => {
   const md = portadaEnMarkdown(base.leer("index.html"));
-  assert.match(md, /^# Recabra cada metro\./);
-  for (const t of ["## Funciones", "### El contrato se registra sobre el mueble", "## Planes y precio", "## Empieza por una sede"]) assert.ok(md.includes(t), t);
-  assert.ok(md.includes("- **Ocupación**: 35 %"));
-  assert.ok(!md.includes("PUN-02·EN2") && !md.includes("<"), "se colaron las maquetas o una etiqueta");
+  assert.match(md, /^# Todo lo que se exhibe en tu supermercado, en un solo plano\./);
+  for (const t of ["## Lo que pasa cuando los espacios se llevan de memoria", "### Contratos que se vencen solos",
+    "## Con qué lo resuelve", "### Vende cada espacio", "### Planifica lo que no alquilas",
+    "### Cobra por ventas con los datos de tu sistema (A pedido)", "## Empiezas gratis. Pagas cuando vas a vender.",
+    "## Empieza por una sede"]) assert.ok(md.includes(t), t);
+  // Los seis casos del hero y lo que RECABRA hace con cada dolor, con su puntuación.
+  assert.ok(md.includes("Se vendió por debajo de la tarifa y nadie lo notó.\n\nCon RECABRA: Deja a la vista la diferencia con tu tarifa."));
+  assert.ok(md.includes("Con RECABRA: Avisos antes de vencer y «Renovar» con los mismos datos."));
+  // Los dibujos de los servicios son decoración: sus cifras de ejemplo no van.
+  assert.ok(!md.includes("Bebidas Zafiro") && !md.includes("$ 3.900.000") && !md.includes("<"), "se colaron los dibujos o una etiqueta");
 });
 
 /* ── con todas las variables: el dominio propio, el precio, la verificación ─ */
@@ -625,15 +660,15 @@ const llano = (h) => sinEtiquetas(h).replace(/\s+/g, " ");
 
 prueba("apagado (con llaves de PRUEBA): un precio, sólo transferencia y «sin pasarela», como siempre", () => {
   const portada = llano(sinWompi.leer("index.html"));
-  assert.ok(portada.includes("No se usa pasarela de pagos ni se piden datos de tarjeta."));
+  assert.ok(portada.includes("No se usa pasarela de pagos y no te pedimos datos de tarjeta."));
   assert.ok(!/en línea|Wompi|507\.000/.test(portada));
   const precios = llano(W0.html("/precios"));
-  assert.ok(precios.includes("El pago es por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos ni se piden datos de tarjeta."));
+  assert.ok(precios.includes("Pagas por transferencia bancaria contra cuenta de cobro. No se usa pasarela de pagos ni te pedimos datos de tarjeta."));
   assert.ok(precios.includes("El plan pago cuesta $ 490.000 al mes por sede."));
   assert.ok(!/Wompi|en línea/.test(precios));
-  assert.equal(metas(W0.html("/precios")).descripcion.endsWith("Se paga por transferencia, sin tarjeta."), true);
-  assert.ok(llano(W0.html("/preguntas-frecuentes")).includes("RECABRA no usa pasarela de pagos y no pide datos de tarjeta."));
-  assert.ok(llano(W0.html("/que-es-recabra")).includes("No cobra a los proveedores ni usa pasarela de pagos"));
+  assert.equal(metas(W0.html("/precios")).descripcion.endsWith("Pagas por transferencia, sin tarjeta."), true);
+  assert.ok(llano(W0.html("/preguntas-frecuentes")).includes("RECABRA no usa pasarela de pagos y no te pide datos de tarjeta."));
+  assert.ok(llano(W0.html("/que-es-recabra")).includes("No les cobra a los proveedores ni usa pasarela de pagos"));
   const app = nodo(jsonLd(sinWompi.leer("index.html"))[0], "SoftwareApplication");
   assert.equal(app.offers[1].price, "490000");
 });
@@ -641,7 +676,7 @@ prueba("apagado (con llaves de PRUEBA): un precio, sólo transferencia y «sin p
 prueba("encendido: los dos precios en la portada y en las páginas, y ninguna dice «sin pasarela»", () => {
   const portada = llano(conWompi.leer("index.html"));
   assert.ok(portada.includes("$ 507.000") && portada.includes("O $ 490.000 por transferencia, con descuento."), "la portada no dice los dos precios");
-  assert.ok(portada.includes("Los datos de la tarjeta se escriben en Wompi: RECABRA no los recibe ni los guarda."));
+  assert.ok(portada.includes("Los datos de la tarjeta los escribes en Wompi: RECABRA no los recibe ni los guarda."));
   for (const ruta of ["/", "/precios", "/preguntas-frecuentes", "/que-es-recabra"]) {
     const t = llano(ruta === "/" ? conWompi.leer("index.html") : W1.html(ruta));
     assert.ok(!/pasarela|recargo/i.test(t), `${ruta} todavía dice «pasarela» o habla de recargo`);
@@ -649,8 +684,8 @@ prueba("encendido: los dos precios en la portada y en las páginas, y ninguna di
   const precios = llano(W1.html("/precios"));
   assert.ok(precios.includes("El plan pago cuesta $ 507.000 al mes por sede pagando en línea, con tarjeta, PSE o Bancolombia, o $ 490.000 al mes por sede por transferencia, con descuento."));
   assert.ok(precios.includes("cada sede cuesta $ 405.600 en línea o $ 392.000 por transferencia"));
-  assert.ok(precios.includes("Los datos de la tarjeta se escriben en Wompi, no en RECABRA"));
-  assert.equal(metas(W1.html("/precios")).descripcion.endsWith("Se paga en línea o por transferencia, con descuento."), true);
+  assert.ok(precios.includes("Los datos de la tarjeta los escribes en Wompi, no en RECABRA"));
+  assert.equal(metas(W1.html("/precios")).descripcion.endsWith("Pagas en línea o por transferencia, con descuento."), true);
   assert.ok(llano(W1.html("/preguntas-frecuentes")).includes("En línea, con tarjeta, PSE o Bancolombia, por medio de Wompi"));
   assert.ok(conWompi.leer("llms.txt").includes("$ 507.000"));
   const app = nodo(jsonLd(conWompi.leer("index.html"))[0], "SoftwareApplication");

@@ -1,4 +1,5 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { LogoRecabra } from "../components/Marca/Logo";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Settings, LogOut, X, Send, ShieldCheck, Download, ShieldAlert, FileText, MapPin, Inbox, Search, CircleHelp, ArrowLeft, Armchair, LayoutGrid, Moon, Sun, Tag } from "lucide-react";
 // El editor 3D va en su propio pedazo y se baja al entrar al modo «store»:
@@ -1775,7 +1776,7 @@ function Topbar({ modulo, ir, isAdmin, operador, onIrPlataforma, onAjustes, onLo
       }}
     >
       {/* En el teléfono no hay menú lateral: la marca va acá. */}
-      <span className="marca-movil">RECABRA</span>
+      <LogoRecabra className="marca-movil" />
 
       <SelectorDeSede />
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { LogoRecabra } from "../components/Marca/Logo";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import {
@@ -201,7 +202,7 @@ export default function InformeCliente() {
           <ArrowLeft size={13} /> Volver a la sesión
         </button>
         <div className="plat-marca">
-          RECABRA <span>· informe para el cliente</span>
+          <LogoRecabra /> <span>· informe para el cliente</span>
         </div>
         <div className="sep" />
         <button

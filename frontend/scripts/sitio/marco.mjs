@@ -106,7 +106,7 @@ function barra(marca, actual) {
   return `<header class="rail">
   <div class="wrap">
     <div class="rail__in">
-      <a class="mark" href="/" aria-label="RECABRA, inicio">${marca}<span class="mark__txt">RECABRA</span></a>
+      <a class="mark" href="/" aria-label="RECABRA, inicio">${marca}</a>
       <nav class="rail__nav" aria-label="Páginas">
         ${NAVEGACION.map((n) => `<a href="${n.ruta}"${n.ruta === actual ? ' aria-current="true"' : ""}>${n.rotulo}</a>`).join("\n        ")}
       </nav>
@@ -157,7 +157,7 @@ function otras(paginas, actual) {
 
 const LLAMADA = `<aside class="doc__cta" aria-label="Empezar">
   <h2 class="h3">Empieza por una sede</h2>
-  <p class="body">El plan gratis sirve para dibujar el plano y los muebles y conocer el sistema. El registro se hace con Google o con correo.</p>
+  <p class="body">Con el plan gratis dibujas el plano y los muebles y conoces el sistema. Te registras con Google o con correo.</p>
   <div class="cta-row">
     <a class="btn btn--primary" href="/login#registro">Crear mi cuenta</a>
     <a class="btn btn--ghost" href="/login">Ya tengo cuenta</a>
@@ -173,7 +173,7 @@ const LLAMADA = `<aside class="doc__cta" aria-label="Empezar">
  * @param {string} o.html     el cuerpo, ya renderizado
  * @param {Array} o.titulos   los `##` de la página, para el índice
  * @param {Array} o.paginas   todas las páginas de contenido
- * @param {string} o.marca    el `<svg>` del cubo
+ * @param {string} o.marca    los dos `<svg>` del logo (el símbolo y el nombre)
  * @param {string} o.pie      el `<footer>` recortado de la portada
  */
 export function documento(o) {

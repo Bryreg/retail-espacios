@@ -43,13 +43,13 @@ const RAIZ = resolve(AQUI, "..", "..");
 /** Cuándo se tocó por última vez el TEXTO de la portada. Va al sitemap: se
  *  cambia a mano con el copy, no con cada build (un `lastmod` que cambia solo
  *  le enseña a los buscadores a no creerle). */
-export const PORTADA_ACTUALIZADA = "2026-11-23";
+export const PORTADA_ACTUALIZADA = "2026-12-02";
 
 export const PORTADA = {
   ruta: "/",
-  titulo: "RECABRA — Espacios comerciales de tu supermercado",
-  descripcion: "Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo. RECABRA lleva el alquiler de los espacios de exhibición de tu supermercado, sede por sede.",
-  ogDescripcion: "Dibuja el plano de cada sede, marca qué muebles se alquilan y vende sobre el plano. Contratos, tarifas, vencimientos y montaje con foto.",
+  titulo: "RECABRA — Alquiler de espacios y planogramas de supermercado",
+  descripcion: "Todo lo que se exhibe en tu supermercado, en un solo plano: los espacios que alquilas a proveedores y los planogramas de las góndolas de la casa, sede por sede.",
+  ogDescripcion: "Dibuja el plano de cada sede, alquila tus espacios a proveedores y planifica las góndolas de la casa. Contratos, vencimientos, montaje con foto y planogramas.",
   actualizada: PORTADA_ACTUALIZADA,
 };
 
@@ -140,8 +140,9 @@ export function sitemapXml(c, entradas, videoObj) {
 
 /* ── la portada en Markdown ──────────────────────────────────────────────────
    Para `llms-full.txt` y `/index.md`. Se saca del HTML ya dibujado, por la
-   clase de cada elemento: títulos, bajadas y cuerpos; las maquetas y las cifras
-   de ejemplo (que son decoración) quedan afuera. */
+   clase de cada elemento: títulos, bajadas, cuerpos y los seis casos del hero;
+   los dibujos de los servicios y sus cifras de ejemplo (que son decoración)
+   quedan afuera. */
 const sinEtiquetas = (h) => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
   .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
@@ -150,21 +151,25 @@ export function portadaEnMarkdown(html) {
   const salida = [];
   const patron = /<(h1|h2|h3|p|span)((?:\s[^>]*)?)>([\s\S]*?)<\/\1>/g;
   let m;
+  let rotulo = "";
   while ((m = patron.exec(cuerpo))) {
     const [, etiqueta, atributos, adentro] = m;
     const clase = (/class="([^"]*)"/.exec(atributos) || [])[1] || "";
     const tiene = (c) => clase.split(/\s+/).includes(c);
-    const texto = sinEtiquetas(adentro);
+    /* El rótulo «Con RECABRA» va pegado al texto en el HTML (lo separa el CSS):
+       acá se le pone la puntuación que falta. La marca «A pedido» va entre
+       paréntesis, al lado de su título. */
+    const texto = sinEtiquetas(adentro.replace(/^<span>(Con RECABRA)<\/span>/, "$1: "));
     if (!texto) continue;
     if (etiqueta === "h1") salida.push(`# ${texto}`);
     else if (etiqueta === "h2") salida.push(`## ${texto}`);
     else if (etiqueta === "h3") salida.push(`### ${texto}`);
-    else if (etiqueta === "span" && tiene("rtab__k")) salida.push(`### ${texto}`);
-    else if (etiqueta === "span" && tiene("rtab__t")) salida.push(`**${texto}**`);
-    else if (etiqueta === "span" && tiene("rtab__d")) salida.push(texto);
-    else if (etiqueta === "span" && tiene("rrow__k")) salida.push(`- **${texto}**`);
-    else if (etiqueta === "span" && tiene("rrow__v")) salida[salida.length - 1] += `: ${texto}`;
-    else if (etiqueta === "p" && ["lead", "body", "card__foot", "estado__t", "precio__tag"].some(tiene)) salida.push(texto);
+    else if (etiqueta === "span" && tiene("con__rot")) rotulo = texto + ": ";
+    else if (etiqueta === "span" && tiene("ped") && salida.length) salida[salida.length - 1] += ` (${texto})`;
+    else if (etiqueta === "p" && ["lead", "body", "frase", "caso__hace", "estado__t", "precio__tag"].some(tiene)) {
+      salida.push(rotulo + texto);
+      rotulo = "";
+    }
   }
   return salida.join("\n\n").replace(/(\n- \*\*[^\n]*)\n\n(?=- \*\*)/g, "$1\n") + "\n";
 }
@@ -270,7 +275,8 @@ export async function generarSitio(o = {}) {
 
   /* 2 · la portada, dibujada */
   const ssr = await dibujarLaPortada(raiz, publico, o.moduloDelVideo);
-  const marca = (/<svg class="mark__glyph"[\s\S]*?<\/svg>/.exec(ssr.portada) || [""])[0];
+  /* El logo: el símbolo y el nombre, los dos `<svg>` seguidos (`Marca`, `Landing.tsx`). */
+  const marca = (/<svg class="mark__glyph"[\s\S]*?<\/svg>\s*<svg class="mark__letras"[\s\S]*?<\/svg>/.exec(ssr.portada) || [""])[0];
   const pieCrudo = (/<footer class="pie">[\s\S]*?<\/footer>/.exec(ssr.portada) || [""])[0];
   if (!marca || !pieCrudo) throw new Error("sitio público: la portada dibujada no trae la marca o el pie");
   /* El pie de las páginas de contenido es el de la portada: las anclas pasan
@@ -317,9 +323,13 @@ export async function generarSitio(o = {}) {
   /* `{{INTEGRACION|con la API de integración|sin ella}}` (2026-11-26): la
      integración con el ERP se nombra sólo con `INTEGRACION_ERP` encendido en
      el build; apagada no existe y la página no la promete. */
+  /* `{{CHAT|con el chat de ayuda|sin él}}` (2026-12-01): el chat de ayuda
+     dentro de la app se anuncia sólo con `CHAT_DE_SERVICIO` encendido en el
+     build; apagado, no existe y la página no lo promete. */
   const segunElPago = (texto) =>
     texto.replace(/\{\{EN_LINEA\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.precioEnLinea ? con : sin))
-      .replace(/\{\{INTEGRACION\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.integracion ? con : sin));
+      .replace(/\{\{INTEGRACION\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.integracion ? con : sin))
+      .replace(/\{\{CHAT\|([^|}]*)\|([^}]*)\}\}/g, (_, con, sin) => (c.chat ? con : sin));
   const fraseContacto = c.correoContacto
     ? `Para cadenas con varias sedes, o para cualquier duda sobre el pago, el correo es [${c.correoContacto}](mailto:${c.correoContacto}).`
     : "";
@@ -392,7 +402,9 @@ export async function generarSitio(o = {}) {
   /* 6 · la portada */
   const grafoPortada = E.grafo([...base, E.aplicacion(c), E.pagina(c, PORTADA, true), videoObj]);
   estructurados["/"] = grafoPortada;
-  const sinScript = `<noscript><style>.lp .rv,.lp .card,.lp .card__demo,.lp .timeline,.lp .panel,.lp .reco,.lp .trust__it{opacity:1!important;transform:none!important}</style></noscript>`;
+  /* Sin JavaScript el plano no se dibuja: se quita su caja vacía y los seis
+     casos quedan como lista, que es lo que cuentan. */
+  const sinScript = `<noscript><style>.lp .tienda{height:auto!important}.lp .tienda .stage{display:none!important}.lp .casos{position:static!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.lp .caso{position:static!important;width:auto!important}</style></noscript>`;
   const portadaHtml = `<!doctype html>
 <html lang="es-CO" class="lp-activa" data-lp-tema="oscuro" data-pagina="portada">
   <head>
@@ -475,7 +487,8 @@ ${cabeza({
   const resumen = [
     "# RECABRA",
     "",
-    "> RECABRA es un sistema en línea con el que un supermercado administra y vende sus espacios de exhibición a los proveedores: puntas de góndola, caras de góndola, entrepaños, neveras e islas. Cada sede se dibuja en un plano, cada contrato queda registrado sobre el mueble y el sistema muestra qué está libre, quién ocupa cada espacio, a cuánto y hasta cuándo.",
+    "> RECABRA es un sistema en línea con el que un supermercado administra y vende sus espacios de exhibición a los proveedores: puntas de góndola, caras de góndola, entrepaños, neveras e islas. Cada sede se dibuja en un plano, cada contrato queda registrado sobre el mueble y el sistema muestra qué está libre, quién ocupa cada espacio, a cuánto y hasta cuándo. Además planifica con planogramas las góndolas que el supermercado no alquila, con una guía de montaje numerada para cada sede.",
+
     "",
     "Datos para citar con precisión:",
     "",
@@ -483,8 +496,11 @@ ${cabeza({
     "- Un mueble se vende entero, por entrepaños (o puertas, o tramos) o por porcentaje de una cara. Se cobra a precio fijo mensual o por porcentaje de las ventas.",
     "- Quien monta la exhibición la confirma con una foto desde un enlace sin contraseña; la administración la verifica contra la planometría.",
     "- Hay tres roles: dueño de la cuenta, administrador y trabajador. El trabajador y quien monta no ven ningún valor en dinero. El proveedor no necesita cuenta.",
-    `- Tiene un plan gratis (el plano, los muebles, las tarifas y el equipo) y un plan pago (contratos, reservas y planogramas${c.integracion ? ", con la integración con el ERP" : ""}). ${frasePlanPago} Se paga por transferencia bancaria, sin tarjeta.`,
-    "- No cobra a los proveedores, no emite facturas, no genera ni firma el contrato legal y no se integra con sistemas contables ni de punto de venta.",
+    "- Planogramas: las góndolas que no se alquilan (y lo libre de las que sí) se reparten entre destinos —marca propia, categoría, producto o grupo, promoción—, se publican por versiones con una guía de montaje numerada sin precios y se pueden retirar. Guardarlos y publicarlos es del plan pago.",
+    "- Conexión con Siesa o con el ERP (plan pago, se activa a pedido; un supermercado usa un solo camino): el conector Siesa LEE de Siesa Hub productos y ventas una vez al día y no escribe nada en Siesa; la API con llave sirve para otro sistema. Se usa para buscar productos al armar un planograma y para PROPONER el corte de los contratos por porcentaje de las ventas, que siempre revisa y guarda una persona. Un producto comprado a más de un proveedor no se le cuenta a ninguno hasta que alguien decide.",
+    ...(c.chat ? ["- Chat de ayuda dentro de la aplicación: lo usa sólo el dueño de la cuenta, para dudas del servicio y para mandar el comprobante de pago; un adjunto por mensaje (PDF o imagen, hasta 5 MB). No hay tiempos de respuesta comprometidos."] : []),
+    `- Tiene un plan gratis (el plano, los muebles, las tarifas y el equipo) y un plan pago (contratos, reservas y planogramas${c.integracion ? ", con la integración con el ERP" : ""}). ${frasePlanPago}${c.precioEnLinea ? "" : " Se paga por transferencia bancaria, sin tarjeta."}`,
+    "- No cobra a los proveedores, no emite facturas, no genera ni firma el contrato legal, no escribe en Siesa y no se conecta con sistemas contables ni de punto de venta salvo por el conector Siesa o la API.",
     "",
     "## Páginas",
     "",

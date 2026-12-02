@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LogoRecabra } from "../components/Marca/Logo";
 import { useModalAbiertoSi } from "../tema";
 import {
   loginOauth, esRequiereCliente, esConsentimientoRequerido,
@@ -662,13 +663,10 @@ export default function Login({ enHoja = false, modoInicial }: {
       >
         <div style={{ width: "100%", borderTop: "2px solid var(--ink-1)", marginBottom: 14 }} />
 
-        <h1
-          style={{
-            margin: "0 0 2px", fontSize: 22, fontWeight: 700,
-            letterSpacing: "0.02em", color: "var(--ink-1)",
-          }}
-        >
-          RECABRA
+        {/* El logo (2026-12-01): antes, la palabra «RECABRA» escrita. Sigue
+            siendo el título de la pantalla: el logo dice su nombre. */}
+        <h1 style={{ margin: "0 0 8px", lineHeight: 0 }}>
+          <LogoRecabra className="logo-ingreso" />
         </h1>
         <p style={{ margin: "0 0 26px", fontSize: 12.5, color: "var(--ink-3)" }}>
           Gestión de espacios comerciales

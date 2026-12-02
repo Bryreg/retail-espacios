@@ -2,17 +2,16 @@
  * Rehace `public/og-recabra.png`, la imagen de la tarjeta compartida
  * (`og:image`, auditoría pre-lanzamiento P3-14).
  *
- * Es una captura de la landing de ESTE repo —el plano isométrico de ejemplo,
- * la leyenda de estados y el titular— a 1200 × 630: nada de imágenes de
- * terceros ni datos de un cliente (el plano de la landing es ilustrativo). Se
- * corre a mano cuando la portada cambia:
+ * Es una captura de la landing de ESTE repo —el titular y la tienda de ejemplo
+ * con sus casos— a 1200 × 630: nada de imágenes de terceros ni datos de un
+ * cliente (el plano de la landing es ilustrativo). Se corre a mano cuando la
+ * portada cambia:
  *
  *   npm run build && npx vite preview --port 5310 &
  *   node scripts/generar-og.mjs http://localhost:5310/
  *
  * Se renderiza a 1600 × 840 con escala 0,75 (sale 1200 × 630 con la
- * composición de una pantalla de escritorio) y se ocultan los textos chicos
- * del pie del hero, que en la tarjeta quedaban cortados.
+ * composición de una pantalla de escritorio).
  */
 import { chromium } from "@playwright/test";
 import { fileURLToPath } from "node:url";
@@ -20,7 +19,8 @@ import { dirname, join } from "node:path";
 
 const url = process.argv[2] || "http://localhost:5310/";
 const salida = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "og-recabra.png");
-const OCULTAR = ["Empezar es gratis", "Los datos del plano", "Arrastra para moverte"];
+/* La frase que da paso a la tienda se oculta: en la tarjeta es letra muy chica. */
+const OCULTAR = ["Cuando eso se lleva"];
 
 const navegador = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 const pagina = await navegador.newPage({ viewport: { width: 1600, height: 840 }, deviceScaleFactor: 0.75, colorScheme: "dark" });

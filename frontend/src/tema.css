@@ -300,6 +300,9 @@
   --ink-3:     rgb(var(--ink-3-rgb));
   --ink-4:     rgb(var(--ink-4-rgb));
   --ink-vacio: var(--ink-4);
+  /* El logo (2026-12-01, `components/Marca/Logo.tsx`): el contorno del
+     hexágono y las letras. Azul de la marca sobre claro; blanco sobre oscuro. */
+  --marca-tinta: #232958;
 
   --fg:   var(--ink-1);
   --fg-2: var(--ink-2);
@@ -564,6 +567,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 html[data-tema="oscuro"] {
   color-scheme: dark;
+  --marca-tinta: #FFFFFF;      /* el logo sobre oscuro: contorno y letras en blanco */
 
   --bg-rgb:        4 7 10;      /* #04070A = --n-1000 — la sala a media luz */
   --surface-rgb:   11 17 22;    /* #0B1116 = --n-900  — el panel */

@@ -30,4 +30,28 @@ en la ficha de la cara en Indicadores (antes Supervisar). Sin participaciones vi
 venta entera o por partes, o un contrato `…-PC<n>` sin término, que cuenta como
 la cara entera (Pendientes → *Contrato de participación sin término*). La cuenta: `fisicos_de` y `revisar_capacidad`, en `app/services/`.
 
+## Primero el dibujo, después el código
+
+Regla del dueño (la recordó el 2026-12-02, cuando la portada se rehízo sin dibujarla antes y el
+bloque nuevo quedó desconectado del plano interactivo): **todo cambio que altere lo que se ve o cómo
+se usa se dibuja primero**. El orden es:
+
+1. La idea, en dos o tres frases: qué se quiere lograr y para quién.
+2. **El dibujo**: una imagen de cómo quedaría, puesta en su lugar real (sobre capturas de la app o
+   de la página), para que el dueño la mire. No es código de la app.
+3. El dueño la revisa y la cambia hasta que esté bien. **Con el dibujo se decide si se programa o no.**
+4. Recién con el dibujo aprobado se programa, y se programa lo que el dibujo muestra. Si al
+   programar algo no cierra, se vuelve al dibujo: no se resuelve distinto en silencio.
+
+Vale también cuando el trabajo se le encarga a un agente: el encargo es hacer el dibujo, no el
+código. No necesita dibujo un arreglo que no cambia lo que se ve ni cómo se usa.
+
+Antes de tocar la página pública hay que leer cómo se diseñó: `docs/ESTADO.md` › *La portada «La
+tienda explicada» (2026-12-02)*, el dibujo aprobado en
+`features/landing/outputs/opciones/F-tienda-explicada/` y el texto en
+`features/landing/outputs/copy.md`. La idea: **la página empieza por el dolor y lo muestra sobre la
+tienda** —seis casos numerados colgados de muebles de verdad— y cada servicio se enseña con un
+dibujo hecho en la propia página, nunca con una captura de la app. (`features/landing/spec.md` y
+`outputs/diseno.md` son de la dirección anterior, la E: sirven de historia.)
+
 Verificación mínima: `cd frontend && npx tsc --noEmit` · `cd backend && python -c "import app.main"` · `npm install` requiere `--legacy-peer-deps`.

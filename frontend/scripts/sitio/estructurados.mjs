@@ -31,7 +31,7 @@ export function organizacion(c) {
     name: "RECABRA",
     url: `${c.sitio}/`,
     logo: { "@type": "ImageObject", url: `${c.sitio}/icono-512.png`, width: 512, height: 512 },
-    description: "RECABRA es el sistema con el que un supermercado administra y vende sus espacios de exhibición a los proveedores.",
+    description: "RECABRA es el sistema con el que un supermercado administra el alquiler de sus espacios de exhibición a los proveedores y los planogramas de sus góndolas propias.",
   };
   if (c.razonSocial) o.legalName = c.razonSocial;
   if (c.correoContacto) o.email = c.correoContacto;
@@ -46,7 +46,7 @@ export function sitioWeb(c) {
     "@id": ids.web,
     url: `${c.sitio}/`,
     name: "RECABRA",
-    description: "Gestión de espacios comerciales en supermercados",
+    description: "Alquiler de espacios de exhibición y planogramas para supermercados",
     inLanguage: "es-CO",
     publisher: { "@id": ids.org },
   };
@@ -103,10 +103,10 @@ export function aplicacion(c) {
     name: "RECABRA",
     url: `${c.sitio}/`,
     applicationCategory: "BusinessApplication",
-    applicationSubCategory: "Gestión de espacios comerciales en supermercados",
+    applicationSubCategory: "Alquiler de espacios de exhibición y planogramas en supermercados",
     operatingSystem: "Web",
     inLanguage: "es",
-    description: "Sistema en línea para que un supermercado dibuje el plano de cada sede, alquile sus espacios de exhibición a proveedores y controle contratos, vencimientos y montajes con foto.",
+    description: "Sistema en línea para que un supermercado dibuje el plano de cada sede, alquile sus espacios de exhibición a proveedores, controle contratos, vencimientos y montajes con foto, y planifique con planogramas lo que no se alquila.",
     featureList: [
       "Plano de cada sede en 2D y 3D",
       "Contratos por mueble entero, por entrepaños o por porcentaje de una cara",
@@ -115,7 +115,9 @@ export function aplicacion(c) {
       "Tarifa de referencia por tipo de mueble y por sede",
       "Avisos por correo y recordatorios de vencimiento",
       "Montaje confirmado con foto desde un enlace sin contraseña",
-      "Planogramas con guía de montaje",
+      "Planogramas con guía de montaje para lo que no se alquila",
+      "Conexión con Siesa (sólo lectura) o con el ERP por API, para proponer el corte de los contratos por porcentaje de las ventas; se activa a pedido",
+      ...(c.chat ? ["Chat de ayuda dentro de la aplicación para el dueño de la cuenta"] : []),
       "Indicadores de ocupación e ingreso, mapa de oportunidades e historial",
     ],
     image: `${c.sitio}/og-recabra.png`,

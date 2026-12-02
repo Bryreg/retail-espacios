@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { LogoRecabra } from "../Marca/Logo";
 import { Armchair, BarChart3, CreditCard, FileText, Hammer, House, LayoutGrid, Map as IconoPlano, Settings, Tag, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { RUTA_DE, puedeAbrir, type Modulo } from "../../modulos";
@@ -132,7 +133,7 @@ export function MenuLateral({ actual, esAdmin, esDuenio = false, clienteNombre, 
   const items = ITEMS_DEL_MENU.filter((i) => puedeAbrir(i.modulo, esAdmin));
   return (
     <nav className="menu-lateral" aria-label="Módulos">
-      <div className="marca">RECABRA</div>
+      <LogoRecabra className="marca" />
       {esAdmin ? (
         <div className="grupo">
           {gruposDeAdministracion({ onTarifas }).map((g) => (

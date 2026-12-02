@@ -4,7 +4,43 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-01: **Política de datos 2026-12-v7** — lo que faltaba para poder
+Última actualización: 2026-12-02: **la portada es «La tienda explicada»**, el dibujo que el dueño
+aprobó ese día. Empieza por el dolor —qué pasa cuando los espacios de una tienda se llevan en una
+hoja de cálculo— y lo muestra sobre la tienda viva del hero, con seis casos numerados colgados de
+muebles de verdad; siguen el problema en seis tarjetas, los siete servicios (cada uno con su dibujo
+en CSS/SVG, sin capturas), los planes y el cierre. El titular ya no es el slogan: dice qué es el
+producto, alquiler y planogramas («Todo lo que se exhibe en tu supermercado, en un solo plano.»).
+**Reemplaza a la dirección E**: se fueron la cámara guiada por el scroll, «Para quién», «Cómo se
+arranca» y el bloque aparte de la conexión (quedó como servicio 07, «a pedido»). Ver *La portada
+«La tienda explicada» (2026-12-02)*.
+
+Antes, el 2026-12-01 (tercera): **la página pública habla de «tú» y anuncia tres
+funciones nuevas** (decisión del dueño). La portada, las seis páginas de contenido, los metadatos,
+los datos estructurados y `llms.txt` pasan del impersonal («se dibuja», «se registra») a «tú»
+(«Dibuja el plano de cada sede», «Registra el contrato sobre el mueble»). Las tres funciones:
+**planogramas**, ahora tarjeta 07 de Funciones con su escena en el plano (enfoca la góndola gris
+`GON-08`); la **conexión con Siesa y con el ERP**, en un bloque aparte después del plano (`#conexion`),
+dicha «a pedido» porque el conector está apagado y sin probar con datos reales; y el **chat de
+ayuda**, que se anuncia **sólo con `CHAT_DE_SERVICIO` encendido en el build** (mismo criterio que
+`INTEGRACION_ERP`: apagado no existe y no se promete; `ARG` nuevo en el `Dockerfile`, `PUBLICO.chat`,
+marcador `{{CHAT|…|…}}` en el Markdown). **No se anuncia el cobro por sede.** Ver *La página
+pública de «tú» y tres funciones nuevas (2026-12-01)*.
+
+Antes, ese mismo día: **RECABRA tiene logo.** El dueño mandó su archivo de
+Illustrator (tres páginas) y eligió «el A»: **los bloques en el hexágono** con el nombre al lado. Va
+en el menú de la app y la barra del teléfono (`LogoRecabra`, `components/Marca/`), en la pantalla de
+ingreso, en la consola de la plataforma, en la portada y las páginas de contenido (`Marca`,
+`Landing.tsx`; las páginas lo recortan de la portada ya dibujada), en el ícono de la pestaña y del
+celular (`public/favicon.svg` y los PNG, `scripts/generar-iconos.mjs`) y en la imagen que sale al
+compartir el enlace (`scripts/generar-og.mjs`). Antes la marca era la palabra «RECABRA» escrita y un
+cubo de tres colores. El contorno y las letras toman `--marca-tinta`: azul de la marca (`#232958`)
+sobre claro, blanco sobre oscuro. Donde no entra el nombre (riel angosto, teléfono) va sólo el
+símbolo. **Dos piezas son adaptaciones aprobadas por el dueño, no del archivo**: la versión para
+fondo oscuro y el ícono (los tres bloques sin el contorno, sobre la ficha oscura de antes). Las
+versiones limpias, los colores y qué viene de dónde: `docs/marca/README.md`. Lo vigila
+`e2e/logo.e2e.ts`. No se tocaron los correos ni los PDF (siguen con el nombre escrito).
+
+Antes, ese mismo día: **Política de datos 2026-12-v7** — lo que faltaba para poder
 encender el conector Siesa. El 2.10 nuevo dice qué lee RECABRA de Siesa cuando el supermercado lo
 conecta (centros de operación, productos, proveedores con NIT y nombre, a quién se le compró cada
 producto y ventas por día), para qué, que no escribe nada allá, y cómo guarda las credenciales
@@ -2167,6 +2203,131 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### La portada «La tienda explicada» (2026-12-02)
+
+**Qué es.** La portada pública (`/` sin sesión) se rehízo sobre un dibujo que el dueño aprobó
+(«Aprobado, prográmalo»). El dibujo está guardado en
+`features/landing/outputs/opciones/F-tienda-explicada/` (HTML, imagen y un README con el porqué) y
+el texto, palabra por palabra, en `features/landing/outputs/copy.md`.
+
+**Por qué.** Con la dirección E la página contaba funciones con una cámara que el scroll movía sobre
+el plano; al dueño le preocupaba que quien llegara no entendiera **de qué va el negocio ni por qué
+comprar**. Se dibujaron cinco tipos de página (skill `ui-ux-pro-max`) y eligió «la tienda
+explicada»; después pidió que contara el dolor, los números en orden, los servicios dibujados en el
+estilo de la página (no capturas de la app) y un titular que afirmara y cubriera las dos mitades del
+producto: el alquiler y los planogramas de lo que es de la casa. **Regla que salió de acá: primero
+el dibujo, después el código** (`CLAUDE.md`).
+
+**Cómo quedó la página**, de arriba abajo:
+
+- **Barra**: `El problema` · `Servicios` · `Planes`, el botón claro/oscuro, `Ya tengo cuenta` y
+  `Crear mi cuenta`. Es la misma barra de las páginas de contenido (`scripts/sitio/marco.mjs`), que
+  dejó de ser una píldora.
+- **Hero** (`#top`): línea de arriba, el H1, el subtítulo, la frase que da paso a la tienda, **la
+  tienda con los seis casos**, la nota de «ejemplo», la tabla equivalente (plegada), la frase
+  amarilla y los dos botones.
+- **El problema** (`#problema`): seis dolores, cada uno con su «Con RECABRA».
+- **Servicios** (`#servicios`): siete tarjetas en bento, cada una con su artefacto (`.art`): el
+  plano en 2D y 3D, la ficha del contrato, los tres correos y la línea de avisos, el teléfono de
+  quien monta, la cara repartida del planograma, tres indicadores y la cuenta del corte. Son
+  dibujos en CSS/SVG, `aria-hidden`, con datos inventados y el rótulo «ejemplo». Con
+  `CHAT_DE_SERVICIO` encendido en el build aparece una línea del chat de ayuda debajo.
+- **Planes** (`#precio`): gratis y pago. **El valor sigue saliendo del build** (`PUBLICO`,
+  `entorno.ts`): no hay precios escritos a mano. Las condiciones de pago y de mora van en letra
+  pequeña bajo las dos tarjetas, con la redacción de antes.
+- **Cierre** amarillo y el **pie** de siempre (columnas de enlaces y bloque legal; `#guias` es
+  ahora la columna «Guías» del pie, que es adonde apuntan las migas de las páginas de contenido).
+
+**La tienda del hero** (`PlanoIsometrico.tsx`) es el plano vivo de antes, quieto en su caja:
+
+- Recibe los casos (`CASOS`, en `Landing.tsx`): número, mueble (`SEDE/CODE` de `datos.ts`), estado
+  (el color), lado y altura de la etiqueta. `probar-landing.mjs` comprueba que cada mueble exista y
+  que el color del caso sea el estado del mueble.
+- **A lo ancho (≥ 1160 px)** la caja mide 660 px, el plano ocupa el centro y las etiquetas van a
+  los costados (1-2-3 a la izquierda, 4-5-6 a la derecha), cada una con una línea punteada hasta su
+  mueble. **Más angosto**, el plano va arriba con el número sobre cada mueble y las seis etiquetas
+  en lista debajo (3, 2 o 1 columna). **Sin JavaScript** el plano no se dibuja: un `<noscript>`
+  quita su caja y deja la lista.
+- Los pines y las líneas se ubican a mano en el mismo cuadro en que se mueve la cámara
+  (`ubicarPines`, dentro de `aplicar`): siguen al mueble al acercar, arrastrar o pasar a 3D. Las
+  etiquetas se miden del CSS (`medirEtiquetas`): si están `position: absolute`, van a los lados.
+- Quedó de la E: tocar o enfocar un mueble abre su ficha, el teclado (flechas, + y −, Enter, Esc),
+  acercar, arrastrar, «Centrar» y «Ver en 3D» con el recorrido en three.js (que sigue entrando sólo
+  bajo demanda, en su propio pedazo). Los botones van en una fila discreta bajo la tienda.
+- Se fue: la cámara guiada por el scroll, las escenas (`ESC`), las capas de prueba (`fx*`), la
+  leyenda, el rótulo «Toca un mueble», la ficha que se abría sola y `Miniaturas.tsx`.
+
+**Lo que se quitó de la página**: «Para quién» (los tres perfiles), «Cómo se arranca», el bloque
+aparte «Conexión con tu sistema» (con sus detalles: «sólo lee», los dos caminos, el producto con
+más de un proveedor; siguen en `/como-funciona`, el glosario y las preguntas frecuentes), la sección
+grande «Guías y respuestas» (los enlaces siguen en el pie), los contadores y la barra de progreso de
+la barra, las microdemos que respondían al clic y el revelado al bajar. La página casi no se mueve:
+el plano entra con un acercamiento corto y nada más.
+
+**Lo que se conservó a propósito**: cero llamadas a `/api`, cero recursos externos, la portada
+dibujada en el HTML e hidratada sin diferencias, el tema claro (medido con axe en los dos temas), el
+enlace «Ir al contenido», un solo `<h1>`, la tabla equivalente del plano y el ingreso dentro de la
+portada (ahora en una tarjeta centrada, en el lugar del titular).
+
+**Archivos.** `frontend/src/pages/Landing/` (`Landing.tsx`, `PlanoIsometrico.tsx`, `landing.css`),
+`scripts/sitio/generar.mjs` (la portada en Markdown saca también los casos; el `<noscript>`),
+`scripts/generar-og.mjs` y `public/og-recabra.png`, `features/landing/outputs/copy.md`.
+**Pruebas.** `probar-landing.mjs` (el texto se reescribió para el dibujo: titular, seis casos, seis
+dolores, siete servicios con sus cuentas, nada de imágenes, todo rotulado «ejemplo»; las de datos,
+privacidad, voseo, accesibilidad y CSS son las mismas), `probar-sitio.mjs`,
+`e2e/sitio-publico.e2e.ts` (los pines dentro de la tienda, la ficha de un mueble, sin JavaScript) y
+`backend/tests/test_landing_ataques.py` (`TITULAR_E` y `SUBTITULO_E` son los nuevos; L19 y L24 no
+aplican mientras no haya cámara por scroll ni barra de progreso).
+
+**Correcciones del dueño después de ver la página (2026-12-02):** el servicio 03 ya no dice que al
+guardar salen los tres correos (salen dos; el de quien monta espera a la planometría) y el dolor 5
+ya no promete la guía «la misma para todas las sedes» (cada sede tiene sus planogramas): «lo que
+decide la oficina llega escrito a cada sede». El caso 3 del hero se queda como está («Propone el
+corte con los datos de Siesa»), por decisión suya. Se quedan los dos temas, claro y oscuro, con su
+botón. Y el título, la descripción, los datos estructurados y el resumen de `llms.txt` ya nombran
+las dos mitades del producto —el alquiler de espacios y los planogramas— (`PORTADA` en
+`scripts/sitio/generar.mjs`, `estructurados.mjs`, `frontend/index.html`).
+
+### La página pública de «tú» y tres funciones nuevas (2026-12-01)
+
+Decisión del dueño: que la página pública hable de «tú», como la app, y que anuncie planogramas, la
+conexión con Siesa y con el ERP, y el chat de ayuda. **No** eligió anunciar el cobro por sede. Los
+precios y sus reglas no cambiaron (salen de `PLAN_*`); sólo se pasaron a «tú».
+
+- **La voz.** Al lector se le habla de tú («eliges las fechas», «tu supermercado»); el impersonal
+  queda donde se describe a otra persona o al sistema («el proveedor recibe…», «el servidor quita los
+  valores…»). El glosario sigue definiendo en tercera persona. `copy.md` (§0) lo dice y
+  `probar-landing.mjs` busca las frases impersonales de antes.
+- **Planogramas: tarjeta 07 de 07** (`data-scene="qh-7"`; `ESC`/`ANCLAS` y la capa `fxPlanograma` en
+  `PlanoIsometrico.tsx`): enfoca `GON-08`, una corrida gris que no se alquila. Dice sólo lo que
+  `services/planogramas.py` hace: destinos con su %, no deja publicar si pisa lo vendido o no alcanza,
+  versión con fecha, guía numerada sin precios (estantes desde arriba, centímetros), lo libre de un
+  mueble que se vende también, armar gratis y guardar/publicar del pago, quien administra lo retira.
+  La intro de Funciones dice «Siete funciones sobre el plano, todas en operación»: la conexión con
+  Siesa no se cuenta entre ellas.
+- **Conexión y ayuda** (`#conexion`, después de `PlanoEnTabla`; clases `.extras`/`.extra`). La
+  tarjeta de Siesa/ERP sale siempre: dos caminos y uno por supermercado (conector Siesa que sólo
+  lee, una vez al día; API con llave para otro sistema), para buscar productos al armar un
+  planograma y **proponer** el corte, que guarda una persona; el producto comprado a más de un
+  proveedor; «del plan pago, sin costo aparte»; «**Se activa a pedido: escríbenos y lo conectamos
+  contigo**» (con `SITIO_CORREO_CONTACTO`, el correo enlazado). Una maqueta de la cuenta de
+  `NotaDeSiesa.tsx` con números inventados. Ningún otro ERP por nombre; nunca «registra los cobros en
+  Siesa». La tarjeta del chat sólo con `PUBLICO.chat`: sólo el dueño, dudas y comprobante, un adjunto
+  (PDF o imagen, 5 MB), aviso por correo al responder, sin tiempos prometidos.
+- **Páginas de contenido.** `que-es-recabra` (lista de funciones y «Qué no hace» reescrito: ya no
+  dice que no se integra ni que las ventas siempre se escriben a mano), `como-funciona` (sección
+  «Si conectas Siesa o tu ERP» y, con chat, «Si tienes una duda»; los `## Paso` siguen siendo el
+  HowTo), `precios`, `preguntas-frecuentes` (tres preguntas nuevas de Siesa/ERP, retirar un
+  planograma y, con chat, «Ayuda»), la guía y el glosario (sección «Conexión con tu sistema»).
+  `featureList` del `SoftwareApplication` y `llms.txt` con lo mismo; de paso, `llms.txt` ya no dice
+  «Se paga por transferencia, sin tarjeta» con el pago en línea encendido.
+- **Pruebas.** `probar-landing.mjs` (las siete, la tarjeta 07, el bloque de conexión, lo que no se
+  promete, la voz), `probar-sitio.mjs` (textos nuevos y una prueba del chat apagado/encendido),
+  `e2e/sitio-publico.e2e.ts` (los titulares nuevos sin JavaScript).
+- **Para que el chat aparezca en la página**: cargar `CHAT_DE_SERVICIO=1` en Render (enciende el chat
+  en la app y, en el próximo build, lo anuncia). Mientras esté apagado, la página no lo nombra.
+
+
 ### Conector Siesa (2026-11-30)
 
 Decisión del dueño (2026-11-30), con los dibujos aprobados (`1`, `2a`, `2b`, `2c`, `3`, `4`, `5`,
@@ -3311,8 +3472,9 @@ React en Node, sin navegador) y lo sirve `backend/app/sitio_publico.py` con el m
   de la app. De su texto salen el HTML, el JSON-LD (`Organization`, `WebSite`, `SoftwareApplication`,
   `FAQPage`, `HowTo`, `DefinedTermSet`, `BreadcrumbList`), `llms.txt`, `llms-full.txt` y `/<ruta>.md`.
   El build falla si un dato estructurado no valida.
-- **Todo lo público está en español neutro** (impersonal o «tú»; H1 «Recabra cada metro.»), decisión
-  del dueño del 2026-11-23; el interior de la app sigue en voseo. La portada se revisó entera contra
+- **Todo lo público está en español neutro** (H1 «Recabra cada metro.»), decisión del dueño del
+  2026-11-23; **desde el 2026-12-01, de «tú»** como el interior de la app (ver *La página pública de
+  «tú» y tres funciones nuevas*). La portada se revisó entera contra
   el producto de hoy (`features/landing/outputs/copy.md` reescrito).
 - **El precio** sale de `PLAN_PRECIO_COP` y `PLAN_PRECIO_UNIDAD`, las mismas variables de la app (ver
   *Plan gratis*): sin la primera, la página dice «El valor se informa al pedir la activación» y no

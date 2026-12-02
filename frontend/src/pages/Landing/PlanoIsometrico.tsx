@@ -3,78 +3,53 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ALQUILABLES, CARA_A, CARA_B, ETIQUETA, PIEZAS, PIEZA_INICIAL, SEDES,
+  ALQUILABLES, ETIQUETA, PIEZAS, SEDES,
   pesos, type Estado, type Pieza, type Sede,
 } from "./datos";
 import { bbox, caras, leerPaleta, proy, quieto, PALETA_VACIA, type Paleta } from "./motor";
 
 /**
- * La sala pegada de la dirección E: el plano vive en una sola pantalla
- * `sticky` y la cámara la guía el scroll mientras las tarjetas del guion pasan
- * al costado. El objeto que se mira no cambia nunca — cambia el punto de vista.
+ * La tienda del hero de «La tienda explicada» (2026-12-02): el plano
+ * isométrico vivo, quieto en su caja, con SEIS casos numerados colgados de
+ * muebles de verdad. Cada caso es un dolor y lo que RECABRA hace con él; el
+ * texto lo pone `Landing.tsx`, este archivo sólo sabe dónde va cada número.
  *
- * Portado del prototipo `E-fusion/index.html`, con tres reglas que allá están
- * escritas y acá también valen:
+ * Viene de la sala pegada de la dirección E. Se fueron la cámara guiada por el
+ * scroll, las escenas y las capas de prueba; quedaron tocar un mueble (su
+ * ficha), el teclado, acercar, arrastrar y «Ver en 3D». Tres reglas de allá
+ * siguen valiendo:
  *
- *  · **La cámara es estado derivado del scroll, no del render.** `cam` y `tgt`
- *    viven en `useRef` y cada cuadro escribe UN solo `transform` sobre el `<g>`
- *    de la escena. Meterla en `useState` serían sesenta renders del árbol por
- *    segundo.
+ *  · **La cámara vive fuera de React.** `cam` y `tgt` están en `useRef` y cada
+ *    cuadro escribe UN solo `transform` sobre el `<g>` de la escena; los pines
+ *    y sus líneas se mueven en ese mismo cuadro, a mano, sin render.
  *  · **Nada de `setPointerCapture` en el contenedor del plano.** Capturar el
  *    puntero ahí le roba el clic a los botones y a la ficha que viven encima;
- *    el arrastre se sigue con eventos de ventana, que además aguanta que el
- *    dedo se salga. (Es una trampa real: se pierde en silencio.)
+ *    el arrastre se sigue con eventos de ventana.
  *  · **Los rótulos tienen tamaño constante en pantalla:** el `<g>` publica
  *    `--lbl` y `--sede` en píxeles divididos por la escala vigente.
  *
  * La vista 3D de verdad (three.js) sigue entrando SOLO bajo demanda, en su
- * propio chunk: `React.lazy` + `import()` dinámico. El botón «Ver en 3D» de E
- * no la necesita —es un parámetro de la misma proyección—, así que el motor
- * pesado se baja recién si alguien pide recorrer la sala.
+ * propio chunk: `React.lazy` + `import()` dinámico.
  */
 const Vista3D = lazy(() => import("./Vista3D"));
 
-/* ── el mapa de escenas: nueve encuadres, no veinticuatro ─────────────────── */
-
-interface Escena {
-  /** Encuadre por punto de la sala… */
-  cx?: number;
-  cy?: number;
-  /** …o por mueble, que es lo que hace el acercamiento. */
-  key?: string;
-  z: number;
-  fx?: string[];
-  sep?: boolean;
-  temporada?: boolean;
+/** Un caso del hero: el número, el mueble del que cuelga y de qué lado va su
+ *  etiqueta cuando hay ancho para ponerlas a los costados. */
+export interface Caso {
+  n: number;
+  /** `SEDE/CODE` de un mueble de `datos.ts`. */
+  llave: string;
+  /** El estado que pinta el número: el mismo color del mueble. */
+  e: Estado;
+  lado: "i" | "d";
+  /** Dónde arranca la etiqueta, en píxeles desde arriba de la caja (sólo a lo ancho). */
+  y: number;
+  dolor: string;
+  hace: string;
 }
 
-const ESC: Record<string, Escena> = {
-  "hero": { cx: 16.5, cy: 11.5, z: 0.82 },
-  "qh-intro": { cx: 15, cy: 10, z: 1.0 },
-  "qh-1": { key: CARA_A, z: 1.7, fx: ["fxCaras"], sep: true },
-  "qh-2": { key: "CENTRO/PUN-01", z: 1.95, fx: ["fxContrato"] },
-  "qh-3": { cx: 15, cy: 10, z: 0.95, fx: ["fxTemporada"], temporada: true },
-  "qh-4": { key: CARA_A, z: 1.85, fx: ["fxTarifa"] },
-  "qh-5": { cx: 15, cy: 10, z: 1.18, fx: ["fxAvisos"] },
-  "qh-6": { key: "CENTRO/CRS-01", z: 1.9, fx: ["fxMontaje"] },
-  "qh-cierre": { cx: 29.4, cy: 10, z: 0.55 },
-};
-
-/** Cada capa de prueba cuelga del mueble del que habla la tarjeta. */
-const ANCLAS: Record<string, { key: string; dx: number; dy: number }> = {
-  fxCaras: { key: CARA_A, dx: 0, dy: -22 },
-  fxContrato: { key: "CENTRO/PUN-01", dx: 0, dy: -20 },
-  fxTarifa: { key: CARA_A, dx: 0, dy: -18 },
-  fxMontaje: { key: "CENTRO/CRS-01", dx: 140, dy: -24 },
-};
-
-const TEMPORADAS = [
-  "Escolar", "Semana Santa", "Día de la Madre", "Día del Padre", "Vacaciones",
-  "Amor y Amistad", "Halloween", "Black Friday", "Navidad",
-];
-/** La temporada que corresponde a los estados de origen del plano (Navidad:
- *  el ejemplo va del 1 al 31 de diciembre de 2026). */
-const TEMPORADA_BASE = 8;
+/** El ancho de la etiqueta a los costados (`.caso`, `landing.css`). */
+const ANCHO_ETIQUETA = 276;
 
 const INDICE: Record<string, number> = {};
 PIEZAS.forEach((p, i) => { INDICE[p.llave] = i; });
@@ -132,7 +107,7 @@ function Ficha({ p, onCerrar, fichaRef }: {
 
 /* ── el escenario ─────────────────────────────────────────────────────────── */
 
-function Escenario() {
+function Escenario({ casos }: { casos: readonly Caso[] }) {
   const planboxRef = useRef<HTMLDivElement | null>(null);
   const escenaRef = useRef<SVGGElement | null>(null);
   const fichaRef = useRef<HTMLDivElement | null>(null);
@@ -140,8 +115,13 @@ function Escenario() {
   const pisos = useRef<Record<string, { poly: SVGPolygonElement | null; txt: SVGTextElement | null }>>({
     CENTRO: { poly: null, txt: null }, PALMAS: { poly: null, txt: null },
   });
-  const fx = useRef<Record<string, HTMLDivElement | null>>({});
-  const chips = useRef<Array<HTMLSpanElement | null>>([]);
+  /* Los pines, sus líneas y las etiquetas: se ubican a mano en cada cuadro. */
+  const pines = useRef<Array<HTMLSpanElement | null>>([]);
+  const lineas = useRef<Array<SVGPathElement | null>>([]);
+  const etiquetas = useRef<Array<HTMLLIElement | null>>([]);
+  /** De dónde sale la línea de cada etiqueta; `null`: las etiquetas van abajo, en lista. */
+  const salidas = useRef<Array<{ x: number; y: number } | null>>([]);
+  const aLosLados = useRef(false);
   const paleta = useRef<Paleta>(PALETA_VACIA);
 
   /* La cámara. Fuera de React a propósito (ver el comentario de arriba). */
@@ -153,14 +133,6 @@ function Escenario() {
   const base1 = useRef<{ s: number; tx: number; ty: number } | null>(null);
   const raf = useRef<number | null>(null);
   const animV = useRef<number | null>(null);
-  const animSep = useRef<number | null>(null);
-  const sepVal = useRef(0);
-  const escenaActual = useRef("hero");
-  /* La ficha del mueble solo existe en el inicio: en las specs tapaba la capa
-     de prueba de la sección (dueño, 2026-09-06). Ahí queda el resaltado
-     (anillo + código) y nada más. */
-  const [enHero, setEnHero] = useState(true);
-  const ultimaTemp = useRef(-1);
   const hoverBloq = useRef(false);
   const movio = useRef(0);
 
@@ -171,50 +143,56 @@ function Escenario() {
   const [recorrido, setRecorrido] = useState(false);
   const [cargando3d, setCargando3d] = useState(false);
   const [error3d, setError3d] = useState<"carga" | "soporte" | null>(null);
-  /* Las capas de prueba son decorado que la cámara saca sobre el plano
-     (`aria-hidden`): repiten, en chico, lo que cada tarjeta ya dice. No van en
-     el HTML servido —ahí quedarían ANTES del titular, y un rastreador que lee
-     de corrido arrancaría por «Una sola ficha · proveedor…»—: se montan recién
-     en el navegador. */
-  const [conCapas, setConCapas] = useState(false);
-
   /* ── pintura ────────────────────────────────────────────────────────────── */
 
-  const ubicarCapas = useCallback(() => {
+  /** Dónde cae en pantalla el techo de un mueble, en píxeles de la caja. */
+  const enPantalla = useCallback((i: number): [number, number] => {
+    const p = PIEZAS[i];
+    const S = base.current.s * cam.current.s;
+    const c = proy(p.x + p.w / 2, p.y + nodos.current[i].oy + p.d / 2, p.h, V.current);
+    return [base.current.tx + cam.current.px + S * c[0], base.current.ty + cam.current.py + S * c[1]];
+  }, []);
+
+  const ubicarPines = useCallback(() => {
+    casos.forEach((c, k) => {
+      const i = INDICE[c.llave];
+      if (i === undefined) return;
+      const [x, y] = enPantalla(i);
+      const pin = pines.current[k];
+      if (pin) {
+        pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+        pin.setAttribute("data-listo", "1");
+      }
+      const linea = lineas.current[k];
+      const de = salidas.current[k];
+      if (linea) linea.setAttribute("d", de ? `M${de.x} ${de.y}L${x.toFixed(1)} ${y.toFixed(1)}` : "");
+    });
+  }, [casos, enPantalla]);
+
+  /** Lee del CSS si las etiquetas van a los lados y de dónde sale cada línea. */
+  const medirEtiquetas = useCallback(() => {
     const caja = planboxRef.current;
     if (!caja) return;
     const r = caja.getBoundingClientRect();
-    const S = base.current.s * cam.current.s;
-    Object.keys(ANCLAS).forEach((n) => {
-      const box = fx.current[n];
-      if (!box || box.getAttribute("data-on") !== "true") return;
-      const a = ANCLAS[n];
-      const p = PIEZAS[INDICE[a.key]];
-      const nodo = nodos.current[INDICE[a.key]];
-      const c = proy(p.x + p.w / 2, p.y + nodo.oy + p.d / 2, p.h, V.current);
-      const sx = base.current.tx + cam.current.px + S * c[0];
-      const sy = base.current.ty + cam.current.py + S * c[1];
-      const bw = box.offsetWidth || 240;
-      const bh = box.offsetHeight || 120;
-      let x = sx - bw / 2 + a.dx;
-      let y = sy - bh + a.dy;
-      x = Math.max(12, Math.min(r.width - bw - 12, x));
-      y = Math.max(74, Math.min(r.height - bh - 12, y));
-      box.style.left = x + "px";
-      box.style.top = y + "px";
+    const primera = etiquetas.current[0];
+    aLosLados.current = !!primera && getComputedStyle(primera).position === "absolute";
+    casos.forEach((c, k) => {
+      const el = etiquetas.current[k];
+      if (!el || !aLosLados.current) { salidas.current[k] = null; return; }
+      const e = el.getBoundingClientRect();
+      salidas.current[k] = {
+        x: Math.round((c.lado === "i" ? e.right : e.left) - r.left),
+        y: Math.round(e.top - r.top + 40),
+      };
     });
-  }, []);
+  }, [casos]);
 
   const ubicarFicha = useCallback((i: number) => {
     const caja = planboxRef.current;
     const ficha = fichaRef.current;
     if (!caja || !ficha) return;
-    const p = PIEZAS[i];
     const r = caja.getBoundingClientRect();
-    const S = base.current.s * cam.current.s;
-    const c = proy(p.x + p.w / 2, p.y + nodos.current[i].oy + p.d / 2, p.h, V.current);
-    const sx = base.current.tx + cam.current.px + S * c[0];
-    const sy = base.current.ty + cam.current.py + S * c[1];
+    const [sx, sy] = enPantalla(i);
     const fw = ficha.offsetWidth || 252;
     const fh = ficha.offsetHeight || 170;
     let x = sx - fw / 2;
@@ -222,22 +200,9 @@ function Escenario() {
     if (y < 8) y = sy + 18;
     x = Math.max(8, Math.min(r.width - fw - 8, x));
     y = Math.max(8, Math.min(r.height - fh - 8, y));
-    // Que no tape la leyenda «Estado en el periodo» (a 1280 × 650 la ficha de
-    // PUN-02, que se abre sola, quedaba encima, 2026-11-22): si se pisan, se
-    // corre a la derecha de la leyenda o, si no entra, arriba de ella.
-    const leyenda = caja.querySelector<HTMLElement>(".legend");
-    if (leyenda) {
-      const l = leyenda.getBoundingClientRect();
-      const lx = l.left - r.left, ly = l.top - r.top;
-      const pisa = x < lx + l.width + 8 && x + fw > lx - 8 && y < ly + l.height + 8 && y + fh > ly - 8;
-      if (pisa && l.width > 0) {
-        if (lx + l.width + 8 + fw <= r.width - 8) x = lx + l.width + 8;
-        else y = Math.max(8, ly - fh - 8);
-      }
-    }
     ficha.style.left = x + "px";
     ficha.style.top = y + "px";
-  }, []);
+  }, [enPantalla]);
 
   const aplicar = useCallback(() => {
     const g = escenaRef.current;
@@ -249,8 +214,8 @@ function Escenario() {
       `translate(${base.current.tx + cam.current.px},${base.current.ty + cam.current.py}) scale(${S})`);
     const act = activoRef.current;
     if (act) ubicarFicha(act.i);
-    ubicarCapas();
-  }, [ubicarCapas, ubicarFicha]);
+    ubicarPines();
+  }, [ubicarPines, ubicarFicha]);
 
   const mezclarBase = useCallback(() => {
     const b0 = base0.current;
@@ -329,13 +294,21 @@ function Escenario() {
 
   /* ── encuadres ──────────────────────────────────────────────────────────── */
 
+  /** La sede CENTRO entera —el piso y sus muebles— centrada en la caja. Con las
+   *  etiquetas a los lados, el piso llega justo hasta ellas; si van abajo, usa
+   *  todo el ancho. */
   const calcBase = useCallback((v: number) => {
     const caja = planboxRef.current;
     const r = caja ? caja.getBoundingClientRect() : { width: 800, height: 600 };
     const vw = Math.max(1, r.width);
     const vh = Math.max(1, r.height);
-    const bb = bbox(PIEZAS.filter((p) => p.sede === "CENTRO"), v);
-    const s = Math.min(vw / bb.w, vh / bb.h) * 0.8;
+    const piso = SEDES.CENTRO;
+    const bb = bbox([
+      ...PIEZAS.filter((p) => p.sede === "CENTRO"),
+      { x: piso.dx - 0.8, y: piso.dy - 0.8, w: piso.w, d: piso.d, h: 0 } as Pieza,
+    ], v);
+    const libre = aLosLados.current ? vw - 2 * ANCHO_ETIQUETA + 80 : vw - 20;
+    const s = Math.min(libre / bb.w, (vh * (aLosLados.current ? 0.8 : 0.9)) / bb.h);
     return { s, tx: vw / 2 - s * (bb.x + bb.w / 2), ty: vh / 2 - s * (bb.y + bb.h / 2) };
   }, []);
 
@@ -356,28 +329,11 @@ function Escenario() {
     raf.current = requestAnimationFrame(paso);
   }, [aplicar]);
 
-  const setEscena = useCallback((id: string, inmediato: boolean) => {
-    const caja = planboxRef.current;
-    if (!caja) return;
-    const s = ESC[id] || ESC.hero;
-    const r = caja.getBoundingClientRect();
-    let cx = s.cx ?? 15;
-    let cy = s.cy ?? 10;
-    let ancY = r.height * 0.5;
-    if (s.key) {
-      const i = INDICE[s.key];
-      const p = PIEZAS[i];
-      cx = p.x + p.w / 2;
-      cy = p.y + nodos.current[i].oy + p.d / 2;
-      ancY = r.height * 0.6;
-    }
-    const w = proy(cx, cy, 0, V.current);
-    const S2 = base.current.s * s.z;
-    tgt.current.s = s.z;
-    tgt.current.px = r.width / 2 - S2 * w[0] - base.current.tx;
-    tgt.current.py = ancY - S2 * w[1] - base.current.ty;
+  /** Vuelve al encuadre de la caja (el de `calcBase`, sin acercar ni correr). */
+  const encuadrar = useCallback((inmediato: boolean) => {
+    tgt.current = { s: 1, px: 0, py: 0 };
     if (inmediato || quieto()) {
-      cam.current = { s: tgt.current.s, px: tgt.current.px, py: tgt.current.py };
+      cam.current = { s: 1, px: 0, py: 0 };
       aplicar();
     } else {
       kick();
@@ -385,81 +341,11 @@ function Escenario() {
   }, [aplicar, kick]);
 
   const refrescarBase = useCallback(() => {
+    medirEtiquetas();
     base0.current = calcBase(0);
     base1.current = calcBase(1);
     mezclarBase();
-  }, [calcBase, mezclarBase]);
-
-  /* ── las dos caras de la góndola se separan ─────────────────────────────── */
-
-  const aplicarSep = useCallback(() => {
-    nodos.current[INDICE[CARA_A]].oy = -1.15 * sepVal.current;
-    nodos.current[INDICE[CARA_B]].oy = 1.15 * sepVal.current;
-  }, []);
-
-  const separarCaras = useCallback((on: boolean) => {
-    const destino = on ? 1 : 0;
-    [CARA_A, CARA_B].forEach((k) => {
-      nodos.current[INDICE[k]].g?.setAttribute("data-show", on ? "true" : "false");
-    });
-    if (sepVal.current === destino && animSep.current === null) return;
-    if (quieto()) {
-      sepVal.current = destino;
-      aplicarSep();
-      pintar();
-      return;
-    }
-    if (animSep.current !== null) cancelAnimationFrame(animSep.current);
-    const v0 = sepVal.current;
-    const t0 = performance.now();
-    const pas = (t: number) => {
-      const u = Math.min(1, (t - t0) / 520);
-      const e = 1 - Math.pow(1 - u, 3);
-      sepVal.current = v0 + (destino - v0) * e;
-      aplicarSep();
-      pintar();
-      animSep.current = u < 1 ? requestAnimationFrame(pas) : null;
-    };
-    animSep.current = requestAnimationFrame(pas);
-  }, [aplicarSep, pintar]);
-
-  /* ── el plano se repinta por temporada ──────────────────────────────────── */
-
-  const pintarTemporada = useCallback((idx: number) => {
-    if (idx === ultimaTemp.current) return;
-    ultimaTemp.current = idx;
-    chips.current.forEach((c, i) => c?.classList.toggle("act", i === idx));
-    const nombres: Estado[] = ["libre", "libera", "tomado"];
-    PIEZAS.forEach((p, i) => {
-      if (!p.alq) return;
-      let h = 0;
-      for (let k = 0; k < p.llave.length; k++) h = (h * 31 + p.llave.charCodeAt(k)) | 0;
-      const st = idx === TEMPORADA_BASE ? p.e : nombres[Math.abs(h + idx * 7919) % 3];
-      if (nodos.current[i].estado === st) return;
-      nodos.current[i].estado = st;
-      teñir(i);
-      nodos.current[i].g?.setAttribute("aria-label",
-        `${p.code}, ${p.tipo}, sede ${p.sede}, ${ETIQUETA[st]}`);
-    });
-  }, [teñir]);
-
-  const restaurarTemporada = useCallback(() => {
-    if (ultimaTemp.current === -1) return;
-    pintarTemporada(TEMPORADA_BASE);
-    ultimaTemp.current = -1;
-    chips.current.forEach((c, i) => c?.classList.toggle("act", i === TEMPORADA_BASE));
-  }, [pintarTemporada]);
-
-  const aplicarFx = useCallback((id: string) => {
-    const s = ESC[id] || {};
-    const lista = s.fx || [];
-    Object.keys(fx.current).forEach((n) => {
-      fx.current[n]?.setAttribute("data-on", lista.indexOf(n) >= 0 ? "true" : "false");
-    });
-    separarCaras(!!s.sep);
-    if (!s.temporada) restaurarTemporada();
-    ubicarCapas();
-  }, [restaurarTemporada, separarCaras, ubicarCapas]);
+  }, [calcBase, medirEtiquetas, mezclarBase]);
 
   /* ── ficha ──────────────────────────────────────────────────────────────── */
 
@@ -484,35 +370,21 @@ function Escenario() {
 
   useEffect(() => {
     refrescarPaleta();
-    pintar();
     refrescarBase();
-    setEscena("hero", true);
-    aplicarFx("hero");
+    pintar();
+    encuadrar(true);
     if (!quieto()) {
-      cam.current.s = tgt.current.s * 0.88;
+      cam.current.s = 0.94;
       aplicar();
-      requestAnimationFrame(() => setEscena("hero", false));
+      requestAnimationFrame(() => encuadrar(false));
     }
-    const t = window.setTimeout(() => {
-      if (!activoRef.current) abrir(INDICE[PIEZA_INICIAL], true);
-    }, quieto() ? 0 : 700);
     return () => {
-      window.clearTimeout(t);
       if (raf.current !== null) cancelAnimationFrame(raf.current);
       if (animV.current !== null) cancelAnimationFrame(animV.current);
-      if (animSep.current !== null) cancelAnimationFrame(animSep.current);
     };
     // Sólo al montar: lo de adentro son funciones estables (useCallback).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => { setConCapas(true); }, []);
-  /* Recién montadas, se les pone lo de la escena vigente (quien recarga a
-     mitad de página ya está en una escena con su capa). */
-  useEffect(() => {
-    if (conCapas) aplicarFx(escenaActual.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conCapas]);
 
   /* El tema lo cambia la landing en el `.lp`: hay que releer la paleta. */
   useEffect(() => {
@@ -524,62 +396,15 @@ function Escenario() {
     return () => mo.disconnect();
   }, [refrescarPaleta]);
 
-  /* ── scroll → escena ────────────────────────────────────────────────────── */
-
-  useEffect(() => {
-    const caja = planboxRef.current;
-    const raiz = caja?.closest(".lp");
-    if (!raiz) return;
-    const paneles = Array.from(raiz.querySelectorAll<HTMLElement>(".panel[data-scene]"));
-    let pedido = false;
-    const alScroll = () => {
-      const vh = window.innerHeight;
-      const mid = window.scrollY + vh * 0.5;
-      let best: HTMLElement | null = null;
-      let bd = 1e12;
-      let prog = 0;
-      paneles.forEach((p) => {
-        const r = p.getBoundingClientRect();
-        const top = r.top + window.scrollY;
-        const h = r.height || 1;
-        const d = Math.abs(top + h / 2 - mid);
-        if (d < bd) {
-          bd = d;
-          best = p;
-          prog = Math.max(0, Math.min(1, (mid - top) / h));
-        }
-      });
-      if (!best) return;
-      const id = (best as HTMLElement).getAttribute("data-scene") || "hero";
-      if (id !== escenaActual.current) {
-        escenaActual.current = id;
-        setEnHero(id === "hero");
-        aplicarFx(id);
-        /* La cámara de la sección SIEMPRE retoma el plano: un arrastre o un
-           zoom a mano vale hasta la próxima sección, nunca congela el plano
-           mientras se baja por las specs (dueño, 2026-09-06). */
-        setEscena(id, false);
-        if (activoRef.current && id !== "hero") cerrar();
-      }
-      if (id === "qh-3") pintarTemporada(Math.max(0, Math.min(8, Math.floor(prog * 9))));
-    };
-    const alPedir = () => {
-      if (pedido) return;
-      pedido = true;
-      requestAnimationFrame(() => { pedido = false; alScroll(); });
-    };
-    alScroll();
-    window.addEventListener("scroll", alPedir, { passive: true });
-    return () => window.removeEventListener("scroll", alPedir);
-  }, [aplicarFx, cerrar, pintarTemporada, setEscena]);
-
+  /* La caja cambia de tamaño (la ventana, o el paso de etiquetas a los lados a
+     etiquetas abajo): se vuelve a medir y a encuadrar. */
   useEffect(() => {
     let t: number | undefined;
     const alRedimensionar = () => {
       window.clearTimeout(t);
       t = window.setTimeout(() => {
         refrescarBase();
-        setEscena(escenaActual.current, true);
+        encuadrar(true);
       }, 140);
     };
     window.addEventListener("resize", alRedimensionar);
@@ -587,7 +412,7 @@ function Escenario() {
       window.clearTimeout(t);
       window.removeEventListener("resize", alRedimensionar);
     };
-  }, [refrescarBase, setEscena]);
+  }, [encuadrar, refrescarBase]);
 
   /* ── zoom, arrastre, pellizco ───────────────────────────────────────────── */
 
@@ -689,8 +514,9 @@ function Escenario() {
   const irA = useCallback((v: number) => {
     if (quieto()) {
       V.current = v;
+      refrescarBase();
       pintar();
-      setEscena(escenaActual.current, true);
+      encuadrar(true);
       return;
     }
     if (animV.current !== null) cancelAnimationFrame(animV.current);
@@ -705,11 +531,11 @@ function Escenario() {
         animV.current = requestAnimationFrame(paso);
       } else {
         animV.current = null;
-        setEscena(escenaActual.current, true);
+        encuadrar(true);
       }
     };
     animV.current = requestAnimationFrame(paso);
-  }, [pintar, setEscena]);
+  }, [encuadrar, pintar, refrescarBase]);
 
   const alternar3d = useCallback(() => {
     const yaEn3D = V.current > 0.5;
@@ -780,9 +606,10 @@ function Escenario() {
     return k && INDICE[k] !== undefined ? INDICE[k] : null;
   };
 
-  const piezaActiva = activo && enHero ? PIEZAS[activo.i] : null;
+  const piezaActiva = activo ? PIEZAS[activo.i] : null;
 
   return (
+    <div className="tienda" data-recorrido={recorrido ? "1" : undefined}>
     <div className="stage">
       <div
         className="stage__plan"
@@ -856,55 +683,20 @@ function Escenario() {
 
         <div className="vignette" aria-hidden="true" />
 
-        {/* Las capas de prueba: la cámara las saca sobre el propio plano. */}
-        {conCapas && (
-        <div className="fxlayer" aria-hidden="true">
-          <div className="fxbox glass" id="lp-fxCaras" ref={(el) => { fx.current.fxCaras = el; }}>
-            <b>Una góndola son dos espacios</b>
-            GON-04·A tomada · GON-04·B con 40 % libre. Cada cara se vende aparte.
-          </div>
-          <div className="fxbox glass" id="lp-fxContrato" ref={(el) => { fx.current.fxContrato = el; }}>
-            <div className="ttl">Una sola ficha</div>
-            <div className="row"><span>proveedor</span><b>Bebidas Zafiro</b></div>
-            <div className="row"><span>valor al mes</span><b>$ 1.300.000</b></div>
-            <div className="row"><span>desde</span><b>1 dic 2026</b></div>
-            <div className="row"><span>hasta</span><b>28 feb 2027</b></div>
-            <div className="tot"><span>3 meses · 1 espacio</span><b>$ 3.900.000</b></div>
-          </div>
-          <div className="fxbox glass" id="lp-fxTemporada" ref={(el) => { fx.current.fxTemporada = el; }}>
-            {TEMPORADAS.map((t, i) => (
-              <span key={t} className={i === TEMPORADA_BASE ? "act" : undefined}
-                ref={(el) => { chips.current[i] = el; }}>{t}</span>
+        {/* Los seis casos: una línea desde su etiqueta y un pin sobre el mueble.
+            Decorado (`aria-hidden`): el texto de cada caso está en la lista. */}
+        <div className="pines" aria-hidden="true">
+          <svg className="pines__lineas">
+            {casos.map((c, k) => (
+              <path key={c.n} data-e={c.e} ref={(el) => { lineas.current[k] = el; }} />
             ))}
-          </div>
-          <div className="fxbox glass" id="lp-fxTarifa" ref={(el) => { fx.current.fxTarifa = el; }}>
-            <span className="d">−17 %</span>frente a la tarifa
-          </div>
-          <div className="fxbox glass" id="lp-fxAvisos" ref={(el) => { fx.current.fxAvisos = el; }}>
-            <div className="mails">
-              <div className="mail"><em>el comercial</em> recibe el acuerdo con el valor<span className="tag">1</span></div>
-              <div className="mail"><em>el proveedor</em> recibe la confirmación<span className="tag">2</span></div>
-              <div className="mail"><em>quien monta</em> recibe el aviso, sin valores<span className="tag">3</span></div>
-            </div>
-            <div className="line" />
-            <div className="dots">
-              <div className="dot3"><i /><b>30</b><span>días</span></div>
-              <div className="dot3"><i /><b>15</b><span>días</span></div>
-              <div className="dot3"><i /><b>6</b><span>días</span></div>
-            </div>
-          </div>
-          <div className="fxbox glass" id="lp-fxMontaje" ref={(el) => { fx.current.fxMontaje = el; }}>
-            <div className="scr">
-              <div className="photo" />
-              <div className="meta"><b>CRS-01</b><br />Pasillo central · sede CENTRO</div>
-              <div className="btns"><span className="ok">Lo monté</span><span className="no">No pude</span></div>
-            </div>
-          </div>
+          </svg>
+          {casos.map((c, k) => (
+            <span key={c.n} className="pin" data-e={c.e} ref={(el) => { pines.current[k] = el; }}><b>{c.n}</b></span>
+          ))}
         </div>
-        )}
 
         <div className="hud">
-          <p className="rotulo"><i className="pulse" aria-hidden="true" /> Supermercado de ejemplo · Toca un mueble</p>
           <div className="tools">
             <button className="tool" type="button" aria-label="Alejar" title="Alejar" onClick={() => zoomEn(1 / 1.22)}>
               <svg width="15" height="15" aria-hidden="true"><use href="#lp-i-minus" /></svg>
@@ -913,7 +705,7 @@ function Escenario() {
               <svg width="15" height="15" aria-hidden="true"><use href="#lp-i-plus" /></svg>
             </button>
             <button className="tool" type="button" aria-label="Centrar" title="Centrar"
-              onClick={() => setEscena(escenaActual.current, false)}>
+              onClick={() => encuadrar(false)}>
               <svg width="15" height="15" aria-hidden="true"><use href="#lp-i-target" /></svg><span>Centrar</span>
             </button>
             <button className="tool" type="button" aria-pressed={en3d}
@@ -932,19 +724,7 @@ function Escenario() {
               </button>
             )}
           </div>
-          <div className="legend">
-            <h4>Estado en el periodo</h4>
-            <ul>
-              <li><i className="dot dot--libre" aria-hidden="true" /> Libre todo el periodo <span className="n">7</span></li>
-              <li><i className="dot dot--libera" aria-hidden="true" /> Disponible en parte <span className="n">3</span></li>
-              <li><i className="dot dot--tomado" aria-hidden="true" /> Tomado <span className="n">6</span></li>
-              <li><i className="dot dot--resto" aria-hidden="true" /> Resto de la sala</li>
-            </ul>
-            <p className="foot">Es la misma lectura que tendrás dentro del sistema, con tu propia tienda.</p>
-          </div>
           <p className="help">
-            <span className="mouse">Arrastra para moverte. Ctrl + rueda para acercar. Toca un mueble para ver su ficha.</span>
-            <span className="touch">Desliza para moverte. Pellizca para acercar. Toca un mueble.</span>
             <span className="kb">Flechas para moverte · + y − para acercar · Enter para abrir la ficha del mueble · Esc para cerrarla</span>
           </p>
         </div>
@@ -962,7 +742,7 @@ function Escenario() {
             <div className="escena3d__caja">
               <p>
                 {error3d === "soporte"
-                  ? "Este navegador no puede mostrar la vista 3D. Dentro de RECABRA se puede abrir desde un equipo de escritorio."
+                  ? "Este navegador no puede mostrar la vista 3D. Dentro de RECABRA la puedes abrir desde un computador de escritorio."
                   : "No pudimos abrir la vista 3D en este dispositivo. El plano sigue disponible."}
               </p>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => setError3d(null)}>
@@ -973,16 +753,42 @@ function Escenario() {
         )}
       </div>
     </div>
+    <ListaDeCasos casos={casos} refs={etiquetas} />
+    </div>
+  );
+}
+
+/** Las seis etiquetas. A lo ancho van a los costados de la tienda, cada una
+ *  con su línea hasta el mueble; en pantallas angostas son una lista numerada
+ *  debajo (el número es el mismo del pin). El orden de lectura es 1 → 6. */
+function ListaDeCasos({ casos, refs }: {
+  casos: readonly Caso[];
+  refs?: React.MutableRefObject<Array<HTMLLIElement | null>>;
+}) {
+  return (
+    <ol className="casos" aria-label="Seis casos de ejemplo, numerados sobre la tienda">
+      {casos.map((c, k) => (
+        <li key={c.n} className="caso" data-e={c.e} data-lado={c.lado}
+          style={{ "--y": c.y + "px" } as React.CSSProperties}
+          ref={refs ? (el) => { refs.current[k] = el; } : undefined}>
+          <b className="caso__n" aria-hidden="true">{c.n}</b>
+          <div>
+            <p className="body caso__dolor">{c.dolor}</p>
+            <p className="caso__hace"><span>Con RECABRA</span>{c.hace}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 
 /**
  * Si el plano se cae, la página no se cae con él: aparece el texto de
- * `copy.md` §11.4 con su botón «Reintentar». La leyenda, la nota y la tabla
- * equivalente viven afuera para que la sección siga contando lo mismo.
+ * `copy.md` con su botón «Reintentar», y los seis casos siguen debajo como
+ * lista. La nota y la tabla equivalente viven afuera.
  */
-class Limite extends Component<{ children: ReactNode }, { roto: boolean; intento: number }> {
-  constructor(props: { children: ReactNode }) {
+class Limite extends Component<{ children: ReactNode; casos: readonly Caso[] }, { roto: boolean; intento: number }> {
+  constructor(props: { children: ReactNode; casos: readonly Caso[] }) {
     super(props);
     this.state = { roto: false, intento: 0 };
   }
@@ -994,33 +800,34 @@ class Limite extends Component<{ children: ReactNode }, { roto: boolean; intento
   render() {
     if (this.state.roto) {
       return (
-        <div className="stage">
-          <div className="stage__plan">
-            <div className="plano-error">
-              <p className="body">No pudimos dibujar el plano de ejemplo. El resto de la página funciona igual.</p>
-              <button type="button" className="btn btn--ghost btn--sm"
-                onClick={() => this.setState((s) => ({ roto: false, intento: s.intento + 1 }))}>
-                Reintentar
-              </button>
+        <div className="tienda tienda--rota">
+          <div className="stage">
+            <div className="stage__plan">
+              <div className="plano-error">
+                <p className="body">No pudimos dibujar el plano de ejemplo. El resto de la página funciona igual.</p>
+                <button type="button" className="btn btn--ghost btn--sm"
+                  onClick={() => this.setState((s) => ({ roto: false, intento: s.intento + 1 }))}>
+                  Reintentar
+                </button>
+              </div>
             </div>
           </div>
+          <ListaDeCasos casos={this.props.casos} />
         </div>
       );
     }
-    /* Fragmento y no un `<div>`: el `.stage` tiene que seguir siendo hijo
-       directo de `.film` o el `position:sticky` de la sala deja de pegar. */
     return <Fragment key={this.state.intento}>{this.props.children}</Fragment>;
   }
 }
 
-export default function PlanoIsometrico() {
-  return <Limite><Escenario /></Limite>;
+export default function PlanoIsometrico({ casos }: { casos: readonly Caso[] }) {
+  return <Limite casos={casos}><Escenario casos={casos} /></Limite>;
 }
 
 /** La descripción larga y la tabla equivalente: la lectura sin el dibujo. */
 export function PlanoEnTabla() {
   return (
-    <div className="wrap tabla-tira">
+    <div className="tabla-tira">
       <p className="tiny sr" id="lp-plano-desc">
         Supermercado de ejemplo con dos sedes. En la sede CENTRO hay diez espacios alquilables:
         tres libres, tres disponibles en parte —una punta con dos de sus cinco entrepaños
@@ -1029,7 +836,6 @@ export function PlanoEnTabla() {
         espacio tiene un código, un tipo de mueble, un proveedor de ejemplo y un canon mensual.
         Los datos son inventados.
       </p>
-      <p className="tiny">Los datos del plano son inventados, para mostrar cómo se ve. Ningún supermercado real aparece en esta página.</p>
       <details className="tabla-alt">
         <summary>Los mismos datos del plano, en tabla</summary>
         <div className="tabla-wrap">

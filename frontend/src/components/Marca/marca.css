@@ -1,0 +1,19 @@
+/* El logo de RECABRA (2026-12-01, `Logo.tsx`): el símbolo y el nombre, del
+   archivo del dueño. El contorno y las letras toman `currentColor`: el color
+   lo pone `--marca-tinta` (`tema.css`), azul de la marca en claro y blanco en
+   oscuro. Cada lugar puede esconder el nombre cuando no entra
+   (`.logo-letras { display: none }`, ver `armazon.css`). */
+.logo-recabra {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  color: var(--marca-tinta);
+}
+.logo-recabra .logo-simbolo { flex: none; width: 31px; height: 26px; }
+.logo-recabra .logo-letras { flex: none; width: 92px; height: 13px; }
+
+/* En la pantalla de ingreso va más grande: es el título. */
+.logo-recabra.logo-ingreso { gap: 10px; }
+.logo-recabra.logo-ingreso .logo-simbolo { width: 43px; height: 36px; }
+.logo-recabra.logo-ingreso .logo-letras { width: 127px; height: 18px; }

@@ -4,12 +4,12 @@ tipo: glosario
 titulo: Glosario del alquiler de espacios en supermercados
 h1: Glosario del alquiler de espacios en supermercados
 miga: Glosario
-descripcion: Qué significan canon, tarifa de referencia, punta de góndola, entrepaño, participación, planometría, planograma y los demás términos del alquiler de espacios de exhibición.
-actualizada: 2026-11-23
+descripcion: Qué significan canon, tarifa de referencia, punta de góndola, entrepaño, participación, planometría, planograma, corte propuesto y los demás términos del alquiler de espacios de exhibición.
+actualizada: 2026-12-01
 terminos: qué es una punta de góndola; qué es planometría; diferencia entre planograma y planometría; qué es el canon de un espacio; qué es un entrepaño; glosario trade marketing supermercado
 ---
 
-Este glosario define, en una o dos frases, los términos que se usan al alquilar espacios de exhibición en un supermercado y los que aparecen en las pantallas de RECABRA. Están agrupados por tema.
+Este glosario te define, en una o dos frases, los términos que se usan al alquilar espacios de exhibición en un supermercado y los que vas a ver en las pantallas de RECABRA. Están agrupados por tema.
 
 ## Espacios y muebles
 
@@ -77,7 +77,7 @@ La relación entre el canon de los contratos vigentes y la tarifa de referencia 
 
 ### Contrato por porcentaje de las ventas
 
-Un contrato que no cobra un valor fijo sino un porcentaje de lo que vende el proveedor en ese espacio. Tiene cortes —cada mes o al final— y en cada corte se registran las ventas.
+Un contrato que no cobra un valor fijo sino un porcentaje de lo que vende el proveedor en ese espacio. Tiene cortes —cada mes o al final— y en cada corte se registran las ventas: a mano o, con Siesa o el ERP conectado, a partir del corte propuesto.
 
 ### Participación
 
@@ -115,7 +115,7 @@ La imagen o el PDF de cómo debe quedar armada la exhibición de un contrato. La
 
 ### Planograma
 
-La distribución de una góndola de la casa: qué categoría, marca propia o promoción va en cada parte de la cara. Se publica por versiones y cada versión tiene su guía de montaje.
+La distribución de una góndola de la casa, o de lo que queda libre de un mueble que se vende: qué categoría, marca propia, producto o promoción va en cada parte de la cara, con su porcentaje. Se publica por versiones, cada versión tiene su guía de montaje y quien administra la puede retirar cuando deja de regir.
 
 ### Guía de montaje
 
@@ -136,6 +136,28 @@ La revisión del montaje: la administración compara la foto con la planometría
 ### Mercaderista
 
 La persona que monta la exhibición en la tienda. Puede ser del supermercado o del proveedor. En RECABRA se le llama «quien monta» y no necesita cuenta.
+
+## Conexión con tu sistema
+
+### ERP
+
+El sistema de inventario, ventas o contabilidad del supermercado. RECABRA se conecta con él de dos maneras: el conector Siesa o la API de integración.
+
+### Conector Siesa
+
+La conexión de RECABRA con Siesa Enterprise, por medio de Siesa Hub. RECABRA lee de Siesa los productos y las ventas una vez al día, con las credenciales de un usuario de Siesa Hub que escribe el dueño de la cuenta. Sólo lee: no escribe nada en Siesa. Es del plan pago y se activa a pedido.
+
+### API de integración
+
+La puerta para conectar con RECABRA un sistema que no es Siesa. El ERP manda los productos y las ventas y recoge lo que hay que cobrarle a cada proveedor, con una llave que genera el dueño de la cuenta. Es del plan pago.
+
+### Corte propuesto
+
+El valor de un corte de un contrato por porcentaje de las ventas que RECABRA calcula con las ventas que leyó de Siesa o que mandó el ERP, con la cuenta escrita. No se carga solo: lo revisa y lo guarda una persona.
+
+### Producto compartido
+
+Un producto que el supermercado le compró a más de un proveedor en los últimos doce meses. Con Siesa, no se le cuenta a ningún contrato por porcentaje hasta que el dueño o un administrador decide de quién es.
 
 ## Indicadores
 
@@ -163,7 +185,7 @@ La bandeja de lo que hay que resolver: lo que tiene fecha límite hoy, lo que vi
 
 ### Dueño de la cuenta
 
-Quien registró el supermercado en RECABRA. Invita al equipo, asigna los roles, maneja la suscripción y descarga los datos.
+Quien registró el supermercado en RECABRA. Invita al equipo, asigna los roles, maneja la suscripción y descarga los datos{{CHAT|. Es el único que usa el chat de ayuda|}}.
 
 ### Administrador
 
@@ -181,7 +203,11 @@ El registro de quién hizo qué y cuándo dentro de la cuenta. Se guarda un año
 
 El informe, disponible para el dueño, de qué datos del supermercado toma RECABRA, para qué, y quién de RECABRA los consultó.
 
-### Cuenta de cobro
+{{CHAT|### Chat de ayuda
+
+El botón «Ayuda», dentro de la app, con el que el dueño de la cuenta le escribe a RECABRA sus dudas sobre el servicio o le manda el comprobante de pago. Admite un archivo por mensaje: un PDF o una imagen de hasta 5 MB.
+
+|}}### Cuenta de cobro
 
 El documento con el que RECABRA cobra la suscripción. Se paga por transferencia bancaria.
 

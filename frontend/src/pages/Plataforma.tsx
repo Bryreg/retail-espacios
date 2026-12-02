@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LogoRecabra } from "../components/Marca/Logo";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import {
@@ -588,7 +589,7 @@ export default function Plataforma() {
     <div className="plat plat-pagina">
       <header className="plat-barra">
         <div className="plat-marca">
-          RECABRA <span>· Plataforma</span>
+          <LogoRecabra /> <span>· Plataforma</span>
         </div>
         <div className="plat-ctrl">
           <label htmlFor="plat-periodo">Periodo</label>

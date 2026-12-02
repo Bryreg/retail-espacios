@@ -9,7 +9,7 @@ import { conSesion, entrar, gondola, plano, sedeUnica, sesionEnElNavegador } fro
 
 test("la portada abre el ingreso, se entra al Inicio y se sale", async ({ page, request }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Recabra cada metro");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Todo lo que se exhibe en tu supermercado");
   await page.getByRole("link", { name: "Ya tengo cuenta" }).first().click();
   // Sin Firebase en este servidor: lo dice, en vez de quedar en blanco.
   await expect(page.getByText(/El ingreso no está configurado en este servidor/)).toBeVisible();
@@ -24,7 +24,7 @@ test("la portada abre el ingreso, se entra al Inicio y se sale", async ({ page, 
 
   await page.getByRole("button", { name: /Galerías/ }).click();
   await page.getByRole("menuitem", { name: "Cerrar sesión" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Recabra cada metro");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Todo lo que se exhibe en tu supermercado");
   // «Salir» de verdad: el token ya no abre nada (P2-2).
   await expect.poll(async () => (await request.get("/api/layout/settings", { headers: conSesion(admin) })).status()).toBe(401);
 });

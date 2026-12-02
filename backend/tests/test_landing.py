@@ -78,7 +78,7 @@ def test_la_plantilla_declara_el_seo_de_la_landing():
     disco de alguien no puede hacer pasar ni fallar esta comprobación.
     """
     plantilla = (Path(__file__).resolve().parents[2] / "frontend" / "index.html").read_text("utf-8")
-    assert "<title>RECABRA — Espacios comerciales de tu supermercado</title>" in plantilla
+    assert "<title>RECABRA — Alquiler de espacios y planogramas de supermercado</title>" in plantilla
     assert 'name="description"' in plantilla
     assert 'property="og:title"' in plantilla
     assert 'property="og:description"' in plantilla

@@ -20,6 +20,10 @@ export interface Publico {
   /** La integración con el ERP encendida en el build (2026-11-26): sólo
    *  entonces la portada dice que el plan pago la trae. */
   integracion: boolean;
+  /** El chat de servicio al cliente encendido en el build (2026-12-01): sólo
+   *  entonces la portada anuncia la ayuda dentro de la app. La MISMA variable
+   *  que lee la app (`CHAT_DE_SERVICIO`); apagado, no existe y no se promete. */
+  chat: boolean;
   correoContacto: string;
   razonSocial: string;
   nit: string;
@@ -32,7 +36,7 @@ export interface Publico {
 declare const __RECABRA_PUBLICO__: Publico | undefined;
 
 const POR_DEFECTO: Publico = {
-  precio: "", precioUnidad: "", precioEnLinea: "", integracion: false, correoContacto: "", razonSocial: "", nit: "", ciudad: "",
+  precio: "", precioUnidad: "", precioEnLinea: "", integracion: false, chat: false, correoContacto: "", razonSocial: "", nit: "", ciudad: "",
   correoDatos: "", video: null,
 };
 

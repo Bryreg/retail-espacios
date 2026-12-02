@@ -112,7 +112,8 @@ html[data-tema="oscuro"] .plat {
   border-bottom: var(--hair) solid var(--line);
   flex-shrink: 0;
 }
-.plat-marca { display: flex; align-items: baseline; gap: var(--s2); font-weight: 700; letter-spacing: -0.01em; }
+.plat-marca { display: flex; align-items: center; gap: var(--s2); font-weight: 700; letter-spacing: -0.01em; }
+/* El logo (2026-12-01, `components/Marca/Logo.tsx`): antes, la palabra «RECABRA». */
 .plat-marca span { font-weight: 400; color: var(--ink-3); font-size: var(--t-xs); }
 .plat-barra .sep { flex: 1; }
 .plat-ctrl { display: flex; align-items: center; gap: var(--s2); }
