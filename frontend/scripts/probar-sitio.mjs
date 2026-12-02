@@ -114,7 +114,7 @@ function revisarSitio(s, rotulo, sitio) {
       assert.ok(/<main[\s>]/.test(h) && /<footer[\s>]/.test(h), `${ruta}: sin <main> o sin pie`);
     }
     // Una frase de cada fuente, tal como quedó en el HTML (sin ejecutar nada).
-    assert.ok(sinEtiquetas(html("/")).includes("Recabra cada metro."));
+    assert.ok(sinEtiquetas(html("/")).includes("Todo lo que se exhibe en tu supermercado, en un solo plano."));
     assert.ok(sinEtiquetas(html("/que-es-recabra")).includes("RECABRA es un sistema en línea con el que administras y vendes"));
     assert.ok(sinEtiquetas(html("/como-funciona")).includes("Paso 6 · Montaje con foto y verificación"));
     assert.ok(sinEtiquetas(html("/guia/espacios-de-exhibicion-en-supermercados")).includes("Tres formas de vender un espacio"));
@@ -203,17 +203,17 @@ function revisarSitio(s, rotulo, sitio) {
     const p = s.leer("index.html");
     assert.match(p, /<html lang="es-CO" class="lp-activa" data-lp-tema="oscuro" data-pagina="portada">/);
     assert.match(p, /<div id="root"><div class="lp"/, "la raíz no trae la portada dibujada");
-    assert.match(p, /<section class="panel panel--hero is-in"/, "el titular tiene que llegar visible, sin esperar al script");
+    assert.match(p, /<section class="hero" id="top"><div class="wrap"><p class="eti">[^<]*<\/p><h1>Todo lo que se exhibe/, "el titular tiene que llegar visible, sin esperar al script");
     const arranque = p.indexOf("/assets/arranque-");
     assert.ok(arranque > 0 && arranque < p.indexOf('rel="stylesheet"'), "el arranque va antes que los estilos, en el <head>");
     assert.ok(/<script src="\/assets\/arranque-[0-9a-f]{8}\.js"><\/script>/.test(p), "el arranque no es un script propio con hash");
     assert.ok(p.includes('<script type="module" crossorigin src="/assets/index-') , "la portada perdió el script de la aplicación");
-    assert.ok(p.includes("<noscript><style>"), "sin JavaScript las secciones quedarían invisibles");
+    assert.ok(p.includes("<noscript><style>.lp .tienda{height:auto!important}.lp .tienda .stage{display:none!important}"), "sin JavaScript quedaría la caja vacía del plano");
     assert.ok(s.existe((/\/(assets\/arranque-[0-9a-f]{8}\.js)/.exec(p))[1]));
 
     const c = s.leer("publico/app.html");
     assert.match(c, /<div id="root"><\/div>/, "el cascarón de la app tiene que llegar vacío");
-    assert.ok(!c.includes("Recabra cada metro"), "el cascarón trae la portada");
+    assert.ok(!c.includes("Todo lo que se exhibe"), "el cascarón trae la portada");
     assert.ok(!c.includes('rel="canonical"') && !c.includes("application/ld+json") && !c.includes("og:url"));
     assert.ok(!c.includes("arranque-"), "el cascarón no necesita el arranque de la portada");
     assert.ok(c.includes('<script type="module" crossorigin src="/assets/index-'));
@@ -311,8 +311,8 @@ function revisarSitio(s, rotulo, sitio) {
       assert.ok(md.includes(`Dirección: ${sitio}${ruta}`), `${ruta}.md no dice su dirección`);
       assert.ok(!/\]\(\/[a-z]/.test(md), `${ruta}.md tiene enlaces relativos: fuera del sitio no llevan a nada`);
     }
-    assert.ok(completo.includes("Recabra cada metro.") || completo.includes("Qué mueble está libre"), "llms-full.txt no trae la portada");
-    assert.ok(completo.includes("Registra el contrato sobre el mueble"));
+    assert.ok(completo.includes("Lo que alquilas a proveedores y lo que surtes tú") && completo.includes("## Con qué lo resuelve"), "llms-full.txt no trae la portada");
+    assert.ok(completo.includes("Vende cada espacio"));
   });
 
   prueba(`${rotulo}: español neutro en todo lo público, y sin [COMPLETAR] fuera del pie legal`, () => {
@@ -553,11 +553,16 @@ prueba("generar dos veces da lo mismo (el segundo parte del cascarón, no de la 
 
 prueba("la portada en Markdown trae los títulos y los cuerpos, sin las maquetas", () => {
   const md = portadaEnMarkdown(base.leer("index.html"));
-  assert.match(md, /^# Recabra cada metro\./);
-  for (const t of ["## Funciones", "### Registra el contrato sobre el mueble", "### Planogramas para lo que no se alquila",
-    "## Conexión con tu sistema", "### Se conecta con Siesa y con el ERP de tu supermercado", "## Planes y precio", "## Empieza por una sede"]) assert.ok(md.includes(t), t);
-  assert.ok(md.includes("- **Ocupación**: 35 %"));
-  assert.ok(!md.includes("PUN-02·EN2") && !md.includes("<"), "se colaron las maquetas o una etiqueta");
+  assert.match(md, /^# Todo lo que se exhibe en tu supermercado, en un solo plano\./);
+  for (const t of ["## Lo que pasa cuando los espacios se llevan de memoria", "### Contratos que se vencen solos",
+    "## Con qué lo resuelve", "### Vende cada espacio", "### Planifica lo que no alquilas",
+    "### Cobra por ventas con los datos de tu sistema (A pedido)", "## Empiezas gratis. Pagas cuando vas a vender.",
+    "## Empieza por una sede"]) assert.ok(md.includes(t), t);
+  // Los seis casos del hero y lo que RECABRA hace con cada dolor, con su puntuación.
+  assert.ok(md.includes("Se vendió por debajo de la tarifa y nadie lo notó.\n\nCon RECABRA: Deja a la vista la diferencia con tu tarifa."));
+  assert.ok(md.includes("Con RECABRA: Avisos antes de vencer y «Renovar» con los mismos datos."));
+  // Los dibujos de los servicios son decoración: sus cifras de ejemplo no van.
+  assert.ok(!md.includes("Bebidas Zafiro") && !md.includes("$ 3.900.000") && !md.includes("<"), "se colaron los dibujos o una etiqueta");
 });
 
 /* ── con todas las variables: el dominio propio, el precio, la verificación ─ */

@@ -43,7 +43,7 @@ const RAIZ = resolve(AQUI, "..", "..");
 /** Cuándo se tocó por última vez el TEXTO de la portada. Va al sitemap: se
  *  cambia a mano con el copy, no con cada build (un `lastmod` que cambia solo
  *  le enseña a los buscadores a no creerle). */
-export const PORTADA_ACTUALIZADA = "2026-12-01";
+export const PORTADA_ACTUALIZADA = "2026-12-02";
 
 export const PORTADA = {
   ruta: "/",
@@ -140,8 +140,9 @@ export function sitemapXml(c, entradas, videoObj) {
 
 /* ── la portada en Markdown ──────────────────────────────────────────────────
    Para `llms-full.txt` y `/index.md`. Se saca del HTML ya dibujado, por la
-   clase de cada elemento: títulos, bajadas y cuerpos; las maquetas y las cifras
-   de ejemplo (que son decoración) quedan afuera. */
+   clase de cada elemento: títulos, bajadas, cuerpos y los seis casos del hero;
+   los dibujos de los servicios y sus cifras de ejemplo (que son decoración)
+   quedan afuera. */
 const sinEtiquetas = (h) => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
   .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
@@ -150,21 +151,25 @@ export function portadaEnMarkdown(html) {
   const salida = [];
   const patron = /<(h1|h2|h3|p|span)((?:\s[^>]*)?)>([\s\S]*?)<\/\1>/g;
   let m;
+  let rotulo = "";
   while ((m = patron.exec(cuerpo))) {
     const [, etiqueta, atributos, adentro] = m;
     const clase = (/class="([^"]*)"/.exec(atributos) || [])[1] || "";
     const tiene = (c) => clase.split(/\s+/).includes(c);
-    const texto = sinEtiquetas(adentro);
+    /* El rótulo «Con RECABRA» y la marca «A pedido» van pegados al texto en el
+       HTML (los separa el CSS): acá se les pone la puntuación que falta. */
+    const texto = sinEtiquetas(adentro
+      .replace(/<span class="ped">([^<]*)<\/span>/, "($1)")
+      .replace(/^<span>(Con RECABRA)<\/span>/, "$1: "));
     if (!texto) continue;
     if (etiqueta === "h1") salida.push(`# ${texto}`);
     else if (etiqueta === "h2") salida.push(`## ${texto}`);
     else if (etiqueta === "h3") salida.push(`### ${texto}`);
-    else if (etiqueta === "span" && tiene("rtab__k")) salida.push(`### ${texto}`);
-    else if (etiqueta === "span" && tiene("rtab__t")) salida.push(`**${texto}**`);
-    else if (etiqueta === "span" && tiene("rtab__d")) salida.push(texto);
-    else if (etiqueta === "span" && tiene("rrow__k")) salida.push(`- **${texto}**`);
-    else if (etiqueta === "span" && tiene("rrow__v")) salida[salida.length - 1] += `: ${texto}`;
-    else if (etiqueta === "p" && ["lead", "body", "card__foot", "estado__t", "precio__tag"].some(tiene)) salida.push(texto);
+    else if (etiqueta === "span" && tiene("con__rot")) rotulo = texto + ": ";
+    else if (etiqueta === "p" && ["lead", "body", "frase", "caso__hace", "estado__t", "precio__tag"].some(tiene)) {
+      salida.push(rotulo + texto);
+      rotulo = "";
+    }
   }
   return salida.join("\n\n").replace(/(\n- \*\*[^\n]*)\n\n(?=- \*\*)/g, "$1\n") + "\n";
 }
@@ -397,7 +402,9 @@ export async function generarSitio(o = {}) {
   /* 6 · la portada */
   const grafoPortada = E.grafo([...base, E.aplicacion(c), E.pagina(c, PORTADA, true), videoObj]);
   estructurados["/"] = grafoPortada;
-  const sinScript = `<noscript><style>.lp .rv,.lp .card,.lp .card__demo,.lp .timeline,.lp .panel,.lp .reco,.lp .trust__it{opacity:1!important;transform:none!important}</style></noscript>`;
+  /* Sin JavaScript el plano no se dibuja: se quita su caja vacía y los seis
+     casos quedan como lista, que es lo que cuentan. */
+  const sinScript = `<noscript><style>.lp .tienda{height:auto!important}.lp .tienda .stage{display:none!important}.lp .casos{position:static!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.lp .caso{position:static!important;width:auto!important}</style></noscript>`;
   const portadaHtml = `<!doctype html>
 <html lang="es-CO" class="lp-activa" data-lp-tema="oscuro" data-pagina="portada">
   <head>

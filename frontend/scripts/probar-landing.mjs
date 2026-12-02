@@ -20,6 +20,11 @@
  * También se verifica que three.js siga entrando SÓLO por el `import()`
  * perezoso de «Ver en 3D» — la spec pide que el bundle inicial de `/` no lo
  * lleve. La separación real del chunk la confirma el build del Verificador.
+ *
+ * 2026-12-02: la página es «La tienda explicada» (el dibujo aprobado está en
+ * `features/landing/outputs/opciones/F-tienda-explicada/`). Las pruebas del
+ * texto se reescribieron para ese dibujo; las de datos, privacidad, voseo,
+ * accesibilidad y CSS son las mismas.
  */
 import assert from "node:assert/strict";
 import { build } from "esbuild";
@@ -175,11 +180,15 @@ console.log("\nlanding · la página se dibuja con el copy");
 
 const contiene = (t) => assert.ok(html.includes(t), `falta en la página: «${t.slice(0, 60)}»`);
 
-prueba("el titular, la frase de qué es y el problema que resuelve", () => {
-  contiene("Recabra cada metro.");
-  contiene("Qué mueble está");
-  contiene("RECABRA es el sistema con el que administras y vendes los espacios de exhibición");
-  contiene("deja de ser administrable.");
+prueba("el titular dice qué es —alquiler y planogramas— y da paso al dolor", () => {
+  contiene("Todo lo que se exhibe en tu supermercado, en un solo plano.");
+  contiene("Para supermercados · alquiler de espacios y planogramas");
+  contiene("Lo que alquilas a proveedores y lo que surtes tú");
+  contiene("en una hoja de cálculo y en la memoria de una persona");
+  contiene("Que ningún espacio de tu tienda");
+  // El titular afirma: no es una pregunta (decisión del dueño, 2026-12-02).
+  const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)[1];
+  assert.ok(!/[¿?]/.test(h1), "el titular volvió a ser una pregunta");
 });
 
 prueba("los dos CTA apuntan al login, y el de registro al ancla", () => {
@@ -189,53 +198,100 @@ prueba("los dos CTA apuntan al login, y el de registro al ancla", () => {
   contiene("Ya tengo cuenta");
 });
 
-prueba("las siete funciones, con la cuenta del contrato verificada", () => {
-  contiene("El inventario como plano, no como lista de códigos");
-  contiene("Registra el contrato sobre el mueble");
-  contiene("Disponibilidad por fechas y por temporada");
-  contiene("Tarifa de referencia y desviación");
-  contiene("Avisos automáticos por correo");
-  contiene("Montaje confirmado con foto y verificado");
-  contiene("Planogramas para lo que no se alquila");
-  contiene("Siete funciones sobre el plano, todas en operación.");
-  contiene("07 <b>/</b> 07");
-  assert.ok(!html.includes("/</b> 06"), "quedó una tarjeta numerada «de 06»");
+prueba("los siete servicios, cada uno con su dibujo y las cuentas bien hechas", () => {
+  ["Dibuja tu tienda", "Vende cada espacio", "Todos quedan avisados", "Que quede montado",
+    "Planifica lo que no alquilas", "Mide lo que entra", "Cobra por ventas con los datos de tu sistema"]
+    .forEach((t) => contiene(`<h3>${t}`));
+  ["01 · El plano", "02 · Los contratos", "03 · Los avisos", "04 · El montaje", "05 · Los planogramas",
+    "06 · Los indicadores", "07 · La conexión"].forEach(contiene);
+  assert.equal((html.match(/class="tj__n"/g) || []).length, 7, "tienen que ser siete servicios");
   // El valor es mensual y el total es el valor por los meses: 1.300.000 × 3.
   contiene("$ 1.300.000");
   contiene("$ 3.900.000");
   contiene("3 meses");
+  // El corte: 4.200.000 − 200.000 = 4.000.000, y el 5 % son 200.000.
+  contiene("$ 4.200.000");
+  contiene("− $ 200.000");
+  contiene("$ 4.000.000");
+  contiene("× 5 % = a cobrar");
+  assert.equal(4200000 - 200000, 4000000);
+  assert.equal(4000000 * 0.05, 200000);
+  // La cara del planograma suma 100 %, y la ocupación es la cuenta que dice.
+  assert.equal(40 + 35 + 25, 100);
+  contiene("8 de 23 espacios con contrato");
+  assert.equal(Math.round((8 / 23) * 100), 35);
 });
 
-prueba("los tres perfiles y las tres etapas para empezar", () => {
-  contiene("Tres perfiles, tres vistas distintas del mismo sistema");
-  contiene("Crea la cuenta y el supermercado");
-  contiene("Dibuja el plano de cada sede");
-  contiene("Vende sobre el plano");
+prueba("los dibujos de los servicios son dibujos: ni capturas ni imágenes", () => {
+  assert.ok(!/<img\b/.test(html), "la portada trae una imagen");
+  assert.ok(!/url\(/.test(leer("landing.css").replace(/\/\*[\s\S]*?\*\//g, "")), "landing.css trae un url()");
+  // Cada artefacto es decorado: lo que dice ya lo dice el texto de su tarjeta.
+  const artes = html.match(/<div class="art"[^>]*>/g) || [];
+  assert.equal(artes.length, 7);
+  artes.forEach((a) => assert.ok(a.includes('aria-hidden="true"'), "un artefacto quedó a la vista del lector de pantalla"));
+});
+
+prueba("los seis casos del hero: numerados 1 → 6 y colgados de muebles que existen", () => {
+  const casos = [...html.matchAll(/<li class="caso" data-e="(\w+)" data-lado="([id])"[^>]*>\s*<b class="caso__n"[^>]*>(\d)<\/b>/g)];
+  assert.deepEqual(casos.map((m) => +m[3]), [1, 2, 3, 4, 5, 6]);
+  // Tres a cada lado, en orden: 1-2-3 a la izquierda y 4-5-6 a la derecha (dueño, 2026-12-02).
+  assert.deepEqual(casos.map((m) => m[2]).join(""), "iiiddd");
+  // Cada caso dice su dolor y lo que RECABRA hace: el número y el color nunca van solos.
+  assert.equal((html.match(/class="body caso__dolor"/g) || []).length, 6);
+  assert.equal((html.match(/<span>Con RECABRA<\/span>/g) || []).length, 6);
+  // Los muebles de los que cuelgan están en `datos.ts`, en la sede CENTRO, y el
+  // color del número es el estado de ese mueble.
+  const fuente = leer("Landing.tsx");
+  const llaves = [...fuente.matchAll(/llave: "([^"]+)", e: "(\w+)"/g)];
+  assert.equal(llaves.length, 6);
+  llaves.forEach(([, llave, e]) => {
+    const pieza = D.PIEZAS.find((x) => x.llave === llave);
+    assert.ok(pieza, `el caso cuelga de un mueble que no existe: ${llave}`);
+    assert.equal(pieza.sede, "CENTRO");
+    assert.equal(pieza.e, e, `${llave}: el caso lo pinta de «${e}» y el mueble es «${pieza.e}»`);
+  });
+});
+
+prueba("el problema: seis dolores, cada uno con lo que RECABRA hace", () => {
+  contiene("Lo que pasa cuando los espacios se llevan de memoria");
+  ["Espacios vacíos que nadie ofrece", "Contratos que se vencen solos", "Precios sin control",
+    "Lo vendido no se comprueba", "Lo de la casa, cada tienda a su manera", "Todo depende de una persona"]
+    .forEach((t) => contiene(`<h3>${t}</h3>`));
+  assert.equal((html.match(/class="con__rot"/g) || []).length, 6);
+});
+
+/* Lo que el dibujo aprobado NO trae (2026-12-02): si vuelve, alguien pegó la
+   página vieja encima. */
+prueba("lo que se quitó con «La tienda explicada» no volvió", () => {
+  ["Recabra cada metro", "Tres perfiles, tres vistas", 'id="para-quien"', 'id="como-se-usa"', 'id="conexion"',
+    "Cómo empiezas", "Siete funciones sobre el plano", 'data-scene=', "rail__live", "rail__prog"]
+    .forEach((f) => assert.ok(!html.includes(f), `volvió a la portada: «${f}»`));
+  ["#problema", "#servicios", "#precio"].forEach((a) => {
+    contiene(`href="${a}"`);
+    contiene(`id="${a.slice(1)}"`);
+  });
 });
 
 /* Lo que la portada dice tiene que ser cierto HOY. Cada frase de acá es una
    afirmación que antes estaba mal y se corrigió el 2026-11-23: si vuelve la
    vieja, la página vuelve a mentir. */
 prueba("la portada cuenta el producto de hoy, con los nombres de hoy", () => {
-  // Los módulos se llaman así ahora; «Vender», «Supervisar» y «Editor 3D» no existen.
-  ["Indicadores", "Montajes", "Pendientes"].forEach(contiene);
+  // «Vender», «Supervisar» y «Editor 3D» no existen.
   ["Supervisar", "Editor 3D", "modo Vender", "el tablero"].forEach((viejo) =>
     assert.ok(!html.includes(viejo), `la portada nombra «${viejo}», que ya no existe`));
-  // El aviso de montaje NO sale al guardar: espera la imagen de cómo debe quedar.
+  // Al guardar no salen «tres correos»: el de montaje espera la planometría.
   assert.ok(!html.includes("se envían tres correos"), "al guardar no salen tres correos: el de montaje espera la planometría");
-  contiene("cuando el espacio ya tiene cargada la");
   // La pantalla de quien monta dice «Lo monté», no «Montado».
   contiene("Lo monté");
   assert.ok(!html.includes(">Montado<") && !html.includes("«Montado»"), "el botón se llama «Lo monté»");
+  // Quien monta no ve ningún valor.
+  contiene("sin contraseña y sin ningún valor");
   // Lo que antes no existía y hoy sí.
   contiene("por entrepaños o por porcentaje de una cara");
   contiene("porcentaje de las ventas");
-  contiene("reservar hasta una fecha");
   contiene("planogramas");
-  contiene("historial de contratos");
-  contiene("mapa de oportunidades");
-  // Códigos y fechas con el formato de la aplicación.
-  contiene("PUN-02·EN2");
+  contiene("guía de montaje numerada");
+  // Fechas con el formato de la aplicación.
   contiene("1 dic 2026");
 });
 
@@ -247,24 +303,19 @@ prueba("la portada cuenta el producto de hoy, con los nombres de hoy", () => {
    `CHAT_DE_SERVICIO` encendido en el build (sin variables, como corre esto,
    no aparece; encendido lo prueba `probar-sitio.mjs`). */
 prueba("planogramas, la conexión con Siesa o el ERP y el chat: lo que se puede decir", () => {
-  contiene('data-scene="qh-7"');
-  contiene("guía de montaje numerada, sin precios");
-  contiene("guardarlo y publicarlo, del plan pago");
-  contiene("Se conecta con Siesa y con el ERP de tu supermercado");
-  contiene("Sólo lee: no escribe nada en Siesa.");
-  contiene("tú la revisas y la guardas. Nada se carga solo.");
-  contiene("no se le cuenta a ninguno");
-  contiene("Se activa a pedido");
-  contiene('href="#conexion"');
-  // El párrafo «Además» ya no repite lo que tiene tarjeta propia.
-  assert.ok(!/Además: planogramas/.test(html), "el «Además» repite los planogramas, que ya tienen tarjeta");
+  contiene("Planifica lo que no alquilas");
+  // La conexión se ofrece «a pedido» (el conector Siesa está apagado), propone
+  // y no carga nada sola: el corte lo revisa y lo guarda una persona.
+  contiene('<span class="ped">A pedido</span>');
+  contiene("Con Siesa o con tu ERP, RECABRA te propone el corte");
+  contiene("Tú lo revisas y lo guardas.");
   // Lo que NO existe o no se prometió.
-  ["registra los cobros en Siesa", "en tiempo real", "respuesta inmediata", "SAP", "World Office", "todo el equipo puede escribir"]
+  ["registra los cobros en Siesa", "en tiempo real", "respuesta inmediata", "SAP", "World Office", "todo el equipo puede escribir",
+    "se carga solo", "automáticamente a Siesa"]
     .forEach((f) => assert.ok(!html.includes(f), `la portada promete «${f}»`));
   assert.ok(!/Siesa[^.]*ya (est[áa] )?funciona/i.test(html), "la portada da el conector Siesa por funcionando");
   // Sin `CHAT_DE_SERVICIO` en el build, el chat no se anuncia.
-  assert.ok(!html.includes("Chat de ayuda dentro de la app"), "el chat se anuncia sin estar encendido");
-  assert.ok(!html.includes("y la ayuda dentro de la app"), "la intro de Funciones nombra la ayuda sin chat");
+  assert.ok(!/chat/i.test(html.replace(/<[^>]+>/g, " ")), "el chat se anuncia sin estar encendido");
 });
 
 /* La portada le habla al lector de «tú» (decisión del dueño, 2026-12-01). Se
@@ -353,18 +404,27 @@ prueba("el enlace a la política sobrevive en el pie, que es su único lugar", (
     "el pie perdió el enlace a la Política de Tratamiento de Datos");
 });
 
-prueba("el plano se rotula como ejemplo, en texto visible", () => {
-  contiene("Supermercado de ejemplo · Toca un mueble");
-  contiene("Los datos del plano son ilustrativos");
+prueba("la tienda y cada dibujo se rotulan como ejemplo, en texto visible", () => {
+  contiene("La tienda del dibujo y sus casos son un ejemplo: no son de ningún cliente.");
   contiene("El plano de esta página corresponde a un supermercado ficticio");
+  // Todo artefacto con plata, proveedor o cifras lleva su rótulo «ejemplo».
+  assert.equal((html.match(/<i>ejemplo<\/i>/g) || []).length, 4);
+  for (const rot of ["PUN-01 · Punta de góndola", "GON-08 · cara A", "Sede CENTRO · diciembre", "Corte propuesto · según Siesa"]) {
+    contiene(`<div class="art__rot"><span>${rot}</span><i>ejemplo</i></div>`);
+  }
 });
 
-prueba("la leyenda escribe los cuatro estados: el color nunca va solo", () => {
+prueba("el color nunca va solo: cada mueble dice su estado con palabras", () => {
+  // En la tabla equivalente y en el nombre accesible de cada mueble del plano.
   contiene("Libre todo el periodo");
   contiene("Disponible en parte");
-  assert.ok(!html.includes("Se libera en el periodo"), "la leyenda volvió a decir «Se libera en el periodo»");
-  contiene(">Tomado<");
-  contiene("Resto de la sala");
+  assert.ok(!html.includes("Se libera en el periodo"), "volvió «Se libera en el periodo»");
+  contiene("<td>Tomado</td>");
+  D.ALQUILABLES.forEach((p) =>
+    contiene(`aria-label="${p.code}, ${p.tipo}, sede ${p.sede}, ${D.ETIQUETA[p.e]}"`));
+  contiene("verde libre, ámbar disponible en parte, rojo tomado");
+  // La cara del planograma no depende del color: número, nombre y porcentaje.
+  contiene('<span class="c1"><b>1</b><u>Marca propia</u><em>40 %</em></span>');
 });
 
 prueba("la tabla equivalente trae los 16 espacios, con sus seis columnas", () => {
