@@ -4,7 +4,17 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-01 (tercera): **la página pública habla de «tú» y anuncia tres
+Última actualización: 2026-12-02: **la portada es «La tienda explicada»**, el dibujo que el dueño
+aprobó ese día. Empieza por el dolor —qué pasa cuando los espacios de una tienda se llevan en una
+hoja de cálculo— y lo muestra sobre la tienda viva del hero, con seis casos numerados colgados de
+muebles de verdad; siguen el problema en seis tarjetas, los siete servicios (cada uno con su dibujo
+en CSS/SVG, sin capturas), los planes y el cierre. El titular ya no es el slogan: dice qué es el
+producto, alquiler y planogramas («Todo lo que se exhibe en tu supermercado, en un solo plano.»).
+**Reemplaza a la dirección E**: se fueron la cámara guiada por el scroll, «Para quién», «Cómo se
+arranca» y el bloque aparte de la conexión (quedó como servicio 07, «a pedido»). Ver *La portada
+«La tienda explicada» (2026-12-02)*.
+
+Antes, el 2026-12-01 (tercera): **la página pública habla de «tú» y anuncia tres
 funciones nuevas** (decisión del dueño). La portada, las seis páginas de contenido, los metadatos,
 los datos estructurados y `llms.txt` pasan del impersonal («se dibuja», «se registra») a «tú»
 («Dibuja el plano de cada sede», «Registra el contrato sobre el mueble»). Las tres funciones:
@@ -2192,6 +2202,88 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### La portada «La tienda explicada» (2026-12-02)
+
+**Qué es.** La portada pública (`/` sin sesión) se rehízo sobre un dibujo que el dueño aprobó
+(«Aprobado, prográmalo»). El dibujo está guardado en
+`features/landing/outputs/opciones/F-tienda-explicada/` (HTML, imagen y un README con el porqué) y
+el texto, palabra por palabra, en `features/landing/outputs/copy.md`.
+
+**Por qué.** Con la dirección E la página contaba funciones con una cámara que el scroll movía sobre
+el plano; al dueño le preocupaba que quien llegara no entendiera **de qué va el negocio ni por qué
+comprar**. Se dibujaron cinco tipos de página (skill `ui-ux-pro-max`) y eligió «la tienda
+explicada»; después pidió que contara el dolor, los números en orden, los servicios dibujados en el
+estilo de la página (no capturas de la app) y un titular que afirmara y cubriera las dos mitades del
+producto: el alquiler y los planogramas de lo que es de la casa. **Regla que salió de acá: primero
+el dibujo, después el código** (`CLAUDE.md`).
+
+**Cómo quedó la página**, de arriba abajo:
+
+- **Barra**: `El problema` · `Servicios` · `Planes`, el botón claro/oscuro, `Ya tengo cuenta` y
+  `Crear mi cuenta`. Es la misma barra de las páginas de contenido (`scripts/sitio/marco.mjs`), que
+  dejó de ser una píldora.
+- **Hero** (`#top`): línea de arriba, el H1, el subtítulo, la frase que da paso a la tienda, **la
+  tienda con los seis casos**, la nota de «ejemplo», la tabla equivalente (plegada), la frase
+  amarilla y los dos botones.
+- **El problema** (`#problema`): seis dolores, cada uno con su «Con RECABRA».
+- **Servicios** (`#servicios`): siete tarjetas en bento, cada una con su artefacto (`.art`): el
+  plano en 2D y 3D, la ficha del contrato, los tres correos y la línea de avisos, el teléfono de
+  quien monta, la cara repartida del planograma, tres indicadores y la cuenta del corte. Son
+  dibujos en CSS/SVG, `aria-hidden`, con datos inventados y el rótulo «ejemplo». Con
+  `CHAT_DE_SERVICIO` encendido en el build aparece una línea del chat de ayuda debajo.
+- **Planes** (`#precio`): gratis y pago. **El valor sigue saliendo del build** (`PUBLICO`,
+  `entorno.ts`): no hay precios escritos a mano. Las condiciones de pago y de mora van en letra
+  pequeña bajo las dos tarjetas, con la redacción de antes.
+- **Cierre** amarillo y el **pie** de siempre (columnas de enlaces y bloque legal; `#guias` es
+  ahora la columna «Guías» del pie, que es adonde apuntan las migas de las páginas de contenido).
+
+**La tienda del hero** (`PlanoIsometrico.tsx`) es el plano vivo de antes, quieto en su caja:
+
+- Recibe los casos (`CASOS`, en `Landing.tsx`): número, mueble (`SEDE/CODE` de `datos.ts`), estado
+  (el color), lado y altura de la etiqueta. `probar-landing.mjs` comprueba que cada mueble exista y
+  que el color del caso sea el estado del mueble.
+- **A lo ancho (≥ 1160 px)** la caja mide 660 px, el plano ocupa el centro y las etiquetas van a
+  los costados (1-2-3 a la izquierda, 4-5-6 a la derecha), cada una con una línea punteada hasta su
+  mueble. **Más angosto**, el plano va arriba con el número sobre cada mueble y las seis etiquetas
+  en lista debajo (3, 2 o 1 columna). **Sin JavaScript** el plano no se dibuja: un `<noscript>`
+  quita su caja y deja la lista.
+- Los pines y las líneas se ubican a mano en el mismo cuadro en que se mueve la cámara
+  (`ubicarPines`, dentro de `aplicar`): siguen al mueble al acercar, arrastrar o pasar a 3D. Las
+  etiquetas se miden del CSS (`medirEtiquetas`): si están `position: absolute`, van a los lados.
+- Quedó de la E: tocar o enfocar un mueble abre su ficha, el teclado (flechas, + y −, Enter, Esc),
+  acercar, arrastrar, «Centrar» y «Ver en 3D» con el recorrido en three.js (que sigue entrando sólo
+  bajo demanda, en su propio pedazo). Los botones van en una fila discreta bajo la tienda.
+- Se fue: la cámara guiada por el scroll, las escenas (`ESC`), las capas de prueba (`fx*`), la
+  leyenda, el rótulo «Toca un mueble», la ficha que se abría sola y `Miniaturas.tsx`.
+
+**Lo que se quitó de la página**: «Para quién» (los tres perfiles), «Cómo se arranca», el bloque
+aparte «Conexión con tu sistema» (con sus detalles: «sólo lee», los dos caminos, el producto con
+más de un proveedor; siguen en `/como-funciona`, el glosario y las preguntas frecuentes), la sección
+grande «Guías y respuestas» (los enlaces siguen en el pie), los contadores y la barra de progreso de
+la barra, las microdemos que respondían al clic y el revelado al bajar. La página casi no se mueve:
+el plano entra con un acercamiento corto y nada más.
+
+**Lo que se conservó a propósito**: cero llamadas a `/api`, cero recursos externos, la portada
+dibujada en el HTML e hidratada sin diferencias, el tema claro (medido con axe en los dos temas), el
+enlace «Ir al contenido», un solo `<h1>`, la tabla equivalente del plano y el ingreso dentro de la
+portada (ahora en una tarjeta centrada, en el lugar del titular).
+
+**Archivos.** `frontend/src/pages/Landing/` (`Landing.tsx`, `PlanoIsometrico.tsx`, `landing.css`),
+`scripts/sitio/generar.mjs` (la portada en Markdown saca también los casos; el `<noscript>`),
+`scripts/generar-og.mjs` y `public/og-recabra.png`, `features/landing/outputs/copy.md`.
+**Pruebas.** `probar-landing.mjs` (el texto se reescribió para el dibujo: titular, seis casos, seis
+dolores, siete servicios con sus cuentas, nada de imágenes, todo rotulado «ejemplo»; las de datos,
+privacidad, voseo, accesibilidad y CSS son las mismas), `probar-sitio.mjs`,
+`e2e/sitio-publico.e2e.ts` (los pines dentro de la tienda, la ficha de un mueble, sin JavaScript) y
+`backend/tests/test_landing_ataques.py` (`TITULAR_E` y `SUBTITULO_E` son los nuevos; L19 y L24 no
+aplican mientras no haya cámara por scroll ni barra de progreso).
+
+**Pendiente del dueño** (el dibujo lo dice así y no se tocó): el servicio 03 dice «Al guardar salen
+los correos» y dibuja a quien monta entre los destinatarios, pero hoy al guardar salen dos y el de
+montaje espera a la planometría; el caso 3 del hero dice «Propone el corte con los datos de Siesa»
+sin la marca «a pedido»; y «la misma para todas las sedes» (dolor 5) no se contrastó con el
+producto. El título y la descripción para buscadores siguen siendo los de antes.
 
 ### La página pública de «tú» y tres funciones nuevas (2026-12-01)
 

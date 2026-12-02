@@ -46,9 +46,12 @@ se usa se dibuja primero**. El orden es:
 Vale también cuando el trabajo se le encarga a un agente: el encargo es hacer el dibujo, no el
 código. No necesita dibujo un arreglo que no cambia lo que se ve ni cómo se usa.
 
-Antes de tocar la página pública hay que leer cómo se diseñó: `features/landing/` (`spec.md`,
-`outputs/diseno.md`, `outputs/frontend-E.md`, `outputs/copy.md`) y, en `docs/ESTADO.md`, *Landing —
-re-vestido a la dirección E («La fusión»)*. La idea es que **todo se demuestra sobre el plano**: el
-plano queda fijo, la cámara va al mueble del que se habla y la prueba cuelga de ese mueble.
+Antes de tocar la página pública hay que leer cómo se diseñó: `docs/ESTADO.md` › *La portada «La
+tienda explicada» (2026-12-02)*, el dibujo aprobado en
+`features/landing/outputs/opciones/F-tienda-explicada/` y el texto en
+`features/landing/outputs/copy.md`. La idea: **la página empieza por el dolor y lo muestra sobre la
+tienda** —seis casos numerados colgados de muebles de verdad— y cada servicio se enseña con un
+dibujo hecho en la propia página, nunca con una captura de la app. (`features/landing/spec.md` y
+`outputs/diseno.md` son de la dirección anterior, la E: sirven de historia.)
 
 Verificación mínima: `cd frontend && npx tsc --noEmit` · `cd backend && python -c "import app.main"` · `npm install` requiere `--legacy-peer-deps`.
