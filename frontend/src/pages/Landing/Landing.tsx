@@ -151,7 +151,7 @@ const DOLORES: ReadonlyArray<{ n: number; t: string; d: string; con: string }> =
     con: "Foto del montaje con fecha y nombre, y tú la verificas." },
   { n: 5, t: "Lo de la casa, cada tienda a su manera",
     d: "Las góndolas que no se alquilan se surten según quien esté de turno. Lo que decidió la oficina no llega igual a todas las sedes.",
-    con: "Planograma por cara y guía de montaje numerada, la misma para todas las sedes." },
+    con: "Planograma por cara y guía de montaje numerada: lo que decide la oficina llega escrito a cada sede." },
   { n: 6, t: "Todo depende de una persona",
     d: "Si quien lleva la hoja de cálculo se enferma o se va, se va con ella lo que se vendió, a quién y hasta cuándo.",
     con: "Cada contrato queda sobre el mueble, a la vista de quien tú decidas, con el permiso que le corresponde." },
@@ -461,8 +461,8 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
                 <span className="tj__n">03 · Los avisos</span>
                 <h3>Todos quedan avisados</h3>
                 <p className="body">
-                  Al guardar salen los correos, cada uno con lo que le toca. Y antes de vencer, tres
-                  avisos.
+                  Al guardar, el área comercial y el proveedor reciben su correo. Quien monta recibe
+                  el suyo, sin ningún valor, cuando está la planometría. Y antes de vencer, tres avisos.
                 </p>
                 <div className="art" aria-hidden="true">
                   <div className="correos">

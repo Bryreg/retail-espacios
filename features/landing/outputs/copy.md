@@ -67,15 +67,15 @@ que diga `SITIO_URL`. `lang="es-CO"`.
 
 **`<title>`**
 
-> RECABRA — Espacios comerciales de tu supermercado
+> RECABRA — Alquiler de espacios y planogramas de supermercado
 
 **`<meta name="description">`**
 
-> Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo. RECABRA lleva el alquiler de los espacios de exhibición de tu supermercado, sede por sede.
+> Todo lo que se exhibe en tu supermercado, en un solo plano: los espacios que alquilas a proveedores y los planogramas de las góndolas de la casa, sede por sede.
 
 **`og:description`**
 
-> Dibuja el plano de cada sede, marca qué muebles alquilas y vende sobre el plano. Contratos, tarifas, vencimientos, montaje con foto y planogramas.
+> Dibuja el plano de cada sede, alquila tus espacios a proveedores y planifica las góndolas de la casa. Contratos, vencimientos, montaje con foto y planogramas.
 
 **`og:image:alt`**
 
@@ -197,7 +197,7 @@ Con RECABRA:
 
 Con RECABRA:
 
-> Planograma por cara y guía de montaje numerada, la misma para todas las sedes.
+> Planograma por cara y guía de montaje numerada: lo que decide la oficina llega escrito a cada sede.
 
 ### 6
 
@@ -242,7 +242,7 @@ fechas 1 dic 2026 → 28 feb 2027, `Total · 3 meses` $ 3.900.000.
 
 > Todos quedan avisados
 
-> Al guardar salen los correos, cada uno con lo que le toca. Y antes de vencer, tres avisos.
+> Al guardar, el área comercial y el proveedor reciben su correo. Quien monta recibe el suyo, sin ningún valor, cuando está la planometría. Y antes de vencer, tres avisos.
 
 Dibujo: `Comercial` (el acuerdo, con valor) · `Proveedor` (la confirmación) · `Quien monta` (sin
 ningún valor), y la línea `30 días` · `15 días` · `6 días` · `vence`.

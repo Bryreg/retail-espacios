@@ -2279,11 +2279,14 @@ privacidad, voseo, accesibilidad y CSS son las mismas), `probar-sitio.mjs`,
 `backend/tests/test_landing_ataques.py` (`TITULAR_E` y `SUBTITULO_E` son los nuevos; L19 y L24 no
 aplican mientras no haya cámara por scroll ni barra de progreso).
 
-**Pendiente del dueño** (el dibujo lo dice así y no se tocó): el servicio 03 dice «Al guardar salen
-los correos» y dibuja a quien monta entre los destinatarios, pero hoy al guardar salen dos y el de
-montaje espera a la planometría; el caso 3 del hero dice «Propone el corte con los datos de Siesa»
-sin la marca «a pedido»; y «la misma para todas las sedes» (dolor 5) no se contrastó con el
-producto. El título y la descripción para buscadores siguen siendo los de antes.
+**Correcciones del dueño después de ver la página (2026-12-02):** el servicio 03 ya no dice que al
+guardar salen los tres correos (salen dos; el de quien monta espera a la planometría) y el dolor 5
+ya no promete la guía «la misma para todas las sedes» (cada sede tiene sus planogramas): «lo que
+decide la oficina llega escrito a cada sede». El caso 3 del hero se queda como está («Propone el
+corte con los datos de Siesa»), por decisión suya. Se quedan los dos temas, claro y oscuro, con su
+botón. Y el título, la descripción, los datos estructurados y el resumen de `llms.txt` ya nombran
+las dos mitades del producto —el alquiler de espacios y los planogramas— (`PORTADA` en
+`scripts/sitio/generar.mjs`, `estructurados.mjs`, `frontend/index.html`).
 
 ### La página pública de «tú» y tres funciones nuevas (2026-12-01)
 

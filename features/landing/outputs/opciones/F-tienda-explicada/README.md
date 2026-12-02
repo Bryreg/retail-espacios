@@ -48,3 +48,13 @@ de la página en vez de llevar capturas.
 - Se conservó el **botón claro/oscuro** de la barra.
 - En pantallas angostas las seis etiquetas van **en lista debajo de la tienda**, con el número
   sobre cada mueble.
+
+## Dos textos corregidos después de aprobar
+
+Al llevarlo a código, dos frases no cuadraban con el producto y el dueño pidió cambiarlas
+(2026-12-02); `index.html` y la imagen ya las traen corregidas:
+
+- Servicio 03: los correos de comercial y proveedor salen al guardar; el de quien monta, cuando
+  está la planometría.
+- Dolor 5: la guía de montaje no es «la misma para todas las sedes»; «lo que decide la oficina
+  llega escrito a cada sede».

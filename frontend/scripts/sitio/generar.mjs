@@ -47,9 +47,9 @@ export const PORTADA_ACTUALIZADA = "2026-12-02";
 
 export const PORTADA = {
   ruta: "/",
-  titulo: "RECABRA — Espacios comerciales de tu supermercado",
-  descripcion: "Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo. RECABRA lleva el alquiler de los espacios de exhibición de tu supermercado, sede por sede.",
-  ogDescripcion: "Dibuja el plano de cada sede, marca qué muebles alquilas y vende sobre el plano. Contratos, tarifas, vencimientos, montaje con foto y planogramas.",
+  titulo: "RECABRA — Alquiler de espacios y planogramas de supermercado",
+  descripcion: "Todo lo que se exhibe en tu supermercado, en un solo plano: los espacios que alquilas a proveedores y los planogramas de las góndolas de la casa, sede por sede.",
+  ogDescripcion: "Dibuja el plano de cada sede, alquila tus espacios a proveedores y planifica las góndolas de la casa. Contratos, vencimientos, montaje con foto y planogramas.",
   actualizada: PORTADA_ACTUALIZADA,
 };
 
@@ -487,7 +487,7 @@ ${cabeza({
   const resumen = [
     "# RECABRA",
     "",
-    "> RECABRA es un sistema en línea con el que un supermercado administra y vende sus espacios de exhibición a los proveedores: puntas de góndola, caras de góndola, entrepaños, neveras e islas. Cada sede se dibuja en un plano, cada contrato queda registrado sobre el mueble y el sistema muestra qué está libre, quién ocupa cada espacio, a cuánto y hasta cuándo.",
+    "> RECABRA es un sistema en línea con el que un supermercado administra y vende sus espacios de exhibición a los proveedores: puntas de góndola, caras de góndola, entrepaños, neveras e islas. Cada sede se dibuja en un plano, cada contrato queda registrado sobre el mueble y el sistema muestra qué está libre, quién ocupa cada espacio, a cuánto y hasta cuándo. Además planifica con planogramas las góndolas que el supermercado no alquila, con una guía de montaje numerada para cada sede.",
 
     "",
     "Datos para citar con precisión:",
