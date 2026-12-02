@@ -541,7 +541,10 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
 
               <article className="tj s6">
                 <span className="tj__n">07 · La conexión</span>
-                <h3>Cobra por ventas con los datos de tu sistema <span className="ped">A pedido</span></h3>
+                <div className="tj__tit">
+                  <h3>Cobra por ventas con los datos de tu sistema</h3>
+                  <span className="ped">A pedido</span>
+                </div>
                 <p className="body">
                   Con Siesa o con tu ERP, RECABRA te propone el corte de los contratos por porcentaje
                   de las ventas. Tú lo revisas y lo guardas.

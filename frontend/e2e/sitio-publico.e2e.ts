@@ -66,13 +66,17 @@ test("sin JavaScript se lee todo: la portada y cada página de contenido", async
   const contexto = await browser.newContext({ javaScriptEnabled: false, locale: "es-CO" });
   const page = await contexto.newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Recabra cada metro.");
-  // Lo que anima al entrar tiene que verse igual sin el script que lo enciende.
-  for (const texto of ["Registra el contrato sobre el mueble", "Planogramas para lo que no se alquila", "Se conecta con Siesa y con el ERP de tu supermercado", "Tres perfiles, tres vistas distintas del mismo sistema", "Planes y precio", "Empieza por una sede"]) {
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo lo que se exhibe en tu supermercado, en un solo plano.");
+  // Nada espera a un script para verse: ni los títulos ni los seis casos de la tienda.
+  for (const texto of ["Lo que pasa cuando los espacios se llevan de memoria", "Contratos que se vencen solos", "Con qué lo resuelve", "Vende cada espacio", "Planifica lo que no alquilas", "Cobra por ventas con los datos de tu sistema", "Empiezas gratis. Pagas cuando vas a vender.", "Empieza por una sede"]) {
     await expect(page.getByRole("heading", { name: texto }).first()).toBeVisible();
   }
   await expect(page.getByText("Plan gratis").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Crear mi cuenta" }).first()).toHaveAttribute("href", "/login#registro");
+  // Sin script no hay plano, pero los seis casos se leen igual, en lista.
+  await expect(page.locator(".caso")).toHaveCount(6);
+  await expect(page.locator(".caso").nth(5)).toBeVisible();
+  await expect(page.locator(".tienda .stage")).toBeHidden();
 
   for (const p of PAGINAS) {
     const r = await page.goto(p.ruta);
@@ -93,9 +97,16 @@ test("la portada se hidrata sin errores y sigue viva: ingreso, tema y plano", as
   const pedidos: string[] = [];
   page.on("request", (r) => pedidos.push(new URL(r.url()).pathname));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Recabra cada metro.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo lo que se exhibe en tu supermercado, en un solo plano.");
   // El plano lo dibuja el navegador: si los muebles tienen forma, React tomó la página.
   await expect.poll(() => page.locator(".stage__svg .pieza polygon").first().getAttribute("points")).toBeTruthy();
+  // Los seis casos quedan colgados de su mueble: cada pin, dentro de la tienda.
+  await expect(page.locator('.pin[data-listo="1"]')).toHaveCount(6);
+  const tienda = (await page.locator(".tienda").boundingBox())!;
+  for (const pin of await page.locator(".pin b").all()) {
+    const c = (await pin.boundingBox())!;
+    expect(c.x > tienda.x && c.x + c.width < tienda.x + tienda.width && c.y > tienda.y && c.y + c.height < tienda.y + tienda.height, "un pin quedó fuera de la tienda").toBe(true);
+  }
   await expect(page.locator("html")).toHaveClass(/lp-activa/);
   await expect(page.locator("html")).not.toHaveClass(/sin-portada/);
   expect(pedidos.some((p) => p.startsWith("/api/")), "la portada no llama a la API").toBe(false);
@@ -110,9 +121,14 @@ test("la portada se hidrata sin errores y sigue viva: ingreso, tema y plano", as
   await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
   await expect(page.locator(".lp")).toHaveAttribute("data-lp-tema", "oscuro");
 
-  // Las maquetas responden: «Lo monté» pide la foto de ejemplo.
-  await page.getByRole("button", { name: "Lo monté" }).click();
-  await expect(page.getByRole("status")).toContainText("Montaje reportado con foto");
+  // El plano responde: un mueble abre su ficha, con el estado en palabras, y se cierra.
+  await page.getByRole("button", { name: /^PUN-02, Punta de góndola/ }).focus();
+  const ficha = page.getByRole("group", { name: "Ficha del mueble" });
+  await expect(ficha).toContainText("PUN-02");
+  await expect(ficha).toContainText("Disponible en parte");
+  await expect(ficha).toContainText("Proveedor y valores de ejemplo");
+  await ficha.getByRole("button", { name: "Cerrar" }).click();
+  await expect(ficha).not.toContainText("PUN-02");
 
   // El ingreso se abre adentro de la portada (lo arma la app, que ya la tomó).
   await page.getByRole("link", { name: "Ya tengo cuenta" }).first().click();
@@ -142,14 +158,14 @@ test("con sesión, «/» muestra la aplicación sin un parpadeo de la portada", 
   page.on("requestfailed", (q) => { enVuelo.delete(q); });
   // El HTML que llega SÍ trae la portada (el servidor no sabe quién tiene sesión)…
   const servido = await (await request.get("/")).text();
-  expect(servido).toContain("Recabra cada metro.");
+  expect(servido).toContain("Todo lo que se exhibe en tu supermercado, en un solo plano.");
   // …pero quien tiene sesión no la ve ni un cuadro.
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: /^Hola/ })).toBeVisible();
   expect(await portadaVista(page), "la portada pública se llegó a ver con la sesión abierta").toBe(false);
   expect(await page.evaluate(() => (window as unknown as { __cuadros: number }).__cuadros)).toBeGreaterThan(2);
   await expect(page.locator("html")).not.toHaveClass(/lp-activa|sin-portada/);
-  await expect(page.getByText("Recabra cada metro.")).toHaveCount(0);
+  await expect(page.getByText("Todo lo que se exhibe en tu supermercado, en un solo plano.")).toHaveCount(0);
   // Y las rutas de adentro siguen andando, recargadas en frío.
   for (const ruta of ["/contratos", "/indicadores", "/montajes", "/plano", "/plano/caras", "/planes"]) {
     const r = await page.goto(ruta);
@@ -193,7 +209,7 @@ test("el enlace de montaje abre su pantalla, no la portada, también en el celul
   await vigilarLaPortada(p2);
   await p2.goto(`/?montar=${sede}-GON-01`);
   await expect(p2.getByText(/enlace/i).first()).toBeVisible();
-  await expect(p2.getByText("Recabra cada metro.")).toHaveCount(0);
+  await expect(p2.getByText("Todo lo que se exhibe en tu supermercado, en un solo plano.")).toHaveCount(0);
   expect(await portadaVista(p2)).toBe(false);
   await otra.close();
 });
@@ -204,12 +220,12 @@ test("la invitación sigue llegando al ingreso, y «/login» no trae la portada 
   expect(r.headers()["x-robots-tag"]).toBe("noindex");
   const html = await r.text();
   expect(html).toContain('<div id="root"></div>');
-  expect(html).not.toContain("Recabra cada metro");
+  expect(html).not.toContain("Todo lo que se exhibe en tu supermercado");
 
   await vigilarLaPortada(page);
   await page.goto("/login?invitacion=TOKEN-DE-PRUEBA");
   await expect(page.locator("main").first()).toBeVisible();
-  await expect(page.getByText("Recabra cada metro.")).toHaveCount(0);
+  await expect(page.getByText("Todo lo que se exhibe en tu supermercado, en un solo plano.")).toHaveCount(0);
   expect(await portadaVista(page)).toBe(false);
   // El registro de la portada también abre el ingreso, ya en modo registro.
   await page.goto("/login#registro");
@@ -275,9 +291,9 @@ test("las páginas de contenido no cargan la aplicación, guardan el tema y los 
   // De la portada a una guía y de vuelta a una sección de la portada.
   await page.getByRole("contentinfo").getByRole("link", { name: "Glosario" }).click();
   await expect(page).toHaveURL(/\/glosario$/);
-  await page.getByRole("contentinfo").getByRole("link", { name: "Funciones" }).click();
-  await expect(page).toHaveURL(/\/#que-hace$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Recabra cada metro.");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Servicios" }).click();
+  await expect(page).toHaveURL(/\/#servicios$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo lo que se exhibe en tu supermercado, en un solo plano.");
   expect(errores, "errores de consola en las páginas de contenido").toEqual([]);
 });
 

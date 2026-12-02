@@ -306,7 +306,7 @@ prueba("planogramas, la conexión con Siesa o el ERP y el chat: lo que se puede 
   contiene("Planifica lo que no alquilas");
   // La conexión se ofrece «a pedido» (el conector Siesa está apagado), propone
   // y no carga nada sola: el corte lo revisa y lo guarda una persona.
-  contiene('<span class="ped">A pedido</span>');
+  contiene('<h3>Cobra por ventas con los datos de tu sistema</h3><span class="ped">A pedido</span>');
   contiene("Con Siesa o con tu ERP, RECABRA te propone el corte");
   contiene("Tú lo revisas y lo guardas.");
   // Lo que NO existe o no se prometió.

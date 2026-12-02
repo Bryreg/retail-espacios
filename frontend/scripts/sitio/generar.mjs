@@ -156,16 +156,16 @@ export function portadaEnMarkdown(html) {
     const [, etiqueta, atributos, adentro] = m;
     const clase = (/class="([^"]*)"/.exec(atributos) || [])[1] || "";
     const tiene = (c) => clase.split(/\s+/).includes(c);
-    /* El rótulo «Con RECABRA» y la marca «A pedido» van pegados al texto en el
-       HTML (los separa el CSS): acá se les pone la puntuación que falta. */
-    const texto = sinEtiquetas(adentro
-      .replace(/<span class="ped">([^<]*)<\/span>/, "($1)")
-      .replace(/^<span>(Con RECABRA)<\/span>/, "$1: "));
+    /* El rótulo «Con RECABRA» va pegado al texto en el HTML (lo separa el CSS):
+       acá se le pone la puntuación que falta. La marca «A pedido» va entre
+       paréntesis, al lado de su título. */
+    const texto = sinEtiquetas(adentro.replace(/^<span>(Con RECABRA)<\/span>/, "$1: "));
     if (!texto) continue;
     if (etiqueta === "h1") salida.push(`# ${texto}`);
     else if (etiqueta === "h2") salida.push(`## ${texto}`);
     else if (etiqueta === "h3") salida.push(`### ${texto}`);
     else if (etiqueta === "span" && tiene("con__rot")) rotulo = texto + ": ";
+    else if (etiqueta === "span" && tiene("ped") && salida.length) salida[salida.length - 1] += ` (${texto})`;
     else if (etiqueta === "p" && ["lead", "body", "frase", "caso__hace", "estado__t", "precio__tag"].some(tiene)) {
       salida.push(rotulo + texto);
       rotulo = "";

@@ -1233,11 +1233,14 @@ def test_l16_el_plano_se_puede_usar_sin_mouse():
 # voseo y sin «usted»—, que además es el nombre de la marca tal como se
 # escribe. Cambiar el H1 sin tocar esta constante deja la prueba midiendo un
 # slogan que ya no existe.
-TITULAR_E = "Recabra cada metro."
+# 2026-12-02: con «La tienda explicada» el H1 deja de ser el slogan y pasa a
+# decir qué es el producto: el dueño eligió este titular entre cinco (afirma,
+# no pregunta, y cubre lo que se alquila y lo que es de la casa).
+TITULAR_E = "Todo lo que se exhibe en tu supermercado, en un solo plano."
 
-# El titular viejo. No se borra: baja a subtítulo, porque es la línea que
-# enseña la leyenda de colores antes de que nadie la lea.
-SUBTITULO_E = "Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo."
+# El subtítulo: dice las dos mitades del producto —lo que se alquila y lo que
+# surte la casa— y conserva la frase de siempre («a cuánto y hasta cuándo»).
+SUBTITULO_E = "Lo que alquilas a proveedores y lo que surtes tú: qué va en cada mueble, de quién es, a cuánto y hasta cuándo."
 
 COPY_MD = RAIZ / "features" / "landing" / "outputs" / "copy.md"
 OPCIONES = RAIZ / "features" / "landing" / "outputs"
@@ -1358,23 +1361,20 @@ def _hay_camara_de_scroll() -> list[Path]:
 # ── L18 ─────────────────────────────────────────────────────────────────────
 
 def test_l18_el_titular_es_el_slogan_de_marca_y_el_viejo_no_se_perdio():
-    """L18. «Recabrá cada metro.» es el H1, y el titular viejo baja a subtítulo.
-
-    Dos cosas, y la segunda importa tanto como la primera.
+    """L18. Un solo H1, el que el dueño eligió, y el subtítulo que lo completa.
 
     **Una.** El H1 es el LCP de la página y es lo que Google publica: tiene
-    que ser el slogan que el dueño eligió (`README.md` de E, «Lo que es nuevo
-    en E»), en un solo ``<h1>``. Dos ``<h1>`` en una página larga es el error
-    clásico del que arma secciones con la misma plantilla, y deja al lector
-    de pantalla sin saber cuál es el título del documento.
+    que ser el titular que el dueño eligió (2026-12-02, «La tienda explicada»:
+    afirma, no pregunta, y dice qué es el producto), en un solo ``<h1>``. Dos
+    ``<h1>`` en una página larga es el error clásico del que arma secciones
+    con la misma plantilla, y deja al lector de pantalla sin saber cuál es el
+    título del documento.
 
-    **Dos.** «Qué mueble está libre, quién lo ocupa, a cuánto y hasta cuándo»
-    no es una frase que sobre: es la línea donde se ENSEÑA la leyenda de
-    colores —*libre* verde, *ocupa* rojo, *a cuánto* amarillo, *hasta cuándo*
-    naranja— antes de que nadie lea la leyenda. Si al cambiar el titular esa
-    frase se borra en vez de bajar a subtítulo, la página pierde su única
-    explicación de por qué el plano está pintado así, y la pierde en silencio:
-    nada se rompe, sólo deja de entenderse.
+    **Dos.** El subtítulo no es una frase que sobre: es donde se dicen las dos
+    mitades del producto —lo que se alquila a proveedores y lo que surte la
+    casa— y las cuatro preguntas de siempre (qué, de quién, a cuánto, hasta
+    cuándo). Si al tocar el titular esa línea se borra, la página deja de decir
+    que RECABRA también lleva los planogramas, y lo pierde en silencio.
     """
     archivos = _exigir_componentes()
     textos = {p: _codigo(p) for p in sorted(archivos)}
@@ -1394,17 +1394,15 @@ def test_l18_el_titular_es_el_slogan_de_marca_y_el_viejo_no_se_perdio():
     p, titular = h1s[0]
     assert titular == TITULAR_E, (
         f"el <h1> de {_rel(p)} dice {titular!r} y el dueño eligió "
-        f"{TITULAR_E!r} (commit «landing E: slogan de marca … como H1»; "
-        "`features/landing/outputs/opciones/E-fusion/README.md`, «Lo que es "
-        "nuevo en E»). El titular viejo no se borra: baja a subtítulo."
+        f"{TITULAR_E!r} (2026-12-02, «La tienda explicada»; "
+        "`features/landing/outputs/opciones/F-tienda-explicada/README.md`)."
     )
 
     todo = _normalizar("\n".join(textos.values()))
     assert _normalizar(SUBTITULO_E).rstrip(".") in todo, (
         f"al cambiar el titular se perdió {SUBTITULO_E!r}. Esa frase es la que "
-        "enseña la leyenda de colores (libre / ocupa / a cuánto / hasta "
-        "cuándo) antes de que nadie lea la leyenda: en E baja a subtítulo del "
-        "hero, no se elimina."
+        "dice las dos mitades del producto (lo que se alquila y lo que surte "
+        "la casa): va debajo del H1, no se elimina."
     )
 
 
@@ -1431,10 +1429,11 @@ def test_l19_la_camara_por_scroll_no_traba_el_scroll_ni_repinta_el_arbol():
     camaras = _hay_camara_de_scroll()
     if not camaras:
         pytest.skip(
-            "HUECO: todavía no hay cámara guiada por scroll en la landing "
-            "(ningún componente junta scroll/IntersectionObserver + "
-            "requestAnimationFrame + encuadres). Es lo que agrega la opción E; "
-            "la prueba corre sola en cuanto exista."
+            "NO APLICA: la landing no tiene cámara guiada por scroll (ningún "
+            "componente junta scroll/IntersectionObserver + "
+            "requestAnimationFrame + encuadres). La trajo la opción E y se fue "
+            "el 2026-12-02 con «La tienda explicada»; si vuelve, la prueba "
+            "corre sola."
         )
     delitos: list[str] = []
     for p in camaras:
@@ -1789,7 +1788,7 @@ def test_l23_los_titulos_y_los_conectores_no_inventan_copy():
         f"textos que no están en {_rel(COPY_MD)}:\n  " + "\n  ".join(delitos)
         + "\n\nEl copy tiene una sola fuente. Si el texto hace falta, se "
           "agrega allá y se copia aquí; las únicas licencias de esta ronda son "
-          f"el H1 {TITULAR_E!r} y el subtítulo que baja del titular viejo."
+          f"el H1 {TITULAR_E!r} y su subtítulo."
     )
 
 
@@ -1820,8 +1819,9 @@ def test_l24_la_barra_de_progreso_no_le_habla_al_lector_de_pantalla():
                 etiquetas.append((p, t))
     if not etiquetas:
         pytest.skip(
-            "HUECO: la landing todavía no tiene barra de progreso de scroll "
-            "(la agrega el vestido E, `.rail__prog` / `#prog`)."
+            "NO APLICA: la landing no tiene barra de progreso de scroll (la "
+            "traía el vestido E, `.rail__prog` / `#prog`; se fue el 2026-12-02 "
+            "con «La tienda explicada»). Si vuelve, la prueba corre sola."
         )
     plano = " ".join(t for _, t in etiquetas)
     hablador = [f"{_rel(p)}: {t[:90]}" for p, t in etiquetas

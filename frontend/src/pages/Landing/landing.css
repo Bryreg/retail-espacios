@@ -571,8 +571,10 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp .ped {
   display: inline-block; font: 600 12px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase;
   border: 1px dashed color-mix(in srgb, var(--signal-ink) 70%, transparent); color: var(--signal-ink);
-  border-radius: 99px; padding: 4px 8px; white-space: nowrap; margin-left: 2px; vertical-align: 2px;
+  border-radius: 99px; padding: 4px 8px; white-space: nowrap;
 }
+.lp .tj__tit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 7px; }
+.lp .tj__tit h3 { margin-bottom: 0; }
 .lp .servicios__chat { margin-top: 18px; max-width: 860px; }
 .lp .servicios__chat b { color: var(--fg); }
 
