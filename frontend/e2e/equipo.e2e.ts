@@ -320,7 +320,11 @@ test("una sesión que el servidor ya no acepta vuelve al ingreso diciendo por qu
   }, DIANA);
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.locator("[data-sesion-cerrada]")).toContainText("Tu sesión se cerró");
+  // El aviso sale en la ventana de ingreso, con la portada detrás: ya no es un
+  // formulario suelto sin el diseño de la página (dueño, 2026-12-03).
+  const ventana = page.getByRole("dialog", { name: "Ingresar a RECABRA" });
+  await expect(ventana.locator("[data-sesion-cerrada]")).toContainText("Tu sesión se cerró");
+  await expect(page.locator(".lp .hero h1")).toBeVisible();
   // Es para esta llegada: al recargar ya no está.
   await page.reload();
   await expect(page.locator("[data-sesion-cerrada]")).toHaveCount(0);

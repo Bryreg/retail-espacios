@@ -353,16 +353,34 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 }
 .lp .frase em { font-style: normal; color: var(--signal-ink); }
 
-/* La tarjeta del hero con el ingreso adentro: el formulario de la app, en el
-   lugar del titular. Los tokens de :root (los del formulario) siguen al tema
-   de la landing mientras está abierta (ver `components/IngresoPortada.tsx`). */
+/* La ventana de ingreso: el formulario de la app en una tarjeta, encima de la
+   página, que queda atrás oscurecida (dibujo aprobado el 2026-12-03). Los
+   tokens de :root (los del formulario) siguen al tema de la landing mientras
+   está abierta (ver `components/IngresoPortada.tsx`). */
 .lp .card {
-  position: relative; text-align: left; max-width: 480px; margin: 8px auto 0;
+  position: relative; text-align: left; max-width: 440px; margin: 0 auto;
   background: var(--panel-solid); border: var(--hair) solid var(--brd-strong); border-radius: var(--r-lg);
   box-shadow: var(--sh-3);
 }
-.lp .card--ingreso { padding: clamp(14px, 1.6vw, 22px) clamp(16px, 1.8vw, 24px) clamp(18px, 2vw, 26px); }
+.lp .card--ingreso { padding: 28px clamp(18px, 4vw, 30px) 24px; }
 .lp .card--ingreso h1, .lp .card--ingreso h2 { letter-spacing: 0; }
+.lp .vent {
+  position: fixed; inset: 0; z-index: 120; display: grid; place-items: center;
+  padding: 16px; overflow-y: auto; overscroll-behavior: contain;
+  background: rgba(2, 4, 6, .68); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  animation: lp-vent .16s ease-out;
+}
+.lp[data-lp-tema="claro"] .vent { background: rgba(16, 21, 30, .48); }
+.lp .vent__caja { width: 100%; outline: 0; }
+.lp .vent .vent__x {
+  position: absolute; right: 12px; top: 12px; z-index: 2; width: 36px; height: 36px; padding: 0;
+  display: grid; place-items: center; border-radius: 10px; cursor: pointer;
+  border: var(--hair) solid var(--brd-strong); background: var(--panel-solid); color: var(--fg);
+}
+.lp .vent .vent__x:hover { border-color: var(--fg-2); }
+.lp .vent .vent__x:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@keyframes lp-vent { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lp .vent { animation: none; } }
 
 /* ── la tienda ───────────────────────────────────────────────────────────────
    A lo ancho, una caja de 660 px con el plano al centro y tres etiquetas a

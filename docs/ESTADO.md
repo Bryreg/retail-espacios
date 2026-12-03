@@ -4,7 +4,14 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-02: **la portada es «La tienda explicada»**, el dibujo que el dueño
+Última actualización: 2026-12-03: **el ingreso es una ventana encima de la portada**, y ya no hay
+una pantalla de ingreso suelta. «Ya tengo cuenta» y «Crear mi cuenta» abren el formulario en una
+ventana centrada, con la página atenuada y quieta detrás; `/login`, la invitación, una sesión que se
+cerró sola y cualquier pantalla de adentro sin sesión muestran esa misma ventana sobre la portada
+(antes era un formulario solo, sin el diseño de la página). Ver *El ingreso es una ventana sobre la
+portada (2026-12-03)*.
+
+Antes, el 2026-12-02: **la portada es «La tienda explicada»**, el dibujo que el dueño
 aprobó ese día. Empieza por el dolor —qué pasa cuando los espacios de una tienda se llevan en una
 hoja de cálculo— y lo muestra sobre la tienda viva del hero, con seis casos numerados colgados de
 muebles de verdad; siguen el problema en seis tarjetas, los siete servicios (cada uno con su dibujo
@@ -2267,7 +2274,8 @@ el plano entra con un acercamiento corto y nada más.
 **Lo que se conservó a propósito**: cero llamadas a `/api`, cero recursos externos, la portada
 dibujada en el HTML e hidratada sin diferencias, el tema claro (medido con axe en los dos temas), el
 enlace «Ir al contenido», un solo `<h1>`, la tabla equivalente del plano y el ingreso dentro de la
-portada (ahora en una tarjeta centrada, en el lugar del titular).
+portada (en una tarjeta en el lugar del titular hasta el 2026-12-03; desde ese día, una ventana
+encima: ver la sección que sigue).
 
 **Archivos.** `frontend/src/pages/Landing/` (`Landing.tsx`, `PlanoIsometrico.tsx`, `landing.css`),
 `scripts/sitio/generar.mjs` (la portada en Markdown saca también los casos; el `<noscript>`),
@@ -2287,6 +2295,50 @@ corte con los datos de Siesa»), por decisión suya. Se quedan los dos temas, cl
 botón. Y el título, la descripción, los datos estructurados y el resumen de `llms.txt` ya nombran
 las dos mitades del producto —el alquiler de espacios y los planogramas— (`PORTADA` en
 `scripts/sitio/generar.mjs`, `estructurados.mjs`, `frontend/index.html`).
+
+### El ingreso es una ventana sobre la portada (2026-12-03)
+
+**Qué pidió el dueño.** Dos cosas, el mismo día. Una: el formulario de ingreso aparecía en lo alto
+de la portada, en el lugar del titular («no se ve natural, no se ve bien»). Otra: «entro y si paso
+mucho tiempo sin hacer nada me saca, pero no a la landing principal sino a otra ruta diferente donde
+sólo está el Ingresar o crear cuenta», es decir, un formulario solo, sin el diseño de la página.
+Se dibujó la ventana, la aprobó («Aprobado, prográmalo») y el dibujo quedó en
+`features/landing/outputs/opciones/G-ingreso-ventana/dibujo-aprobado.png`.
+
+**Cómo quedó.**
+
+- **Desde los botones** («Ya tengo cuenta», «Crear mi cuenta», los del pie y los de los planes): se
+  abre una ventana centrada con el formulario de siempre. La página queda detrás, atenuada y
+  **quieta**: no sube ni se mueve, y el titular sigue en su sitio. Se cierra con la ×, con Escape o
+  tocando afuera, y el foco vuelve al botón que la abrió.
+- **Sin sesión, fuera de `/`** (`/login`, `/login?invitacion=…`, `/login#registro`, una pantalla de
+  adentro como `/contratos`, o la sesión que el servidor cerró): `App.tsx` ya no pinta `<Login>`
+  suelto; pinta la portada con la ventana abierta. Al cerrarla, la dirección pasa a `/` y queda la
+  portada. El aviso «Tu sesión se cerró» sale adentro de la ventana, igual que antes.
+- **Ya no existe la pantalla de ingreso suelta.** `Login` sólo se monta con `enHoja`, dentro de
+  `components/IngresoPortada.tsx`. La raya de arriba del formulario y «← Volver a la portada» se
+  fueron (la × hace ese trabajo).
+
+**Cómo está hecho.** `Landing` recibe `ingreso` (el formulario armado, como antes) y
+`alCerrarIngreso`; pinta `.vent` (el fondo) y `.vent__caja` (`role="dialog"`, `aria-modal`,
+«Ingresar a RECABRA»). Mientras está abierta, todo lo demás de `.lp` queda `inert` y `aria-hidden`:
+para el lector de pantalla hay un solo título, el del ingreso. El HTML que sirve el servidor en
+`/login` sigue siendo la cáscara vacía con `noindex`: la portada ahí la dibuja la app, no se indexa
+dos veces.
+
+**Gotchas.** (1) El scroll se bloquea en `body`, no en `html`: con `html.lp-activa body
+{ overflow-x: hidden }` el desborde del `body` es el que manda en la ventana del navegador, y
+ponerle `overflow: hidden` al `html` devolvía la página arriba. Se compensa el ancho de la barra
+para que nada salte. (2) El formulario pinta con los tokens de `:root`, así que el `<html>` toma el
+tema de la portada mientras la ventana está abierta, y lo **sigue** si se cambia (un
+`MutationObserver` sobre `data-lp-tema`): en `/login` la portada llega a pintarse después que el
+formulario. (3) `locator.click()` de Playwright mueve la página para alcanzar el botón: para medir
+que la portada no se mueve hay que hacer clic con el ratón en coordenadas.
+
+**Pruebas.** `e2e/sitio-publico.e2e.ts`: la ventana desde el botón (fondo inerte, Escape, foco de
+vuelta) y la ventana sola en `/login?invitacion=…`, `/contratos` y `/login#registro`, con su
+cierre hacia `/`. `test_landing_ataques.py` (L12a) exige que fuera de `/` la ventana se abra sin que
+nadie toque nada: es lo que mantiene viva la invitación.
 
 ### La página pública de «tú» y tres funciones nuevas (2026-12-01)
 
@@ -12470,6 +12522,11 @@ cerrar trato y revisar cada uno en su modo) siguen vigentes y son el PR 2.
   estado es la palabra al lado, que es regla dura; no el borde.
 
 ### El ingreso adentro de la landing
+
+> **Reemplazado el 2026-12-03:** el formulario ya no entra en la tarjeta del hero ni existe la
+> pantalla `/login` suelta; es una ventana encima de la portada. Ver *El ingreso es una ventana
+> sobre la portada (2026-12-03)*. Lo que sigue queda como historia; los gotchas (1) y (2) del final
+> siguen valiendo.
 
 «Crear mi cuenta» y «Ya tengo cuenta» ya **no saltan a `/login`** (dueño,
 2026-09-06: «la idea era poder ingresar ahí de una vez», y después: «¿tiene que

@@ -884,11 +884,22 @@ def test_l12a_la_landing_se_queda_con_la_raiz_y_nada_mas():
             "sigue funcionando por el camino viejo (sin sesión, cualquier "
             "path devuelve <Login/>). La prueba corre sola cuando se monte."
         )
-    assert re.search(r"<Login\b", codigo), (
-        "App.tsx monta la landing y ya no monta <Login/>: el correo de "
+    # Desde el 2026-12-03 el ingreso sin sesión es SIEMPRE la ventana sobre la
+    # portada (`<IngresoPortada>`, que envuelve a `<Login>`): se exige que App
+    # la monte, que de verdad traiga el formulario y que fuera de la raíz se
+    # abra sola, sin esperar a que alguien toque «Ya tengo cuenta».
+    assert re.search(r"<Login\b|<IngresoPortada\b", codigo), (
+        "App.tsx monta la landing y ya no monta el ingreso: el correo de "
         "invitación (`/login?invitacion=…`, routers/usuarios.py:122) y el "
         "CTA «Ya tengo cuenta» se quedaron sin pantalla"
     )
+    if not re.search(r"<Login\b", codigo):
+        envoltura = _codigo(SRC / "components" / "IngresoPortada.tsx")
+        assert re.search(r"<Login\b", envoltura), "IngresoPortada ya no monta el formulario de ingreso"
+        assert re.search(r"esPortada\s*\?\s*null", codigo), (
+            "fuera de la raíz la ventana de ingreso no se abre sola: `/login?invitacion=…` y "
+            "una sesión que se cerró quedarían en la portada, sin formulario a la vista"
+        )
     acotada = re.search(
         r"""path\s*=\s*["']/login["']"""              # una <Route path="/login">
         r"""|pathname[^;\n]{0,60}===\s*["']/["']"""    # o una guarda por pathname
