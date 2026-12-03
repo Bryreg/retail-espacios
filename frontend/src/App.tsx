@@ -25,7 +25,6 @@ import { iniciarMedios, pararMedios, useMedios } from "./api/medios";
  * llega sin sesión, y su LCP es un `<h1>` que no puede esperar a un chunk.
  */
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Login = lazy(() => import("./pages/Login"));
 const Montaje = lazy(() => import("./pages/Montaje"));
 const GuiaDeMontaje = lazy(() => import("./pages/GuiaDeMontaje"));
 const PoliticaDatos = lazy(() => import("./pages/PoliticaDatos"));
@@ -168,10 +167,13 @@ export function muestraLaPortada(): boolean {
 
 export default function App() {
   // Fase 10: «Crear mi cuenta» / «Ya tengo cuenta» de la landing abren el
-  // ingreso ADENTRO de la portada (en la tarjeta del hero, al lado del plano).
-  // La landing sólo dispara el evento; el login (que sí conoce la API y la
-  // sesión) lo arma App y se lo pasa, y entra perezoso.
+  // ingreso en una VENTANA encima de la portada (2026-12-03; antes ocupaba el
+  // lugar del titular). La landing sólo dispara el evento; el login (que sí
+  // conoce la API y la sesión) lo arma App y se lo pasa, y entra perezoso.
   const [hoja, setHoja] = useState<"login" | "registro" | null>(null);
+  // Cerrar la ventana en una dirección que no es la portada (`/login`, una
+  // pantalla de adentro sin sesión) lleva a `/`: hay que volver a pintar.
+  const [, repintar] = useState(0);
   useEffect(() => {
     const abrir = (e: Event) => {
       const modo = (e as CustomEvent<string>).detail;
@@ -259,9 +261,13 @@ export default function App() {
   // pública y el enlace de montaje (`/?montar=…&t=…`) se resuelve arriba, así
   // que la mercaderista nunca ve la landing aunque su enlace caiga en "/".
   //
-  // Cualquier OTRA ruta sin sesión sigue mostrando el login, como siempre: es
+  // Cualquier OTRA ruta sin sesión sigue pidiendo el ingreso, como siempre: es
   // lo que hace que un enlace guardado a `/reporte-plataforma` termine en esa
-  // pantalla después de entrar, en vez de perderse en la portada.
+  // pantalla después de entrar, en vez de perderse en la portada. Desde el
+  // 2026-12-03 ese ingreso es la MISMA ventana sobre la portada, ya abierta
+  // (pedido del dueño: una sesión que se vencía dejaba a la persona en un
+  // formulario suelto, sin el diseño de la página). La dirección no se toca
+  // hasta que alguien cierra la ventana; ahí sí pasa a `/`.
   if (!token) {
     // Un enlace de montaje sin su token (`?montar=…` sin `t`): el correo lo
     // cortó. Antes caía en la portada pública; ahora lo dice (2026-11-22).
@@ -270,9 +276,20 @@ export default function App() {
     }
     const ruta = typeof window !== "undefined" ? window.location.pathname : "/";
     const esPortada = ruta === "/" || ruta === "" || ruta === "/index.html";
-    if (!esPortada) return <Pantalla><Login /></Pantalla>;
+    const modo = hoja ?? (esPortada ? null
+      : typeof window !== "undefined" && window.location.hash === "#registro" ? "registro" : "login");
+    const cerrar = () => {
+      setHoja(null);
+      if (!esPortada) {
+        window.history.replaceState(null, "", "/");
+        repintar((n) => n + 1);
+      }
+    };
     return (
-      <Landing ingreso={hoja ? <IngresoPortada modo={hoja} onCerrar={() => setHoja(null)} /> : undefined} />
+      <Landing
+        ingreso={modo ? <IngresoPortada modo={modo} onCerrar={cerrar} /> : undefined}
+        alCerrarIngreso={cerrar}
+      />
     );
   }
 

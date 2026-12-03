@@ -130,9 +130,17 @@ test("la portada se hidrata sin errores y sigue viva: ingreso, tema y plano", as
   await ficha.getByRole("button", { name: "Cerrar" }).click();
   await expect(ficha).not.toContainText("PUN-02");
 
-  // El ingreso se abre adentro de la portada (lo arma la app, que ya la tomó).
+  // El ingreso se abre en una ventana ENCIMA de la portada (lo arma la app, que
+  // ya la tomó): la página queda atrás, quieta, y Escape la devuelve.
   await page.getByRole("link", { name: "Ya tengo cuenta" }).first().click();
-  await expect(page.getByText(/El ingreso no está configurado en este servidor/)).toBeVisible();
+  const ventana = page.getByRole("dialog", { name: "Ingresar a RECABRA" });
+  await expect(ventana.getByText(/El ingreso no está configurado en este servidor/)).toBeVisible();
+  await expect(page.locator(".lp > main")).toHaveAttribute("inert", "");
+  await expect(page.locator(".lp .hero h1")).toHaveText("Todo lo que se exhibe en tu supermercado, en un solo plano.");
+  await page.keyboard.press("Escape");
+  await expect(ventana).toHaveCount(0);
+  await expect(page.locator(".lp > main")).not.toHaveAttribute("inert", "");
+  await expect(page.getByRole("link", { name: "Ya tengo cuenta" }).first()).toBeFocused();
   expect(errores, "errores de consola en la portada (¿la hidratación no coincide?)").toEqual([]);
 });
 
@@ -214,7 +222,7 @@ test("el enlace de montaje abre su pantalla, no la portada, también en el celul
   await otra.close();
 });
 
-test("la invitación sigue llegando al ingreso, y «/login» no trae la portada ni se indexa", async ({ page, request }) => {
+test("la invitación sigue llegando al ingreso; «/login» lo abre en la ventana sobre la portada y no se indexa", async ({ page, request }) => {
   const r = await request.get("/login?invitacion=TOKEN-DE-PRUEBA");
   expect(r.status()).toBe(200);
   expect(r.headers()["x-robots-tag"]).toBe("noindex");
@@ -222,14 +230,27 @@ test("la invitación sigue llegando al ingreso, y «/login» no trae la portada 
   expect(html).toContain('<div id="root"></div>');
   expect(html).not.toContain("Todo lo que se exhibe en tu supermercado");
 
-  await vigilarLaPortada(page);
+  // Lo que sirve el servidor no trae la portada (arriba); la dibuja la app, y
+  // encima abre la ventana de ingreso sin que nadie toque nada (2026-12-03:
+  // antes era un formulario suelto, sin el diseño de la página).
   await page.goto("/login?invitacion=TOKEN-DE-PRUEBA");
-  await expect(page.locator("main").first()).toBeVisible();
-  await expect(page.getByText("Todo lo que se exhibe en tu supermercado, en un solo plano.")).toHaveCount(0);
-  expect(await portadaVista(page)).toBe(false);
+  const ventana = page.getByRole("dialog", { name: "Ingresar a RECABRA" });
+  await expect(ventana).toBeVisible();
+  await expect(page.locator(".lp > main")).toHaveAttribute("inert", "");
+  // Para quien lee con lector de pantalla hay un solo título: el del ingreso.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  // Una pantalla de adentro sin sesión, igual: la ventana, y la dirección intacta.
+  await page.goto("/contratos");
+  await expect(ventana).toBeVisible();
+  await expect(page).toHaveURL(/\/contratos$/);
   // El registro de la portada también abre el ingreso, ya en modo registro.
   await page.goto("/login#registro");
-  await expect(page.locator("main").first()).toBeVisible();
+  await expect(ventana).toBeVisible();
+  // Cerrar la ventana deja la portada, en «/».
+  await ventana.getByRole("button", { name: "Cerrar" }).click();
+  await expect(ventana).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo lo que se exhibe en tu supermercado, en un solo plano.");
 });
 
 test("lo que no existe contesta 404 con una página útil; la aplicación y los archivos, lo suyo", async ({ page, request }) => {

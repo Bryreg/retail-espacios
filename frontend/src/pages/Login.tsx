@@ -661,7 +661,9 @@ export default function Login({ enHoja = false, modoInicial }: {
           display: "flex", flexDirection: "column", alignItems: "flex-start",
         }}
       >
-        <div style={{ width: "100%", borderTop: "2px solid var(--ink-1)", marginBottom: 14 }} />
+        {/* La raya de arriba es de la pantalla entera; en la ventana de la
+            portada no va (ahí arriba vive la × de cerrar). */}
+        {!enHoja && <div style={{ width: "100%", borderTop: "2px solid var(--ink-1)", marginBottom: 14 }} />}
 
         {/* El logo (2026-12-01): antes, la palabra «RECABRA» escrita. Sigue
             siendo el título de la pantalla: el logo dice su nombre. */}

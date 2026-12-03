@@ -200,11 +200,17 @@ function Rotulo({ children }: { children: ReactNode }) {
 /* ── la página ────────────────────────────────────────────────────────────── */
 
 /** `ingreso`: el formulario de ingreso, que `App.tsx` pasa armado cuando la
- *  portada pidió entrar. Ocupa el lugar del titular, en una tarjeta centrada,
- *  y la tienda sigue debajo: esta página no sabe qué hay adentro (ni sesión
- *  ni API). */
-export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
+ *  portada pidió entrar (o cuando alguien sin sesión cae en `/login` o en una
+ *  pantalla de adentro). Se abre en una VENTANA encima de la página, que queda
+ *  atrás, oscurecida y quieta (dibujo aprobado el 2026-12-03): esta página no
+ *  sabe qué hay adentro (ni sesión ni API). `alCerrarIngreso` la cierra: la ×,
+ *  un toque afuera y Escape (este último lo escucha `IngresoPortada`). */
+export default function Landing({ ingreso, alCerrarIngreso }: {
+  ingreso?: ReactNode;
+  alCerrarIngreso?: () => void;
+} = {}) {
   const raizRef = useRef<HTMLDivElement | null>(null);
+  const ventanaRef = useRef<HTMLDivElement | null>(null);
   /* Arranca en «oscuro», que es lo que trae el HTML servido, y recién después
      —antes del primer pintado— toma el tema guardado. Quien tiene «claro» no ve
      un destello: `assets/arranque-*.js` ya lo dejó puesto en el `<html>` y el
@@ -225,13 +231,34 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
     };
   }, [tema]);
 
-  /* El pedido de ingreso puede venir del pie o de la barra: la tarjeta que lo
-     muestra es la del hero, así que la página sube hasta ahí. */
+  /* La ventana de ingreso, mientras está abierta: lo de atrás queda inerte (ni
+     foco ni lector de pantalla pasan por ahí), la página no se desplaza y el
+     foco entra a la ventana. Al cerrar, todo vuelve y el foco regresa al botón
+     que la abrió. */
+  const abierto = !!ingreso;
   useEffect(() => {
-    if (!ingreso) return;
-    const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: quieto ? "auto" : "smooth" });
-  }, [ingreso]);
+    const raiz = raizRef.current;
+    const ventana = ventanaRef.current;
+    if (!abierto || !raiz || !ventana) return;
+    const antes = document.activeElement as HTMLElement | null;
+    const fondo = Array.from(raiz.children).filter((n) => !n.contains(ventana)) as HTMLElement[];
+    fondo.forEach((n) => { n.setAttribute("inert", ""); n.setAttribute("aria-hidden", "true"); });
+    /* Se frena en el `<body>`, no en el `<html>`: el que desplaza la página es
+       el del cuerpo (`overflow-x: hidden`, arriba en el CSS), y tocar el del
+       `<html>` cambiaba de caja y la página saltaba al principio. */
+    const cuerpo = document.body;
+    const barra = window.innerWidth - document.documentElement.clientWidth;
+    const previo = { overflow: cuerpo.style.overflow, padding: cuerpo.style.paddingRight };
+    cuerpo.style.overflow = "hidden";
+    if (barra > 0) cuerpo.style.paddingRight = `${barra}px`;
+    ventana.focus({ preventScroll: true });
+    return () => {
+      fondo.forEach((n) => { n.removeAttribute("inert"); n.removeAttribute("aria-hidden"); });
+      cuerpo.style.overflow = previo.overflow;
+      cuerpo.style.paddingRight = previo.padding;
+      if (antes && document.contains(antes)) antes.focus({ preventScroll: true });
+    };
+  }, [abierto]);
 
   const cambiarTema = useCallback(() => {
     setTema((t) => {
@@ -340,18 +367,12 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
             espera a ningún script. La tienda se dibuja al hidratar. */}
         <section className="hero" id="top">
           <div className="wrap">
-            {ingreso ? (
-              <div className="card card--ingreso">{ingreso}</div>
-            ) : (
-              <>
-                <p className="eti">Para supermercados · alquiler de espacios y planogramas</p>
-                <h1>Todo lo que se exhibe en tu supermercado, en un solo plano.</h1>
-                <p className="lead hero__lead">
-                  Lo que alquilas a proveedores y lo que surtes tú: qué va en cada mueble, de quién
-                  es, a cuánto y hasta cuándo.
-                </p>
-              </>
-            )}
+            <p className="eti">Para supermercados · alquiler de espacios y planogramas</p>
+            <h1>Todo lo que se exhibe en tu supermercado, en un solo plano.</h1>
+            <p className="lead hero__lead">
+              Lo que alquilas a proveedores y lo que surtes tú: qué va en cada mueble, de quién
+              es, a cuánto y hasta cuándo.
+            </p>
             <p className="body hero__paso">
               Cuando eso se lleva en una hoja de cálculo y en la memoria de una persona, pasan cosas
               como estas:
@@ -367,15 +388,11 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
             <p className="frase">
               Que ningún espacio de tu tienda <em>deje de producir sin que te enteres.</em>
             </p>
-            {!ingreso && (
-              <>
-                <div className="cta-row">
-                  <a className="btn btn--primary" href="/login#registro" onClick={irA("registro")}>Crear mi cuenta</a>
-                  <a className="btn btn--ghost" href="#servicios">Ver cómo lo resuelve</a>
-                </div>
-                <p className="small hero__gratis">Empezar es gratis.</p>
-              </>
-            )}
+            <div className="cta-row">
+              <a className="btn btn--primary" href="/login#registro" onClick={irA("registro")}>Crear mi cuenta</a>
+              <a className="btn btn--ghost" href="#servicios">Ver cómo lo resuelve</a>
+            </div>
+            <p className="small hero__gratis">Empezar es gratis.</p>
           </div>
         </section>
 
@@ -719,6 +736,19 @@ export default function Landing({ ingreso }: { ingreso?: ReactNode } = {}) {
           </div>
         </div>
       </footer>
+
+      {/* ═══ LA VENTANA DE INGRESO ═══ Encima de la página, que queda atrás. */}
+      {ingreso && (
+        <div className="vent" onMouseDown={(e) => { if (e.target === e.currentTarget) alCerrarIngreso?.(); }}>
+          <div className="card card--ingreso vent__caja" role="dialog" aria-modal="true"
+            aria-label="Ingresar a RECABRA" tabIndex={-1} ref={ventanaRef}>
+            <button className="vent__x" type="button" aria-label="Cerrar" title="Cerrar" onClick={() => alCerrarIngreso?.()}>
+              <Ico n="close" tam={18} />
+            </button>
+            {ingreso}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
