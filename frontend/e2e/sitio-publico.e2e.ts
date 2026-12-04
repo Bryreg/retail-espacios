@@ -130,6 +130,25 @@ test("la portada se hidrata sin errores y sigue viva: ingreso, tema y plano", as
   await ficha.getByRole("button", { name: "Cerrar" }).click();
   await expect(ficha).not.toContainText("PUN-02");
 
+  // Con el cursor: pasar por un mueble abre su ficha y quitarlo la cierra (el
+  // dueño, 2026-12-04: «cuando lo quito sigue ahí sin dejar ver bien el
+  // plano»). La que se abre con un clic queda fija aunque el cursor se vaya.
+  const mueble = page.locator('.stage__svg .pieza[data-llave="CENTRO/PUN-02"] .face').nth(2);
+  const caja = (await page.locator(".stage__plan").boundingBox())!;
+  await mueble.hover();
+  await expect(ficha).toContainText("PUN-02");
+  await page.mouse.move(caja.x + 6, caja.y + 6);
+  await expect(ficha).not.toContainText("PUN-02");
+  await mueble.click();
+  await expect(ficha).toContainText("PUN-02");
+  await page.mouse.move(caja.x + 6, caja.y + 6);
+  await expect(ficha).toContainText("PUN-02");
+  await page.keyboard.press("Escape");
+  await expect(ficha).not.toContainText("PUN-02");
+  // «Ver en 3D» se quitó ese mismo día: el plano tiene una sola vista.
+  await expect(page.getByRole("button", { name: "Ver en 3D" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Centrar" })).toBeVisible();
+
   // El ingreso se abre en una ventana ENCIMA de la portada (lo arma la app, que
   // ya la tomó): la página queda atrás, quieta, y Escape la devuelve.
   await page.getByRole("link", { name: "Ya tengo cuenta" }).first().click();

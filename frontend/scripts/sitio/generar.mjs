@@ -181,7 +181,6 @@ async function dibujarLaPortada(raiz, publico, moduloDelVideo) {
     name: "sin-css-ni-tres",
     setup(b) {
       b.onResolve({ filter: /\.css$/ }, (a) => ({ path: a.path, namespace: "vacio" }));
-      b.onResolve({ filter: /\.\/Vista3D$/ }, (a) => ({ path: a.path, namespace: "vacio" }));
       // Sólo para las pruebas: los datos del video de mentira (`probar-sitio.mjs`).
       if (moduloDelVideo) b.onResolve({ filter: /[\\/]video$/ }, () => ({ path: moduloDelVideo }));
       b.onLoad({ filter: /.*/, namespace: "vacio" }, () => ({

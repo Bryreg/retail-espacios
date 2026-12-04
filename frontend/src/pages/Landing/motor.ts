@@ -2,10 +2,9 @@
  * El motor del plano de la dirección E, portado tal cual.
  *
  * UNA sola proyección con parámetro: `v = 0` es el plano isométrico y `v = 1`
- * es «Ver en 3D» — no hay dos escenas, hay un número que baja el horizonte
- * (seno 0,50 → 0,30) y sube los muebles (× 1,9). Interpolar ese número es todo
- * el efecto, y es lo que permite que la miniatura de la tarjeta 01 morfe entre
- * las dos vistas sin dibujar nada nuevo.
+ * es la vista en 3D (hoy sólo la usa la miniatura del servicio 01; el botón
+ * «Ver en 3D» del plano se quitó el 2026-12-04). No hay dos escenas: hay un
+ * número que baja el horizonte (seno 0,50 → 0,30) y sube los muebles (× 1,9).
  *
  * Nada de acá toca el DOM ni React: son funciones puras más un lector de la
  * paleta que le pregunta al navegador por los tokens ya resueltos, para que el

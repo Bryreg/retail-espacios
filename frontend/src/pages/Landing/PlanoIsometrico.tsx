@@ -1,5 +1,5 @@
 import {
-  Component, Fragment, Suspense, lazy, useCallback, useEffect, useRef, useState,
+  Component, Fragment, useCallback, useEffect, useRef, useState,
   type ReactNode,
 } from "react";
 import {
@@ -16,8 +16,8 @@ import { bbox, caras, leerPaleta, proy, quieto, PALETA_VACIA, type Paleta } from
  *
  * Viene de la sala pegada de la dirección E. Se fueron la cámara guiada por el
  * scroll, las escenas y las capas de prueba; quedaron tocar un mueble (su
- * ficha), el teclado, acercar, arrastrar y «Ver en 3D». Tres reglas de allá
- * siguen valiendo:
+ * ficha), el teclado, acercar y arrastrar. Tres reglas de allá siguen
+ * valiendo:
  *
  *  · **La cámara vive fuera de React.** `cam` y `tgt` están en `useRef` y cada
  *    cuadro escribe UN solo `transform` sobre el `<g>` de la escena; los pines
@@ -28,10 +28,13 @@ import { bbox, caras, leerPaleta, proy, quieto, PALETA_VACIA, type Paleta } from
  *  · **Los rótulos tienen tamaño constante en pantalla:** el `<g>` publica
  *    `--lbl` y `--sede` en píxeles divididos por la escala vigente.
  *
- * La vista 3D de verdad (three.js) sigue entrando SOLO bajo demanda, en su
- * propio chunk: `React.lazy` + `import()` dinámico.
+ * «Ver en 3D» y el recorrido con three.js se fueron el 2026-12-04 (dueño: «no
+ * aporta nada de información y se demora en cargar»). La portada ya no baja
+ * three.js por ningún camino; el plano se dibuja siempre con la misma vista.
  */
-const Vista3D = lazy(() => import("./Vista3D"));
+
+/** La vista con la que se proyecta el plano (`motor.ts`: 0 es la del plano). */
+const VISTA = 0;
 
 /** Un caso del hero: el número, el mueble del que cuelga y de qué lado va su
  *  etiqueta cuando hay ancho para ponerlas a los costados. */
@@ -125,31 +128,26 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
   const paleta = useRef<Paleta>(PALETA_VACIA);
 
   /* La cámara. Fuera de React a propósito (ver el comentario de arriba). */
-  const V = useRef(0);
   const cam = useRef({ s: 1, px: 0, py: 0 });
   const tgt = useRef({ s: 1, px: 0, py: 0 });
   const base = useRef({ s: 1, tx: 0, ty: 0 });
-  const base0 = useRef<{ s: number; tx: number; ty: number } | null>(null);
-  const base1 = useRef<{ s: number; tx: number; ty: number } | null>(null);
   const raf = useRef<number | null>(null);
-  const animV = useRef<number | null>(null);
   const hoverBloq = useRef(false);
   const movio = useRef(0);
+  /** El mueble sobre el que se apretó el botón: el clic es de ése aunque se
+   *  suelte sobre la ficha que acaba de aparecer. */
+  const apretado = useRef<number | null>(null);
 
   const [activo, setActivo] = useState<{ i: number; fijo: boolean } | null>(null);
   const activoRef = useRef(activo);
   activoRef.current = activo;
-  const [en3d, setEn3d] = useState(false);
-  const [recorrido, setRecorrido] = useState(false);
-  const [cargando3d, setCargando3d] = useState(false);
-  const [error3d, setError3d] = useState<"carga" | "soporte" | null>(null);
   /* ── pintura ────────────────────────────────────────────────────────────── */
 
   /** Dónde cae en pantalla el techo de un mueble, en píxeles de la caja. */
   const enPantalla = useCallback((i: number): [number, number] => {
     const p = PIEZAS[i];
     const S = base.current.s * cam.current.s;
-    const c = proy(p.x + p.w / 2, p.y + nodos.current[i].oy + p.d / 2, p.h, V.current);
+    const c = proy(p.x + p.w / 2, p.y + nodos.current[i].oy + p.d / 2, p.h, VISTA);
     return [base.current.tx + cam.current.px + S * c[0], base.current.ty + cam.current.py + S * c[1]];
   }, []);
 
@@ -195,9 +193,18 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
     const [sx, sy] = enPantalla(i);
     const fw = ficha.offsetWidth || 252;
     const fh = ficha.offsetHeight || 170;
+    /* Arriba del mueble; si no cabe, abajo; y si tampoco, a un costado. Lo que
+       no puede es caer ENCIMA del mueble: taparía el punto donde está el
+       cursor, y el clic que empieza en el mueble terminaría en la ficha. */
     let x = sx - fw / 2;
     let y = sy - fh - 14;
-    if (y < 8) y = sy + 18;
+    if (y < 8) {
+      y = sy + 18;
+      if (y + fh > r.height - 8) {
+        x = sx + 18 + fw <= r.width - 8 ? sx + 18 : sx - 18 - fw;
+        y = sy - fh / 2;
+      }
+    }
     x = Math.max(8, Math.min(r.width - fw - 8, x));
     y = Math.max(8, Math.min(r.height - fh - 8, y));
     ficha.style.left = x + "px";
@@ -217,21 +224,9 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
     ubicarPines();
   }, [ubicarPines, ubicarFicha]);
 
-  const mezclarBase = useCallback(() => {
-    const b0 = base0.current;
-    const b1 = base1.current;
-    if (!b0 || !b1) return;
-    const v = V.current;
-    base.current = {
-      s: b0.s + (b1.s - b0.s) * v,
-      tx: b0.tx + (b1.tx - b0.tx) * v,
-      ty: b0.ty + (b1.ty - b0.ty) * v,
-    };
-  }, []);
-
-  /** Repinta la geometría entera con el `v` y las separaciones vigentes. */
+  /** Pinta la geometría entera. */
   const pintar = useCallback(() => {
-    const v = V.current;
+    const v = VISTA;
     (Object.keys(SEDES) as Sede[]).forEach((nombre) => {
       const s = SEDES[nombre];
       const nodo = pisos.current[nombre];
@@ -264,9 +259,8 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
         lab.setAttribute("y", String(c[1] - 0.3));
       }
     });
-    mezclarBase();
     aplicar();
-  }, [aplicar, mezclarBase]);
+  }, [aplicar]);
 
   /** Vuelve a pintar los `fill` de una pieza con la paleta vigente. */
   const teñir = useCallback((i: number) => {
@@ -297,7 +291,8 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
   /** La sede CENTRO entera —el piso y sus muebles— centrada en la caja. Con las
    *  etiquetas a los lados, el piso llega justo hasta ellas; si van abajo, usa
    *  todo el ancho. */
-  const calcBase = useCallback((v: number) => {
+  const calcBase = useCallback(() => {
+    const v = VISTA;
     const caja = planboxRef.current;
     const r = caja ? caja.getBoundingClientRect() : { width: 800, height: 600 };
     const vw = Math.max(1, r.width);
@@ -342,10 +337,8 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
 
   const refrescarBase = useCallback(() => {
     medirEtiquetas();
-    base0.current = calcBase(0);
-    base1.current = calcBase(1);
-    mezclarBase();
-  }, [calcBase, medirEtiquetas, mezclarBase]);
+    base.current = calcBase();
+  }, [calcBase, medirEtiquetas]);
 
   /* ── ficha ──────────────────────────────────────────────────────────────── */
 
@@ -380,7 +373,6 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
     }
     return () => {
       if (raf.current !== null) cancelAnimationFrame(raf.current);
-      if (animV.current !== null) cancelAnimationFrame(animV.current);
     };
     // Sólo al montar: lo de adentro son funciones estables (useCallback).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -509,69 +501,6 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
     };
   }, [aplicar, sincronizar, zoomEn]);
 
-  /* ── «Ver en 3D»: un solo parámetro animado ─────────────────────────────── */
-
-  const irA = useCallback((v: number) => {
-    if (quieto()) {
-      V.current = v;
-      refrescarBase();
-      pintar();
-      encuadrar(true);
-      return;
-    }
-    if (animV.current !== null) cancelAnimationFrame(animV.current);
-    const v0 = V.current;
-    const t0 = performance.now();
-    const paso = (t: number) => {
-      const u = Math.min(1, (t - t0) / 760);
-      const e = 1 - Math.pow(1 - u, 3);
-      V.current = v0 + (v - v0) * e;
-      pintar();
-      if (u < 1) {
-        animV.current = requestAnimationFrame(paso);
-      } else {
-        animV.current = null;
-        encuadrar(true);
-      }
-    };
-    animV.current = requestAnimationFrame(paso);
-  }, [encuadrar, pintar, refrescarBase]);
-
-  const alternar3d = useCallback(() => {
-    const yaEn3D = V.current > 0.5;
-    irA(yaEn3D ? 0 : 1);
-    setEn3d(!yaEn3D);
-    if (yaEn3D) {
-      setRecorrido(false);
-      setError3d(null);
-    }
-  }, [irA]);
-
-  const volverDelRecorrido = useCallback(() => {
-    setRecorrido(false);
-    planboxRef.current?.focus({ preventScroll: true });
-  }, []);
-
-  const sinSoporte3d = useCallback(() => {
-    setRecorrido(false);
-    setError3d("soporte");
-  }, []);
-
-  /** El único camino a three.js de toda la página, y sólo si lo piden. */
-  const abrirRecorrido = useCallback(async () => {
-    if (recorrido) { volverDelRecorrido(); return; }
-    setCargando3d(true);
-    setError3d(null);
-    try {
-      await import("./Vista3D");
-      setRecorrido(true);
-    } catch {
-      setError3d("carga");
-    } finally {
-      setCargando3d(false);
-    }
-  }, [recorrido, volverDelRecorrido]);
-
   /* ── teclado ────────────────────────────────────────────────────────────── */
 
   const alTeclear = (ev: React.KeyboardEvent) => {
@@ -609,7 +538,7 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
   const piezaActiva = activo ? PIEZAS[activo.i] : null;
 
   return (
-    <div className="tienda" data-recorrido={recorrido ? "1" : undefined}>
+    <div className="tienda">
     <div className="stage">
       <div
         className="stage__plan"
@@ -624,16 +553,26 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
         onClick={(e) => {
           const t = e.target as Element;
           if (t.closest(".hud") || t.closest(".ficha")) return;
+          const deAntes = apretado.current;
+          apretado.current = null;
           if (movio.current > 10) { movio.current = 0; return; }
-          const i = llaveDe(e.target);
+          const i = llaveDe(e.target) ?? deAntes;
           if (i === null) { cerrar(); return; }
           abrir(i, true);
         }}
+        onMouseDown={(e) => { apretado.current = llaveDe(e.target); }}
+        /* La ficha que abre el cursor se va con el cursor (dueño, 2026-12-04:
+           «cuando lo quito sigue ahí sin dejar ver bien el plano»). La que se
+           abrió con un clic, con Enter o con el foco queda fija hasta que la
+           cierren: ésa la pidieron. Pasar del mueble a su ficha no la cierra. */
         onMouseOver={(e) => {
           if (hoverBloq.current) return;
+          if ((e.target as Element).closest(".ficha")) return;
           const i = llaveDe(e.target);
-          if (i !== null && i !== activoRef.current?.i) abrir(i, false);
+          if (i === null) { if (activoRef.current) cerrar(); return; }
+          if (i !== activoRef.current?.i) abrir(i, false);
         }}
+        onMouseLeave={() => { if (!hoverBloq.current && activoRef.current) cerrar(); }}
         onFocusCapture={(e) => {
           const i = llaveDe(e.target);
           if (i !== null) abrir(i, true);
@@ -708,21 +647,6 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
               onClick={() => encuadrar(false)}>
               <svg width="15" height="15" aria-hidden="true"><use href="#lp-i-target" /></svg><span>Centrar</span>
             </button>
-            <button className="tool" type="button" aria-pressed={en3d}
-              aria-label={en3d ? "Volver al plano" : "Ver en 3D"} title={en3d ? "Volver al plano" : "Ver en 3D"}
-              onClick={alternar3d}>
-              <svg width="15" height="15" aria-hidden="true"><use href="#lp-i-cube" /></svg>
-              <span>{en3d ? "Volver al plano" : "Ver en 3D"}</span>
-            </button>
-            {en3d && (
-              <button className="tool" type="button" aria-pressed={recorrido} disabled={cargando3d}
-                aria-label={recorrido ? "Salir del recorrido" : "Recorrer la sala en 3D"}
-                title={recorrido ? "Salir del recorrido" : "Recorrer la sala en 3D"}
-                onClick={abrirRecorrido}>
-                <svg width="15" height="15" aria-hidden="true"><use href="#lp-i-map" /></svg>
-                <span>{cargando3d ? "Cargando…" : recorrido ? "Salir" : "Recorrerla"}</span>
-              </button>
-            )}
           </div>
           <p className="help">
             <span className="kb">Flechas para moverte · + y − para acercar · Enter para abrir la ficha del mueble · Esc para cerrarla</span>
@@ -730,27 +654,6 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
         </div>
 
         <Ficha p={piezaActiva} onCerrar={() => { cerrar(); planboxRef.current?.focus({ preventScroll: true }); }} fichaRef={fichaRef} />
-
-        {recorrido && (
-          <Suspense fallback={<div className="escena3d"><p className="escena3d__pie">Cargando la vista 3D…</p></div>}>
-            <Vista3D onSinSoporte={sinSoporte3d} onVolver={volverDelRecorrido} />
-          </Suspense>
-        )}
-
-        {error3d && (
-          <div className="escena3d escena3d--aviso">
-            <div className="escena3d__caja">
-              <p>
-                {error3d === "soporte"
-                  ? "Este navegador no puede mostrar la vista 3D. Dentro de RECABRA la puedes abrir desde un computador de escritorio."
-                  : "No pudimos abrir la vista 3D en este dispositivo. El plano sigue disponible."}
-              </p>
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setError3d(null)}>
-                Volver al plano
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
     <ListaDeCasos casos={casos} refs={etiquetas} />

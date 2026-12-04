@@ -4,7 +4,12 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-03: **el ingreso es una ventana encima de la portada**, y ya no hay
+Última actualización: 2026-12-04: **el plano de la portada ya no tiene «Ver en 3D»** y la ficha
+que abre el cursor sobre un mueble **se va cuando el cursor se va** (las dos, pedidas por el dueño al
+ver la página). Ver *El plano de la portada: la ficha se va con el cursor y ya no hay «Ver en 3D»
+(2026-12-04)*.
+
+Antes, el 2026-12-03: **el ingreso es una ventana encima de la portada**, y ya no hay
 una pantalla de ingreso suelta. «Ya tengo cuenta» y «Crear mi cuenta» abren el formulario en una
 ventana centrada, con la página atenuada y quieta detrás; `/login`, la invitación, una sesión que se
 cerró sola y cualquier pantalla de adentro sin sesión muestran esa misma ventana sobre la portada
@@ -2256,11 +2261,12 @@ el dibujo, después el código** (`CLAUDE.md`).
   en lista debajo (3, 2 o 1 columna). **Sin JavaScript** el plano no se dibuja: un `<noscript>`
   quita su caja y deja la lista.
 - Los pines y las líneas se ubican a mano en el mismo cuadro en que se mueve la cámara
-  (`ubicarPines`, dentro de `aplicar`): siguen al mueble al acercar, arrastrar o pasar a 3D. Las
+  (`ubicarPines`, dentro de `aplicar`): siguen al mueble al acercar o arrastrar. Las
   etiquetas se miden del CSS (`medirEtiquetas`): si están `position: absolute`, van a los lados.
 - Quedó de la E: tocar o enfocar un mueble abre su ficha, el teclado (flechas, + y −, Enter, Esc),
-  acercar, arrastrar, «Centrar» y «Ver en 3D» con el recorrido en three.js (que sigue entrando sólo
-  bajo demanda, en su propio pedazo). Los botones van en una fila discreta bajo la tienda.
+  acercar, arrastrar y «Centrar». Los botones van en una fila discreta bajo la tienda. («Ver en 3D»
+  y el recorrido en three.js se quitaron el 2026-12-04: ver *El plano de la portada: la ficha se va
+  con el cursor y ya no hay «Ver en 3D» (2026-12-04)*.)
 - Se fue: la cámara guiada por el scroll, las escenas (`ESC`), las capas de prueba (`fx*`), la
   leyenda, el rótulo «Toca un mueble», la ficha que se abría sola y `Miniaturas.tsx`.
 
@@ -2339,6 +2345,33 @@ que la portada no se mueve hay que hacer clic con el ratón en coordenadas.
 vuelta) y la ventana sola en `/login?invitacion=…`, `/contratos` y `/login#registro`, con su
 cierre hacia `/`. `test_landing_ataques.py` (L12a) exige que fuera de `/` la ventana se abra sin que
 nadie toque nada: es lo que mantiene viva la invitación.
+
+### El plano de la portada: la ficha se va con el cursor y ya no hay «Ver en 3D» (2026-12-04)
+
+Dos cosas que el dueño vio en producción y pidió cambiar.
+
+- **La ficha se quedaba pegada.** Al pasar el cursor por un mueble salía su ficha y, al quitarlo,
+  seguía ahí tapando el plano («sigue ahí sin dejar ver bien el plano»). Ahora la ficha que abre el
+  cursor **se va con el cursor**: al pasar al piso, a los botones o salir del plano. Pasar del
+  mueble a su propia ficha no la cierra. **La que se abre con un clic, con Enter o con el foco
+  queda fija** (ésa la pidieron) hasta la ×, Escape o un clic afuera; en el celular, un toque la
+  abre fija y un toque afuera la cierra. Está en `onMouseOver` / `onMouseLeave` de
+  `PlanoIsometrico.tsx`; `hoverBloq` es lo que distingue la fija de la del cursor.
+- **La ficha ya no cae encima del mueble.** Salió al probar lo anterior: en los muebles de ficha
+  alta (`PUN-02`) no cabía ni arriba ni abajo y quedaba justo debajo del cursor; el clic empezaba
+  en el mueble, terminaba en la ficha y la cerraba (en el celular, el toque no abría nada). Ahora
+  `ubicarFicha` prueba arriba, abajo y, si no, a un costado; y el clic es del mueble sobre el que
+  se apretó el botón (`apretado`), aunque se suelte sobre otra cosa.
+- **Se quitó «Ver en 3D»** («no aporta nada de información y se demora en cargar»). Con el botón
+  se fue lo que sólo se alcanzaba por él: «Recorrerla», el recorrido con three.js
+  (`Vista3D.tsx`, borrado) y sus avisos de error. **La portada ya no baja three.js por ningún
+  camino.** El plano se dibuja siempre con la misma vista (`VISTA = 0`); el parámetro `v` de
+  `motor.ts` queda sólo para la miniatura 3D del servicio 01, que es un dibujo quieto.
+
+**Pruebas.** `probar-landing.mjs`: «la portada no trae three.js ni "Ver en 3D"» y «la ficha que
+abre el cursor se va con el cursor». `test_landing_ataques.py` (L25): sin el control, ningún archivo
+de la landing puede importar three.js; si el botón vuelve, corre como antes. `e2e/sitio-publico`:
+pasar el cursor abre la ficha y quitarlo la cierra; el clic la deja fija.
 
 ### La página pública de «tú» y tres funciones nuevas (2026-12-01)
 

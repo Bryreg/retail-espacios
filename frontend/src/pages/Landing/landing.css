@@ -483,17 +483,6 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp .ficha__close { position: absolute; top: 6px; right: 6px; padding: 0; width: 30px; height: 30px; border-radius: var(--r-sm); display: grid; place-items: center; color: var(--fg-3); }
 .lp .ficha__close:hover { color: var(--fg); background: var(--panel-2); }
 
-/* la vista 3D de verdad (three.js), encima del plano y sólo si la piden */
-.lp .escena3d { position: absolute; inset: 0; z-index: 7; background: var(--bg); }
-.lp .escena3d canvas { display: block; width: 100%; height: 100%; }
-.lp .escena3d__pie {
-  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
-  font-family: var(--f-mono); font-size: var(--t-2xs); color: var(--fg-2);
-  background: var(--panel); border: var(--hair) solid var(--brd); border-radius: var(--r-pill); padding: 5px 12px;
-}
-.lp .escena3d--aviso { display: grid; place-items: center; padding: var(--s5); }
-.lp .escena3d__caja { max-width: 380px; display: grid; gap: var(--s4); justify-items: center; text-align: center; color: var(--fg-2); }
-
 /* las seis etiquetas */
 .lp .casos { display: grid; gap: var(--s3); grid-template-columns: 1fr; margin-top: var(--s3); text-align: left; counter-reset: none; }
 .lp .caso {
@@ -523,8 +512,6 @@ html.lp-activa[data-lp-tema="claro"] .lp {
   .lp .caso[data-lado="i"] { left: 0; }
   .lp .caso[data-lado="d"] { right: 0; }
   .lp .pin b { left: -7px; top: -7px; width: 14px; height: 14px; font-size: 0; border-width: 2.5px; }
-  .lp .tienda[data-recorrido="1"] .casos,
-  .lp .tienda[data-recorrido="1"] .pines { visibility: hidden; }
   /* Sin plano (se cayó): las etiquetas vuelven a ser una lista. */
   .lp .tienda--rota { height: auto; }
   .lp .tienda--rota .stage { position: relative; height: 200px; }
