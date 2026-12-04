@@ -1882,6 +1882,13 @@ def test_l25_ver_en_3d_existe_y_sigue_siendo_un_chunk_aparte():
        proyección—, y eso también está bien: entonces no hay ``three`` en
        ninguna parte y esta condición se cumple sola. Lo que no puede pasar es
        el punto medio: importar el motor y no partir el chunk.
+
+    **2026-12-04: el dueño quitó «Ver en 3D» de la portada** («no aporta nada
+    de información y se demora en cargar») y con el botón se fue el recorrido
+    con three.js. Sin control, el punto 1 no aplica y el guardrail queda más
+    estricto: ningún archivo de la landing puede importar ``three``, ni
+    siquiera con ``import()``, porque ya no hay botón que lo pida. Si el
+    control vuelve, los tres puntos corren como antes.
     """
     archivos = _exigir_componentes()
     textos = {p: _codigo(p) for p in sorted(archivos)}
@@ -1894,7 +1901,8 @@ def test_l25_ver_en_3d_existe_y_sigue_siendo_un_chunk_aparte():
     def _dice(t: str) -> bool:
         return t in crudo or _normalizar(t) in todo
 
-    faltan = [t for t in MICROCOPY_3D if not _dice(t)]
+    hay_control = any(_dice(t) for t in MICROCOPY_3D)
+    faltan = [t for t in MICROCOPY_3D if not _dice(t)] if hay_control else []
     assert not faltan, (
         f"falta el microcopy del control 3D ({faltan}) — `copy.md` §11.1. El "
         "botón tiene que decir en qué vista estás y a cuál vas; «3D» a secas "
@@ -1904,7 +1912,7 @@ def test_l25_ver_en_3d_existe_y_sigue_siendo_un_chunk_aparte():
     # Si el 3D se BAJA, la espera se anuncia.
     baja_algo = any(_DINAMICO.search(c) or re.search(r"\blazy\s*\(", c)
                     for c in textos.values())
-    if baja_algo and not _dice(MICROCOPY_3D_PEREZOSO):
+    if hay_control and baja_algo and not _dice(MICROCOPY_3D_PEREZOSO):
         raise AssertionError(
             f"la landing carga la vista 3D con `import()` y el botón no dice "
             f"{MICROCOPY_3D_PEREZOSO + '…'!r} mientras el chunk baja "
@@ -1925,6 +1933,14 @@ def test_l25_ver_en_3d_existe_y_sigue_siendo_un_chunk_aparte():
     )
 
     con_three = [p for p, c in textos.items() if pesado.search(c)]
+    if not hay_control:
+        todos = {p: _codigo(p) for p in _paginas_de_la_landing()}
+        sobran = [_rel(p) for p, c in todos.items()
+                  if pesado.search(c) or re.search(r"""import\(\s*["'`][^"'`]*(three|Vista3D)""", c)]
+        assert not sobran, (
+            f"{sobran} trae three.js a la portada, que ya no tiene «Ver en 3D» "
+            "(el dueño lo quitó el 2026-12-04): es peso que nadie puede pedir"
+        )
     if con_three:
         dinamicos = {
             _resolver_import(p, espec)

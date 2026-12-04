@@ -17,9 +17,10 @@
  *     llaman igual que varios de `src/index.css`; si un selector se escapara,
  *     repintaría el tablero.
  *
- * También se verifica que three.js siga entrando SÓLO por el `import()`
- * perezoso de «Ver en 3D» — la spec pide que el bundle inicial de `/` no lo
- * lleve. La separación real del chunk la confirma el build del Verificador.
+ * También se verifica que three.js NO entre a la portada por ningún camino.
+ * Hasta el 2026-12-04 entraba sólo por el `import()` perezoso de «Ver en 3D»;
+ * el dueño quitó ese botón («no aporta nada de información y se demora en
+ * cargar») y con él se fue el recorrido 3D de la portada.
  *
  * 2026-12-02: la página es «La tienda explicada» (el dibujo aprobado está en
  * `features/landing/outputs/opciones/F-tienda-explicada/`). Las pruebas del
@@ -28,7 +29,7 @@
  */
 import assert from "node:assert/strict";
 import { build } from "esbuild";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -60,12 +61,11 @@ globalThis.document = {
   removeEventListener() {},
 };
 
-/* ── se bundlea la landing; `Vista3D` (el chunk de three.js) queda afuera ── */
+/* ── se bundlea la landing, sin sus hojas de estilo ── */
 const sinCssNiTres = {
-  name: "sin-css-ni-tres",
+  name: "sin-css",
   setup(b) {
     b.onResolve({ filter: /\.css$/ }, (a) => ({ path: a.path, namespace: "vacio" }));
-    b.onResolve({ filter: /\.\/Vista3D$/ }, (a) => ({ path: a.path, namespace: "vacio" }));
     b.onLoad({ filter: /.*/, namespace: "vacio" }, () => ({
       contents: "export default function Vacio(){ return null; }", loader: "js",
     }));
@@ -172,7 +172,7 @@ prueba("NINGÚN proveedor real, ninguna sede de un cliente real", () => {
     assert.ok(inventados.has(p.prov), `proveedor fuera de la lista inventada: ${p.prov}`);
   });
   const prohibido = /galerias|gal[ée]r[íi]as|POBLADO|ciudad jard[íi]n|Alpina|Postob[óo]n|Nutresa|Colanta/i;
-  const fuentes = ["datos.ts", "Landing.tsx", "PlanoIsometrico.tsx", "Vista3D.tsx"].map(leer).join("\n");
+  const fuentes = ["datos.ts", "Landing.tsx", "PlanoIsometrico.tsx"].map(leer).join("\n");
   assert.ok(!prohibido.test(fuentes), "hay un nombre de cliente o de marca real en la landing");
 });
 
@@ -448,20 +448,36 @@ prueba("la página dibujada no trae ni una URL de /api/ ni un origen externo", (
 });
 
 prueba("el código de la landing no llama al servidor ni importa el cliente HTTP", () => {
-  const fuentes = ["datos.ts", "Landing.tsx", "PlanoIsometrico.tsx", "Vista3D.tsx", "SeccionVideo.tsx", "video.ts", "entorno.ts"].map(leer).join("\n");
+  const fuentes = ["datos.ts", "Landing.tsx", "PlanoIsometrico.tsx", "SeccionVideo.tsx", "video.ts", "entorno.ts"].map(leer).join("\n");
   assert.ok(!/\bfetch\s*\(/.test(fuentes), "hay un fetch en la landing");
   assert.ok(!/from\s+"[^"]*api\//.test(fuentes), "la landing importa algo de src/api");
   assert.ok(!/XMLHttpRequest|axios/.test(fuentes), "la landing arma una llamada HTTP");
 });
 
-prueba("three.js entra SÓLO por el import perezoso de «Ver en 3D»", () => {
-  const plano = leer("PlanoIsometrico.tsx");
-  assert.ok(/lazy\(\(\)\s*=>\s*import\("\.\/Vista3D"\)\)/.test(plano), "Vista3D no se carga con React.lazy");
-  assert.ok(/await import\("\.\/Vista3D"\)/.test(plano), "el botón no dispara el import() dinámico");
-  ["datos.ts", "Landing.tsx", "PlanoIsometrico.tsx"].forEach((f) => {
-    assert.ok(!/from\s+"three"/.test(leer(f)), `${f} importa three.js fuera del chunk perezoso`);
+prueba("la portada no trae three.js ni «Ver en 3D»: el plano tiene una sola vista", () => {
+  // Dueño, 2026-12-04: «el "Ver en 3D" lo podemos omitir, no aporta nada de
+  // información y se demora en cargar». Con el botón se fue el recorrido.
+  assert.ok(!existsSync(join(dir, "Vista3D.tsx")), "volvió Vista3D.tsx a la portada");
+  readdirSync(dir).filter((f) => /\.tsx?$/.test(f)).forEach((f) => {
+    const t = leer(f);
+    assert.ok(!/from\s+["'](three|@react-three\/[\w-]+)["']/.test(t), `${f} importa three.js`);
+    assert.ok(!/import\(\s*["'][^"']*(Vista3D|three)/.test(t), `${f} carga el 3D con import()`);
   });
-  assert.ok(/from\s+"three"/.test(leer("Vista3D.tsx")), "Vista3D dejó de usar three.js");
+  const plano = leer("PlanoIsometrico.tsx").replace(/\/\*[\s\S]*?\*\//g, "");
+  ["Ver en 3D", "Volver al plano", "Recorrer la sala"].forEach((t) =>
+    assert.ok(!plano.includes(t), `el plano de la portada volvió a ofrecer «${t}»`));
+});
+
+prueba("la ficha que abre el cursor se va con el cursor; la del clic queda fija", () => {
+  // Dueño, 2026-12-04: «cuando lo quito sigue ahí sin dejar ver bien el plano».
+  const plano = leer("PlanoIsometrico.tsx");
+  assert.match(plano, /onMouseOver=\{[\s\S]{0,400}if \(i === null\) \{ if \(activoRef\.current\) cerrar\(\); return; \}/,
+    "pasar del mueble al piso ya no cierra la ficha");
+  assert.match(plano, /onMouseLeave=\{\(\) => \{ if \(!hoverBloq\.current && activoRef\.current\) cerrar\(\); \}\}/,
+    "salir del plano ya no cierra la ficha");
+  assert.match(plano, /closest\("\.ficha"\)\) return;/, "pasar del mueble a su ficha la cierra");
+  // La del clic y la del teclado quedan fijas: `abrir(i, true)` bloquea el cursor.
+  assert.match(plano, /hoverBloq\.current = fijo;/);
 });
 
 prueba("todo landing.css cuelga de .lp: no toca ni un pixel de la aplicación", () => {

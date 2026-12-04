@@ -392,8 +392,8 @@ los `[COMPLETAR: …]` a la vista, que son del dueño y del abogado:
 ### 11.1 Barra, botones y controles
 
 Navegación: `El problema` · `Servicios` · `Planes`, y a la derecha `Ya tengo cuenta` y `Crear mi
-cuenta`. Botones del plano: `Alejar` · `Acercar` · `Centrar` · `Ver en
-3D` · `Volver al plano` · `Recorrerla` · `Salir` · `Cargando…`. Tema: `Cambiar a modo claro` ·
+cuenta`. Botones del plano: `Alejar` · `Acercar` · `Centrar` («Ver en 3D» y el recorrido se quitaron
+el 2026-12-04, por decisión del dueño). Tema: `Cambiar a modo claro` ·
 `Cambiar a modo oscuro`. `Ir al contenido`.
 
 Ayuda del plano, sólo al llegar con el teclado:
@@ -435,8 +435,6 @@ mueble, en su nombre accesible y en la tabla equivalente; el color nunca va solo
 | Situación | Texto |
 |---|---|
 | El plano no pudo dibujarse | `No pudimos dibujar el plano de ejemplo. El resto de la página funciona igual.` · `Reintentar` |
-| El 3D no pudo cargar | `No pudimos abrir la vista 3D en este dispositivo. El plano sigue disponible.` · `Volver al plano` |
-| El navegador no soporta la vista 3D | `Este navegador no puede mostrar la vista 3D. Dentro de RECABRA la puedes abrir desde un computador de escritorio.` |
 
 ### 11.5 Accesibilidad
 
@@ -456,9 +454,6 @@ Descripción larga:
 
 Tabla equivalente: `Los mismos datos del plano, en tabla` · `Código` · `Tipo` · `Sede` · `Estado` ·
 `Proveedor de ejemplo` · `Canon mensual`.
-
-Vista 3D: `Vista 3D del supermercado de ejemplo. Arrastra o usa las flechas para girar la cámara, +
-y − para acercar, Esc para volver al plano.` · `Sede CENTRO · vista 3D de ejemplo`.
 
 ### 11.6 Anclas
 
