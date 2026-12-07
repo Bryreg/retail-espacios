@@ -376,3 +376,76 @@ def test_mis_datos_tiene_el_freno_del_export(client, monkeypatch):
     for _ in range(3):
         assert client.get("/api/auth/mis-datos", headers=e.ana).status_code == 200
     assert client.get("/api/auth/mis-datos", headers=e.ana).status_code == 429
+
+
+# ─── Las columnas que se revisan (hallazgo de la prueba de ataque, 2026-12-07) ──
+#
+# Un ``Enum`` hereda de ``String``. En Postgres es un tipo propio y
+# ``lower(spaces.status)`` no existe: la consulta reventaba, la excepción se
+# atajaba y la base ENTERA del supermercado quedaba en ``no_revisados``, en el
+# export y en la supresión. En SQLite el enum es un VARCHAR y no se veía.
+
+def test_ningun_enum_entra_a_las_columnas_de_texto():
+    from sqlalchemy import Enum
+
+    from app.services import titulares
+    from app.services.traspaso import TABLAS_DEL_CLIENTE, TABLAS_DEL_REGISTRO
+
+    tablas = titulares._tablas(TABLAS_DEL_CLIENTE | TABLAS_DEL_REGISTRO)
+    assert tablas
+    for tabla in tablas:
+        for col in titulares._columnas_de_texto(tabla):
+            assert not isinstance(col.type, Enum), f"{tabla.name}.{col.name}"
+    espacios = next(t for t in tablas if t.name == "spaces")
+    nombres = {c.name for c in titulares._columnas_de_texto(espacios)}
+    assert "status" not in nombres and "notes" in nombres
+
+
+import os  # noqa: E402
+
+import pytest  # noqa: E402
+
+PG = os.environ.get("DATABASE_URL_PG_PRUEBA", "")
+
+
+@pytest.mark.skipif(not PG.startswith("postgresql"), reason="se prueba contra un Postgres descartable")
+def test_en_postgres_la_base_del_supermercado_se_revisa_y_se_anonimiza():
+    """Las tablas del supermercado en un esquema propio de un Postgres de verdad:
+    con un espacio (que tiene el enum) y el contacto de un proveedor."""
+    import uuid
+
+    from sqlalchemy import create_engine, text
+
+    from app.database import Base
+    from app.models.models import Space, SpaceStatus, Supplier
+    from app.services import titulares
+    from app.services.traspaso import TABLAS_DEL_CLIENTE
+
+    esquema = f"titulares_{uuid.uuid4().hex[:10]}"
+    with create_engine(PG).begin() as cx:
+        cx.execute(text(f'CREATE SCHEMA "{esquema}"'))
+    motor = create_engine(PG, connect_args={"options": f"-csearch_path={esquema}"})
+    try:
+        tablas = titulares._tablas(TABLAS_DEL_CLIENTE)
+        Base.metadata.create_all(motor, tables=tablas)
+        with motor.begin() as cx:
+            cx.execute(Supplier.__table__.insert().values(
+                name="Alpina", contact_name="Juan Gómez", email=CONTACTO, notes=f"Avisar a {CONTACTO}"))
+            cx.execute(Space.__table__.insert().values(
+                code="NAVE-GON-01", svg_id="NAVE-GON-01", name="Góndola", zone="gondola", sede="NAVE",
+                area_m2=1.0, status=SpaceStatus.free, notes=f"Lo armó {CONTACTO}"))
+        persona = titulares.Persona(correos=[CONTACTO])
+        with motor.begin() as cx:
+            vistas = titulares.ocurrencias(cx, tablas, persona)
+        assert {(o["tabla"], o["columna"]) for o in vistas} >= {
+            ("suppliers", "email"), ("suppliers", "notes"), ("spaces", "notes")}
+        with motor.begin() as cx:
+            tocadas = titulares._anonimizar(cx, tablas, persona)
+        assert tocadas.get("suppliers") and tocadas.get("spaces")
+        with motor.begin() as cx:
+            assert titulares.ocurrencias(cx, tablas, persona) == []
+            assert cx.execute(text("SELECT status::text FROM spaces")).scalar() == "free"
+    finally:
+        motor.dispose()
+        with create_engine(PG).begin() as cx:
+            cx.execute(text(f'DROP SCHEMA "{esquema}" CASCADE'))

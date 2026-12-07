@@ -66,7 +66,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Iterable, Optional
 
-from sqlalchemy import LargeBinary, String, Text, and_, func, or_, select
+from sqlalchemy import Enum, LargeBinary, String, Text, and_, func, or_, select
 
 log = logging.getLogger("recabra.titulares")
 
@@ -143,9 +143,13 @@ class Persona:
 # ─── Columnas y coincidencias ────────────────────────────────────────────────
 
 def _columnas_de_texto(tabla) -> list:
+    """Las columnas donde puede estar escrita una persona. Un ``Enum`` hereda de
+    ``String`` pero no guarda texto libre, y en Postgres es un tipo propio:
+    ``lower(spaces.status)`` no existe, la consulta revienta y la base entera
+    del supermercado quedaba «sin revisar» (en el export y en la supresión)."""
     return [
         c for c in tabla.columns
-        if isinstance(c.type, (String, Text)) and not isinstance(c.type, LargeBinary)
+        if isinstance(c.type, (String, Text)) and not isinstance(c.type, (LargeBinary, Enum))
     ]
 
 
