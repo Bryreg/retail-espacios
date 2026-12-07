@@ -471,3 +471,22 @@ def test_la_consola_ve_la_salud_de_la_plataforma(client, monkeypatch):
         assert cuerpo["correos_pendientes"] == 0
     finally:
         client.app.dependency_overrides.pop(get_verificador, None)
+
+
+# ─── El carácter NUL (hallazgo de la prueba de ataque, 2026-12-07) ───────────
+
+def test_un_texto_con_nul_es_400_y_no_500(client):
+    """Postgres no acepta NUL en un texto y el driver lo frena antes de la
+    consulta (en SQLite pasa, por eso se prueba el manejador con el error que
+    da el driver). Cualquier otro ValueError sigue siendo un 500."""
+    import asyncio
+
+    from app.main import _texto_con_nul
+
+    error = ValueError("A string literal cannot contain NUL (0x00) characters.")
+    r = asyncio.run(_texto_con_nul(None, error))
+    assert r.status_code == 400
+    assert "NUL" in r.body.decode()
+    with pytest.raises(ValueError, match="otra cosa"):
+        asyncio.run(_texto_con_nul(None, ValueError("otra cosa")))
+

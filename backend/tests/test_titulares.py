@@ -8,6 +8,7 @@ Mismo patrón que ``test_derechos.py``: verificador falso por
 ``dependency_overrides`` (acá acumulativo: varias cuentas en la misma prueba),
 ``OPERADOR_EMAILS`` por ``monkeypatch`` y todo ``import app.*`` adentro.
 """
+import json
 from types import SimpleNamespace
 
 ANA = "ana.perez@acme.example"
@@ -55,6 +56,21 @@ class Cuentas:
         r = self.client.post("/api/auth/oauth", json={"id_token": uid, "acepta_politica": True})
         assert r.status_code == 200, r.text
         return _cab(r.json()["token"])
+
+
+def _revisar(client, cab, cuerpo):
+    r = client.post("/api/plataforma/titulares/revisar-supresion", json=cuerpo, headers=cab)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _suprimir(client, cab, cuerpo, confirmacion=None):
+    """Revisa y suprime, como la pantalla: escribe lo que identifica la solicitud."""
+    revision = _revisar(client, cab, cuerpo)
+    if confirmacion is None:
+        confirmacion = str(cuerpo["proveedor_id"]) if "proveedor_id" in cuerpo else cuerpo.get("correo") or cuerpo["telefono"]
+    return client.post("/api/plataforma/titulares/suprimir", headers=cab,
+                       json={**cuerpo, "clave": revision["clave"], "confirmacion": confirmacion})
 
 
 def _escenario(client, monkeypatch):
@@ -225,8 +241,7 @@ def test_suprimir_a_una_usuaria_la_anonimiza_en_todas_las_bases(client, monkeypa
         db.close()
     assert any(ANA in t for t in _textos_de_la_base("acme")), "el escenario no la dejó en la base"
 
-    r = client.post("/api/plataforma/titulares/suprimir",
-                    json={"correo": ANA, "referencia": "Correo del 2026-10-30"}, headers=e.operador)
+    r = _suprimir(client, e.operador, {"correo": ANA, "referencia": "Correo del 2026-10-30"})
     assert r.status_code == 200, r.text
     resumen = r.json()
     assert "acme" in resumen["supermercados"]
@@ -281,9 +296,7 @@ def test_suprimir_el_contacto_de_un_proveedor_conserva_al_proveedor(client, monk
     from app.models.models import Supplier
 
     e = _escenario(client, monkeypatch)
-    r = client.post("/api/plataforma/titulares/suprimir",
-                    json={"cliente": "acme", "proveedor_id": e.proveedor_id, "referencia": "Pedido de Acme"},
-                    headers=e.operador)
+    r = _suprimir(client, e.operador, {"cliente": "acme", "proveedor_id": e.proveedor_id, "referencia": "Pedido de Acme"})
     assert r.status_code == 200, r.text
     assert r.json()["registro"] == {}  # el contacto no tiene cuenta: el registro no se toca
 
@@ -301,17 +314,16 @@ def test_suprimir_el_contacto_de_un_proveedor_conserva_al_proveedor(client, monk
 
 def test_la_unica_duena_no_se_suprime_sin_confirmarlo(client, monkeypatch):
     e = _escenario(client, monkeypatch)
-    r = client.post("/api/plataforma/titulares/suprimir",
-                    json={"correo": DUENA, "referencia": "x"}, headers=e.operador)
+    revision = _revisar(client, e.operador, {"correo": DUENA, "referencia": "x"})
+    assert revision["unica_duena"] == ["acme"]
+    r = _suprimir(client, e.operador, {"correo": DUENA, "referencia": "x"})
     assert r.status_code == 409, r.text
     assert r.json()["detail"]["codigo"] == "unica_duena"
     assert r.json()["detail"]["supermercados"] == ["acme"]
     # Nada cambió.
     assert any(DUENA in t for t in _textos_de_la_base("acme"))
 
-    r = client.post("/api/plataforma/titulares/suprimir",
-                    json={"correo": DUENA, "referencia": "x", "aunque_sea_la_unica_duena": True},
-                    headers=e.operador)
+    r = _suprimir(client, e.operador, {"correo": DUENA, "referencia": "x", "aunque_sea_la_unica_duena": True})
     assert r.status_code == 200, r.text
     assert not any(DUENA in t.lower() for t in _textos_de_la_base("acme"))
 
@@ -332,9 +344,107 @@ def test_la_supresion_no_escribe_correos_en_el_log(client, monkeypatch, caplog):
     e = _escenario(client, monkeypatch)
     with caplog.at_level(logging.DEBUG):
         client.post("/api/plataforma/titulares/exportar", json={"correo": ANA}, headers=e.operador)
-        client.post("/api/plataforma/titulares/suprimir", json={"correo": ANA, "referencia": "x"},
-                    headers=e.operador)
+        assert _suprimir(client, e.operador, {"correo": ANA, "referencia": "x"}).status_code == 200
     assert ANA not in caplog.text
+
+
+# ─── La confirmación estricta (2026-12-07) ────────────────────────────────────
+
+def test_revisar_no_borra_nada_y_dice_lo_que_se_borraria(client, monkeypatch):
+    e = _escenario(client, monkeypatch)
+    antes = _textos_de_la_base("acme")
+    revision = _revisar(client, e.operador, {"correo": ANA, "referencia": "R-1"})
+    assert revision["clave"] and revision["total"] > 0
+    assert "acme" in revision["supermercados"] and revision["membresias_apagadas"] == ["acme"]
+    assert revision["no_revisados"] == [] and revision["unica_duena"] == []
+    assert revision["confirmar_con"] == "el correo de la persona"
+    assert ANA not in json.dumps(revision)
+    # Nada cambió: ni la base del supermercado ni su sesión.
+    assert _textos_de_la_base("acme") == antes
+    assert client.get("/api/spaces/comercial", headers=e.ana).status_code == 200
+    # Y revisar pide la referencia, como suprimir.
+    r = client.post("/api/plataforma/titulares/revisar-supresion", json={"correo": ANA}, headers=e.operador)
+    assert r.status_code == 422
+
+
+def test_sin_revision_o_sin_escribir_el_correo_no_se_borra(client, monkeypatch):
+    e = _escenario(client, monkeypatch)
+    cuerpo = {"correo": ANA, "referencia": "R-1"}
+    r = client.post("/api/plataforma/titulares/suprimir", json={**cuerpo, "confirmacion": ANA}, headers=e.operador)
+    assert r.status_code == 422 and "revisa" in r.text.lower()
+    for escrito in (None, "", "ana", "otra@acme.example"):
+        r = _suprimir(client, e.operador, cuerpo, confirmacion=escrito if escrito is not None else "")
+        assert r.status_code == 422, r.text
+    # Mayúsculas y espacios no cuentan.
+    assert any(ANA in t for t in _textos_de_la_base("acme"))
+    r = _suprimir(client, e.operador, cuerpo, confirmacion=f"  {ANA.upper()} ")
+    assert r.status_code == 200, r.text
+
+
+def test_la_revision_es_de_esa_persona_esa_referencia_y_sirve_una_vez(client, monkeypatch):
+    e = _escenario(client, monkeypatch)
+    ana = _revisar(client, e.operador, {"correo": ANA, "referencia": "R-1"})
+    # Con la clave de Ana no se borra a la dueña.
+    r = client.post("/api/plataforma/titulares/suprimir", headers=e.operador, json={
+        "correo": DUENA, "referencia": "R-1", "clave": ana["clave"], "confirmacion": DUENA,
+        "aunque_sea_la_unica_duena": True})
+    assert r.status_code == 409 and r.json()["detail"]["codigo"] == "revisar_de_nuevo"
+    # Ni con otra referencia.
+    r = client.post("/api/plataforma/titulares/suprimir", headers=e.operador, json={
+        "correo": ANA, "referencia": "R-2", "clave": ana["clave"], "confirmacion": ANA})
+    assert r.status_code == 409 and r.json()["detail"]["codigo"] == "revisar_de_nuevo"
+    assert any(DUENA in t for t in _textos_de_la_base("acme"))
+    # La buena borra; la misma clave otra vez ya no (cambió lo que hay).
+    cuerpo = {"correo": ANA, "referencia": "R-1", "clave": ana["clave"], "confirmacion": ANA}
+    assert client.post("/api/plataforma/titulares/suprimir", json=cuerpo, headers=e.operador).status_code == 200
+    r = client.post("/api/plataforma/titulares/suprimir", json=cuerpo, headers=e.operador)
+    assert r.status_code == 409, r.text
+
+
+def test_si_algo_cambio_desde_la_revision_no_se_borra(client, monkeypatch):
+    e = _escenario(client, monkeypatch)
+    revision = _revisar(client, e.operador, {"correo": ANA, "referencia": "R-1"})
+    r = client.post("/api/suppliers/", json={"name": "Colanta", "email": ANA}, headers=e.duena)
+    assert r.status_code == 201, r.text
+    r = client.post("/api/plataforma/titulares/suprimir", headers=e.operador, json={
+        "correo": ANA, "referencia": "R-1", "clave": revision["clave"], "confirmacion": ANA})
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["codigo"] == "cambio"
+    assert any(ANA in t for t in _textos_de_la_base("acme"))
+
+
+def test_la_revision_vence_a_los_diez_minutos(client, monkeypatch):
+    import time as reloj
+
+    e = _escenario(client, monkeypatch)
+    revision = _revisar(client, e.operador, {"correo": ANA, "referencia": "R-1"})
+    real = reloj.time
+    monkeypatch.setattr("app.services.titulares.time.time", lambda: real() + 11 * 60)
+    r = client.post("/api/plataforma/titulares/suprimir", headers=e.operador, json={
+        "correo": ANA, "referencia": "R-1", "clave": revision["clave"], "confirmacion": ANA})
+    assert r.status_code == 409 and r.json()["detail"]["codigo"] == "revisar_de_nuevo"
+    assert any(ANA in t for t in _textos_de_la_base("acme"))
+
+
+def test_si_una_base_no_se_puede_revisar_no_hay_clave_ni_borrado(client, monkeypatch):
+    e = _escenario(client, monkeypatch)
+    revision = _revisar(client, e.operador, {"correo": ANA, "referencia": "R-1"})
+    monkeypatch.setattr("app.clientes.esta_degradado", lambda slug: slug == "acme")
+    r = client.post("/api/plataforma/titulares/revisar-supresion", json={"correo": ANA, "referencia": "R-1"},
+                    headers=e.operador)
+    assert r.status_code == 200 and r.json()["clave"] is None and r.json()["no_revisados"] == ["acme"]
+    r = client.post("/api/plataforma/titulares/suprimir", headers=e.operador, json={
+        "correo": ANA, "referencia": "R-1", "clave": revision["clave"], "confirmacion": ANA})
+    assert r.status_code == 409 and r.json()["detail"]["codigo"] == "sin_revisar"
+    monkeypatch.undo()
+    assert any(ANA in t for t in _textos_de_la_base("acme"))
+
+
+def test_solo_el_operador_revisa(client, monkeypatch):
+    e = _escenario(client, monkeypatch)
+    r = client.post("/api/plataforma/titulares/revisar-supresion", json={"correo": ANA, "referencia": "x"},
+                    headers=e.duena)
+    assert r.status_code in (401, 403), r.text
 
 
 # ─── Descargar mis datos ──────────────────────────────────────────────────────
@@ -376,3 +486,76 @@ def test_mis_datos_tiene_el_freno_del_export(client, monkeypatch):
     for _ in range(3):
         assert client.get("/api/auth/mis-datos", headers=e.ana).status_code == 200
     assert client.get("/api/auth/mis-datos", headers=e.ana).status_code == 429
+
+
+# ─── Las columnas que se revisan (hallazgo de la prueba de ataque, 2026-12-07) ──
+#
+# Un ``Enum`` hereda de ``String``. En Postgres es un tipo propio y
+# ``lower(spaces.status)`` no existe: la consulta reventaba, la excepción se
+# atajaba y la base ENTERA del supermercado quedaba en ``no_revisados``, en el
+# export y en la supresión. En SQLite el enum es un VARCHAR y no se veía.
+
+def test_ningun_enum_entra_a_las_columnas_de_texto():
+    from sqlalchemy import Enum
+
+    from app.services import titulares
+    from app.services.traspaso import TABLAS_DEL_CLIENTE, TABLAS_DEL_REGISTRO
+
+    tablas = titulares._tablas(TABLAS_DEL_CLIENTE | TABLAS_DEL_REGISTRO)
+    assert tablas
+    for tabla in tablas:
+        for col in titulares._columnas_de_texto(tabla):
+            assert not isinstance(col.type, Enum), f"{tabla.name}.{col.name}"
+    espacios = next(t for t in tablas if t.name == "spaces")
+    nombres = {c.name for c in titulares._columnas_de_texto(espacios)}
+    assert "status" not in nombres and "notes" in nombres
+
+
+import os  # noqa: E402
+
+import pytest  # noqa: E402
+
+PG = os.environ.get("DATABASE_URL_PG_PRUEBA", "")
+
+
+@pytest.mark.skipif(not PG.startswith("postgresql"), reason="se prueba contra un Postgres descartable")
+def test_en_postgres_la_base_del_supermercado_se_revisa_y_se_anonimiza():
+    """Las tablas del supermercado en un esquema propio de un Postgres de verdad:
+    con un espacio (que tiene el enum) y el contacto de un proveedor."""
+    import uuid
+
+    from sqlalchemy import create_engine, text
+
+    from app.database import Base
+    from app.models.models import Space, SpaceStatus, Supplier
+    from app.services import titulares
+    from app.services.traspaso import TABLAS_DEL_CLIENTE
+
+    esquema = f"titulares_{uuid.uuid4().hex[:10]}"
+    with create_engine(PG).begin() as cx:
+        cx.execute(text(f'CREATE SCHEMA "{esquema}"'))
+    motor = create_engine(PG, connect_args={"options": f"-csearch_path={esquema}"})
+    try:
+        tablas = titulares._tablas(TABLAS_DEL_CLIENTE)
+        Base.metadata.create_all(motor, tables=tablas)
+        with motor.begin() as cx:
+            cx.execute(Supplier.__table__.insert().values(
+                name="Alpina", contact_name="Juan Gómez", email=CONTACTO, notes=f"Avisar a {CONTACTO}"))
+            cx.execute(Space.__table__.insert().values(
+                code="NAVE-GON-01", svg_id="NAVE-GON-01", name="Góndola", zone="gondola", sede="NAVE",
+                area_m2=1.0, status=SpaceStatus.free, notes=f"Lo armó {CONTACTO}"))
+        persona = titulares.Persona(correos=[CONTACTO])
+        with motor.begin() as cx:
+            vistas = titulares.ocurrencias(cx, tablas, persona)
+        assert {(o["tabla"], o["columna"]) for o in vistas} >= {
+            ("suppliers", "email"), ("suppliers", "notes"), ("spaces", "notes")}
+        with motor.begin() as cx:
+            tocadas = titulares._anonimizar(cx, tablas, persona)
+        assert tocadas.get("suppliers") and tocadas.get("spaces")
+        with motor.begin() as cx:
+            assert titulares.ocurrencias(cx, tablas, persona) == []
+            assert cx.execute(text("SELECT status::text FROM spaces")).scalar() == "free"
+    finally:
+        motor.dispose()
+        with create_engine(PG).begin() as cx:
+            cx.execute(text(f'DROP SCHEMA "{esquema}" CASCADE'))

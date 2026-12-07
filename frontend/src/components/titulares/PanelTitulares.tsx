@@ -13,24 +13,178 @@
    y §7.1 e) y el procedimiento, con los plazos, en `docs/operacion.md` §11.
    ========================================================================== */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { describeError } from "../../api/client";
 import {
   exportarTitular,
   listarConstancias,
+  revisarSupresion,
   suprimirTitular,
   type ConstanciaDeTitular,
+  type RevisionDeSupresion,
   type TitularPedido,
 } from "../../api/legal";
 import { diaEnColombia } from "../../utils/canon";
 
 const SIN_DATO = "—";
 
-/** El detalle del 409 «única dueña» trae los supermercados. */
-function supermercadosDeLaUnicaDuena(err: unknown): string[] | null {
+/** El 409 del borrado: «revisa de nuevo», «una base no se pudo revisar»,
+ *  «algo cambió» o «única dueña». En todos, no se borró nada. */
+function rechazoDelBorrado(err: unknown): { codigo: string; mensaje: string } | null {
   const d = (err as { response?: { status?: number; data?: { detail?: unknown } } })?.response;
-  const detalle = d?.data?.detail as { codigo?: string; supermercados?: string[] } | undefined;
-  return d?.status === 409 && detalle?.codigo === "unica_duena" ? detalle.supermercados ?? [] : null;
+  const detalle = d?.data?.detail as { codigo?: string; mensaje?: string } | undefined;
+  return d?.status === 409 && detalle?.codigo ? { codigo: detalle.codigo, mensaje: detalle.mensaje ?? "" } : null;
+}
+
+/** Cómo se le dice a cada tabla en la ventana de confirmación. */
+const NOMBRE_DE_TABLA: Record<string, string> = {
+  audit_log: "bitácora",
+  correos_pendientes: "correos en cola",
+  suppliers: "proveedores",
+  usuarios: "cuenta",
+  membresias: "accesos",
+  invitaciones: "invitaciones",
+  altas_en_espera: "altas en espera",
+  export_attempts: "descargas",
+  notification_contacts: "avisos",
+};
+
+function detalle(tablas: Record<string, number>): string {
+  return Object.entries(tablas)
+    .sort((a, b) => b[1] - a[1])
+    .map(([t, n]) => `${NOMBRE_DE_TABLA[t] ?? t.replace(/_/g, " ")} ${n}`)
+    .join(", ");
+}
+
+const suma = (t: Record<string, number>) => Object.values(t).reduce((a, b) => a + b, 0);
+
+/** La ventana de la confirmación estricta (dibujo aprobado 2026-12-07): dice
+ *  qué se borraría, pide escribir lo que identifica la solicitud y, si es la
+ *  única dueña, marcar la casilla. Enter no borra: no hay formulario. Si una
+ *  base no se pudo revisar, el botón rojo no se enciende. */
+function ConfirmarBorrado({ revision, pedido, identificador, onCerrar, onRevisarDeNuevo, onBorrado }: {
+  revision: RevisionDeSupresion;
+  pedido: TitularPedido;
+  identificador: string;
+  onCerrar: () => void;
+  onRevisarDeNuevo: () => void;
+  onBorrado: (texto: string) => void;
+}) {
+  const [escrito, setEscrito] = useState("");
+  const [sinDuena, setSinDuena] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [rechazo, setRechazo] = useState<string | null>(null);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => { caja.current?.querySelector<HTMLElement>("input, button")?.focus(); }, []);
+
+  const bloqueada = revision.clave === null;
+  const coincide = (() => {
+    const a = escrito.trim(), b = identificador.trim();
+    if (!a) return false;
+    if (pedido.proveedor_id !== undefined) return a === b;
+    if (pedido.correo) return a.toLowerCase() === b.toLowerCase();
+    const d = (x: string) => x.replace(/\D/g, "");
+    return d(a).length >= 7 && d(a) === d(b);
+  })();
+  const unica = revision.unica_duena;
+  const listo = !bloqueada && !rechazo && coincide && (unica.length === 0 || sinDuena) && !busy;
+
+  const borrar = async () => {
+    if (!listo || !revision.clave) return;
+    setBusy(true);
+    try {
+      const r = await suprimirTitular({
+        ...pedido, clave: revision.clave, confirmacion: escrito, aunque_sea_la_unica_duena: unica.length > 0 && sinDuena,
+      });
+      const donde = Object.keys(r.supermercados);
+      onBorrado(
+        `Listo. Constancia #${r.constancia}. ` +
+          (donde.length ? `Anonimizada en ${donde.join(", ")}. ` : "No aparecía en ningún supermercado. ") +
+          (r.no_revisados.length ? `No se pudieron revisar: ${r.no_revisados.join(", ")} (vuelve a intentarlo). ` : "") +
+          "Falta borrar la cuenta en Firebase, a mano.",
+      );
+    } catch (err) {
+      const r = rechazoDelBorrado(err);
+      setRechazo(r ? r.mensaje : describeError(err, "No se pudo borrar. No se borró nada."));
+      setBusy(false);
+    }
+  };
+
+  const supers = Object.entries(revision.supermercados);
+  return (
+    <div className="plat-velo" role="presentation"
+      onKeyDown={(e) => { if (e.key === "Escape" && !busy) { e.stopPropagation(); onCerrar(); } }}>
+      <div ref={caja} className={"plat-confirmar" + (bloqueada || rechazo ? " gris" : "")}
+        role="alertdialog" aria-modal="true" aria-labelledby="titular-borrar-titulo">
+        {bloqueada ? (
+          <>
+            <h3 id="titular-borrar-titulo">No se puede borrar todavía</h3>
+            <p className="aviso-rojo">
+              No se pudo revisar la base de <b>{revision.no_revisados.join(", ")}</b>. Para no dejar el borrado a
+              medias, <b>no se borró nada</b>. Vuelve a revisar en unos minutos.
+            </p>
+            <div className="botones">
+              <button type="button" className="plat-btn mini" onClick={onCerrar}>Cerrar</button>
+              <button type="button" className="plat-btn mini" onClick={onRevisarDeNuevo}>Revisar de nuevo</button>
+              <button type="button" className="plat-btn mini borrar" disabled>Borrar para siempre</button>
+            </div>
+          </>
+        ) : rechazo ? (
+          <>
+            <h3 id="titular-borrar-titulo">No se borró nada</h3>
+            <p className="aviso-rojo" role="alert">{rechazo}</p>
+            <div className="botones">
+              <button type="button" className="plat-btn mini" onClick={onCerrar}>Cerrar</button>
+              <button type="button" className="plat-btn mini" onClick={onRevisarDeNuevo}>Revisar de nuevo</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h3 id="titular-borrar-titulo" className="rojo">Borrar para siempre a esta persona</h3>
+            <div className="resumen">
+              <b>{identificador}{pedido.referencia ? ` · ${pedido.referencia}` : ""}</b>
+              {revision.total === 0 ? (
+                <p>No aparece en ninguna base: no hay nada que borrar.</p>
+              ) : (
+                <>
+                  <p>Se reemplaza por «titular-suprimido-…» en:</p>
+                  <ul>
+                    {supers.map(([slug, tablas]) => (
+                      <li key={slug}>{slug}: {suma(tablas)} {suma(tablas) === 1 ? "lugar" : "lugares"} ({detalle(tablas)})</li>
+                    ))}
+                    {suma(revision.registro) > 0 && <li>Registro de la plataforma: {detalle(revision.registro)}</li>}
+                    {revision.membresias_apagadas.length > 0 && (
+                      <li>Su cuenta: deja de entrar a {revision.membresias_apagadas.join(", ")}</li>
+                    )}
+                  </ul>
+                </>
+              )}
+              <p className="queda">Quedan, sin ella: contratos, bitácora, facturación.</p>
+            </div>
+            {unica.length > 0 && (
+              <div className="aviso-amarillo">
+                Es la única dueña de <b>{unica.join(", ")}</b>: nadie queda a cargo.
+                <label>
+                  <input type="checkbox" checked={sinDuena} onChange={(e) => setSinDuena(e.target.checked)} />
+                  {" "}Entiendo que {unica.join(", ")} {unica.length === 1 ? "queda" : "quedan"} sin dueña
+                </label>
+              </div>
+            )}
+            <label className="rotulo" htmlFor="titular-borrar-escrito">Para confirmar, escribe {revision.confirmar_con}:</label>
+            <input id="titular-borrar-escrito" type="text" value={escrito} autoComplete="off" spellCheck={false}
+              className={coincide ? "coincide" : undefined}
+              onChange={(e) => setEscrito(e.target.value)} />
+            <div className="botones">
+              <button type="button" className="plat-btn mini" onClick={onCerrar} disabled={busy}>Cancelar</button>
+              <button type="button" className="plat-btn mini borrar" onClick={() => void borrar()} disabled={!listo}>
+                {busy ? "Borrando…" : `Borrar ${revision.total} ${revision.total === 1 ? "dato" : "datos"} para siempre`}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** Atender la consulta o la supresión de UNA persona: buscarla por su correo
@@ -90,42 +244,26 @@ export function PanelTitulares() {
     }
   };
 
-  const suprimir = async (aunqueSeaLaUnicaDuena = false) => {
+  // La revisión: lo que se borraría, sin borrar nada. Abre la ventana de la
+  // confirmación; borrar de verdad pasa sólo ahí.
+  const [revision, setRevision] = useState<{ datos: RevisionDeSupresion; pedido: TitularPedido; id: string; vez: number } | null>(null);
+
+  const revisar = async () => {
     const p = pedido();
     if (!p || busy) return;
     if (!p.referencia) {
       setMensaje("Para suprimir, escribe la referencia de la solicitud (el radicado o la fecha del correo).");
       return;
     }
-    if (!aunqueSeaLaUnicaDuena && !confirm(
-      "Esto ANONIMIZA a la persona en todas las bases: donde está su correo, su teléfono o su nombre queda " +
-        "«titular-suprimido-…», su cuenta deja de entrar y el contacto del proveedor queda vacío. Los contratos, " +
-        "la bitácora y la facturación quedan, sin ella. No se puede deshacer. ¿Seguimos?",
-    )) return;
     setBusy(true);
     setMensaje(null);
+    setRevision(null);
     try {
-      const r = await suprimirTitular({ ...p, aunque_sea_la_unica_duena: aunqueSeaLaUnicaDuena });
-      const donde = Object.keys(r.supermercados);
-      setMensaje(
-        `Listo. Constancia #${r.constancia}. ` +
-          (donde.length ? `Anonimizada en ${donde.join(", ")}. ` : "No aparecía en ningún supermercado. ") +
-          (r.no_revisados.length ? `No se pudieron revisar: ${r.no_revisados.join(", ")} (vuelve a intentarlo). ` : "") +
-          "Falta borrar la cuenta en Firebase, a mano.",
-      );
-      setCorreo("");
-      releer();
+      const datos = await revisarSupresion(p);
+      const id = p.proveedor_id !== undefined ? String(p.proveedor_id) : (p.correo ?? p.telefono ?? "");
+      setRevision({ datos, pedido: p, id, vez: Date.now() });
     } catch (err) {
-      const unica = supermercadosDeLaUnicaDuena(err);
-      if (unica && confirm(
-        `Es la única dueña de ${unica.join(", ")}: si se la suprime, nadie queda a cargo. ` +
-          "¿Suprimirla igual?",
-      )) {
-        setBusy(false);
-        await suprimir(true);
-        return;
-      }
-      setMensaje(describeError(err, "No se pudo suprimir."));
+      setMensaje(describeError(err, "No se pudo revisar."));
     } finally {
       setBusy(false);
     }
@@ -152,8 +290,8 @@ export function PanelTitulares() {
           <button type="button" className="plat-btn mini fuerte" onClick={exportar} disabled={busy}>
             {busy ? "Buscando…" : "Exportar sus datos"}
           </button>
-          <button type="button" className="plat-btn mini" onClick={() => void suprimir()} disabled={busy}>
-            Anonimizar
+          <button type="button" className="plat-btn mini" onClick={() => void revisar()} disabled={busy}>
+            Revisar qué se borraría
           </button>
           {constancias === null && (
             <button type="button" className="plat-btn mini" onClick={leer}>Ver las constancias</button>
@@ -161,6 +299,22 @@ export function PanelTitulares() {
           {mensaje && <span className="error" role="status">{mensaje}</span>}
         </div>
       </div>
+      {revision && (
+        <ConfirmarBorrado
+          key={revision.vez}
+          revision={revision.datos}
+          pedido={revision.pedido}
+          identificador={revision.id}
+          onCerrar={() => setRevision(null)}
+          onRevisarDeNuevo={() => void revisar()}
+          onBorrado={(texto) => {
+            setRevision(null);
+            setMensaje(texto);
+            setCorreo("");
+            releer();
+          }}
+        />
+      )}
       {constancias && constancias.length === 0 && <p className="plat-nota">Todavía no se atendió a nadie.</p>}
       {constancias && constancias.length > 0 && (
         <div className="tabla-scroll">

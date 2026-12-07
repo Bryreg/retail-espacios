@@ -58,15 +58,19 @@ buzones de quien ya recibió un correo.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
+import hmac
 import json
 import logging
 import re
+import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Iterable, Optional
 
-from sqlalchemy import LargeBinary, String, Text, and_, func, or_, select
+from sqlalchemy import Enum, LargeBinary, String, Text, and_, func, or_, select
 
 log = logging.getLogger("recabra.titulares")
 
@@ -143,9 +147,13 @@ class Persona:
 # ─── Columnas y coincidencias ────────────────────────────────────────────────
 
 def _columnas_de_texto(tabla) -> list:
+    """Las columnas donde puede estar escrita una persona. Un ``Enum`` hereda de
+    ``String`` pero no guarda texto libre, y en Postgres es un tipo propio:
+    ``lower(spaces.status)`` no existe, la consulta revienta y la base entera
+    del supermercado quedaba «sin revisar» (en el export y en la supresión)."""
     return [
         c for c in tabla.columns
-        if isinstance(c.type, (String, Text)) and not isinstance(c.type, LargeBinary)
+        if isinstance(c.type, (String, Text)) and not isinstance(c.type, (LargeBinary, Enum))
     ]
 
 
@@ -645,31 +653,56 @@ def _suprimir_en_el_cliente(cx, persona: Persona) -> dict:
     return tocadas
 
 
-def suprimir(persona: Persona, *, aunque_sea_la_unica_duena: bool = False) -> dict:
+@contextmanager
+def _transaccion(motor, ensayo: bool):
+    """Como ``motor.begin()``, pero en un ensayo deshace todo al final."""
+    with motor.connect() as cx:
+        tx = cx.begin()
+        try:
+            yield cx
+        except BaseException:
+            tx.rollback()
+            raise
+        if ensayo:
+            tx.rollback()
+        else:
+            tx.commit()
+
+
+def suprimir(persona: Persona, *, aunque_sea_la_unica_duena: bool = False, ensayo: bool = False) -> dict:
     """Anonimiza a la persona en el registro y en cada supermercado. Devuelve
-    el resumen (conteos, sin valores). No anota bitácoras: eso es del router."""
+    el resumen (conteos, sin valores). No anota bitácoras: eso es del router.
+
+    ``ensayo``: hace exactamente lo mismo, base por base, y lo deshace — lo que
+    devuelve es lo que se borraría, contado por el mismo código que borra. No
+    frena por la única dueña: la lista va en ``unica_duena`` para que la
+    pantalla lo pregunte."""
     from app.auth import invalidar_cache_membresia
     from app.clientes import esta_degradado, motor_de_paso
     from app.database import engine as motor_registro
 
     if persona.vacia():
         raise ErrorDeTitular("sin_persona", "Hace falta el correo, el teléfono o el proveedor de la persona.")
+    if ensayo:
+        # `_suprimir_en_el_cliente` suma a la persona el teléfono del proveedor.
+        persona = copy.deepcopy(persona)
 
-    if persona.usuario_id is not None and not aunque_sea_la_unica_duena:
-        unica = unica_duena_de(persona.usuario_id)
-        if unica:
-            raise ErrorDeTitular(
-                "unica_duena",
-                "Esta persona es la única dueña de un supermercado activo: si se la suprime, nadie "
-                "queda a cargo. Pasa la dueña a otra persona, o tramita la supresión del supermercado; "
-                "si igual corresponde, confírmalo.",
-                {"supermercados": unica},
-            )
+    unica = unica_duena_de(persona.usuario_id) if persona.usuario_id is not None else []
+    if unica and not aunque_sea_la_unica_duena and not ensayo:
+        raise ErrorDeTitular(
+            "unica_duena",
+            "Esta persona es la única dueña de un supermercado activo: si se la suprime, nadie "
+            "queda a cargo. Pasa la dueña a otra persona, o tramita la supresión del supermercado; "
+            "si igual corresponde, confírmalo.",
+            {"supermercados": unica},
+        )
 
     resumen: dict = {"registro": {}, "supermercados": {}, "no_revisados": []}
+    if ensayo:
+        resumen["unica_duena"] = unica
     apagadas: list[str] = []
     if persona.sujeto == "persona" and not persona.cliente:
-        with motor_registro.begin() as cx:
+        with _transaccion(motor_registro, ensayo) as cx:
             resumen["registro"], apagadas = _suprimir_en_el_registro(cx, persona)
 
     for cliente in _clientes_para(persona):
@@ -677,7 +710,7 @@ def suprimir(persona: Persona, *, aunque_sea_la_unica_duena: bool = False) -> di
             resumen["no_revisados"].append(cliente.slug)
             continue
         try:
-            with motor_de_paso(cliente) as motor, motor.begin() as cx:
+            with motor_de_paso(cliente) as motor, _transaccion(motor, ensayo) as cx:
                 tocadas = _suprimir_en_el_cliente(cx, persona)
         except Exception:  # noqa: BLE001
             log.exception("No se pudo anonimizar en la base del cliente %s", cliente.slug)
@@ -686,7 +719,76 @@ def suprimir(persona: Persona, *, aunque_sea_la_unica_duena: bool = False) -> di
         if tocadas:
             resumen["supermercados"][cliente.slug] = tocadas
 
-    for slug in apagadas:
-        invalidar_cache_membresia(persona.usuario_id, slug)
+    if not ensayo:
+        for slug in apagadas:
+            invalidar_cache_membresia(persona.usuario_id, slug)
     resumen["membresias_apagadas"] = apagadas
     return resumen
+
+
+# ─── La revisión previa (confirmación estricta, 2026-12-07) ──────────────────
+#
+# Nada se borra sin una revisión de los últimos minutos: el ensayo de arriba,
+# firmado con la persona, la referencia y lo que contó. Al borrar se vuelve a
+# ensayar y tiene que dar lo mismo; si cambió algo, o una base no se pudo
+# revisar, no se toca nada. Como lo que se cuenta cambia al borrar, la misma
+# revisión no sirve dos veces.
+
+VIGENCIA_DE_LA_REVISION = 10 * 60
+
+
+def total_de(resumen: dict) -> int:
+    """Cuántos datos se tocan: filas del registro y de cada supermercado."""
+    return sum((resumen.get("registro") or {}).values()) + sum(
+        sum(t.values()) for t in (resumen.get("supermercados") or {}).values())
+
+
+def _sello(resumen: dict) -> str:
+    lo_que_cuenta = {k: resumen.get(k) for k in ("registro", "supermercados", "membresias_apagadas", "unica_duena")}
+    return hashlib.sha256(json.dumps(lo_que_cuenta, sort_keys=True, default=str).encode()).hexdigest()[:32]
+
+
+def _firma(texto: str) -> str:
+    from app.auth import JWT_SECRET
+
+    clave = ("titulares-revision:" + (JWT_SECRET or "")).encode()
+    return hmac.new(clave, texto.encode(), hashlib.sha256).hexdigest()
+
+
+def _referencia_normal(referencia: str) -> str:
+    return " ".join((referencia or "").split()).lower()
+
+
+def clave_de_revision(persona: Persona, referencia: str, resumen: dict, *, ahora: Optional[float] = None) -> str:
+    vence = int((ahora if ahora is not None else time.time()) + VIGENCIA_DE_LA_REVISION)
+    ref = hashlib.sha256(_referencia_normal(referencia).encode()).hexdigest()[:16]
+    cuerpo = f"{persona.huella}|{ref}|{_sello(resumen)}|{vence}"
+    return f"{vence}.{_sello(resumen)}.{_firma(cuerpo)}"
+
+
+def comprobar_revision(clave: str, persona: Persona, referencia: str, resumen: dict,
+                       *, ahora: Optional[float] = None) -> None:
+    """``ErrorDeTitular`` si la clave no es de esta persona y esta referencia,
+    venció, o lo que se borraría ya no es lo que se revisó."""
+    try:
+        vence_txt, sello, firma = (clave or "").split(".")
+        vence = int(vence_txt)
+    except ValueError:
+        raise ErrorDeTitular("revisar_de_nuevo", "Revisa otra vez qué se borraría antes de borrar.") from None
+    ref = hashlib.sha256(_referencia_normal(referencia).encode()).hexdigest()[:16]
+    if not hmac.compare_digest(firma, _firma(f"{persona.huella}|{ref}|{sello}|{vence}")):
+        raise ErrorDeTitular("revisar_de_nuevo", "La revisión no es de esta persona o de esta referencia: revisa otra vez.")
+    if (ahora if ahora is not None else time.time()) > vence:
+        raise ErrorDeTitular("revisar_de_nuevo", "Pasaron más de 10 minutos desde la revisión: revisa otra vez.")
+    if resumen.get("no_revisados"):
+        raise ErrorDeTitular(
+            "sin_revisar",
+            "No se pudo revisar la base de " + ", ".join(resumen["no_revisados"]) + ". Para no dejar el "
+            "borrado a medias, no se borró nada. Vuelve a revisar en unos minutos.",
+            {"no_revisados": resumen["no_revisados"]},
+        )
+    if not hmac.compare_digest(sello, _sello(resumen)):
+        raise ErrorDeTitular(
+            "cambio", f"Algo cambió desde la revisión (ahora son {total_de(resumen)} datos). Revisa otra vez antes de borrar.",
+            {"total": total_de(resumen)},
+        )
