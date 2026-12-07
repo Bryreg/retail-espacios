@@ -353,20 +353,34 @@ reclamo está en trámite, anotá en la referencia «reclamo en trámite».
    en el registro y en cada supermercado, y `no_revisados` (bases que no se pudieron
    abrir: reintentar). Se le manda a la persona, con la lista de
    `fuera_de_esta_descarga`.
-5. **Supresión → anonimizar.** Mismo cuerpo, con la referencia obligatoria:
+5. **Supresión → anonimizar, con confirmación estricta (2026-12-07).** En la consola:
+   *Derechos de una persona* → correo (o teléfono, o supermercado y número del
+   proveedor) → **referencia obligatoria** → **«Revisar qué se borraría»**. La ventana
+   dice dónde está la persona y cuántos datos se tocarían; para borrar hay que
+   **escribir el correo** (o el teléfono, o el número del proveedor) y, si es la
+   **única dueña** de un supermercado activo, marcar la casilla. Por la API son dos
+   pasos:
 
    ```
-   POST /api/plataforma/titulares/suprimir
+   POST /api/plataforma/titulares/revisar-supresion
    {"correo": "persona@dominio.co", "referencia": "Radicado 2026-11-03 #4"}
+   → {"total": 7, "supermercados": {...}, "unica_duena": [], "no_revisados": [], "clave": "…"}
+
+   POST /api/plataforma/titulares/suprimir
+   {"correo": "…", "referencia": "…", "clave": "…", "confirmacion": "persona@dominio.co"}
    ```
 
-   Si la persona es la **única dueña** de un supermercado activo contesta 409
-   `unica_duena`: primero que la dueña pase el supermercado a otra persona, o se
-   tramita la supresión del supermercado; si igual corresponde, repetir con
-   `"aunque_sea_la_unica_duena": true`. Lo que se conserva por ley (contratos,
-   bitácora, facturación, constancias de autorización) queda anonimizado, no
-   borrado: el detalle está en `backend/app/services/titulares.py` y en la política
-   §7.1 e).
+   Revisar **no cambia nada** (hace la supresión entera y la deshace). El servidor no
+   borra sin la `clave` de una revisión de los **últimos 10 minutos** para la misma
+   persona y referencia, ni si `confirmacion` no coincide; vuelve a revisar al borrar y
+   contesta **409 sin tocar nada** si una base no se pudo revisar (`sin_revisar`: no
+   hay clave, reintentar más tarde), si algo cambió (`cambio`), si venció o es de otra
+   persona (`revisar_de_nuevo`), o si es la única dueña sin
+   `"aunque_sea_la_unica_duena": true` (`unica_duena`: primero que la dueña pase el
+   supermercado a otra persona, o se tramita la supresión del supermercado). Lo que se
+   conserva por ley (contratos, bitácora, facturación, constancias de autorización)
+   queda anonimizado, no borrado: el detalle está en
+   `backend/app/services/titulares.py` y en la política §7.1 e).
 6. **Lo que el sistema no alcanza, a mano:**
    - borrar la cuenta en **Firebase** (consola de Firebase → Authentication → Users →
      buscar el correo → *Delete account*);

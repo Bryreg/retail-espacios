@@ -980,3 +980,46 @@ html[data-tema="oscuro"] .plat {
 .plat .sp-cons td, .plat .sp-cons .calc, .plat .sp-cons .cab b { overflow-wrap: anywhere; }
 .plat .sp-cons input { min-width: 0; max-width: 100%; }
 .plat .sp-cons .linea { flex-wrap: wrap; }
+
+/* ── Borrar los datos de una persona: la confirmación estricta ─────────────
+   Dibujo aprobado el 2026-12-07. Una ventana encima de la consola: dice qué
+   se borraría, pide escribir el correo (o el teléfono, o el número del
+   proveedor) y, si es la única dueña, marcar la casilla. El borde rojo es lo
+   irreversible; gris cuando no se puede borrar.                            */
+.plat-velo {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--s4); background: rgb(0 0 0 / 0.45);
+  overscroll-behavior: contain;
+}
+.plat-confirmar {
+  width: 100%; max-width: 480px; max-height: 90dvh; overflow-y: auto;
+  background: var(--surface); color: var(--ink-1);
+  border: 2px solid var(--danger); border-radius: var(--r-md);
+  padding: var(--s4); box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+  font-size: var(--t-xs); overscroll-behavior: contain;
+}
+.plat-confirmar.gris { border-color: var(--line); }
+.plat-confirmar h3 { margin: 0 0 var(--s2); font-size: var(--t-base); }
+.plat-confirmar h3.rojo { color: var(--danger); }
+.plat-confirmar .resumen { background: var(--surface-2); border-radius: var(--r-sm); padding: var(--s3); margin: var(--s2) 0; }
+.plat-confirmar .resumen p { margin: 4px 0; }
+.plat-confirmar .resumen ul { margin: 4px 0 0 18px; padding: 0; list-style: disc; }
+.plat-confirmar .queda { color: var(--ink-2); }
+.plat-confirmar .aviso-amarillo { background: var(--warning-50); color: var(--ink-1); border-radius: var(--r-sm); padding: var(--s3); margin: var(--s2) 0; }
+.plat-confirmar .aviso-amarillo label { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+.plat-confirmar .aviso-rojo { background: var(--danger-50); color: var(--danger); border-radius: var(--r-sm); padding: var(--s3); margin: var(--s2) 0; }
+.plat-confirmar .rotulo {
+  display: block; margin: var(--s3) 0 4px; font-size: var(--t-2xs); color: var(--ink-2);
+  text-transform: none; letter-spacing: normal; font-weight: 600;
+}
+.plat-confirmar input[type="text"] {
+  width: 100%; box-sizing: border-box; padding: 7px 9px; font: inherit;
+  background: var(--surface); color: var(--ink-1);
+  border: var(--hair) solid var(--brd); border-radius: var(--r-sm);
+}
+.plat-confirmar input[type="text"].coincide { border-color: var(--libre-borde); }
+.plat-confirmar input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.plat-confirmar .botones { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s3); }
+.plat-btn.borrar { background: var(--danger); color: #fff; border-color: transparent; }
+.plat-btn.borrar:hover:not(:disabled) { background: var(--danger); filter: brightness(1.1); }

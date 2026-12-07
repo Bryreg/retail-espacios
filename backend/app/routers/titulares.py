@@ -12,7 +12,9 @@ Rutas literales con su camino entero (este router no tiene prefijo propio):
   cuenta propia baja lo suyo. No la corta el estado de cuenta (habeas data).
 * ``POST /api/plataforma/titulares/exportar`` y ``…/suprimir`` — el operador
   atiende la solicitud de una persona concreta: por correo, por teléfono o por
-  el proveedor del que es contacto. ``GET /api/plataforma/titulares`` lista las
+  el proveedor del que es contacto. Suprimir pide antes
+  ``…/revisar-supresion`` (lo que se borraría, sin borrar) y la confirmación
+  escrita: ver ``suprimir_titular``. ``GET /api/plataforma/titulares`` lista las
   constancias. Es la excepción declarada a «la consola no abre datos de
   personas» (política §5.3 b y §7.1 d): sólo para atender un derecho, con
   constancia y con línea en las dos bitácoras.
@@ -190,6 +192,33 @@ class SuprimirIn(TitularIn):
     #: Suprimir a la única dueña de un supermercado activo deja el supermercado
     #: sin nadie a cargo: hay que decirlo.
     aunque_sea_la_unica_duena: bool = False
+    #: La clave que dio ``…/revisar-supresion`` (vale 10 minutos).
+    clave: Optional[str] = Field(default=None, max_length=300)
+    #: Lo que la operadora escribió para confirmar: el correo, el teléfono o el
+    #: número del proveedor, igual al de la solicitud.
+    confirmacion: Optional[str] = Field(default=None, max_length=254)
+
+
+def _que_se_escribe(body: TitularIn) -> tuple[str, str]:
+    """(lo que hay que escribir para confirmar, cómo se le dice en pantalla)."""
+    if body.proveedor_id is not None:
+        return str(body.proveedor_id), "el número del proveedor"
+    if (body.correo or "").strip():
+        return body.correo.strip(), "el correo de la persona"
+    return (body.telefono or "").strip(), "el teléfono de la persona"
+
+
+def _confirmacion_coincide(body: SuprimirIn) -> bool:
+    digitos, normalizar_correo = titulares_srv.digitos, titulares_srv.normalizar_correo
+    esperado, _ = _que_se_escribe(body)
+    escrito = (body.confirmacion or "").strip()
+    if not escrito or not esperado:
+        return False
+    if body.proveedor_id is not None:
+        return escrito == esperado
+    if (body.correo or "").strip():
+        return normalizar_correo(escrito) == normalizar_correo(esperado)
+    return len(digitos(escrito)) >= 7 and digitos(escrito) == digitos(esperado)
 
 
 def _persona(body: TitularIn) -> titulares_srv.Persona:
@@ -281,19 +310,62 @@ def exportar_titular(body: TitularIn, request: Request,
     return cuerpo
 
 
+def _referencia_obligatoria(body: TitularIn) -> None:
+    if not (body.referencia or "").strip():
+        raise HTTPException(status_code=422, detail="Escribe la referencia de la solicitud (el radicado o la fecha del correo).")
+
+
+@router.post("/plataforma/titulares/revisar-supresion")
+def revisar_supresion(body: TitularIn, operador: str = Depends(require_operador)):
+    """Lo que se borraría, sin borrar nada: la supresión entera, base por base,
+    deshecha al final. Devuelve los conteos y la clave que pide ``…/suprimir``
+    (10 minutos). Si una base no se pudo revisar no hay clave: no se borra a
+    medias."""
+    _referencia_obligatoria(body)
+    persona = _persona(body)
+    resumen = titulares_srv.suprimir(persona, ensayo=True)
+    _, como = _que_se_escribe(body)
+    fuera = {
+        "huella": persona.huella,
+        "registro": resumen["registro"],
+        "supermercados": resumen["supermercados"],
+        "membresias_apagadas": resumen["membresias_apagadas"],
+        "unica_duena": resumen["unica_duena"],
+        "no_revisados": resumen["no_revisados"],
+        "total": titulares_srv.total_de(resumen),
+        "confirmar_con": como,
+        "vence_en_segundos": titulares_srv.VIGENCIA_DE_LA_REVISION,
+        "clave": None,
+    }
+    if not resumen["no_revisados"]:
+        fuera["clave"] = titulares_srv.clave_de_revision(persona, body.referencia, resumen)
+    return fuera
+
+
 @router.post("/plataforma/titulares/suprimir")
 def suprimir_titular(body: SuprimirIn, request: Request,
                      operador: str = Depends(require_operador)):
     """Anonimiza a UNA persona en todas las bases (art. 15: 15 días hábiles).
     Lo que la ley obliga a conservar —contratos, bitácora, facturación,
-    constancias de autorización— queda, sin la persona."""
-    if not (body.referencia or "").strip():
-        raise HTTPException(status_code=422, detail="Escribe la referencia de la solicitud (el radicado o la fecha del correo).")
+    constancias de autorización— queda, sin la persona.
+
+    Confirmación estricta: sólo con la clave de una revisión de los últimos
+    10 minutos (misma persona, misma referencia), lo escrito igual al correo,
+    al teléfono o al número del proveedor, y la revisión repetida dando lo
+    mismo. Si algo no cuadra, 409 y no se toca nada."""
+    _referencia_obligatoria(body)
+    if not (body.clave or "").strip():
+        raise HTTPException(status_code=422, detail="Primero revisa qué se borraría.")
+    if not _confirmacion_coincide(body):
+        _, como = _que_se_escribe(body)
+        raise HTTPException(status_code=422, detail=f"Lo escrito no coincide con {como}: no se borró nada.")
     persona = _persona(body)
     try:
+        ahora = titulares_srv.suprimir(persona, ensayo=True)
+        titulares_srv.comprobar_revision(body.clave, persona, body.referencia, ahora)
         resumen = titulares_srv.suprimir(persona, aunque_sea_la_unica_duena=body.aunque_sea_la_unica_duena)
     except titulares_srv.ErrorDeTitular as e:
-        if e.codigo == "unica_duena":
+        if e.codigo in ("unica_duena", "revisar_de_nuevo", "sin_revisar", "cambio"):
             raise HTTPException(status_code=409, detail={"codigo": e.codigo, "mensaje": e.texto, **e.extra}) from e
         raise HTTPException(status_code=422, detail=e.texto) from e
     constancia = _constancia("supresion", persona, operador, body.referencia, resumen)
