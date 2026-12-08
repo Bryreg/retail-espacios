@@ -185,6 +185,10 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp *::before,
 .lp *::after { box-sizing: border-box; }
 .lp {
+  /* Su propio plano de apilado: así la cuadrícula del fondo (`.deco`,
+     z-index −1) queda encima de este fondo y no detrás (dibujo aprobado,
+     2026-12-08). */
+  isolation: isolate;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--f-text);
@@ -311,10 +315,41 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 }
 .lp .iconbtn:hover { color: var(--fg); border-color: var(--brd-strong); background: var(--panel-2); }
 @media (max-width: 860px) { .lp .rail__nav { display: none; } }
+
+/* El menú del celular y la tablet (dibujo aprobado, 2026-12-08): aparece
+   cuando los enlaces de la barra ya no caben. La hoja se abre bajo la barra. */
+.lp .rail__menu { display: none; }
+.lp .rail__menu > summary {
+  list-style: none; cursor: pointer; min-height: 40px; padding: 0 var(--s3);
+  display: grid; place-items: center; border: var(--hair) solid var(--brd); border-radius: var(--r-md);
+  font-size: var(--t-sm); font-weight: 600; color: var(--fg);
+}
+.lp .rail__menu > summary::-webkit-details-marker { display: none; }
+.lp .rail__menu-cerrar,
+.lp .rail__menu[open] .rail__menu-abrir { display: none; }
+.lp .rail__menu[open] .rail__menu-cerrar { display: inline; }
+.lp .rail__hoja {
+  position: absolute; left: 0; right: 0; top: 100%;
+  background: var(--bg-deep); border-bottom: var(--hair) solid var(--brd);
+  padding: var(--s2) clamp(16px, 4vw, 32px) var(--s4);
+  box-shadow: 0 24px 48px rgb(0 0 0 / .28);
+}
+.lp .rail__hoja nav a {
+  display: block; padding: 12px 4px; border-bottom: var(--hair) solid var(--brd);
+  color: var(--fg); font-size: var(--t-base);
+}
+.lp .rail__hoja nav a[aria-current="page"] { color: var(--signal-ink); font-weight: 700; }
+.lp .rail__hoja-pie { display: flex; gap: var(--s3); margin-top: var(--s4); }
+.lp .rail__hoja-pie .btn { flex: 1; gap: 8px; padding: 0 var(--s3); min-height: 44px; }
+.lp .rail__hoja-pie [data-icono] { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 860px) { .lp .rail__menu { display: block; } }
 @media (max-width: 560px) {
   .lp { --railh: 62px; }
   .lp .rail__in { gap: var(--s3); }
   .lp .rail__entrar { display: none; }
+  /* El tema pasa adentro del menú: en la barra no cabe. */
+  .lp .rail__acts > .iconbtn { display: none; }
+  .lp .rail__acts { gap: var(--s2); }
   .lp .rail .btn--sm { min-height: 40px; padding: 0 var(--s4); }
   .lp .mark__letras { width: 88px; height: 13px; }
 }

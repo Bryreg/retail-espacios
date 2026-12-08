@@ -315,6 +315,28 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
     return () => window.removeEventListener("scroll", alPedir);
   }, []);
 
+  /* El menú del celular: se cierra con Esc (y el foco vuelve a «Menú»), al
+     tocar un enlace y al tocar fuera. */
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const alTeclearMenu = (e: React.KeyboardEvent) => {
+    const m = menuRef.current;
+    if (e.key !== "Escape" || !m?.open) return;
+    m.open = false;
+    m.querySelector("summary")?.focus();
+  };
+  const alTocarMenu = (e: React.MouseEvent) => {
+    const m = menuRef.current;
+    if (m && (e.target as Element).closest(".rail__hoja a")) m.open = false;
+  };
+  useEffect(() => {
+    const fuera = (e: PointerEvent) => {
+      const m = menuRef.current;
+      if (m?.open && !m.contains(e.target as Node)) m.open = false;
+    };
+    document.addEventListener("pointerdown", fuera);
+    return () => document.removeEventListener("pointerdown", fuera);
+  }, []);
+
   const [anio, setAnio] = useState(ANIO_DEL_BUILD);
   useEffect(() => { setAnio(new Date().getFullYear()); }, []);
 
@@ -360,6 +382,26 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
               </button>
               <a className="rail__entrar" href="/login" onClick={irA("login")}>Ya tengo cuenta</a>
               <a className="btn btn--primary btn--sm" href="/login#registro" onClick={irA("registro")}>Crear mi cuenta</a>
+              {/* El menú del celular y la tablet (dibujo aprobado, 2026-12-08):
+                  las secciones, «Ya tengo cuenta» y el tema, que en la barra
+                  no caben. `<details>`: abre y cierra aunque no haya JS. */}
+              <details className="rail__menu" ref={menuRef} onKeyDown={alTeclearMenu} onClick={alTocarMenu}>
+                <summary><span className="rail__menu-abrir">Menú</span><span className="rail__menu-cerrar">Cerrar</span></summary>
+                <div className="rail__hoja">
+                  <nav aria-label="Secciones">
+                    <a href="#problema">El problema</a>
+                    <a href="#servicios">Servicios</a>
+                    <a href="#precio">Planes</a>
+                  </nav>
+                  <div className="rail__hoja-pie">
+                    <a className="btn btn--ghost" href="/login" onClick={irA("login")}>Ya tengo cuenta</a>
+                    <button className="btn btn--ghost" type="button" onClick={cambiarTema}>
+                      <Ico n={tema === "oscuro" ? "sun" : "moon"} tam={16} />
+                      {tema === "oscuro" ? "Modo claro" : "Modo oscuro"}
+                    </button>
+                  </div>
+                </div>
+              </details>
             </div>
           </div>
         </div>

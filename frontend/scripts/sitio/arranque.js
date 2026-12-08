@@ -75,6 +75,26 @@
   }
 
   if (!esPortada) {
+    /* El menú del celular (`details[data-menu]`): se cierra con Esc —y el foco
+       vuelve a «Menú»—, al tocar un enlace y al tocar fuera. La portada hace lo
+       mismo desde React. */
+    var menuAbierto = function () { return document.querySelector("details[data-menu][open]"); };
+    document.addEventListener("keydown", function (e) {
+      var m = menuAbierto();
+      if (e.key !== "Escape" || !m) return;
+      m.open = false;
+      var s = m.querySelector("summary");
+      if (s) s.focus();
+    });
+    document.addEventListener("pointerdown", function (e) {
+      var m = menuAbierto();
+      if (m && !m.contains(e.target)) m.open = false;
+    });
+    document.addEventListener("click", function (e) {
+      var m = menuAbierto();
+      var a = e.target && e.target.closest ? e.target.closest(".rail__hoja a") : null;
+      if (m && a) m.open = false;
+    });
     document.addEventListener("DOMContentLoaded", function () { poner(temaGuardado()); });
     document.addEventListener("click", function (e) {
       var t = e.target;

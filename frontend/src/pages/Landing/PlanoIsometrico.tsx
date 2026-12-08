@@ -55,7 +55,10 @@ export interface Caso {
 const ANCHO_ETIQUETA = 276;
 
 const INDICE: Record<string, number> = {};
-PIEZAS.forEach((p, i) => { INDICE[p.llave] = i; });
+/** El orden en que las flechas recorren los muebles alquilables: el de PIEZAS
+ *  (CENTRO y después PALMAS). */
+const RECORRIDO: number[] = [];
+PIEZAS.forEach((p, i) => { INDICE[p.llave] = i; if (p.alq) RECORRIDO.push(i); });
 
 interface Nodo {
   g: SVGGElement | null;
@@ -527,16 +530,52 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
 
   /* ── teclado ────────────────────────────────────────────────────────────── */
 
+  /** Lleva la cámara hasta un mueble si quedó fuera de la vista (o pegado al
+   *  borde). Sin animación si el sistema pide movimiento reducido. */
+  const llevarA = useCallback((i: number) => {
+    const { cw, ch } = medida.current;
+    if (!cw || !ch) return;
+    const [sx, sy] = enPantalla(i);
+    const m = 80;
+    if (sx > m && sx < cw - m && sy > m && sy < ch - m) return;
+    sincronizar();
+    tgt.current.px += cw / 2 - sx;
+    tgt.current.py += ch / 2 - sy;
+    if (quieto()) {
+      cam.current = { ...tgt.current };
+      aplicar();
+    } else {
+      kick();
+    }
+  }, [enPantalla, sincronizar, aplicar, kick]);
+
+  /** Las flechas van de mueble en mueble (dibujo aprobado, 2026-12-08): el plano
+   *  es UNA parada de Tab y adentro se recorre con las flechas; cada mueble abre
+   *  su ficha y la cámara lo sigue. */
+  const irAlMueble = (paso: number) => {
+    const act = activoRef.current;
+    const k = act ? RECORRIDO.indexOf(act.i) : -1;
+    const n = k < 0
+      ? (paso > 0 ? 0 : RECORRIDO.length - 1)
+      : (k + paso + RECORRIDO.length) % RECORRIDO.length;
+    const i = RECORRIDO[n];
+    abrir(i, true);
+    llevarA(i);
+    nodos.current[i].g?.focus({ preventScroll: true });
+  };
+
   const alTeclear = (ev: React.KeyboardEvent) => {
-    const paso = 48;
+    planboxRef.current?.setAttribute("data-kb", "1");
     switch (ev.key) {
-      case "ArrowLeft": cam.current.px += paso; break;
-      case "ArrowRight": cam.current.px -= paso; break;
-      case "ArrowUp": cam.current.py += paso; break;
-      case "ArrowDown": cam.current.py -= paso; break;
+      case "ArrowRight": case "ArrowDown": ev.preventDefault(); irAlMueble(1); return;
+      case "ArrowLeft": case "ArrowUp": ev.preventDefault(); irAlMueble(-1); return;
       case "+": case "=": zoomEn(1.18); return;
       case "-": case "_": zoomEn(1 / 1.18); return;
-      case "Escape": cerrar(); return;
+      case "Escape":
+        if (!activoRef.current) return;
+        cerrar();
+        planboxRef.current?.focus({ preventScroll: true });
+        return;
       case "Enter": case " ": {
         const g = (document.activeElement as Element | null)?.closest?.(".pieza");
         if (g) {
@@ -569,11 +608,14 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
         ref={planboxRef}
         tabIndex={0}
         role="application"
-        aria-label="Plano interactivo de un supermercado de ejemplo. Usa las flechas para moverte y Enter para abrir la ficha de un mueble."
+        aria-label="Plano interactivo de un supermercado de ejemplo. Usa las flechas para ir de mueble en mueble: cada uno abre su ficha."
         aria-describedby="lp-plano-desc"
         onKeyDown={alTeclear}
         onFocus={(e) => { if (e.target === e.currentTarget) e.currentTarget.setAttribute("data-kb", "1"); }}
-        onBlur={(e) => { if (e.target === e.currentTarget) e.currentTarget.setAttribute("data-kb", "0"); }}
+        onBlur={(e) => {
+          // La ayuda sigue mientras el foco ande por los muebles del plano.
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) e.currentTarget.setAttribute("data-kb", "0");
+        }}
         onClick={(e) => {
           const t = e.target as Element;
           if (t.closest(".hud") || t.closest(".ficha")) return;
@@ -628,7 +670,8 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
                 ref={(el) => { nodos.current[i].g = el; }}
                 {...(p.alq
                   ? {
-                    tabIndex: 0,
+                    // Fuera del orden de Tab: se llega con las flechas desde el plano.
+                    tabIndex: -1,
                     role: "button",
                     "aria-label": `${p.code}, ${p.tipo}, sede ${p.sede}, ${ETIQUETA[p.e]}`,
                   }
@@ -673,7 +716,7 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
             </button>
           </div>
           <p className="help">
-            <span className="kb">Flechas para moverte · + y − para acercar · Enter para abrir la ficha del mueble · Esc para cerrarla</span>
+            <span className="kb">Flechas para ir de mueble en mueble · + y − para acercar · Esc cierra la ficha · Tab sigue con la página</span>
           </p>
         </div>
 

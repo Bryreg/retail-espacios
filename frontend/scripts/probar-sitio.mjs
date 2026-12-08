@@ -786,6 +786,15 @@ prueba("con los archivos pero sin completar `video.ts`: la sección sí, el Vide
   assert.ok(sinFecha.avisos.some((a) => a.includes("transcripción")), "y que falta la transcripción");
 });
 
+prueba("las páginas de contenido tienen el menú del celular, con la página actual marcada (dibujo 2026-12-08)", () => {
+  const h = base.leer("publico/glosario.html");
+  const menu = /<details class="rail__menu" data-menu>[\s\S]*?<\/details>/.exec(h);
+  assert.ok(menu, "falta el menú del celular");
+  for (const t of ['href="/como-funciona"', 'href="/precios"', "Ya tengo cuenta", "data-cambiar-tema"])
+    assert.ok(menu[0].includes(t), `el menú no trae ${t}`);
+  assert.match(menu[0], /<a href="\/glosario" aria-current="page">/);
+});
+
 let mudo = null;
 try { await generar({}, { publica: carpetaConVideo(["recabra-como-funciona.mp4", "recabra-como-funciona.jpg"]) }); }
 catch (e) { mudo = e; }

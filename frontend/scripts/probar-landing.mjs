@@ -442,6 +442,20 @@ prueba("accesibilidad: enlace de salto, un solo h1 y el plano descrito", () => {
   assert.equal((html.match(/<h1/g) || []).length, 1, "tiene que haber exactamente un h1");
 });
 
+prueba("el celular tiene menú: las secciones, «Ya tengo cuenta» y el tema (dibujo 2026-12-08)", () => {
+  const menu = /<details class="rail__menu"[\s\S]*?<\/details>/.exec(html);
+  assert.ok(menu, "falta el menú del celular");
+  for (const t of ['href="#problema"', 'href="#servicios"', 'href="#precio"', "Ya tengo cuenta", "Modo claro"])
+    assert.ok(menu[0].includes(t), `el menú no trae ${t}`);
+});
+
+prueba("el plano es UNA parada de Tab: los muebles se recorren con las flechas", () => {
+  const muebles = html.match(/<g class="pieza"[^>]*role="button"[^>]*>/g) || [];
+  assert.equal(muebles.length, D.ALQUILABLES.length, "cada alquilable es un botón");
+  muebles.forEach((g) => assert.match(g, /tabindex="-1"/, `un mueble quedó en el orden de Tab: ${g.slice(0, 80)}`));
+  assert.match(html, /class="stage__plan"[^>]*tabindex="0"/);
+});
+
 console.log("\nlanding · es pública y no se derrama");
 
 prueba("la página dibujada no trae ni una URL de /api/ ni un origen externo", () => {

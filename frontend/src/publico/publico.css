@@ -66,7 +66,10 @@
 .lp .doc__mas h2 { font-family: var(--f-mono); font-size: var(--t-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); font-weight: 700; margin-bottom: var(--s3); }
 
 /* el botón de tema sin React: los dos iconos están, el CSS elige */
-.lp .iconbtn [data-icono="luna"] { display: none; }
+.lp .iconbtn [data-icono="luna"],
+.lp .rail__hoja [data-icono="luna"] { display: none; }
+html.lp-activa[data-lp-tema="claro"] .lp .rail__hoja [data-icono="sol"] { display: none; }
+html.lp-activa[data-lp-tema="claro"] .lp .rail__hoja [data-icono="luna"] { display: inline-flex; }
 html.lp-activa[data-lp-tema="claro"] .lp .iconbtn [data-icono="sol"] { display: none; }
 html.lp-activa[data-lp-tema="claro"] .lp .iconbtn [data-icono="luna"] { display: block; }
 
