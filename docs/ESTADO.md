@@ -16072,6 +16072,25 @@ Los scripts **no instalan nada y no hacen llamadas de red**: leen los CSV de
 Está commiteada a propósito y no en `.gitignore`: el contenedor de una sesión
 remota es efímero, así que si no vive en el repo hay que reinstalarla cada vez.
 
+**Dos más para la página web (2026-12-08, pedido del dueño).** Buscadas con
+`npx skills find` en skills.sh y leídas enteras antes de copiarlas (sólo texto:
+sin scripts ni llamadas de red). Se copiaron tal cual, sin `npx skills add`:
+- **`frontend-design`** (Anthropic, Apache-2.0; `anthropics/skills@c82f95b`,
+  `skills/frontend-design`). Para diseñar o rehacer una pantalla con identidad
+  propia: plan de color, letra y distribución, revisarlo contra el pedido y recién
+  después programar. Encaja con la regla de **dibujar primero**: su plan es el
+  dibujo que el dueño aprueba antes del código.
+- **`web-design-guidelines`** (Vercel, MIT; `vercel-labs/agent-skills@5a37a63`,
+  `skills/web-design-guidelines`; `references/command.md` con el SHA-256 que la
+  skill fija). Lista para REVISAR código de pantalla (accesibilidad, formularios,
+  imágenes, rendimiento, textos) con hallazgos `archivo:línea`. No diseña.
+  **Está pensada para inglés**: acá no aplican «Title Case» en títulos y botones
+  ni las comillas “ ” (la interfaz va en español neutro, con mayúscula sólo
+  inicial y comillas « »), y «segunda persona» es tú, nunca vos.
+
+Para actualizarlas: volver a bajarlas, leer la diferencia entera y recién ahí
+reemplazar los archivos (misma regla que para cualquier dependencia nueva).
+
 **Por qué está acá.** La paleta del sistema salía entera de los valores por
 defecto de Tailwind —`#7C3AED` es `violet-500` sin tocar, los semánticos son
 `green-700`, `amber-700` y `red-700`, el fondo es el crema de la mitad de lo
