@@ -653,6 +653,26 @@ async def _sede_fuera_del_plan(_request: Request, exc: _SedeFueraDelPlan):
         headers={"X-Plan": _PLAN_SEDE, _CABECERA_SEDES: ",".join(quote(s) for s in exc.sedes)},
     )
 
+
+#: Lo que dice el driver de Postgres cuando un texto trae el carácter NUL.
+_TEXTO_CON_NUL = "cannot contain NUL (0x00) characters"
+
+
+@app.exception_handler(ValueError)
+async def _texto_con_nul(_request: Request, exc: ValueError):
+    """Un ``%00`` en la dirección o un ``\\u0000`` en el cuerpo no es un dato de
+    nadie, y Postgres no lo guarda ni lo busca: el driver lo frena antes de la
+    consulta y el pedido terminaba en 500. Es un pedido mal hecho: 400.
+
+    Se mira el error y no el pedido a propósito: leer el cuerpo en un
+    middleware de afuera lo leería entero ANTES del tope de `LimiteDeCuerpo`.
+    Cualquier otro ``ValueError`` sigue su camino (500 y al log), como antes."""
+    if _TEXTO_CON_NUL not in str(exc):
+        raise exc
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(status_code=400, content={"detail": "El pedido trae un carácter no válido (NUL)."})
+
 # CORS: set ALLOWED_ORIGINS env var in production (comma-separated).
 # Falls back to localhost dev ports so the app works out of the box.
 _raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174")

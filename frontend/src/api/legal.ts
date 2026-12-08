@@ -109,8 +109,30 @@ export interface ResultadoSupresion {
   membresias_apagadas: string[];
 }
 
+/** Lo que se borraría, sin borrar nada. `clave` es null si alguna base no se
+ *  pudo revisar: entonces no se puede borrar. */
+export interface RevisionDeSupresion {
+  huella: string;
+  registro: Record<string, number>;
+  supermercados: Record<string, Record<string, number>>;
+  membresias_apagadas: string[];
+  unica_duena: string[];
+  no_revisados: string[];
+  total: number;
+  /** «el correo de la persona», «el teléfono de la persona» o «el número del proveedor». */
+  confirmar_con: string;
+  vence_en_segundos: number;
+  clave: string | null;
+}
+
+export const revisarSupresion = (pedido: TitularPedido): Promise<RevisionDeSupresion> =>
+  client.post<RevisionDeSupresion>("/plataforma/titulares/revisar-supresion", pedido).then((r) => r.data);
+
+/** Borra de verdad. El servidor exige la `clave` de una revisión de los últimos
+ *  10 minutos y que `confirmacion` sea igual al correo, al teléfono o al número
+ *  del proveedor; si algo cambió, contesta 409 y no toca nada. */
 export const suprimirTitular = (
-  pedido: TitularPedido & { aunque_sea_la_unica_duena?: boolean },
+  pedido: TitularPedido & { aunque_sea_la_unica_duena?: boolean; clave: string; confirmacion: string },
 ): Promise<ResultadoSupresion> =>
   client.post<ResultadoSupresion>("/plataforma/titulares/suprimir", pedido).then((r) => r.data);
 

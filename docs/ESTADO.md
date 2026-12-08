@@ -2371,6 +2371,42 @@ vuelta) y la ventana sola en `/login?invitacion=…`, `/contratos` y `/login#reg
 cierre hacia `/`. `test_landing_ataques.py` (L12a) exige que fuera de `/` la ventana se abra sin que
 nadie toque nada: es lo que mantiene viva la invitación.
 
+### Habeas Data: «Mis datos» y la supresión en Postgres, y el borrado con confirmación estricta (2026-12-07)
+
+Salió de la prueba de ataque y de carga que pidió el dueño (contra una copia LOCAL, nunca
+producción; método de las skills `web-app-penetration-testing` y `grafana-k6`).
+
+- **«Mis datos» y la supresión saltaban la base de cada supermercado en Postgres.** La búsqueda
+  de la persona miraba toda columna `String`, y un `Enum` es un `String` para SQLAlchemy: en
+  Postgres `lower(spaces.status)` no existe, la consulta reventaba, se atajaba y la base entera
+  quedaba en `no_revisados` — en la descarga de la persona y en la supresión, que entonces no
+  borraba nada en ningún supermercado. En SQLite no se veía. Ahora `_columnas_de_texto` deja
+  afuera los enum. Prueba contra Postgres de verdad en `test_titulares.py` (con
+  `DATABASE_URL_PG_PRUEBA`) y una que corre siempre: ningún enum entra a la búsqueda.
+- **Un NUL en el pedido daba 500.** `%00` en la dirección o `\u0000` en el cuerpo: Postgres no
+  acepta el carácter y el driver lo frena antes de la consulta. Ahora es **400**
+  (`_texto_con_nul` en `main.py`, por el error y no leyendo el cuerpo, que saltaría el tope de
+  `LimiteDeCuerpo`).
+- **Borrar a una persona pide confirmación estricta** (pedido del dueño: «que no se borre nunca
+  por error»; dibujo aprobado). «Anonimizar» pasó a **«Revisar qué se borraría»**: una ventana
+  con dónde está y cuántos datos se tocan; el botón rojo se enciende sólo al **escribir el
+  correo** (o el teléfono, o el número del proveedor) y, si es la única dueña, al marcar la
+  casilla. Enter no borra. El servidor lo exige aunque se salte la pantalla:
+  `POST …/titulares/revisar-supresion` hace la supresión entera **y la deshace**
+  (`suprimir(…, ensayo=True)`, el mismo código que borra) y firma lo contado; `…/suprimir`
+  pide esa `clave` (10 minutos, misma persona y referencia) y `confirmacion`, **vuelve a
+  ensayar** y contesta 409 sin tocar nada si una base no se pudo revisar, si algo cambió o si
+  venció. La misma revisión no sirve dos veces: al borrar cambia lo contado. Procedimiento en
+  `docs/operacion.md` §11; recorrido en `e2e/titulares.e2e.ts`.
+
+**Lo que resistió la prueba de ataque** (para no repetirla a ciegas): sin sesión no hay 2xx fuera
+de lo público; tokens falsificados (alg none, secreto de desarrollo, firma ajena, rol subido,
+vencido) rechazados; un supermercado no ve nada de otro; un dueño no entra a la consola; el
+trabajador no recibe montos; subidas de SVG/HTML disfrazados rechazadas (tipo derivado de la
+extensión, `nosniff`, CSP); freno de intentos en `/oauth` y el alta; CORS cerrado a otros
+orígenes. **Carga** (local, un worker): 50 usuarios con pausas, p95 38 ms y p99 61 ms, sin
+errores en las rutas de la pantalla principal; no es la capacidad de Render.
+
 ### El plano de la portada: la ficha se va con el cursor y ya no hay «Ver en 3D» (2026-12-04)
 
 Dos cosas que el dueño vio en producción y pidió cambiar.
