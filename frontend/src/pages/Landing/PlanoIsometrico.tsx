@@ -536,8 +536,12 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
     const { cw, ch } = medida.current;
     if (!cw || !ch) return;
     const [sx, sy] = enPantalla(i);
-    const m = 80;
-    if (sx > m && sx < cw - m && sy > m && sy < ch - m) return;
+    // Con las etiquetas a los costados, el plano libre es el del medio. Los
+    // muebles de PALMAS, que el encuadre deja al borde, se traen al centro.
+    const mx = aLosLados.current ? ANCHO_ETIQUETA + 60 : 80;
+    const my = 80;
+    const adentro = sx > mx && sx < cw - mx && sy > my && sy < ch - my;
+    if (adentro && PIEZAS[i].sede === "CENTRO") return;
     sincronizar();
     tgt.current.px += cw / 2 - sx;
     tgt.current.py += ch / 2 - sy;

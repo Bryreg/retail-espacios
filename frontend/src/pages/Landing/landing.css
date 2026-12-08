@@ -343,6 +343,7 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp .rail__hoja-pie .btn { flex: 1; gap: 8px; padding: 0 var(--s3); min-height: 44px; }
 .lp .rail__hoja-pie [data-icono] { display: inline-flex; align-items: center; gap: 8px; }
 @media (max-width: 860px) { .lp .rail__menu { display: block; } }
+
 @media (max-width: 560px) {
   .lp { --railh: 62px; }
   .lp .rail__in { gap: var(--s3); }
@@ -353,6 +354,18 @@ html.lp-activa[data-lp-tema="claro"] .lp {
   .lp .rail .btn--sm { min-height: 40px; padding: 0 var(--s4); }
   .lp .mark__letras { width: 88px; height: 13px; }
 }
+
+/* Los celulares angostos (≤ 400 px): logo, «Crear mi cuenta» y «Menú» en una
+   línea sin salirse de la pantalla. */
+@media (max-width: 400px) {
+  .lp .rail__in { gap: var(--s2); }
+  .lp .rail .btn--sm { padding: 0 var(--s3); font-size: 13px; }
+  .lp .rail__menu > summary { padding: 0 10px; }
+  .lp .mark { gap: 7px; }
+  .lp .mark__letras { width: 80px; height: 12px; }
+}
+/* Y en los más angostos (≤ 350 px) queda sólo el símbolo del logo. */
+@media (max-width: 350px) { .lp .mark__letras { display: none; } }
 
 /* ---------- SECCIONES ---------- */
 .lp .sec { padding-block: clamp(36px, 5vw, 56px); position: relative; }
