@@ -710,6 +710,16 @@ app.add_middleware(LimiteDeCuerpo)
 # casi lo mismo que el 9 por mucha menos CPU, con un solo worker.
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
+# Turnos por supermercado (prueba de carga, 2026-12-07): como mucho tantos
+# pedidos a la vez de un supermercado como conexiones tiene su base; los demás
+# esperan sin ocupar un hilo y, si no les toca a tiempo, 503 «intenta de nuevo».
+# Así uno saturado no deja sin hilos —sin respuesta— a todos los demás. Va por
+# DENTRO de las cabeceras de seguridad (registradas más abajo): su 503 sale con
+# ellas. Ver `services/turnos.py`.
+from app.services.turnos import TurnosPorCliente  # noqa: E402
+
+app.add_middleware(TurnosPorCliente)
+
 # ─── Cabeceras de seguridad ──────────────────────────────────────────────────
 #
 # La misma aplicación sirve la API y el frontend, así que estas cabeceras cubren

@@ -2215,6 +2215,31 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### Turnos por supermercado: uno saturado no frena a los demás (2026-12-07)
+
+**Qué pasaba.** La prueba de carga (k6, contra una copia LOCAL, nunca producción)
+encontró que con muchos pedidos a la vez de UN supermercado el servidor entero
+dejaba de contestar —a todos, y hasta `/api/health`— y seguía así unos 12 minutos
+después. Cada supermercado tiene 5 conexiones a su base (`POOL_POR_CLIENTE` +
+`DESBORDE_POR_CLIENTE`, `app/clientes.py`); el pedido de más esperaba hasta 30 s
+por una **ocupando uno de los 40 hilos** del servidor (lo vio `py-spy`: los 40 en
+`require_auth` → `epoca_de`, esperando el pool). Con 40 esperando, nadie más entraba.
+
+**Qué hace ahora** (`app/services/turnos.py`, middleware ASGI registrado en
+`main.py` por dentro de las cabeceras de seguridad):
+- Como mucho `CUPO` (5) pedidos a la vez por supermercado; los anónimos (ingreso,
+  alta, sitio público) comparten `CUPO_ANONIMOS` (10). El resto espera **sin hilo
+  y sin conexión** hasta `ESPERA_MAXIMA_S` (8 s); si no le toca, `503` con
+  `Retry-After: 5` y el texto «Hay muchos pedidos a la vez en este momento.
+  Intenta de nuevo en unos segundos.», que la pantalla muestra tal cual. Más de
+  `FILA_MAXIMA` (60) esperando: 503 enseguida.
+- De quién es el pedido sale del token **con la firma verificada** (también el de
+  medios, `?token=`); un token inventado cae en anónimos y no ocupa el turno de otro.
+- `/api/health*` y todo lo que no es `/api/` no hacen fila.
+- Si se cambia el tamaño del pool en `clientes.py`, cambiar `CUPO` con él.
+
+Pruebas: `tests/test_turnos.py`.
+
 ### La portada «La tienda explicada» (2026-12-02)
 
 **Qué es.** La portada pública (`/` sin sesión) se rehízo sobre un dibujo que el dueño aprobó
