@@ -8,12 +8,12 @@ token sin firma válida no ocupa el turno de nadie.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 
 import httpx
 import jwt
 import pytest
 
-from app.auth import JWT_ALGORITHM, JWT_SECRET
 from app.services import turnos as T
 
 
@@ -22,11 +22,14 @@ def anyio_backend():
     return "asyncio"
 
 
-def _token(cliente: str | None, secreto: str = JWT_SECRET) -> str:
+def _token(cliente: str | None, secreto: str | None = None) -> str:
+    # El secreto de ahora: otras pruebas lo cambian y recargan ``app.auth``.
+    from app.auth import JWT_ALGORITHM, JWT_SECRET
+
     datos = {"sub": "1"}
     if cliente is not None:
         datos["cliente"] = cliente
-    return jwt.encode(datos, secreto, algorithm=JWT_ALGORITHM)
+    return jwt.encode(datos, secreto or JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
 class _App:
@@ -49,8 +52,18 @@ class _App:
         await send({"type": "http.response.body", "body": b"ok"})
 
 
-def _cliente(app):
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://x", timeout=10)
+@contextlib.asynccontextmanager
+async def _cliente(mw, app: _App):
+    """Cliente de prueba que, pase lo que pase, suelta los pedidos al salir:
+    una prueba que falla no deja la corrida colgada."""
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=mw), base_url="http://x", timeout=10) as c:
+            try:
+                yield c
+            finally:
+                app.soltar.set()
+    finally:
+        app.soltar.set()
 
 
 def _h(cliente):
@@ -75,7 +88,7 @@ def test_llave_del_pedido():
 async def test_respeta_el_cupo_y_contesta_503_al_que_no_le_toca():
     app = _App()
     mw = T.TurnosPorCliente(app, cupo=2, espera_maxima_s=0.3)
-    async with _cliente(mw) as c:
+    async with _cliente(mw, app) as c:
         pedidos = [asyncio.create_task(c.get("/api/lento", headers=_h("alfa"))) for _ in range(2)]
         await asyncio.sleep(0.05)
         r = await c.get("/api/lento", headers=_h("alfa"))
@@ -92,7 +105,7 @@ async def test_respeta_el_cupo_y_contesta_503_al_que_no_le_toca():
 async def test_el_que_espera_entra_cuando_se_libera_un_turno():
     app = _App()
     mw = T.TurnosPorCliente(app, cupo=1, espera_maxima_s=2)
-    async with _cliente(mw) as c:
+    async with _cliente(mw, app) as c:
         primero = asyncio.create_task(c.get("/api/lento", headers=_h("alfa")))
         await asyncio.sleep(0.05)
         segundo = asyncio.create_task(c.get("/api/lento", headers=_h("alfa")))
@@ -108,7 +121,7 @@ async def test_el_que_espera_entra_cuando_se_libera_un_turno():
 async def test_un_supermercado_lleno_no_frena_a_otro_ni_a_health():
     app = _App()
     mw = T.TurnosPorCliente(app, cupo=1, espera_maxima_s=5)
-    async with _cliente(mw) as c:
+    async with _cliente(mw, app) as c:
         ocupa = asyncio.create_task(c.get("/api/lento", headers=_h("alfa")))
         await asyncio.sleep(0.05)
         # Beta tiene su propio turno: entra enseguida.
@@ -129,7 +142,7 @@ async def test_un_token_falso_no_ocupa_el_turno_de_otro():
     app = _App()
     mw = T.TurnosPorCliente(app, cupo=1, cupo_anonimos=1, espera_maxima_s=0.2)
     falso = {"Authorization": f"Bearer {_token('alfa', secreto='otra-clave-que-no-es-la-nuestra-0123456789')}"}
-    async with _cliente(mw) as c:
+    async with _cliente(mw, app) as c:
         ocupa = asyncio.create_task(c.get("/api/lento", headers=falso))
         await asyncio.sleep(0.05)
         # El falso cayó en anónimos: alfa de verdad sigue entrando.
@@ -143,7 +156,7 @@ async def test_un_token_falso_no_ocupa_el_turno_de_otro():
 async def test_fila_llena_es_503_sin_esperar():
     app = _App()
     mw = T.TurnosPorCliente(app, cupo=1, espera_maxima_s=5, fila_maxima=1)
-    async with _cliente(mw) as c:
+    async with _cliente(mw, app) as c:
         ocupa = asyncio.create_task(c.get("/api/lento", headers=_h("alfa")))
         await asyncio.sleep(0.05)
         espera = asyncio.create_task(c.get("/api/lento", headers=_h("alfa")))
