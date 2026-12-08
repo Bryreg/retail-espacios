@@ -108,7 +108,7 @@ function barra(marca, actual) {
     <div class="rail__in">
       <a class="mark" href="/" aria-label="RECABRA, inicio">${marca}</a>
       <nav class="rail__nav" aria-label="Páginas">
-        ${NAVEGACION.map((n) => `<a href="${n.ruta}"${n.ruta === actual ? ' aria-current="true"' : ""}>${n.rotulo}</a>`).join("\n        ")}
+        ${NAVEGACION.map((n) => `<a href="${n.ruta}"${n.ruta === actual ? ' aria-current="page"' : ""}>${n.rotulo}</a>`).join("\n        ")}
       </nav>
       <div class="rail__acts">
         <button class="iconbtn" type="button" data-cambiar-tema aria-label="Cambiar a modo claro" title="Claro / oscuro">

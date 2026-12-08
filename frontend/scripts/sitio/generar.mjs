@@ -304,6 +304,11 @@ export async function generarSitio(o = {}) {
   if (c.hayVideo && !videoObj) {
     registro("  aviso: los archivos del video están, pero falta `fecha` en Landing/video.ts: no se publica el VideoObject");
   }
+  // Un video con voz no se publica mudo para quien no oye: tiene que llegar con
+  // subtítulos (`.vtt`) o con la transcripción escrita en Landing/video.ts.
+  if (c.hayVideo && !c.video.vtt && !ssr.VIDEO.transcripcion.length) {
+    throw new Error("El video está, pero no tiene subtítulos (.vtt) ni transcripción (Landing/video.ts): no se publica así.");
+  }
   if (c.hayVideo && !ssr.VIDEO.transcripcion.length) {
     registro("  aviso: el video no tiene transcripción (Landing/video.ts)");
   }

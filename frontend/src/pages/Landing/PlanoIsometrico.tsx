@@ -72,7 +72,7 @@ function Ficha({ p, onCerrar, fichaRef }: {
 }) {
   return (
     <div className="ficha" ref={fichaRef} data-open={p ? "true" : "false"}
-      role="group" aria-live="polite" aria-label="Ficha del mueble">
+      role="group" aria-label="Ficha del mueble">
       {p && (
         <>
           <button className="ficha__close" type="button" onClick={onCerrar} aria-label="Cerrar">
@@ -114,6 +114,11 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
   const planboxRef = useRef<HTMLDivElement | null>(null);
   const escenaRef = useRef<SVGGElement | null>(null);
   const fichaRef = useRef<HTMLDivElement | null>(null);
+  /** Ancho y alto de la caja y de la ficha. Se miden cuando cambian (un
+   *  ResizeObserver), no en cada cuadro de la cámara: leerlas justo después de
+   *  mover la escena obligaba al navegador a recalcular la página 60 veces por
+   *  segundo (revisión con las skills, 2026-12-08). */
+  const medida = useRef({ cw: 0, ch: 0, fw: 252, fh: 170 });
   const nodos = useRef<Nodo[]>(PIEZAS.map((p) => ({ g: null, estado: p.e, oy: 0 })));
   const pisos = useRef<Record<string, { poly: SVGPolygonElement | null; txt: SVGTextElement | null }>>({
     CENTRO: { poly: null, txt: null }, PALMAS: { poly: null, txt: null },
@@ -186,13 +191,11 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
   }, [casos]);
 
   const ubicarFicha = useCallback((i: number) => {
-    const caja = planboxRef.current;
     const ficha = fichaRef.current;
-    if (!caja || !ficha) return;
-    const r = caja.getBoundingClientRect();
+    if (!planboxRef.current || !ficha) return;
+    const { cw, ch, fw, fh } = medida.current;
+    const r = { width: cw, height: ch };
     const [sx, sy] = enPantalla(i);
-    const fw = ficha.offsetWidth || 252;
-    const fh = ficha.offsetHeight || 170;
     /* Arriba del mueble; si no cabe, abajo; y si tampoco, a un costado. Lo que
        no puede es caer ENCIMA del mueble: taparía el punto donde está el
        cursor, y el clic que empieza en el mueble terminaría en la ficha. */
@@ -405,6 +408,27 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
       window.removeEventListener("resize", alRedimensionar);
     };
   }, [encuadrar, refrescarBase]);
+
+  /* Las medidas de la caja y de la ficha, al cambiar; si la ficha está abierta
+     (su contenido cambió de tamaño), se vuelve a ubicar con las nuevas. */
+  useEffect(() => {
+    const caja = planboxRef.current;
+    const ficha = fichaRef.current;
+    if (!caja || !ficha) return;
+    const medir = () => {
+      medida.current = {
+        cw: caja.clientWidth, ch: caja.clientHeight,
+        fw: ficha.offsetWidth || 252, fh: ficha.offsetHeight || 170,
+      };
+      const act = activoRef.current;
+      if (act) ubicarFicha(act.i);
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(caja);
+    ro.observe(ficha);
+    return () => ro.disconnect();
+  }, [ubicarFicha]);
 
   /* ── zoom, arrastre, pellizco ───────────────────────────────────────────── */
 
@@ -745,8 +769,8 @@ export function PlanoEnTabla() {
           <table>
             <thead>
               <tr>
-                <th>Código</th><th>Tipo</th><th>Sede</th><th>Estado</th>
-                <th>Proveedor de ejemplo</th><th>Canon mensual</th>
+                <th scope="col">Código</th><th scope="col">Tipo</th><th scope="col">Sede</th><th scope="col">Estado</th>
+                <th scope="col">Proveedor de ejemplo</th><th scope="col" className="num">Canon mensual</th>
               </tr>
             </thead>
             <tbody>
@@ -757,7 +781,7 @@ export function PlanoEnTabla() {
                   <td>{p.sede}</td>
                   <td>{ETIQUETA[p.e]}{p.detalle ? ` · ${p.detalle}` : ""}</td>
                   <td>{p.prov ?? "—"}</td>
-                  <td>{pesos(p.canon ?? p.tarifa ?? 0)} al mes{p.tarifa ? " (tarifa)" : ""}</td>
+                  <td className="num">{pesos(p.canon ?? p.tarifa ?? 0)} al mes{p.tarifa ? " (tarifa)" : ""}</td>
                 </tr>
               ))}
             </tbody>

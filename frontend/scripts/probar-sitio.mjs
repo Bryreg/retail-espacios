@@ -786,6 +786,13 @@ prueba("con los archivos pero sin completar `video.ts`: la sección sí, el Vide
   assert.ok(sinFecha.avisos.some((a) => a.includes("transcripción")), "y que falta la transcripción");
 });
 
+let mudo = null;
+try { await generar({}, { publica: carpetaConVideo(["recabra-como-funciona.mp4", "recabra-como-funciona.jpg"]) }); }
+catch (e) { mudo = e; }
+prueba("el video sin subtítulos ni transcripción: el build se niega a publicarlo", () => {
+  assert.ok(mudo && /subtítulos/.test(mudo.message), "un video con voz no se publica sin texto para quien no oye");
+});
+
 /* ── el dist construido, si está ─────────────────────────────────────────── */
 
 const distReal = join(raiz, "dist");

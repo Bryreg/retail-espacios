@@ -206,14 +206,15 @@ prueba("los siete servicios, cada uno con su dibujo y las cuentas bien hechas", 
     "06 · Los indicadores", "07 · La conexión"].forEach(contiene);
   assert.equal((html.match(/class="tj__n"/g) || []).length, 7, "tienen que ser siete servicios");
   // El valor es mensual y el total es el valor por los meses: 1.300.000 × 3.
-  contiene("$ 1.300.000");
-  contiene("$ 3.900.000");
+  // Los montos van con espacio duro: «$» y la cifra no se separan al cortar la línea.
+  contiene("$\u00a01.300.000");
+  contiene("$\u00a03.900.000");
   contiene("3 meses");
   // El corte: 4.200.000 − 200.000 = 4.000.000, y el 5 % son 200.000.
-  contiene("$ 4.200.000");
-  contiene("− $ 200.000");
-  contiene("$ 4.000.000");
-  contiene("× 5 % = a cobrar");
+  contiene("$\u00a04.200.000");
+  contiene("−\u00a0$\u00a0200.000");
+  contiene("$\u00a04.000.000");
+  contiene("× 5\u00a0% = a cobrar");
   assert.equal(4200000 - 200000, 4000000);
   assert.equal(4000000 * 0.05, 200000);
   // La cara del planograma suma 100 %, y la ocupación es la cuenta que dice.
@@ -366,7 +367,7 @@ prueba("la asesoría y el bloque de datos NO volvieron a la página", () => {
    las variables puestas lo prueba `probar-sitio.mjs`. */
 prueba("los planes: gratis a la vista y ningún precio inventado", () => {
   contiene("Plan gratis");
-  contiene("$ 0");
+  contiene("$\u00a00");
   contiene("Plan pago");
   contiene("El valor se informa al pedir la activación");
   contiene("No se usa pasarela");
@@ -424,12 +425,13 @@ prueba("el color nunca va solo: cada mueble dice su estado con palabras", () => 
     contiene(`aria-label="${p.code}, ${p.tipo}, sede ${p.sede}, ${D.ETIQUETA[p.e]}"`));
   contiene("verde libre, ámbar disponible en parte, rojo tomado");
   // La cara del planograma no depende del color: número, nombre y porcentaje.
-  contiene('<span class="c1"><b>1</b><u>Marca propia</u><em>40 %</em></span>');
+  contiene('<span class="c1"><b>1</b><u>Marca propia</u><em>40\u00a0%</em></span>');
 });
 
 prueba("la tabla equivalente trae los 16 espacios, con sus seis columnas", () => {
   ["Código", "Tipo", "Sede", "Estado", "Proveedor de ejemplo", "Canon mensual"]
-    .forEach((c) => contiene("<th>" + c + "</th>"));
+    // Cada columna con su `scope`, para que el lector de pantalla nombre la celda.
+    .forEach((c) => assert.match(html, new RegExp('<th scope="col"( class="num")?>' + c + "</th>"), `falta la columna «${c}»`));
   D.ALQUILABLES.forEach((p) => contiene("<td>" + p.code + "</td>"));
 });
 
