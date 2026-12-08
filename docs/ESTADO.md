@@ -16088,6 +16088,26 @@ sin scripts ni llamadas de red). Se copiaron tal cual, sin `npx skills add`:
   ni las comillas “ ” (la interfaz va en español neutro, con mayúscula sólo
   inicial y comillas « »), y «segunda persona» es tú, nunca vos.
 
+**Tres más para diseñar y corregir la página (2026-12-08, pedido del dueño).**
+Mismo procedimiento (leídas enteras, sólo texto, copiadas tal cual con su
+licencia MIT al lado):
+- **`web-design-reviewer`** (GitHub, `github/awesome-copilot@ddc1b0b`). Revisa
+  la página **mirándola**: la abre en el navegador, saca capturas en celular,
+  tableta y escritorio, encuentra lo roto (desbordes, contraste, foco, textos
+  cortados) y lo corrige en el código, uno por uno y volviendo a mirar. Contra la
+  copia local; producción sólo para mirar, nunca para probar cambios.
+- **`frontend-ui-engineering`** (Addy Osmani, `addyosmani/agent-skills@57d90c8`).
+  Cómo construir una pantalla o sección nueva con calidad de producción:
+  componentes chicos, estados de carga/vacío/error, accesibilidad, responsive y
+  la tabla de «estética de IA» a evitar.
+- **`emil-design-eng`** (Emil Kowalski, `emilkowalski/skills@f2a50de`). El pulido
+  fino: animaciones, estados al presionar y al pasar el mouse, tiempos y curvas.
+  Cita `../choreograph/SKILL.md`, que no se copió (es de su repo); y su «respuesta
+  inicial» en inglés no aplica: acá se responde en español.
+
+Se descartaron **impeccable** (2 MB con un script de navegador de 567 KB) y
+**taste-skill** (36 MB con scripts de 1 MB): no se pueden leer enteras.
+
 Para actualizarlas: volver a bajarlas, leer la diferencia entera y recién ahí
 reemplazar los archivos (misma regla que para cualquier dependencia nueva).
 
