@@ -55,7 +55,10 @@ export interface Caso {
 const ANCHO_ETIQUETA = 276;
 
 const INDICE: Record<string, number> = {};
-PIEZAS.forEach((p, i) => { INDICE[p.llave] = i; });
+/** El orden en que las flechas recorren los muebles alquilables: el de PIEZAS
+ *  (CENTRO y después PALMAS). */
+const RECORRIDO: number[] = [];
+PIEZAS.forEach((p, i) => { INDICE[p.llave] = i; if (p.alq) RECORRIDO.push(i); });
 
 interface Nodo {
   g: SVGGElement | null;
@@ -72,7 +75,7 @@ function Ficha({ p, onCerrar, fichaRef }: {
 }) {
   return (
     <div className="ficha" ref={fichaRef} data-open={p ? "true" : "false"}
-      role="group" aria-live="polite" aria-label="Ficha del mueble">
+      role="group" aria-label="Ficha del mueble">
       {p && (
         <>
           <button className="ficha__close" type="button" onClick={onCerrar} aria-label="Cerrar">
@@ -114,6 +117,11 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
   const planboxRef = useRef<HTMLDivElement | null>(null);
   const escenaRef = useRef<SVGGElement | null>(null);
   const fichaRef = useRef<HTMLDivElement | null>(null);
+  /** Ancho y alto de la caja y de la ficha. Se miden cuando cambian (un
+   *  ResizeObserver), no en cada cuadro de la cámara: leerlas justo después de
+   *  mover la escena obligaba al navegador a recalcular la página 60 veces por
+   *  segundo (revisión con las skills, 2026-12-08). */
+  const medida = useRef({ cw: 0, ch: 0, fw: 252, fh: 170 });
   const nodos = useRef<Nodo[]>(PIEZAS.map((p) => ({ g: null, estado: p.e, oy: 0 })));
   const pisos = useRef<Record<string, { poly: SVGPolygonElement | null; txt: SVGTextElement | null }>>({
     CENTRO: { poly: null, txt: null }, PALMAS: { poly: null, txt: null },
@@ -186,13 +194,11 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
   }, [casos]);
 
   const ubicarFicha = useCallback((i: number) => {
-    const caja = planboxRef.current;
     const ficha = fichaRef.current;
-    if (!caja || !ficha) return;
-    const r = caja.getBoundingClientRect();
+    if (!planboxRef.current || !ficha) return;
+    const { cw, ch, fw, fh } = medida.current;
+    const r = { width: cw, height: ch };
     const [sx, sy] = enPantalla(i);
-    const fw = ficha.offsetWidth || 252;
-    const fh = ficha.offsetHeight || 170;
     /* Arriba del mueble; si no cabe, abajo; y si tampoco, a un costado. Lo que
        no puede es caer ENCIMA del mueble: taparía el punto donde está el
        cursor, y el clic que empieza en el mueble terminaría en la ficha. */
@@ -406,6 +412,27 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
     };
   }, [encuadrar, refrescarBase]);
 
+  /* Las medidas de la caja y de la ficha, al cambiar; si la ficha está abierta
+     (su contenido cambió de tamaño), se vuelve a ubicar con las nuevas. */
+  useEffect(() => {
+    const caja = planboxRef.current;
+    const ficha = fichaRef.current;
+    if (!caja || !ficha) return;
+    const medir = () => {
+      medida.current = {
+        cw: caja.clientWidth, ch: caja.clientHeight,
+        fw: ficha.offsetWidth || 252, fh: ficha.offsetHeight || 170,
+      };
+      const act = activoRef.current;
+      if (act) ubicarFicha(act.i);
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(caja);
+    ro.observe(ficha);
+    return () => ro.disconnect();
+  }, [ubicarFicha]);
+
   /* ── zoom, arrastre, pellizco ───────────────────────────────────────────── */
 
   const sincronizar = useCallback(() => {
@@ -503,16 +530,56 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
 
   /* ── teclado ────────────────────────────────────────────────────────────── */
 
+  /** Lleva la cámara hasta un mueble si quedó fuera de la vista (o pegado al
+   *  borde). Sin animación si el sistema pide movimiento reducido. */
+  const llevarA = useCallback((i: number) => {
+    const { cw, ch } = medida.current;
+    if (!cw || !ch) return;
+    const [sx, sy] = enPantalla(i);
+    // Con las etiquetas a los costados, el plano libre es el del medio. Los
+    // muebles de PALMAS, que el encuadre deja al borde, se traen al centro.
+    const mx = aLosLados.current ? ANCHO_ETIQUETA + 60 : 80;
+    const my = 80;
+    const adentro = sx > mx && sx < cw - mx && sy > my && sy < ch - my;
+    if (adentro && PIEZAS[i].sede === "CENTRO") return;
+    sincronizar();
+    tgt.current.px += cw / 2 - sx;
+    tgt.current.py += ch / 2 - sy;
+    if (quieto()) {
+      cam.current = { ...tgt.current };
+      aplicar();
+    } else {
+      kick();
+    }
+  }, [enPantalla, sincronizar, aplicar, kick]);
+
+  /** Las flechas van de mueble en mueble (dibujo aprobado, 2026-12-08): el plano
+   *  es UNA parada de Tab y adentro se recorre con las flechas; cada mueble abre
+   *  su ficha y la cámara lo sigue. */
+  const irAlMueble = (paso: number) => {
+    const act = activoRef.current;
+    const k = act ? RECORRIDO.indexOf(act.i) : -1;
+    const n = k < 0
+      ? (paso > 0 ? 0 : RECORRIDO.length - 1)
+      : (k + paso + RECORRIDO.length) % RECORRIDO.length;
+    const i = RECORRIDO[n];
+    abrir(i, true);
+    llevarA(i);
+    nodos.current[i].g?.focus({ preventScroll: true });
+  };
+
   const alTeclear = (ev: React.KeyboardEvent) => {
-    const paso = 48;
+    planboxRef.current?.setAttribute("data-kb", "1");
     switch (ev.key) {
-      case "ArrowLeft": cam.current.px += paso; break;
-      case "ArrowRight": cam.current.px -= paso; break;
-      case "ArrowUp": cam.current.py += paso; break;
-      case "ArrowDown": cam.current.py -= paso; break;
+      case "ArrowRight": case "ArrowDown": ev.preventDefault(); irAlMueble(1); return;
+      case "ArrowLeft": case "ArrowUp": ev.preventDefault(); irAlMueble(-1); return;
       case "+": case "=": zoomEn(1.18); return;
       case "-": case "_": zoomEn(1 / 1.18); return;
-      case "Escape": cerrar(); return;
+      case "Escape":
+        if (!activoRef.current) return;
+        cerrar();
+        planboxRef.current?.focus({ preventScroll: true });
+        return;
       case "Enter": case " ": {
         const g = (document.activeElement as Element | null)?.closest?.(".pieza");
         if (g) {
@@ -545,11 +612,14 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
         ref={planboxRef}
         tabIndex={0}
         role="application"
-        aria-label="Plano interactivo de un supermercado de ejemplo. Usa las flechas para moverte y Enter para abrir la ficha de un mueble."
+        aria-label="Plano interactivo de un supermercado de ejemplo. Usa las flechas para ir de mueble en mueble: cada uno abre su ficha."
         aria-describedby="lp-plano-desc"
         onKeyDown={alTeclear}
         onFocus={(e) => { if (e.target === e.currentTarget) e.currentTarget.setAttribute("data-kb", "1"); }}
-        onBlur={(e) => { if (e.target === e.currentTarget) e.currentTarget.setAttribute("data-kb", "0"); }}
+        onBlur={(e) => {
+          // La ayuda sigue mientras el foco ande por los muebles del plano.
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) e.currentTarget.setAttribute("data-kb", "0");
+        }}
         onClick={(e) => {
           const t = e.target as Element;
           if (t.closest(".hud") || t.closest(".ficha")) return;
@@ -604,7 +674,8 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
                 ref={(el) => { nodos.current[i].g = el; }}
                 {...(p.alq
                   ? {
-                    tabIndex: 0,
+                    // Fuera del orden de Tab: se llega con las flechas desde el plano.
+                    tabIndex: -1,
                     role: "button",
                     "aria-label": `${p.code}, ${p.tipo}, sede ${p.sede}, ${ETIQUETA[p.e]}`,
                   }
@@ -649,7 +720,7 @@ function Escenario({ casos }: { casos: readonly Caso[] }) {
             </button>
           </div>
           <p className="help">
-            <span className="kb">Flechas para moverte · + y − para acercar · Enter para abrir la ficha del mueble · Esc para cerrarla</span>
+            <span className="kb">Flechas para ir de mueble en mueble · + y − para acercar · Esc cierra la ficha · Tab sigue con la página</span>
           </p>
         </div>
 
@@ -745,8 +816,8 @@ export function PlanoEnTabla() {
           <table>
             <thead>
               <tr>
-                <th>Código</th><th>Tipo</th><th>Sede</th><th>Estado</th>
-                <th>Proveedor de ejemplo</th><th>Canon mensual</th>
+                <th scope="col">Código</th><th scope="col">Tipo</th><th scope="col">Sede</th><th scope="col">Estado</th>
+                <th scope="col">Proveedor de ejemplo</th><th scope="col" className="num">Canon mensual</th>
               </tr>
             </thead>
             <tbody>
@@ -757,7 +828,7 @@ export function PlanoEnTabla() {
                   <td>{p.sede}</td>
                   <td>{ETIQUETA[p.e]}{p.detalle ? ` · ${p.detalle}` : ""}</td>
                   <td>{p.prov ?? "—"}</td>
-                  <td>{pesos(p.canon ?? p.tarifa ?? 0)} al mes{p.tarifa ? " (tarifa)" : ""}</td>
+                  <td className="num">{pesos(p.canon ?? p.tarifa ?? 0)} al mes{p.tarifa ? " (tarifa)" : ""}</td>
                 </tr>
               ))}
             </tbody>

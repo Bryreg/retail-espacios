@@ -96,7 +96,9 @@ export function renderizar(md) {
       const filas = [];
       while (i < renglones.length && /^\|/.test(renglones[i])) { filas.push(celdas(renglones[i])); i++; }
       html.push(
-        '<div class="doc__tabla"><table><thead><tr>' +
+        // Con `tabindex` y `role`: en el celular la tabla se corre de lado, y
+        // quien navega con teclado tiene que poder enfocarla para correrla.
+        `<div class="doc__tabla" tabindex="0" role="region" aria-label="Tabla: ${cabeza.map(plano).join(", ").replace(/"/g, "&quot;")}"><table><thead><tr>` +
         cabeza.map((c) => `<th scope="col">${enLinea(c)}</th>`).join("") +
         "</tr></thead><tbody>" +
         filas.map((f) => "<tr>" + f.map((c) => `<td>${enLinea(c)}</td>`).join("") + "</tr>").join("") +

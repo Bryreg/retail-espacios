@@ -45,11 +45,19 @@
     ocultar = !enLaRaiz || porEnlace || haySesion();
   }
 
+  /* La barra del navegador del celular toma el color del fondo del tema
+     (`theme-color`); fijo en oscuro, quedaba negra con el tema claro. */
+  function pintarBarra(tema) {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", tema === "claro" ? "#EFF1ED" : "#04070A");
+  }
+
   if (ocultar) {
     html.className = (html.className.replace(/(^|\s)lp-activa(\s|$)/, " ") + " sin-portada").replace(/^\s+|\s+$/g, "");
     html.removeAttribute("data-lp-tema");
   } else {
     html.setAttribute("data-lp-tema", temaGuardado());
+    pintarBarra(temaGuardado());
   }
 
   /* El botón de tema de las páginas de contenido (`data-cambiar-tema`). La
@@ -58,6 +66,7 @@
     html.setAttribute("data-lp-tema", tema);
     var raiz = document.querySelector(".lp");
     if (raiz) raiz.setAttribute("data-lp-tema", tema);
+    pintarBarra(tema);
     var botones = document.querySelectorAll("[data-cambiar-tema]");
     for (var i = 0; i < botones.length; i++) {
       botones[i].setAttribute("aria-label", tema === "oscuro" ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
@@ -66,6 +75,26 @@
   }
 
   if (!esPortada) {
+    /* El menú del celular (`details[data-menu]`): se cierra con Esc —y el foco
+       vuelve a «Menú»—, al tocar un enlace y al tocar fuera. La portada hace lo
+       mismo desde React. */
+    var menuAbierto = function () { return document.querySelector("details[data-menu][open]"); };
+    document.addEventListener("keydown", function (e) {
+      var m = menuAbierto();
+      if (e.key !== "Escape" || !m) return;
+      m.open = false;
+      var s = m.querySelector("summary");
+      if (s) s.focus();
+    });
+    document.addEventListener("pointerdown", function (e) {
+      var m = menuAbierto();
+      if (m && !m.contains(e.target)) m.open = false;
+    });
+    document.addEventListener("click", function (e) {
+      var m = menuAbierto();
+      var a = e.target && e.target.closest ? e.target.closest(".rail__hoja a") : null;
+      if (m && a) m.open = false;
+    });
     document.addEventListener("DOMContentLoaded", function () { poner(temaGuardado()); });
     document.addEventListener("click", function (e) {
       var t = e.target;

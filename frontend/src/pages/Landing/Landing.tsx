@@ -225,9 +225,14 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
     const html = document.documentElement;
     html.classList.add("lp-activa");
     html.dataset.lpTema = tema;
+    /* La barra del navegador del celular, del color del fondo del tema. */
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const barraAntes = meta?.content;
+    if (meta) meta.content = tema === "claro" ? "#EFF1ED" : "#04070A";
     return () => {
       html.classList.remove("lp-activa");
       delete html.dataset.lpTema;
+      if (meta && barraAntes) meta.content = barraAntes;
     };
   }, [tema]);
 
@@ -310,6 +315,28 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
     return () => window.removeEventListener("scroll", alPedir);
   }, []);
 
+  /* El menú del celular: se cierra con Esc (y el foco vuelve a «Menú»), al
+     tocar un enlace y al tocar fuera. */
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const alTeclearMenu = (e: React.KeyboardEvent) => {
+    const m = menuRef.current;
+    if (e.key !== "Escape" || !m?.open) return;
+    m.open = false;
+    m.querySelector("summary")?.focus();
+  };
+  const alTocarMenu = (e: React.MouseEvent) => {
+    const m = menuRef.current;
+    if (m && (e.target as Element).closest(".rail__hoja a")) m.open = false;
+  };
+  useEffect(() => {
+    const fuera = (e: PointerEvent) => {
+      const m = menuRef.current;
+      if (m?.open && !m.contains(e.target as Node)) m.open = false;
+    };
+    document.addEventListener("pointerdown", fuera);
+    return () => document.removeEventListener("pointerdown", fuera);
+  }, []);
+
   const [anio, setAnio] = useState(ANIO_DEL_BUILD);
   useEffect(() => { setAnio(new Date().getFullYear()); }, []);
 
@@ -355,6 +382,26 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
               </button>
               <a className="rail__entrar" href="/login" onClick={irA("login")}>Ya tengo cuenta</a>
               <a className="btn btn--primary btn--sm" href="/login#registro" onClick={irA("registro")}>Crear mi cuenta</a>
+              {/* El menú del celular y la tablet (dibujo aprobado, 2026-12-08):
+                  las secciones, «Ya tengo cuenta» y el tema, que en la barra
+                  no caben. `<details>`: abre y cierra aunque no haya JS. */}
+              <details className="rail__menu" ref={menuRef} onKeyDown={alTeclearMenu} onClick={alTocarMenu}>
+                <summary><span className="rail__menu-abrir">Menú</span><span className="rail__menu-cerrar">Cerrar</span></summary>
+                <div className="rail__hoja">
+                  <nav aria-label="Secciones">
+                    <a href="#problema">El problema</a>
+                    <a href="#servicios">Servicios</a>
+                    <a href="#precio">Planes</a>
+                  </nav>
+                  <div className="rail__hoja-pie">
+                    <a className="btn btn--ghost" href="/login" onClick={irA("login")}>Ya tengo cuenta</a>
+                    <button className="btn btn--ghost" type="button" onClick={cambiarTema}>
+                      <Ico n={tema === "oscuro" ? "sun" : "moon"} tam={16} />
+                      {tema === "oscuro" ? "Modo claro" : "Modo oscuro"}
+                    </button>
+                  </div>
+                </div>
+              </details>
             </div>
           </div>
         </div>
@@ -465,9 +512,9 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
                   <Rotulo>PUN-01 · Punta de góndola</Rotulo>
                   <div className="ficha2">
                     <div className="f"><span>proveedor</span><span>Bebidas Zafiro</span></div>
-                    <div className="f"><span>valor al mes</span><span>$ 1.300.000</span></div>
+                    <div className="f"><span>valor al mes</span><span>$ 1.300.000</span></div>
                     <div className="f"><span>fechas</span><span>1 dic 2026 → 28 feb 2027</span></div>
-                    <div className="tot"><span>Total · 3 meses</span><span>$ 3.900.000</span></div>
+                    <div className="tot"><span>Total · 3 meses</span><span>$ 3.900.000</span></div>
                   </div>
                 </div>
               </article>
@@ -520,9 +567,9 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
                 <div className="art" aria-hidden="true">
                   <Rotulo>GON-08 · cara A</Rotulo>
                   <div className="caraP">
-                    <span className="c1"><b>1</b><u>Marca propia</u><em>40 %</em></span>
-                    <span className="c2"><b>2</b><u>Aseo</u><em>35 %</em></span>
-                    <span className="c3"><b>3</b><u>Promo</u><em>25 %</em></span>
+                    <span className="c1"><b>1</b><u>Marca propia</u><em>40 %</em></span>
+                    <span className="c2"><b>2</b><u>Aseo</u><em>35 %</em></span>
+                    <span className="c3"><b>3</b><u>Promo</u><em>25 %</em></span>
                   </div>
                   <div className="reglaP"><span>0</span><span>96 cm</span><span>180 cm</span><span>240 cm</span></div>
                 </div>
@@ -539,7 +586,7 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
                   <Rotulo>Sede CENTRO · diciembre</Rotulo>
                   <div className="kpis">
                     <div>
-                      <div className="k">Ocupación</div><div className="v">35 %</div>
+                      <div className="k">Ocupación</div><div className="v">35 %</div>
                       <div className="barra"><i /></div><div className="d">8 de 23 espacios con contrato</div>
                     </div>
                     <div>
@@ -568,10 +615,10 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
                   <Rotulo>Corte propuesto · según Siesa</Rotulo>
                   <div className="corte">
                     <div className="t100"><i className="x1" /><i className="x2" /><i className="x3" /></div>
-                    <div className="f"><span>Venta bruta</span><span>$ 4.200.000</span></div>
-                    <div className="f"><span>− Descuentos y devoluciones</span><span>− $ 200.000</span></div>
-                    <div className="f"><span>= Base</span><span>$ 4.000.000</span></div>
-                    <div className="tot"><span>× 5 % = a cobrar</span><span>$ 200.000</span></div>
+                    <div className="f"><span>Venta bruta</span><span>$ 4.200.000</span></div>
+                    <div className="f"><span>− Descuentos y devoluciones</span><span>− $ 200.000</span></div>
+                    <div className="f"><span>= Base</span><span>$ 4.000.000</span></div>
+                    <div className="tot"><span>× 5 % = a cobrar</span><span>$ 200.000</span></div>
                   </div>
                 </div>
               </article>
@@ -583,7 +630,7 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
               <p className="body servicios__chat">
                 <b>Chat de ayuda dentro de la app.</b> Si eres el dueño de la cuenta, tienes el botón
                 «Ayuda» dentro de RECABRA para escribirnos tus dudas sobre el servicio y mandarnos el
-                comprobante de pago. Un archivo por mensaje: un PDF o una imagen de hasta 5 MB.
+                comprobante de pago. Un archivo por mensaje: un PDF o una imagen de hasta 5 MB.
               </p>
             )}
           </div>
@@ -598,7 +645,7 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
             <div className="planes">
               <article className="tj">
                 <h3>Plan gratis</h3>
-                <p className="precio__tag">$ 0</p>
+                <p className="precio__tag">$ 0</p>
                 <p className="body">
                   Para conocer RECABRA: dibujas el plano de cada sede, creas tus muebles, cargas tus
                   tarifas, invitas a tu equipo y recorres una sede de ejemplo.
@@ -651,7 +698,7 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
                 <li><p className="estado__t">Tus datos no se eliminan por falta de pago. Cuando te pones al día, sigues donde quedaste.</p></li>
               </ol>
               <p className="small">
-                <a className="lnk" href="/precios">Ver el detalle de los planes <span className="lnk__up"><Ico n="arrow" tam={14} /></span></a>
+                <a className="lnk" href="/precios">Ver el detalle de los planes <span className="lnk__ir"><Ico n="arrow" tam={14} /></span></a>
               </p>
             </div>
           </div>
@@ -678,11 +725,11 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
         <div className="wrap">
           <div className="pie__grid">
             <div className="pie__col">
-              <a className="mark" href="#top" aria-label="RECABRA, volver arriba" style={{ marginBottom: 12 }}>
+              <a className="mark" href="#top" aria-label="RECABRA, volver arriba">
                 <Marca />
               </a>
               <p className="small">RECABRA · Gestión de espacios comerciales en supermercados</p>
-              <p style={{ marginTop: 14 }}>
+              <p className="pie__arriba">
                 <a className="lnk" href="#top">Volver arriba <span className="lnk__up"><Ico n="arrow" tam={14} /></span></a>
               </p>
             </div>

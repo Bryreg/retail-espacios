@@ -168,7 +168,8 @@ export const PIEZA_INICIAL = "CENTRO/PUN-02";
 export const CARA_A = "CENTRO/GON-04·A";
 export const CARA_B = "CENTRO/GON-04·B";
 
-/** `1300000` → `$ 1.300.000`. Sin `Intl`, para que el separador no cambie. */
+/** `1300000` → `$ 1.300.000`, con espacio que no se parte (no queda «$» solo al
+ *  final de una línea). Sin `Intl`, para que el separador no cambie. */
 export function pesos(n: number): string {
-  return "$ " + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return "$\u00a0" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }

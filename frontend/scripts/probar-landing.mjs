@@ -206,14 +206,15 @@ prueba("los siete servicios, cada uno con su dibujo y las cuentas bien hechas", 
     "06 · Los indicadores", "07 · La conexión"].forEach(contiene);
   assert.equal((html.match(/class="tj__n"/g) || []).length, 7, "tienen que ser siete servicios");
   // El valor es mensual y el total es el valor por los meses: 1.300.000 × 3.
-  contiene("$ 1.300.000");
-  contiene("$ 3.900.000");
+  // Los montos van con espacio duro: «$» y la cifra no se separan al cortar la línea.
+  contiene("$\u00a01.300.000");
+  contiene("$\u00a03.900.000");
   contiene("3 meses");
   // El corte: 4.200.000 − 200.000 = 4.000.000, y el 5 % son 200.000.
-  contiene("$ 4.200.000");
-  contiene("− $ 200.000");
-  contiene("$ 4.000.000");
-  contiene("× 5 % = a cobrar");
+  contiene("$\u00a04.200.000");
+  contiene("−\u00a0$\u00a0200.000");
+  contiene("$\u00a04.000.000");
+  contiene("× 5\u00a0% = a cobrar");
   assert.equal(4200000 - 200000, 4000000);
   assert.equal(4000000 * 0.05, 200000);
   // La cara del planograma suma 100 %, y la ocupación es la cuenta que dice.
@@ -366,7 +367,7 @@ prueba("la asesoría y el bloque de datos NO volvieron a la página", () => {
    las variables puestas lo prueba `probar-sitio.mjs`. */
 prueba("los planes: gratis a la vista y ningún precio inventado", () => {
   contiene("Plan gratis");
-  contiene("$ 0");
+  contiene("$\u00a00");
   contiene("Plan pago");
   contiene("El valor se informa al pedir la activación");
   contiene("No se usa pasarela");
@@ -424,12 +425,13 @@ prueba("el color nunca va solo: cada mueble dice su estado con palabras", () => 
     contiene(`aria-label="${p.code}, ${p.tipo}, sede ${p.sede}, ${D.ETIQUETA[p.e]}"`));
   contiene("verde libre, ámbar disponible en parte, rojo tomado");
   // La cara del planograma no depende del color: número, nombre y porcentaje.
-  contiene('<span class="c1"><b>1</b><u>Marca propia</u><em>40 %</em></span>');
+  contiene('<span class="c1"><b>1</b><u>Marca propia</u><em>40\u00a0%</em></span>');
 });
 
 prueba("la tabla equivalente trae los 16 espacios, con sus seis columnas", () => {
   ["Código", "Tipo", "Sede", "Estado", "Proveedor de ejemplo", "Canon mensual"]
-    .forEach((c) => contiene("<th>" + c + "</th>"));
+    // Cada columna con su `scope`, para que el lector de pantalla nombre la celda.
+    .forEach((c) => assert.match(html, new RegExp('<th scope="col"( class="num")?>' + c + "</th>"), `falta la columna «${c}»`));
   D.ALQUILABLES.forEach((p) => contiene("<td>" + p.code + "</td>"));
 });
 
@@ -438,6 +440,20 @@ prueba("accesibilidad: enlace de salto, un solo h1 y el plano descrito", () => {
   contiene("Plano interactivo de un supermercado de ejemplo");
   contiene("Plano isométrico de un supermercado de ejemplo");
   assert.equal((html.match(/<h1/g) || []).length, 1, "tiene que haber exactamente un h1");
+});
+
+prueba("el celular tiene menú: las secciones, «Ya tengo cuenta» y el tema (dibujo 2026-12-08)", () => {
+  const menu = /<details class="rail__menu"[\s\S]*?<\/details>/.exec(html);
+  assert.ok(menu, "falta el menú del celular");
+  for (const t of ['href="#problema"', 'href="#servicios"', 'href="#precio"', "Ya tengo cuenta", "Modo claro"])
+    assert.ok(menu[0].includes(t), `el menú no trae ${t}`);
+});
+
+prueba("el plano es UNA parada de Tab: los muebles se recorren con las flechas", () => {
+  const muebles = html.match(/<g class="pieza"[^>]*role="button"[^>]*>/g) || [];
+  assert.equal(muebles.length, D.ALQUILABLES.length, "cada alquilable es un botón");
+  muebles.forEach((g) => assert.match(g, /tabindex="-1"/, `un mueble quedó en el orden de Tab: ${g.slice(0, 80)}`));
+  assert.match(html, /class="stage__plan"[^>]*tabindex="0"/);
 });
 
 console.log("\nlanding · es pública y no se derrama");

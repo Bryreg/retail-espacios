@@ -185,6 +185,10 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp *::before,
 .lp *::after { box-sizing: border-box; }
 .lp {
+  /* Su propio plano de apilado: así la cuadrícula del fondo (`.deco`,
+     z-index −1) queda encima de este fondo y no detrás (dibujo aprobado,
+     2026-12-08). */
+  isolation: isolate;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--f-text);
@@ -210,12 +214,14 @@ html.lp-activa[data-lp-tema="claro"] .lp {
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 .lp .skip {
-  position: fixed; left: 16px; top: -120px; z-index: 200;
+  position: fixed; left: 16px; top: 16px; z-index: 200;
   background: var(--signal); color: var(--on-signal);
   padding: var(--s3) var(--s4); border-radius: var(--r-md); font-weight: 700;
-  transition: top var(--dur-2);
+  /* Se mueve con `transform`, no con `top`: no recalcula la página. */
+  transform: translateY(calc(-100% - 40px));
+  transition: transform var(--dur-2);
 }
-.lp .skip:focus { top: 16px; }
+.lp .skip:focus { transform: none; }
 
 .lp .deco { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .lp .deco__veil { position: absolute; inset: 0; background: var(--veil); }
@@ -274,6 +280,8 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp .lnk { color: var(--fg); border-bottom: 1px solid var(--signal); padding-bottom: 1px; display: inline-flex; align-items: center; gap: 6px; }
 .lp .lnk:hover { color: var(--signal-ink); }
 .lp .lnk__up { display: flex; transform: rotate(-90deg); }
+/* La flecha de un enlace que lleva a otra página: apunta hacia adelante. */
+.lp .lnk__ir { display: flex; }
 
 /* ---------- LA BARRA SUPERIOR ----------
    La misma en la portada y en las páginas de contenido (`scripts/sitio/marco.mjs`). */
@@ -294,7 +302,8 @@ html.lp-activa[data-lp-tema="claro"] .lp {
   transition: color var(--dur-2), background var(--dur-2); white-space: nowrap;
 }
 .lp .rail__nav a:hover { color: var(--fg); background: var(--panel-2); }
-.lp .rail__nav a[aria-current="true"] { color: var(--fg); background: color-mix(in srgb, var(--signal) 16%, transparent); }
+.lp .rail__nav a[aria-current="true"],
+.lp .rail__nav a[aria-current="page"] { color: var(--fg); background: color-mix(in srgb, var(--signal) 16%, transparent); }
 .lp .rail__acts { display: flex; align-items: center; gap: var(--s3); flex: none; margin-left: auto; }
 .lp .rail__entrar { font-size: var(--t-sm); color: var(--fg-2); padding: 8px 6px; white-space: nowrap; }
 .lp .rail__entrar:hover { color: var(--fg); }
@@ -306,13 +315,57 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 }
 .lp .iconbtn:hover { color: var(--fg); border-color: var(--brd-strong); background: var(--panel-2); }
 @media (max-width: 860px) { .lp .rail__nav { display: none; } }
+
+/* El menú del celular y la tablet (dibujo aprobado, 2026-12-08): aparece
+   cuando los enlaces de la barra ya no caben. La hoja se abre bajo la barra. */
+.lp .rail__menu { display: none; }
+.lp .rail__menu > summary {
+  list-style: none; cursor: pointer; min-height: 40px; padding: 0 var(--s3);
+  display: grid; place-items: center; border: var(--hair) solid var(--brd); border-radius: var(--r-md);
+  font-size: var(--t-sm); font-weight: 600; color: var(--fg);
+}
+.lp .rail__menu > summary::-webkit-details-marker { display: none; }
+.lp .rail__menu-cerrar,
+.lp .rail__menu[open] .rail__menu-abrir { display: none; }
+.lp .rail__menu[open] .rail__menu-cerrar { display: inline; }
+.lp .rail__hoja {
+  position: absolute; left: 0; right: 0; top: 100%;
+  background: var(--bg-deep); border-bottom: var(--hair) solid var(--brd);
+  padding: var(--s2) clamp(16px, 4vw, 32px) var(--s4);
+  box-shadow: 0 24px 48px rgb(0 0 0 / .28);
+}
+.lp .rail__hoja nav a {
+  display: block; padding: 12px 4px; border-bottom: var(--hair) solid var(--brd);
+  color: var(--fg); font-size: var(--t-base);
+}
+.lp .rail__hoja nav a[aria-current="page"] { color: var(--signal-ink); font-weight: 700; }
+.lp .rail__hoja-pie { display: flex; gap: var(--s3); margin-top: var(--s4); }
+.lp .rail__hoja-pie .btn { flex: 1; gap: 8px; padding: 0 var(--s3); min-height: 44px; }
+.lp .rail__hoja-pie [data-icono] { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 860px) { .lp .rail__menu { display: block; } }
+
 @media (max-width: 560px) {
   .lp { --railh: 62px; }
   .lp .rail__in { gap: var(--s3); }
   .lp .rail__entrar { display: none; }
+  /* El tema pasa adentro del menú: en la barra no cabe. */
+  .lp .rail__acts > .iconbtn { display: none; }
+  .lp .rail__acts { gap: var(--s2); }
   .lp .rail .btn--sm { min-height: 40px; padding: 0 var(--s4); }
   .lp .mark__letras { width: 88px; height: 13px; }
 }
+
+/* Los celulares angostos (≤ 400 px): logo, «Crear mi cuenta» y «Menú» en una
+   línea sin salirse de la pantalla. */
+@media (max-width: 400px) {
+  .lp .rail__in { gap: var(--s2); }
+  .lp .rail .btn--sm { padding: 0 var(--s3); font-size: 13px; }
+  .lp .rail__menu > summary { padding: 0 10px; }
+  .lp .mark { gap: 7px; }
+  .lp .mark__letras { width: 80px; height: 12px; }
+}
+/* Y en los más angostos (≤ 350 px) queda sólo el símbolo del logo. */
+@media (max-width: 350px) { .lp .mark__letras { display: none; } }
 
 /* ---------- SECCIONES ---------- */
 .lp .sec { padding-block: clamp(36px, 5vw, 56px); position: relative; }
@@ -477,6 +530,7 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp .ficha__loc { font-size: var(--t-2xs); color: var(--fg-3); margin-top: 2px; }
 .lp .ficha__hr { height: 1px; background: var(--brd); margin: var(--s3) 0; }
 .lp .ficha__state { display: flex; align-items: center; gap: 8px; font-size: var(--t-xs); font-weight: 700; }
+.lp .ficha__state .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
 .lp .ficha__row { font-size: var(--t-xs); color: var(--fg-2); margin-top: 4px; }
 .lp .ficha__money { font-size: var(--t-sm); color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; }
 .lp .ficha__foot { font-size: var(--t-3xs); color: var(--fg-3); margin-top: var(--s3); padding-top: 8px; border-top: 1px dashed var(--brd); }
@@ -533,6 +587,7 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 .lp .tabla-alt td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--brd); color: var(--fg-2); }
 .lp .tabla-alt th { color: var(--fg-3); font-family: var(--f-mono); font-size: var(--t-3xs); letter-spacing: .08em; text-transform: uppercase; }
 .lp .tabla-alt td:first-child { font-family: var(--f-mono); color: var(--fg); }
+.lp .tabla-alt .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lp .tabla-wrap { overflow-x: auto; }
 .lp .tabla-tira { max-width: 900px; margin: 4px auto 0; text-align: left; }
 .lp .tabla-alt summary { text-align: center; font-size: var(--t-2xs); }
@@ -599,7 +654,13 @@ html.lp-activa[data-lp-tema="claro"] .lp {
   background: linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 22px,
               linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 22px 100%;
 }
-.lp .p2d__in { position: absolute; top: 0; bottom: 0; left: 50%; width: 296px; margin-left: -148px; }
+.lp .p2d__in { position: absolute; top: 0; bottom: 0; left: 50%; width: 296px; margin-left: -148px; transform-origin: 50% 50%; }
+/* Mide 296 px fijos: en una mitad más angosta se achica en vez de perder la
+   primera góndola y la nevera (revisión con las skills, 2026-12-08). */
+.lp .p2d { container-type: inline-size; }
+@container (max-width: 300px) { .lp .p2d__in { transform: scale(.9); } }
+@container (max-width: 270px) { .lp .p2d__in { transform: scale(.8); } }
+@container (max-width: 240px) { .lp .p2d__in { transform: scale(.7); } }
 .lp .p2d b { position: absolute; border-radius: 3px; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }
 .lp .p2d b[data-e="resto"] { --c: var(--st-resto); }
 .lp .p3d { position: relative; height: 218px; overflow: hidden; display: grid; place-items: center; }
@@ -789,6 +850,12 @@ html.lp-activa[data-lp-tema="claro"] .lp {
 }
 .lp .guia b { font-family: var(--f-display); font-size: var(--t-md); letter-spacing: -.012em; color: var(--fg); }
 .lp .guia span { font-size: var(--t-sm); color: var(--fg-2); line-height: 1.5; }
-.lp .guia:hover { border-color: var(--signal); transform: translateY(-1px); }
+/* Sólo con mouse: en el celular el toque dejaba la tarjeta «levantada». */
+@media (hover: hover) and (pointer: fine) {
+  .lp .guia:hover { border-color: var(--signal); transform: translateY(-1px); }
+}
 @media (prefers-reduced-motion: reduce) { .lp .guia:hover { transform: none; } }
 
+/* El pie de la portada: lo que antes eran estilos en línea, en la escala. */
+.lp .pie__col > .mark { margin-bottom: var(--s3); }
+.lp .pie__arriba { margin-top: var(--s4); }

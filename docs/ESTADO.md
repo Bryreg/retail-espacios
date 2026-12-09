@@ -16111,6 +16111,31 @@ Se descartaron **impeccable** (2 MB con un script de navegador de 567 KB) y
 Para actualizarlas: volver a bajarlas, leer la diferencia entera y recién ahí
 reemplazar los archivos (misma regla que para cualquier dependencia nueva).
 
+**Primera revisión con ellas (2026-12-08), sobre la portada y las páginas de
+contenido.** Lo que no cambiaba la vista se arregló directo: espacio duro en
+montos y porcentajes (`pesos()` en `Landing/datos.ts`), la barra del navegador
+del celular sigue al tema (`pintarBarra` en `arranque.js` y el efecto del tema
+en `Landing.tsx`), la ficha del plano sin `aria-live` y medida con
+`ResizeObserver`, tablas enfocables en las páginas de contenido (`md.mjs`),
+`aria-current="page"`, el dibujo 2D del servicio 01 que se achica por
+container query, y el build que **se niega a publicar el video sin `.vtt` ni
+transcripción** (`generar.mjs`). Lo que sí cambiaba la vista se dibujó y el
+dueño lo aprobó entero:
+- **Menú del celular y la tablet** (≤ 860 px): un `<details class="rail__menu">`
+  en la barra, en la portada (React) y en las páginas de contenido
+  (`marco.mjs`, con Esc/enlace/toque afuera en `arranque.js`). Trae las
+  secciones o páginas, «Ya tengo cuenta» —antes invisible en el celular— y el
+  tema, que en ≤ 560 px sale de la barra. Pruebas en `probar-landing` y
+  `probar-sitio`.
+- **El plano es una sola parada de Tab**: los muebles tienen `tabIndex=-1` y se
+  recorren con las flechas (`RECORRIDO`, CENTRO y luego PALMAS); cada uno abre
+  su ficha y `llevarA` mueve la cámara si quedó fuera, y trae al centro los de
+  PALMAS. Esc cierra la ficha y devuelve el foco al plano.
+- **La cuadrícula del fondo se ve**: `.lp { isolation: isolate }` la deja
+  encima del fondo de `.lp` (antes quedaba detrás y no se veía).
+- Las «opiniones de estilo» de las skills (rótulos en mayúsculas, «·», frase
+  resaltada en el titular, dos listas 1–6) **se quedan**: decisión del dueño.
+
 **Por qué está acá.** La paleta del sistema salía entera de los valores por
 defecto de Tailwind —`#7C3AED` es `violet-500` sin tocar, los semánticos son
 `green-700`, `amber-700` y `red-700`, el fondo es el crema de la mitad de lo

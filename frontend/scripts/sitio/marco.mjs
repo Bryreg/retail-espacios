@@ -108,7 +108,7 @@ function barra(marca, actual) {
     <div class="rail__in">
       <a class="mark" href="/" aria-label="RECABRA, inicio">${marca}</a>
       <nav class="rail__nav" aria-label="Páginas">
-        ${NAVEGACION.map((n) => `<a href="${n.ruta}"${n.ruta === actual ? ' aria-current="true"' : ""}>${n.rotulo}</a>`).join("\n        ")}
+        ${NAVEGACION.map((n) => `<a href="${n.ruta}"${n.ruta === actual ? ' aria-current="page"' : ""}>${n.rotulo}</a>`).join("\n        ")}
       </nav>
       <div class="rail__acts">
         <button class="iconbtn" type="button" data-cambiar-tema aria-label="Cambiar a modo claro" title="Claro / oscuro">
@@ -116,6 +116,21 @@ function barra(marca, actual) {
           <svg width="18" height="18" aria-hidden="true" data-icono="luna"><use href="#lp-i-moon"/></svg>
         </button>
         <a class="btn btn--primary btn--sm" href="/login#registro">Crear mi cuenta</a>
+        <details class="rail__menu" data-menu>
+          <summary><span class="rail__menu-abrir">Menú</span><span class="rail__menu-cerrar">Cerrar</span></summary>
+          <div class="rail__hoja">
+            <nav aria-label="Páginas">
+              ${NAVEGACION.map((n) => `<a href="${n.ruta}"${n.ruta === actual ? ' aria-current="page"' : ""}>${n.rotulo}</a>`).join("\n              ")}
+            </nav>
+            <div class="rail__hoja-pie">
+              <a class="btn btn--ghost" href="/login">Ya tengo cuenta</a>
+              <button class="btn btn--ghost" type="button" data-cambiar-tema aria-label="Cambiar a modo claro">
+                <span data-icono="sol"><svg width="16" height="16" aria-hidden="true"><use href="#lp-i-sun"/></svg>Modo claro</span>
+                <span data-icono="luna"><svg width="16" height="16" aria-hidden="true"><use href="#lp-i-moon"/></svg>Modo oscuro</span>
+              </button>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   </div>
