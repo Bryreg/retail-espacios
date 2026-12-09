@@ -898,10 +898,22 @@ quien no tiene sesión; pasar el JSON-LD por el validador de Google con una URL 
 de montaje en un iPhone real (sólo se probó emulado); probar el alta de un supermercado nuevo de
 punta a punta en producción; el simulacro de restauración de la copia contra la base real.
 
-**Cómo verificar antes de subir** (lo que evitó sorpresas en CI): además de lo de `CLAUDE.md`, correr
-pytest con `DATABASE_URL_PG_PRUEBA` apuntando a un Postgres 16 local (hay pruebas que en SQLite se
-saltean y en CI corren), no correr `vite build` mientras corre pytest (borra `dist/assets`), y
-recordar que en un worktree se saltean las pruebas que comparan contra git.
+**Cómo verificar antes de subir: sólo lo nuevo** (regla del dueño, 2026-12-09). En la máquina de la
+sesión se revisa **lo que toca el cambio**, no todo: lo de `CLAUDE.md` (`tsc`, `import app.main`), el
+build si cambia lo que se compila y las pruebas de lo que se modificó (`npm run probar:<lo tocado>`,
+`pytest tests/test_<lo tocado>.py`). **La suite completa la corre GitHub en cada PR** (pytest contra
+Postgres, los recorridos E2E, el build y las auditorías), y con eso en verde se mergea: repetirla
+entera en local antes de subir es hacer dos veces lo mismo (el 2026-12-09 se corrió entera por un PR
+que sólo tocaba la portada, y el dueño pidió no repetirlo).
+- **Ojo con lo que se lee de los dos lados**: hay pruebas del backend que leen archivos del frontend
+  (`scripts/casos/neutro.json` lo leen `probar-neutro.mjs` y `tests/test_espanol_neutro.py`; las de
+  `tests/test_landing_ataques.py` leen la portada). Si el cambio toca uno de ésos, se corren esas
+  pruebas puntuales, no la suite.
+- Si hace falta pytest contra Postgres en local (un cambio de base o de consultas):
+  `DATABASE_URL_PG_PRUEBA` apuntando a un Postgres 16 local (hay pruebas que en SQLite se saltean y
+  en CI corren), sólo los archivos de prueba que tocan lo cambiado.
+- No correr `vite build` mientras corre pytest (borra `dist/assets`), y recordar que en un worktree
+  se saltean las pruebas que comparan contra git.
 
 ### Rediseño de la experiencia (UX): dibujos para aprobar (2026-10-26)
 
