@@ -16157,6 +16157,7 @@ rama `claude/vibrant-wozniak-1ny6q4`, `docs/manuales/video/`):
   `model-files-v1.0` (sha256 `kokoro-v1.0.onnx` 7d5df8ec…3636a6c5,
   `voices-v1.0.bin` bca610b8…1fbf7d). El 2026-12-09 se le mandó al dueño el
   guion leído con las tres voces para que compare con ElevenLabs.
+  **Eligió `em_alex` (Alex, hombre)** para la locución del video (2026-12-09).
 - **`saas-product-demo-video`** (Noam Dorr, MIT,
   `noamdorr/saas-product-demo-video@c93c00f`). Monta el video en Remotion
   (4.0.532, fijado) con las pantallas reales, títulos y cortes; no genera voz
