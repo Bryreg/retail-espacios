@@ -16237,6 +16237,15 @@ El dueño aprobó el video y el dibujo de la portada con el video puesto (2026-1
   sospechoso se rehízo como imagen fija y se pegó encima. Cero sospechosos en las
   cuatro versiones. El texto que se sale de su recuadro se buscó con un revisor
   automático sobre los dibujos.
+- **Revisión fija (2026-12-09, la pidió el dueño):** `.claude/skills/shot-qc`.
+  `python3 -I .claude/skills/shot-qc/scripts/revisar_video.py` revisa el video de
+  la portada contra `Landing/video.ts` y el póster: formato, imagen trabada más de
+  4 s, negro fuera de los fundidos, parpadeos de un cuadro (el mismo detector de
+  arriba), nitidez y volumen (−18 a −14 LUFS). Dice «PASA» o «NO PASA» y por qué.
+  GitHub la corre sola (`.github/workflows/video.yml`) en los PR que tocan el
+  video, `video.ts` o la skill. Sale de `shot-qc` de
+  mojomast/open-higgsfield-skills (MIT) con los límites medidos sobre el video
+  aprobado; el resto de esa colección genera imágenes con IA y no se usa.
 
 ---
 

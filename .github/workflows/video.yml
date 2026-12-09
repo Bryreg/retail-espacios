@@ -1,0 +1,34 @@
+name: CI · Video de la portada
+
+# La revisión fija del video (`.claude/skills/shot-qc`): formato, duración contra
+# `Landing/video.ts`, póster, imagen trabada, pantalla negra, parpadeos de un
+# cuadro, nitidez y volumen. Sólo corre cuando un PR toca el video o lo que lo
+# describe, así que no gasta minutos en los demás (ver la cabecera de deploy.yml).
+
+on:
+  pull_request:
+    paths:
+      - "frontend/public/video/**"
+      - "frontend/src/pages/Landing/video.ts"
+      - ".claude/skills/shot-qc/**"
+      - ".github/workflows/video.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-video-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    name: Video · revisión fija (shot-qc)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - name: Revisar el video
+        run: python3 -I .claude/skills/shot-qc/scripts/revisar_video.py
