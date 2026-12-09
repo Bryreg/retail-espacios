@@ -55,3 +55,4 @@ dibujo hecho en la propia página, nunca con una captura de la app. (`features/l
 `outputs/diseno.md` son de la dirección anterior, la E: sirven de historia.)
 
 Verificación mínima: `cd frontend && npx tsc --noEmit` · `cd backend && python -c "import app.main"` · `npm install` requiere `--legacy-peer-deps`.
+Antes de subir se verifica **sólo lo nuevo** (las pruebas de lo que tocó el cambio); la suite completa la corre GitHub en el PR. Ver `docs/ESTADO.md` › *Cómo verificar antes de subir: sólo lo nuevo*.
