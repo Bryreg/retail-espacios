@@ -718,6 +718,19 @@ export const VIDEO = {
 export const RUTAS_DEL_VIDEO = {
   mp4: "/video/recabra-como-funciona.mp4", webm: "/video/recabra-como-funciona.webm",
   poster: "/video/recabra-como-funciona.jpg", vtt: "/video/recabra-como-funciona.es.vtt",
+  posterCelular: "/video/recabra-como-funciona-celular.jpg",
+};
+`);
+
+// Un `video.ts` sin completar (sin fecha ni transcripción), como estaba antes de
+// que llegara el video: las pruebas de lo que falta no dependen del de verdad.
+const videoSinCompletar = join(dirname(videoDePrueba), "video-sin-completar.ts");
+writeFileSync(videoSinCompletar, `
+export const VIDEO = { titulo: "Cómo funciona RECABRA", descripcion: "Recorrido de prueba.", duracion: "", fecha: "", transcripcion: [], ancho: 1280, alto: 720 };
+export const RUTAS_DEL_VIDEO = {
+  mp4: "/video/recabra-como-funciona.mp4", webm: "/video/recabra-como-funciona.webm",
+  poster: "/video/recabra-como-funciona.jpg", vtt: "/video/recabra-como-funciona.es.vtt",
+  posterCelular: "/video/recabra-como-funciona-celular.jpg",
 };
 `);
 
@@ -744,7 +757,7 @@ prueba("con los archivos y los datos: la sección, la transcripción, el VideoOb
     assert.equal(obj.transcript, "Primero se dibuja el plano de la sede. Después se registra el contrato sobre el mueble.");
     assert.deepEqual(E.validar(jsonLd(h)[0], SITIO_URL_POR_DEFECTO), []);
   }
-  assert.ok(conVideo.leer("index.html").includes("Cómo se usa, en pocos minutos"));
+  assert.ok(conVideo.leer("index.html").includes("Qué resuelve RECABRA, en un minuto"));
   const sitemap = conVideo.leer("sitemap.xml");
   assert.ok(sitemap.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"'));
   assert.equal((sitemap.match(/<video:video>/g) || []).length, 2, "la portada y /como-funciona");
@@ -760,6 +773,23 @@ prueba("sólo con el .mp4 y el póster: se publica, sin webm ni subtítulos", ()
   assert.ok(v.includes('type="video/mp4"') && !v.includes("video/webm") && !v.includes("<track"));
 });
 
+prueba("el póster del celular (sin letras) sólo se anuncia si su archivo está (dibujo 2026-12-09)", () => {
+  for (const a of ["index.html", "publico/como-funciona.html"]) {
+    const v = /<video[^>]*>/.exec(conVideo.leer(a))[0];
+    assert.ok(!v.includes("data-poster-celular"), `${a}: anuncia un póster de celular que no está`);
+  }
+});
+const conPosterCelular = await generar({}, { publica: carpetaConVideo([...TODOS, "recabra-como-funciona-celular.jpg"]), moduloDelVideo: videoDePrueba });
+prueba("con el póster del celular: el <video> lo anuncia y el póster de siempre sigue siendo el del HTML", () => {
+  for (const a of ["index.html", "publico/como-funciona.html"]) {
+    const v = /<video[^>]*>/.exec(conPosterCelular.leer(a))[0];
+    assert.match(v, /poster="\/video\/recabra-como-funciona\.jpg"/);
+    assert.match(v, /data-poster-celular="\/video\/recabra-como-funciona-celular\.jpg"/);
+  }
+  assert.deepEqual(nodo(jsonLd(conPosterCelular.leer("index.html"))[0], "VideoObject").thumbnailUrl,
+    [SITIO_URL_POR_DEFECTO + "/video/recabra-como-funciona.jpg"], "a los buscadores va el póster de siempre");
+});
+
 for (const [caso, archivos] of [["sin el .mp4", TODOS.filter((a) => !a.endsWith(".mp4"))], ["sin el póster", TODOS.filter((a) => !a.endsWith(".jpg"))], ["sin nada", []]]) {
   const s = await generar({}, { publica: carpetaConVideo(archivos), moduloDelVideo: videoDePrueba });
   prueba(`${caso}: ni la sección, ni el VideoObject, ni el sitemap (el PR se puede publicar antes del video)`, () => {
@@ -769,14 +799,14 @@ for (const [caso, archivos] of [["sin el .mp4", TODOS.filter((a) => !a.endsWith(
       assert.ok(!JSON.stringify(jsonLd(h)).includes("VideoObject"), `${a}: VideoObject sin video`);
       assert.ok(!h.includes("<!--VIDEO-->") && !h.includes("{{VIDEO}}"), `${a}: quedó el marcador`);
     }
-    assert.ok(!s.leer("index.html").includes("Cómo se usa, en pocos minutos"));
+    assert.ok(!s.leer("index.html").includes("Qué resuelve RECABRA, en un minuto"));
     assert.ok(!s.leer("sitemap.xml").includes("video:"));
     assert.ok(!s.leer("llms-full.txt").includes("{{VIDEO}}"));
     assert.equal(JSON.parse(s.leer("publico/rutas.json")).video, false);
   });
 }
 
-const sinFecha = await generar({}, { publica: carpetaConVideo(TODOS) });
+const sinFecha = await generar({}, { publica: carpetaConVideo(TODOS), moduloDelVideo: videoSinCompletar });
 prueba("con los archivos pero sin completar `video.ts`: la sección sí, el VideoObject no, y el build avisa", () => {
   const h = sinFecha.leer("index.html");
   assert.ok(h.includes("<video"), "con los archivos, la sección se dibuja");
@@ -796,7 +826,7 @@ prueba("las páginas de contenido tienen el menú del celular, con la página ac
 });
 
 let mudo = null;
-try { await generar({}, { publica: carpetaConVideo(["recabra-como-funciona.mp4", "recabra-como-funciona.jpg"]) }); }
+try { await generar({}, { publica: carpetaConVideo(["recabra-como-funciona.mp4", "recabra-como-funciona.jpg"]), moduloDelVideo: videoSinCompletar }); }
 catch (e) { mudo = e; }
 prueba("el video sin subtítulos ni transcripción: el build se niega a publicarlo", () => {
   assert.ok(mudo && /subtítulos/.test(mudo.message), "un video con voz no se publica sin texto para quien no oye");

@@ -14,6 +14,9 @@
  *     (`main.tsx` saca la marca). Sin esto verían un parpadeo de la portada.
  *     La sesión no se lee: sólo se mira si HAY una guardada.
  *  3. EL BOTÓN DE TEMA de las páginas de contenido, que no cargan React.
+ *  4. EL PÓSTER DEL VIDEO en el celular: el `<video data-poster-celular>` toma
+ *     el póster sin letras en pantallas angostas (el mismo ancho que
+ *     `ANCHO_DEL_CELULAR`, en `SeccionVideo.tsx`).
  *
  * ES5 a propósito: no pasa por ningún empaquetador.
  */
@@ -73,6 +76,15 @@
       botones[i].setAttribute("data-tema", tema);
     }
   }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (typeof window.matchMedia !== "function" || !window.matchMedia("(max-width: 820px)").matches) return;
+    var videos = document.querySelectorAll("video[data-poster-celular]");
+    for (var i = 0; i < videos.length; i++) {
+      var p = videos[i].getAttribute("data-poster-celular");
+      if (p && videos[i].paused && !videos[i].currentTime) videos[i].setAttribute("poster", p);
+    }
+  });
 
   if (!esPortada) {
     /* El menú del celular (`details[data-menu]`): se cierra con Esc —y el foco

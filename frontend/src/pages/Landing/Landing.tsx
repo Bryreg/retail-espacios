@@ -446,7 +446,7 @@ export default function Landing({ ingreso, alCerrarIngreso }: {
           <section className="sec sec--video" aria-labelledby="lp-video-t">
             <div className="wrap">
               <p className="eti">En video</p>
-              <h2 id="lp-video-t">Cómo se usa, en pocos minutos</h2>
+              <h2 id="lp-video-t">Qué resuelve RECABRA, en un minuto</h2>
               <SeccionVideo />
             </div>
           </section>

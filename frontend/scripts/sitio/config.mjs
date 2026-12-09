@@ -61,6 +61,9 @@ export const ARCHIVOS_DEL_VIDEO = {
   mp4: "video/recabra-como-funciona.mp4",
   webm: "video/recabra-como-funciona.webm",
   poster: "video/recabra-como-funciona.jpg",
+  /** Opcional: el póster SIN letras para pantallas angostas, donde la barra de
+   *  controles tapaba la frase del póster (dibujo aprobado 2026-12-09). */
+  posterCelular: "video/recabra-como-funciona-celular.jpg",
   vtt: "video/recabra-como-funciona.es.vtt",
 };
 
@@ -161,6 +164,7 @@ export function configDelSitio(env = process.env, carpetaPublica = "") {
     mp4: hay(ARCHIVOS_DEL_VIDEO.mp4),
     webm: hay(ARCHIVOS_DEL_VIDEO.webm),
     poster: hay(ARCHIVOS_DEL_VIDEO.poster),
+    posterCelular: hay(ARCHIVOS_DEL_VIDEO.posterCelular),
     vtt: hay(ARCHIVOS_DEL_VIDEO.vtt),
   };
   const entrenamiento = limpio(env.ROBOTS_IA_ENTRENAMIENTO).toLowerCase();
@@ -205,6 +209,6 @@ export function paraElNavegador(c) {
     nit: c.nit,
     ciudad: c.ciudad,
     correoDatos: c.correoDatos,
-    video: c.hayVideo ? { webm: c.video.webm, vtt: c.video.vtt } : null,
+    video: c.hayVideo ? { webm: c.video.webm, vtt: c.video.vtt, posterCelular: c.video.posterCelular } : null,
   };
 }
