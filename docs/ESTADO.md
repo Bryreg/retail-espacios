@@ -782,7 +782,10 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   desde el 2026-11-23: `COMO-SE-HACE.md` todavía dice «voseo, como la app» y los textos de la 1.1
   citan botones y mensajes que ya no dicen eso («Tocá» es «Toca», «Probá de nuevo» es «Prueba de
   nuevo»). Al retomarlos hay que corregir esa regla y recapturar todo.
-- **Video explicativo de la portada.** **Primer corte hecho (2026-11-24), todavía sin publicar.**
+- **Video explicativo de la portada.** **Reemplazado (2026-12-09):** el que va en la portada es el
+  video nuevo, dibujado en código y con la voz de Alex (ver *El video de la portada: «Qué resuelve
+  RECABRA, en un minuto» (2026-12-09)*). Lo que sigue es la historia del primer corte.
+  **Primer corte hecho (2026-11-24), nunca publicado.**
   Dura 1:37, 1920×1080, sin voz: la locución la pone el dueño con ElevenLabs. Son ocho escenas; la 6
   es nueva —los planogramas de las góndolas que no se alquilan («5 · Planifica tus góndolas»)—. Está
   grabado sobre la sede de ejemplo de un supermercado recién fundado («Supermercado Ejemplo»), sin
@@ -3641,7 +3644,8 @@ borrador. `/assets/*` un año inmutable; el HTML `no-cache` con 304.
 
 **El video de la portada** va en `public/video/recabra-como-funciona.{mp4,jpg,webm,es.vtt}` y sus
 datos en `Landing/video.ts`; sin `.mp4` y `.jpg` no se dibuja la sección ni se publica el
-`VideoObject` (hoy no hay video).
+`VideoObject`. Desde el 2026-12-09 están el `.mp4` y los dos pósteres (sin `.webm` ni `.vtt`: el
+video trae los subtítulos quemados y la transcripción va entera en la página).
 
 **Medido en local.** LCP móvil con red frenada 3816 → 2137 ms, CLS 0; accesibilidad 100. El tema
 claro de la portada ahora se mide con axe (`e2e/sitio-publico.e2e.ts`): tenía letra a 2,9:1.
@@ -16178,6 +16182,43 @@ defecto de Tailwind —`#7C3AED` es `violet-500` sin tocar, los semánticos son
 generado por IA—, y ese es el motivo de que se lea como plantilla. El catálogo
 existe para que la dirección visual se elija de una lista razonada en vez de
 inventarse. **La decisión de qué dirección tomar sigue sin estar tomada.**
+
+### El video de la portada: «Qué resuelve RECABRA, en un minuto» (2026-12-09)
+
+El dueño aprobó el video y el dibujo de la portada con el video puesto (2026-12-09).
+
+- **Qué es.** 1:32, cuenta primero los problemas (la punta vacía, el producto que
+  sigue exhibido con el contrato vencido, el proveedor que dice que no le
+  montaron, la góndola que cada tienda surte a su manera) y después cómo los
+  resuelve RECABRA: el plano, vender con la vista 3D, los avisos y la foto del
+  montaje, el planograma igual en todas las sedes, el corte por porcentaje y la
+  pantalla de indicadores. **No es una grabación de la app**: todo está dibujado
+  en código (Remotion), a propósito («no queremos que nos la copien»). Sin
+  imágenes de IA, sin nombres reales (sólo «(ejemplo)»), sin música. Voz Kokoro
+  `em_alex`, generada en la máquina. Subtítulos quemados en el video.
+- **Lo que se promete** se revisó contra `copy.md` §14: el trato se cierra con un
+  apretón de manos y el contrato se registra sobre el mueble (RECABRA no genera
+  ni firma contratos); la vista 3D es para mostrársela al proveedor.
+- **En la portada:** misma sección de antes, justo debajo de los botones del
+  inicio. Título «Qué resuelve RECABRA, en un minuto» (lo eligió el dueño), el
+  pie y la transcripción en `Landing/video.ts`.
+- **Dos pósteres.** El de siempre (`recabra-como-funciona.jpg`: el logo, «Todo lo
+  que se exhibe, en un solo plano.» y la tienda en 3D) es el que va en el HTML y
+  a los buscadores. En pantallas angostas (≤ 820 px) la barra de controles
+  tapaba la frase, y el dueño pidió uno **sin letras**:
+  `recabra-como-funciona-celular.jpg`. `poster` no admite `media`, así que el
+  `<video>` lo anuncia en `data-poster-celular` y lo pone un script:
+  `arranque.js` en las páginas servidas y un efecto en `SeccionVideo.tsx` cuando
+  la dibuja React. Es opcional: sin el archivo no se anuncia.
+- **Los archivos** son 1280×720, H.264 + AAC 128k, `+faststart` (4,8 MB). El
+  material de origen (Remotion, el storyboard, las cuatro versiones: larga y corta,
+  horizontal y vertical) quedó en la máquina de la sesión, no en el repo; las
+  versiones vertical y corta son para redes, todavía sin uso.
+- **Cómo se revisó el parpadeo:** un detector cuadro a cuadro (fallas
+  sueltas de Chromium al renderizar: un cuadro negro o una tesela), y cada cuadro
+  sospechoso se rehízo como imagen fija y se pegó encima. Cero sospechosos en las
+  cuatro versiones. El texto que se sale de su recuadro se buscó con un revisor
+  automático sobre los dibujos.
 
 ---
 

@@ -135,7 +135,9 @@ la derecha (4, 5, 6), de arriba abajo; en pantallas angostas, en lista debajo de
 
 Antetítulo `En video` y título:
 
-> Cómo se usa, en pocos minutos
+> Qué resuelve RECABRA, en un minuto
+
+(Cambiado el 2026-12-09 con el video nuevo, que cuenta los problemas y cómo se resuelven; el dueño eligió este título.)
 
 El pie del video y su transcripción viven con el video (`frontend/src/pages/Landing/video.ts`).
 

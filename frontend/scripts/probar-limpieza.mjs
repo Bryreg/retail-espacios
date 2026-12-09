@@ -43,7 +43,7 @@ prueba("public/ sólo tiene lo que el sitio necesita servir sin sesión", () => 
   const sobran = hay.filter((f) => !permitidos.has(f));
   assert.deepEqual(sobran, [], `queda público sin login: ${sobran.join(", ")}`);
   if (hay.includes("video")) {
-    const delVideo = new Set(["recabra-como-funciona.mp4", "recabra-como-funciona.webm", "recabra-como-funciona.jpg", "recabra-como-funciona.es.vtt"]);
+    const delVideo = new Set(["recabra-como-funciona.mp4", "recabra-como-funciona.webm", "recabra-como-funciona.jpg", "recabra-como-funciona-celular.jpg", "recabra-como-funciona.es.vtt"]);
     const otros = readdirSync(join(raiz, "public", "video")).filter((f) => !delVideo.has(f));
     assert.deepEqual(otros, [], `public/video/ trae algo que no es el video de la portada: ${otros.join(", ")}`);
   }

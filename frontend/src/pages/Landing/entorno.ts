@@ -30,7 +30,7 @@ export interface Publico {
   ciudad: string;
   correoDatos: string;
   /** `null`: los archivos del video no están en el build y la sección no se dibuja. */
-  video: { webm: boolean; vtt: boolean } | null;
+  video: { webm: boolean; vtt: boolean; posterCelular?: boolean } | null;
 }
 
 declare const __RECABRA_PUBLICO__: Publico | undefined;
