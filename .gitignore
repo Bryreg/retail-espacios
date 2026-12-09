@@ -42,3 +42,6 @@ respaldos/
 
 # Copias de trabajo aisladas de los agentes (git worktree)
 .claude/worktrees/
+# Lo que instalan las skills de video al usarse (no va al repo).
+.claude/skills/video-demo/node_modules/
+.claude/skills/video-demo/demo-out/
