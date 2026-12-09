@@ -16208,6 +16208,12 @@ El dueño aprobó el video y el dibujo de la portada con el video puesto (2026-1
   en código (Remotion), a propósito («no queremos que nos la copien»). Sin
   imágenes de IA, sin nombres reales (sólo «(ejemplo)»), sin música. Voz Kokoro
   `em_alex`, generada en la máquina. Subtítulos quemados en el video.
+  **La voz se rehízo el mismo día (la «11f», aprobada por el dueño):** reglas de
+  Latinoamérica (`es-419`: «s» y no la «z» de España), d/b/g/j firmes, cada línea
+  dicha de una sola pasada (no frase por frase), las preguntas de sí o no subiendo
+  al final («¿Por qué pasa?» baja, como en español) y re-sintetizada con Vocos
+  (MIT) para quitar el pitido del modelo. La punta vacía tiene 1,8 s más de
+  pausa para que se vea el mueble marcado en el plano antes de entrar.
 - **Lo que se promete** se revisó contra `copy.md` §14: el trato se cierra con un
   apretón de manos y el contrato se registra sobre el mueble (RECABRA no genera
   ni firma contratos); la vista 3D es para mostrársela al proveedor.
