@@ -16136,6 +16136,42 @@ dueño lo aprobó entero:
 - Las «opiniones de estilo» de las skills (rótulos en mayúsculas, «·», frase
   resaltada en el titular, dos listas 1–6) **se quedan**: decisión del dueño.
 
+### Skills para el video de la portada (2026-12-09)
+
+Dos skills más en `.claude/skills/`, leídas enteras antes de copiarlas, para
+terminar el video explicativo (el primer corte y su guion aprobado están en la
+rama `claude/vibrant-wozniak-1ny6q4`, `docs/manuales/video/`):
+
+- **`video-demo`** (Kamran Ahmed, MIT, `nilbuild/video-demo@767bfb8`). Graba la
+  app de verdad: cursor, acercamientos, póster y fotos por escena, y una voz
+  local opcional. Copiada sin `examples/` (un mp4 y un png de muestra).
+  **Cómo se usa acá:** en modo `build`, con `/api/**` reenviado a una copia
+  local sembrada (nunca a producción) y `build.forbid` con `onrender.com`; la
+  skill prohíbe filmar un `localhost`, y su modo `build` deja pasar a internet
+  lo que no sea `/api`. Su `install.sh` instala ffmpeg con `sudo` si no pide
+  clave: en la máquina del dueño, preguntar antes.
+  **La voz:** Kokoro-82M (ONNX), corre en la máquina, sin servicios de afuera.
+  En español: `DEMO_VOICE_LANG=es` y una de `ef_dora` (mujer), `em_alex` o
+  `em_santa` (hombres). Su instalador no fija versiones: se instaló a mano con
+  `kokoro-onnx==0.6.1` y `soundfile==0.14.0` (Python 3.12) y el modelo
+  `model-files-v1.0` (sha256 `kokoro-v1.0.onnx` 7d5df8ec…3636a6c5,
+  `voices-v1.0.bin` bca610b8…1fbf7d). El 2026-12-09 se le mandó al dueño el
+  guion leído con las tres voces para que compare con ElevenLabs.
+  **Eligió `em_alex` (Alex, hombre)** para la locución del video (2026-12-09).
+- **`saas-product-demo-video`** (Noam Dorr, MIT,
+  `noamdorr/saas-product-demo-video@c93c00f`). Monta el video en Remotion
+  (4.0.532, fijado) con las pantallas reales, títulos y cortes; no genera voz
+  ni subtítulos (la voz se le pasa como archivo). **Remotion es gratis para el
+  dueño** (persona sola, confirmado 2026-12-09); con más de 3 empleados pide
+  licencia de empresa. Dos cambios sobre el original, marcados «RECABRA»:
+  `analyze-reference-video.sh` ya no ejecuta el `.env` entero (sólo lee
+  `GEMINI_API_KEY`) y `sample-reference-frames.sh` valida el nombre antes del
+  `rm -rf`. Además: no usar sus `pkill -9 -f …` (matan procesos de toda la
+  máquina); no llamar a Gemini ni bajar música sin preguntar; no editar la
+  skill «para enseñarle» fuera de un PR; y su «un solo punto de aprobación»
+  **no reemplaza la regla del dibujo**: el storyboard se aprueba antes de
+  programar escenas.
+
 **Por qué está acá.** La paleta del sistema salía entera de los valores por
 defecto de Tailwind —`#7C3AED` es `violet-500` sin tocar, los semánticos son
 `green-700`, `amber-700` y `red-700`, el fondo es el crema de la mitad de lo
