@@ -784,7 +784,8 @@ no se abre a internet; capturas y revisión sólo de computador, salvo el enlace
   nuevo»). Al retomarlos hay que corregir esa regla y recapturar todo.
 - **Video explicativo de la portada.** **Reemplazado (2026-12-09):** el que va en la portada es el
   video nuevo, dibujado en código y con la voz de Alex (ver *El video de la portada: «Qué resuelve
-  RECABRA, en un minuto» (2026-12-09)*). Lo que sigue es la historia del primer corte.
+  RECABRA, en un minuto» (2026-12-09)*; sus fuentes —dibujo, voz y proyecto— están en `video/`,
+  empezando por `video/README.md`). Lo que sigue es la historia del primer corte.
   **Primer corte hecho (2026-11-24), nunca publicado.**
   Dura 1:37, 1920×1080, sin voz: la locución la pone el dueño con ElevenLabs. Son ocho escenas; la 6
   es nueva —los planogramas de las góndolas que no se alquilan («5 · Planifica tus góndolas»)—. Está
@@ -16228,10 +16229,17 @@ El dueño aprobó el video y el dibujo de la portada con el video puesto (2026-1
   `<video>` lo anuncia en `data-poster-celular` y lo pone un script:
   `arranque.js` en las páginas servidas y un efecto en `SeccionVideo.tsx` cuando
   la dibuja React. Es opcional: sin el archivo no se anuncia.
-- **Los archivos** son 1280×720, H.264 + AAC 128k, `+faststart` (4,8 MB). El
-  material de origen (Remotion, el storyboard, las cuatro versiones: larga y corta,
-  horizontal y vertical) quedó en la máquina de la sesión, no en el repo; las
-  versiones vertical y corta son para redes, todavía sin uso.
+- **Los archivos** son 1280×720, H.264 + AAC 128k, `+faststart` (4,8 MB).
+- **Las fuentes están en `video/` (desde el 2026-12-10)**, para rehacerlo o
+  cambiarlo sin la sesión que lo hizo. Se empieza por `video/README.md`:
+  - `dibujo/`: el storyboard aprobado.
+  - `voz/`: el guion, los scripts y `RECETA.md`. La receta de la voz «Alex 11f»,
+    seguida tal cual, da los mismos 14 `.wav` byte por byte.
+  - `remotion/`: el proyecto, con las voces en `public/v2/`. Sus cuadros salen
+    idénticos a los del render aprobado.
+
+  Las versiones vertical y corta son para redes: todavía sin uso y con la voz
+  anterior.
 - **Cómo se revisó el parpadeo:** un detector cuadro a cuadro (fallas
   sueltas de Chromium al renderizar: un cuadro negro o una tesela), y cada cuadro
   sospechoso se rehízo como imagen fija y se pegó encima. Cero sospechosos en las

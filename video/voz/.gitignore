@@ -1,0 +1,4 @@
+# Entornos, modelos (325 MB) y archivos intermedios: se rehacen con RECETA.md.
+.kokoro/
+.vocos/
+trabajo/

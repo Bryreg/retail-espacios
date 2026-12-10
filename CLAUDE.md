@@ -4,7 +4,7 @@ Gestión de espacios comerciales en supermercados. Deploy: retail-espacios.onren
 
 **ANTES de trabajar, leé `docs/ESTADO.md`** — es el documento VIVO del proyecto: reglas duras vigentes, arquitectura actual, setup local y estado por área. Las sesiones lo mantienen actualizado con cada cambio grande; si tu cambio altera una regla o un flujo descrito ahí, actualizalo en el mismo PR.
 
-**Dónde quedó el trabajo** (lanzamiento comercial; manuales v1.2 en pausa; lo que le toca al dueño): `docs/ESTADO.md` › «Dónde retomar» › *Lanzamiento comercial: dónde quedó y qué sigue (2026-11-23)*. Los manuales viven en la rama `claude/vibrant-wozniak-1ny6q4` (`docs/manuales/`), que no está en `main`. El video de la portada ya está en `frontend/public/video/` (ESTADO › *El video de la portada: «Qué resuelve RECABRA, en un minuto»*).
+**Dónde quedó el trabajo** (lanzamiento comercial; manuales v1.2 en pausa; lo que le toca al dueño): `docs/ESTADO.md` › «Dónde retomar» › *Lanzamiento comercial: dónde quedó y qué sigue (2026-11-23)*. Los manuales viven en la rama `claude/vibrant-wozniak-1ny6q4` (`docs/manuales/`), que no está en `main`. El video de la portada ya está en `frontend/public/video/` (ESTADO › *El video de la portada: «Qué resuelve RECABRA, en un minuto»*), y sus fuentes —el storyboard, la voz «Alex 11f» con su receta y el proyecto Remotion— en `video/` (empezar por `video/README.md`).
 
 `docs/context/` es un **snapshot histórico** (2026-08-23, previo al rename a RECABRA y a los PRs #5–#29): conserva el PORQUÉ de las decisiones tempranas (modelo dual, pintado de caras 3D, auditorías de seguridad) — útil como arqueología, no como estado actual. Ante cualquier contradicción, manda `docs/ESTADO.md` y el código.
 

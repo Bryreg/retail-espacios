@@ -42,7 +42,7 @@ concurrency:
 
 env:
   # Carpetas que ninguna prueba lee (ver el punto 3 de arriba).
-  SIN_PRUEBAS: '^(docs/manuales/|docs/context/|\.claude/|systems-master/)'
+  SIN_PRUEBAS: '^(docs/manuales/|docs/context/|\.claude/|systems-master/|video/)'
 
 jobs:
   frontend:
