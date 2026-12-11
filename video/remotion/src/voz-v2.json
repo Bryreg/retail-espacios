@@ -1,0 +1,86 @@
+{
+ "c_cierre": {
+  "dur": 1.28,
+  "texto": "Empieza gratis."
+ },
+ "c_controla": {
+  "dur": 4.203,
+  "texto": "Recibes avisos antes de cada vencimiento, y la foto de cada montaje."
+ },
+ "c_gancho": {
+  "dur": 4.032,
+  "texto": "¿Espacios vacíos, contratos vencidos, montajes que nadie comprueba?"
+ },
+ "c_ordena": {
+  "dur": 3.627,
+  "texto": "Y llevas los planogramas de la casa, igual, a todas tus sedes."
+ },
+ "c_vende": {
+  "dur": 2.603,
+  "texto": "Vendes cada espacio con tu tarifa a la vista."
+ },
+ "causa": {
+  "dur": 4.363,
+  "texto": "¿Por qué pasa? Porque todo vive en una hoja de cálculo y en la memoria de una persona."
+ },
+ "cierre": {
+  "dur": 7.232,
+  "texto": "Que ningún espacio de tu tienda deje de producir sin que te enteres. Empieza gratis: dibuja tu plano y recorre una sede de ejemplo."
+ },
+ "controla": {
+  "dur": 7.104,
+  "texto": "Que nada se te pase: te avisa antes de cada vencimiento, y quien monta reporta con una foto, con fecha. Tú la verificas."
+ },
+ "ganas": {
+  "dur": 4.053,
+  "texto": "Y en una sola pantalla ves cuánto entra, qué vence y qué falta por montar."
+ },
+ "gancho": {
+  "dur": 4.725,
+  "texto": "Cada espacio de tu supermercado puede producir. ¿Sabes cuánto está produciendo hoy?"
+ },
+ "giro": {
+  "dur": 3.797,
+  "texto": "RECABRA pone todo lo que se exhibe en tu supermercado en un solo plano."
+ },
+ "ordena": {
+  "dur": 7.595,
+  "texto": "Y lo que no alquilas, igual en todas tus sedes: planificas las góndolas de la casa y cada tienda recibe su guía de montaje numerada."
+ },
+ "ordena2": {
+  "dur": 8.032,
+  "texto": "Y lo que no alquilas, igual en todas tus sedes: armas el planograma de cada góndola, y cada tienda la monta en el mismo orden, con su guía numerada."
+ },
+ "raf1": {
+  "dur": 2.155,
+  "texto": "Una punta vacía hace tres semanas."
+ },
+ "raf2": {
+  "dur": 3.392,
+  "texto": "Un contrato vencido, con el proveedor todavía exhibiendo."
+ },
+ "raf2b": {
+  "dur": 4.832,
+  "texto": "Un producto que sigue exhibido aunque su contrato venció hace un mes. Nadie se enteró."
+ },
+ "raf3": {
+  "dur": 2.869,
+  "texto": "Un proveedor que pagó y dice que nunca le montaron."
+ },
+ "raf4": {
+  "dur": 2.624,
+  "texto": "Una góndola que cada tienda surte a su manera."
+ },
+ "trato": {
+  "dur": 6.507,
+  "texto": "¿Un proveedor quiere más espacio? Muéstrale en 3D cómo se verá su producto en tu tienda, y cierra el trato ahí mismo."
+ },
+ "vende": {
+  "dur": 7.744,
+  "texto": "Vende cada espacio: ves lo libre por fechas y por temporada, vendes con tu tarifa a la vista, y cada contrato queda sobre su mueble."
+ },
+ "ventas": {
+  "dur": 6.069,
+  "texto": "¿Cobras por porcentaje de las ventas? RECABRA te propone el corte con los datos de tu sistema, y tú lo apruebas."
+ }
+}

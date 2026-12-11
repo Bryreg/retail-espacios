@@ -476,8 +476,10 @@ def test_la_cuenta_propuesta_tiene_su_constancia_y_se_emite(encendido, wompi, mo
     reporte = encendido.get("/api/clientes/mi-reporte-plataforma", headers=duena).json()
     assert any(l["accion"] == "sedes_contadas" for l in reporte["accesos"]["lineas"])
     # La operadora la emite: la cuenta de cobro con el total y el descuento por transferencia.
+    # La emisión lleva la fecha de verdad (no el reloj falso del cobro por sede): el
+    # vencimiento se cuenta desde hoy, o el día que pase la fecha la prueba se rompe.
     r = encendido.post(f"/api/plataforma/cuentas-propuestas/{prop['id']}/emitir", headers=op,
-                       json={"numero": "CC-0104", "vence_el": "2026-12-10"})
+                       json={"numero": "CC-0104", "vence_el": (hoy() + timedelta(days=10)).isoformat()})
     assert r.status_code == 200, r.text
     assert r.json()["factura"]["total_cop"] == 1_014_000
     sus = encendido.get("/api/clientes/mi-suscripcion", headers=duena).json()
