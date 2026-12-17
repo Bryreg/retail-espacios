@@ -265,22 +265,6 @@ Funcionan como hoy: qué producto va dónde y una guía numerada para que cada t
 | **Quien monta (celular)** | Armar y subir la foto. | Las tareas de los dos caminos, dónde queda cada cosa, cómo debe quedar y la foto. Sin plata (F5, F9). |
 | **El proveedor** | Ver lo suyo. | El 3D limpio y su lámina (F10). |
 
----|---|---|
-| **Menú** | Moverse. | Las mismas entradas y nombres en todas partes (U11). «Ayuda» con texto (U10). «Contratos» pasa a llamarse **«Vender»** y la lista de contratos queda dentro. *A decidir:* el nombre. |
-| **Inicio** | Ver y resolver lo de hoy. | Lista de decisiones con su botón, «Hecho hoy» y los conteos con su fecha (F2). La guía honesta (F3). Pendientes no se abre solo (H4). |
-| **Pendientes** (panel) | La lista completa. | Ordenada por plata y urgencia, sin jerga, cada fila con su botón. En la sede de ejemplo, el aviso de que son de práctica. |
-| **Vender** (hoy Contratos) | Vender y ver contratos. | El asistente de 4 pasos (F1). La leyenda dice «en tus fechas». Un solo lugar para las fechas. Lo vendido no se puede elegir y propone otros libres. |
-| **Visor 3D (mostrar)** | Que el proveedor vea su espacio. | Limpio, con su nombre, fechas y tres tomas. El panel técnico, solo para el supermercado. |
-| **Plano de la sede** (2D y 3D) | Ver y preparar la tienda. | Los mismos nombres de estado y la leyenda con su fecha. Nombres de tienda antes del código. Los números de las alertas sobre el mueble. |
-| **Ficha de un espacio** | Lo de un espacio. | Libre: «Vender este espacio» arriba y la tarifa a la vista. «Sin repartir» solo si hay algo vendido (H14). Título con el nombre: «Punta de góndola 5», con el código debajo. |
-| **Editor del plano** | Dibujar muebles. | Vacío con botones para empezar; el catálogo con los 5 más comunes arriba; rótulos enteros (F4). |
-| **Montajes** | Controlar el armado. | Foto al lado de lo acordado, «Aprobar / Pedir otra», lo que falta con sus días y palabras simples (F5). |
-| **Planogramas** | Góndolas que no se alquilan. | Se suma «Sugerir el reparto» (F7). |
-| **Distribuir esta cara** | Repartir una cara. | En las caras por participación, la evidencia de ventas solo para administración; el % contratado no se toca (F7). |
-| **Indicadores** | Ver cómo va el negocio. | Los mismos estados y fechas (U3, U4). La tarjeta de lo libre con «Vender uno». La capa «Rinde más que su espacio» (F8). |
-| **Ficha de negociación y lámina del proveedor** (nuevas) | Ofrecer más espacio. | Ver F8. |
-| **Tarifas, Mis muebles, Equipo, Ajustes, Planes y Cuenta** | Configurar. | Sin cambios de fondo. Se les aplican las reglas U2, U3, U4, U10 y U14. Ajustes suma «Espacio según ventas» (F7). |
-| **Inicio de la trabajadora** | Lo que monta hoy. | Ver F5 y F9. |
 
 ---
 
