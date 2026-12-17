@@ -6,8 +6,14 @@ compatibility: claude-code-only
 
 > **RECABRA.** Copiada de `jezweb/claude-skills@1260fa7` (MIT, ver `LICENSE`), leída entera el 2026-12-17. El original va sin cambios debajo de esta nota; donde choque con la nota, **manda la nota** (y `docs/ESTADO.md`).
 
-> - **Nunca contra producción.** Donde dice «preferir la URL desplegada», acá se recorre **sólo una
->   copia local sembrada** (la sede de ejemplo), como en `docs/manuales/herramientas/COMO-SE-HACE.md`.
+> - **En producción, sólo la sede Galerías Plaza** (autorizado por el dueño el 2026-12-17: es la sede
+>   con la que se hacen todas las pruebas). Ninguna otra sede ni otro supermercado. Ahí la skill
+>   **mira**: recorre, captura y anota; no crea, cambia ni borra datos sin que el dueño lo pida.
+>   - La clave para entrar no va al repositorio, ni al chat, ni a un agente.
+>   - Las capturas de producción y el informe se quedan en el directorio temporal de la sesión: muestran
+>     datos reales y no se suben al repo.
+>   - Fuera de Galerías Plaza, o para lo que haya que sembrar o romper, se usa una copia local
+>     sembrada (la sede de ejemplo), como en `docs/manuales/herramientas/COMO-SE-HACE.md`.
 > - **La fase 2 (generar código) no corre sola.** Lo que salga de la auditoría se **dibuja primero** y
 >   se programa sólo con el dibujo aprobado. Los archivos de trabajo van al directorio temporal de la
 >   sesión, no a `.jez/artifacts/`.

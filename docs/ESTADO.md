@@ -16229,8 +16229,13 @@ donde el original choca con la nota, manda la nota.
 - **`nielsen-usability-heuristics`** (Dembrandt, MIT, `dembrandt/dembrandt-skills@b58e530`). La
   lista de revisión de usabilidad, para flujos como vender espacio adicional y para mensajes de error.
 - **`onboarding-ux`** (Jezweb, MIT, `jezweb/claude-skills@1260fa7`). Pantallas vacías que explican,
-  ayudas y primeros pasos. **Sólo sobre una copia local sembrada, nunca producción**; lo que proponga
-  se dibuja antes de programarse; sus librerías (`react-joyride`) pasan por revisión.
+  ayudas y primeros pasos.
+  - **En producción, sólo la sede Galerías Plaza** (la de pruebas; lo autorizó el dueño el
+    2026-12-17). Ahí mira y no cambia datos.
+  - Sus capturas e informe no se suben al repo.
+  - Para todo lo demás, una copia local sembrada.
+  - Lo que proponga se dibuja antes de programarse.
+  - Sus librerías (`react-joyride`) pasan por revisión.
 
 Se descartaron `retail-allocation` (reparto de inventario por tallas, de ropa), `kpi-dashboard-design`
 e `impeccable` (repiten `dataviz`, `ui-ux-pro-max` y `frontend-design`).
