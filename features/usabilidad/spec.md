@@ -1,6 +1,6 @@
 # Lo que esperamos de RECABRA
 
-**Estado: borrador para que el dueño lo revise (17 dic 2026).**
+**Estado: aprobado por el dueño (17 dic 2026), con la opción sugerida (la primera) en cada decisión D1–D16.** Siguiente paso: el dibujo de todas las pantallas, conectadas entre sí y con solo lo necesario.
 
 Este documento dice qué tiene que lograr RECABRA, cómo debe funcionar, qué tan fácil tiene que ser de usar y qué cambia en cada pantalla.
 
