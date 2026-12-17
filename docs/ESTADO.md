@@ -750,6 +750,23 @@ marca qué muebles se pueden alquilar y se les asignan contratos de proveedores.
 
 ## Dónde retomar
 
+### La comercial pidió espacio según ventas (2026-12-17)
+
+En una reunión, la comercial de un supermercado recomendó que la integración con el ERP traiga lo
+necesario para **asignar el porcentaje de la góndola según las ventas de cada producto**, o al menos
+ver unidades vendidas y ventas en pesos, y **recomendar el reparto según los parámetros que se
+elijan**. El dueño también quiere **mejorar la venta de espacio adicional para cualquier tipo de
+usuario**.
+
+- **Lo que ya hay:** `ventas_del_erp` (Siesa o la API) guarda, por sede, día, proveedor y producto, el
+  valor en pesos y las unidades.
+- **Lo que falta:** el costo, para el margen, y las medidas del producto, para los frentes. Pedirlos
+  al ERP es decisión del dueño.
+- **Cómo sigue:** primero la idea y el **dibujo** de las dos cosas, sobre capturas reales. No se
+  programa nada sin el dibujo aprobado.
+- **Skills para apoyarlo:** las de *Skills para el espacio por ventas y la usabilidad (2026-12-17)*.
+- **Regla que no cambia:** un proveedor nunca ve las ventas de otro.
+
 ### Lanzamiento comercial: dónde quedó y qué sigue (2026-11-23)
 
 **Para quien retoma sin el chat anterior.** El objetivo del dueño es lanzar RECABRA como sistema
@@ -16195,6 +16212,33 @@ defecto de Tailwind —`#7C3AED` es `violet-500` sin tocar, los semánticos son
 generado por IA—, y ese es el motivo de que se lea como plantilla. El catálogo
 existe para que la dirección visual se elija de una lista razonada en vez de
 inventarse. **La decisión de qué dirección tomar sigue sin estar tomada.**
+
+### Skills para el espacio por ventas y la usabilidad (2026-12-17)
+
+Las pidió el dueño después de la reunión con la comercial (ver *Dónde retomar › La comercial pidió
+espacio según ventas*). Se buscaron con el buscador de skills de Vercel (`npx skills find`), se
+leyeron enteras y se copiaron a `.claude/skills/` con una nota **RECABRA** al principio de cada una;
+donde el original choca con la nota, manda la nota.
+
+- **`planogram-optimization`** y **`slotting-fees-optimization`** (Kishor Kukreja, MIT,
+  `kishorkukreja/awesome-supply-chain@397d951`). Conocimiento de referencia: repartir el espacio
+  según ventas, unidades o margen, frentes, productos que van juntos; y la economía del espacio pagado
+  vista desde el proveedor (retorno, pago por desempeño). **Sus cifras y tarifas son ilustrativas y
+  sin fuente: nunca van a pantalla ni se proponen como precio.** Sus ejemplos en Python no son
+  dependencias del proyecto.
+- **`nielsen-usability-heuristics`** (Dembrandt, MIT, `dembrandt/dembrandt-skills@b58e530`). La
+  lista de revisión de usabilidad, para flujos como vender espacio adicional y para mensajes de error.
+- **`onboarding-ux`** (Jezweb, MIT, `jezweb/claude-skills@1260fa7`). Pantallas vacías que explican,
+  ayudas y primeros pasos.
+  - **En producción, sólo la sede Galerías Plaza** (la de pruebas; lo autorizó el dueño el
+    2026-12-17). Ahí mira y no cambia datos.
+  - Sus capturas e informe no se suben al repo.
+  - Para todo lo demás, una copia local sembrada.
+  - Lo que proponga se dibuja antes de programarse.
+  - Sus librerías (`react-joyride`) pasan por revisión.
+
+Se descartaron `retail-allocation` (reparto de inventario por tallas, de ropa), `kpi-dashboard-design`
+e `impeccable` (repiten `dataviz`, `ui-ux-pro-max` y `frontend-design`).
 
 ### El video de la portada: «Qué resuelve RECABRA, en un minuto» (2026-12-09)
 
