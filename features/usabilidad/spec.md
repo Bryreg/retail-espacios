@@ -1,6 +1,6 @@
 # Lo que esperamos de RECABRA
 
-**Estado: aprobado por el dueño (17 dic 2026), con la opción sugerida (la primera) en cada decisión D1–D16.** Siguiente paso: el dibujo de todas las pantallas, conectadas entre sí y con solo lo necesario.
+**Estado: aprobado por el dueño (17 dic 2026), con la opción sugerida (la primera) en cada decisión D1–D16.** Ese mismo día, el dueño definió **cómo se organiza la app** (sección 3). Esa sección manda sobre todo lo demás del documento. Siguiente paso: rehacer el dibujo de todas las pantallas con esta estructura.
 
 Este documento dice qué tiene que lograr RECABRA, cómo debe funcionar, qué tan fácil tiene que ser de usar y qué cambia en cada pantalla.
 
@@ -52,7 +52,7 @@ Valen para toda pantalla, la de hoy y las que vengan. Cada regla dice cómo se c
 | U6 | **Nada irreversible sin aviso, y con deshacer.** | Los botones dicen lo que hacen: «Firmar contrato», no «Guardar». Después de firmar, apartar o borrar hay «Deshacer» por unos minutos (H9). *A decidir:* cuántos minutos. |
 | U7 | **Las pantallas vacías llevan a la acción.** | Ninguna lista, plano o tablero vacío queda en blanco. Dice qué va ahí y trae el botón para empezar, por ejemplo «Dibujar el primer mueble» (H11, H12). |
 | U8 | **Los errores dicen cómo salir.** | Un aviso dice qué pasó y qué hacer. Si un espacio está vendido, ofrece otros libres parecidos; no basta con «ajusta las fechas» (H3). |
-| U9 | **Lo complejo, plegado.** | El camino simple queda a la vista y lo avanzado detrás de un enlace. Por ejemplo, vender por partes, por porcentaje de la cara o cobrar un % de las ventas (H8). |
+| U9 | **Lo complejo, plegado.** | El camino simple queda a la vista y lo avanzado detrás de un enlace. Por ejemplo, vender por partes o por porcentaje de la cara (H8). El valor total, mensual o «% de las ventas» sí va a la vista: lo pidió el dueño. |
 | U10 | **La ayuda está donde se necesita.** | El «?» se llama «Ayuda» y es visible. La primera vez que se usa una pantalla, una tira con sus 3 pasos que se puede cerrar. Cada término raro lleva una «i» con su definición (H19, H13). |
 | U11 | **El mismo menú en todas partes.** | Las mismas entradas con los mismos nombres. Si el menú se achica, quedan los íconos con su nombre al pasar el mouse (H17). |
 | U12 | **Cada uno ve lo suyo.** | Se cumple la tabla de la sección 1. Si alguien entra donde no puede, se le explica por qué y qué puede hacer, en vez de devolverlo a Inicio sin decir nada (H18). |
@@ -62,14 +62,89 @@ Valen para toda pantalla, la de hoy y las que vengan. Cada regla dice cómo se c
 
 ---
 
-## 3. Cómo debe funcionar
+## 3. Cómo se organiza RECABRA (lo definió el dueño, 17 dic 2026)
+
+```
+Inicio: tus sedes, cada una con su resumen
+ └─ Una sede: dos caminos
+     ├─ Vender espacios adicionales
+     │    ├─ Vender: solo los muebles habilitados para la venta, cada uno con su tarjeta de venta
+     │    └─ Panel de control de ventas
+     ├─ Planogramas
+     │    ├─ Hacer planogramas: solo los muebles que llevan planograma, con todas sus herramientas
+     │    └─ Panel de control de planogramas
+     └─ Diseñar el plano: solo diseño, nada de vender
+Configuración (de todo el supermercado): tarifas, equipo, ajustes, plan y cuenta
+```
+
+**3.1 · Inicio: las sedes**
+- Una tarjeta por sede con su resumen:
+  - espacios libres, vendidos y por vencer;
+  - el valor contratado al mes;
+  - lo que pide atención.
+
+  Así se elige a cuál entrar sin adivinar en un desplegable.
+- La tarjeta lleva a la sede. Si la sede no tiene plano, dice «Sin plano todavía» y lleva a «Diseñar el plano».
+- «Agregar sede» va al final.
+- *A decidir (E1):* qué más dice cada tarjeta, por ejemplo planogramas por armar o montajes por revisar.
+
+**3.2 · Dentro de una sede: dos caminos**
+- Arriba se elige **Vender espacios adicionales** o **Planogramas**. Cada camino muestra **solo los muebles que le corresponden**: los que se venden o los que llevan planograma. Nunca los dos mezclados.
+- **«Diseñar el plano»** es una entrada aparte.
+
+**3.3 · Vender espacios adicionales**
+- **Qué se ve:** el plano y la lista, con solo los muebles habilitados para la venta. Cada mueble tiene su **tarjeta de venta**:
+  - qué es y dónde está;
+  - su estado con fecha («Libre hasta el 30 ene»);
+  - su tarifa;
+  - el botón «Vender».
+- **Al vender** (ver F1):
+  - las fechas del alquiler;
+  - el valor, que puede ser **total, mensual o un % de las ventas**;
+  - la opción rápida de **mostrárselo en 3D**.
+
+**3.4 · Planogramas**
+- **Qué se ve:** solo los muebles que llevan planograma.
+- **Herramientas** para hacerlos, todas en el mismo lugar:
+  - elegir los productos;
+  - ubicarlos en la cara;
+  - sugerir el reparto según ventas (F7);
+  - la guía numerada;
+  - publicar.
+
+**3.5 · Diseñar el plano: solo diseño**
+- Sirve para acomodar el piso de la tienda; aquí no se vende nada.
+- Los muebles pueden ser:
+  - **predeterminados**, del catálogo;
+  - **a medida**: cada supermercado crea los suyos, con sus medidas, entrepaños y caras.
+- En cada mueble se marca si **se vende** o **lleva planograma**. Eso decide en cuál de los dos caminos aparece.
+
+**3.6 · Los dos paneles de control**
+
+Cada camino tiene el suyo, para **supervisar en qué momento del proceso va cada cosa y revisar que se esté haciendo bien**:
+
+| Panel | Las etapas que se siguen | Lo que se revisa |
+|---|---|---|
+| **Ventas** | Apartado → Firmado → Por armar → Foto por revisar → Vigente → Por vencer → Vencido o renovado | Que la foto coincida con lo acordado, lo que arrancó sin armar, lo que vence, lo que se vendió por debajo de la tarifa, el valor contratado y «Rinde más que su espacio» (F8) |
+| **Planogramas** | Borrador → Publicado → Por armar en la tienda → Foto por revisar → Armado bien / Hay que corregir | Que cada tienda lo armó igual a la guía, lo que lleva días sin armar, y las sugerencias de reparto por ventas pendientes de revisar |
+
+- Lo que pide atención hoy (F2) vive en cada panel, con su botón para resolverlo.
+- Indicadores se integra al panel de ventas. *A decidir (E2):* si queda además como pantalla aparte.
+
+**3.7 · Quien monta**
+- Recibe en el celular las tareas de los dos caminos: armar un espacio vendido y armar un planograma.
+- Ve dónde queda cada cosa, cómo debe quedar y el botón de la foto. Sin plata.
+
+---
+
+## 4. Cómo debe funcionar
+
+> La estructura de la sección 3 manda. F2 queda dentro de los paneles de control y F4 dentro de «Diseñar el plano».
 
 ### F1 · Vender un espacio
 - **Desde dónde se empieza:**
-  - «Vender» en el menú;
-  - «Vender este espacio» en la ficha de cualquier espacio libre del Plano (2D o 3D);
-  - la tarjeta de lo libre en Inicio e Indicadores;
-  - una alerta de Inicio, por ejemplo «vence la punta 5: ofrecérsela a otro».
+  - el botón «Vender» de la tarjeta de venta de un mueble libre, en el camino Vender de la sede;
+  - una alerta del panel de control de ventas, por ejemplo «vence la punta 5: ofrecérsela a otro».
 
   Si se entra con el espacio ya elegido, el asistente empieza en el paso 2.
 - **El asistente, en 4 pasos** con el avance a la vista («Paso 2 de 4»):
@@ -79,8 +154,9 @@ Valen para toda pantalla, la de hoy y las que vengan. Cada regla dice cómo se c
      - Lo vendido no se puede elegir y dice desde cuándo se libera (H3).
      - Se pueden elegir varios espacios para un solo contrato.
   2. **Para quién y a qué precio.**
-     - Proveedor, marca (opcional) y el precio, que viene de la tarifa y se puede cambiar.
-     - Plegado: vender por partes o por porcentaje de la cara, cobrar un % de las ventas, y el correo y la nota para el proveedor (H8).
+     - Proveedor y marca (opcional).
+     - **El valor, con tres opciones a la vista:** **Total** (un monto por todo el periodo), **Mensual** (viene de la tarifa y se puede cambiar) o **% de las ventas** (el proveedor paga según lo que vende). Lo pidió el dueño.
+     - Plegado: vender por partes o por porcentaje de la cara, y el correo y la nota para el proveedor (H8).
   3. **Mostrárselo al proveedor.**
      - Un botón grande abre el 3D a pantalla completa y limpio: su nombre, su espacio, sus fechas y tres tomas listas (de frente, tres cuartos y de cerca).
      - No aparece ningún mensaje técnico (H1, H2). Este paso se puede saltar.
@@ -100,8 +176,8 @@ Valen para toda pantalla, la de hoy y las que vengan. Cada regla dice cómo se c
   - la lista «Qué pasa ahora»;
   - que en el plan gratis lo armado no se pierde al activar el plan.
 
-### F2 · Atender el día (Inicio)
-- **Inicio es la lista de lo que pide atención hoy, ordenada por plata y urgencia.** Cada fila dice qué pasa, con su plata y sus días, y trae el botón para resolverlo ahí mismo. Por ejemplo:
+### F2 · Atender el día (dentro de cada panel de control)
+- **Cada panel de control (sección 3.6) abre con la lista de lo que pide atención hoy en esa sede, ordenada por plata y urgencia.** Cada fila dice qué pasa, con su plata y sus días, y trae el botón para resolverlo ahí mismo. Por ejemplo:
   - «La punta 5 vence en 3 días, en Navidad: [Renovar] [Ofrecérsela a otro]»;
   - «La nevera 1 arrancó y no tiene foto: [Recordarle a quien monta]»;
   - «Quedan 5 espacios libres para Navidad: [Vender uno]».
@@ -174,10 +250,22 @@ Funcionan como hoy: qué producto va dónde y una guía numerada para que cada t
 
 ---
 
-## 4. Pantalla por pantalla: qué cambia
+## 5. Pantalla por pantalla
 
-| Pantalla | Para qué sirve | Qué cambia |
+| Pantalla | Para qué sirve | Qué tiene |
 |---|---|---|
+| **Inicio: las sedes** | Elegir en qué sede trabajar. | Una tarjeta por sede con su resumen: libres, vendidos, por vencer, valor contratado al mes y lo que pide atención. «Agregar sede». La guía de la primera vez mientras falten pasos (F3). |
+| **Sede › Vender** | Vender espacios adicionales. | El plano y la lista con solo los muebles que se venden, cada uno con su tarjeta de venta. El asistente de venta (F1), con el valor total, mensual o % de las ventas, y «Mostrar en 3D». |
+| **Sede › Vender › Panel de control** | Supervisar las ventas. | Lo que pide atención hoy (F2). Cada venta en su etapa (sección 3.6). La revisión de la foto del armado (F5). Los contratos. El valor contratado. «Rinde más que su espacio», que lleva a la ficha de negociación y a la lámina del proveedor (F8). |
+| **Sede › Planogramas** | Hacer planogramas. | Solo los muebles que llevan planograma, con todas las herramientas: productos, ubicación en la cara, «Sugerir el reparto» (F7), guía numerada y publicar. |
+| **Sede › Planogramas › Panel de control** | Supervisar los planogramas. | Cada planograma en su etapa (sección 3.6). La foto del armado contra la guía. Lo que lleva días sin armar. Las sugerencias de reparto por revisar. |
+| **Visor 3D (mostrar)** | Que el proveedor vea su espacio. | Limpio, con su nombre, fechas y tres tomas. Se abre rápido desde la tarjeta de venta y desde el asistente. |
+| **Sede › Diseñar el plano** | Acomodar el piso. | Solo diseño. Catálogo de muebles predeterminados (los más comunes arriba) y «Crear un mueble a medida». En cada mueble: si se vende o lleva planograma. Plano vacío con botón para empezar (F4). |
+| **Configuración** | Todo el supermercado. | Tarifas, equipo, ajustes (con «Espacio según ventas», F7) y plan y cuenta. |
+| **Quien monta (celular)** | Armar y subir la foto. | Las tareas de los dos caminos, dónde queda cada cosa, cómo debe quedar y la foto. Sin plata (F5, F9). |
+| **El proveedor** | Ver lo suyo. | El 3D limpio y su lámina (F10). |
+
+---|---|---|
 | **Menú** | Moverse. | Las mismas entradas y nombres en todas partes (U11). «Ayuda» con texto (U10). «Contratos» pasa a llamarse **«Vender»** y la lista de contratos queda dentro. *A decidir:* el nombre. |
 | **Inicio** | Ver y resolver lo de hoy. | Lista de decisiones con su botón, «Hecho hoy» y los conteos con su fecha (F2). La guía honesta (F3). Pendientes no se abre solo (H4). |
 | **Pendientes** (panel) | La lista completa. | Ordenada por plata y urgencia, sin jerga, cada fila con su botón. En la sede de ejemplo, el aviso de que son de práctica. |
@@ -196,7 +284,7 @@ Funcionan como hoy: qué producto va dónde y una guía numerada para que cada t
 
 ---
 
-## 5. Lo que decide el dueño
+## 6. Lo que decide el dueño
 
 | # | Decisión | Opciones (la primera es la sugerida) |
 |---|---|---|
@@ -216,21 +304,36 @@ Funcionan como hoy: qué producto va dónde y una guía numerada para que cada t
 | D14 | Si el proveedor ve una comparación con su categoría | No · solo en palabras, con un mínimo de proveedores |
 | D15 | «Ventas por metro de anaquel», solo interno | Sí · no |
 | D16 | Si el reparto por ventas es del plan pago | Sí · no |
+| E1 | Qué más dice la tarjeta de cada sede en Inicio | Lo que pide atención en los dos caminos · solo ventas |
+| E2 | Si Indicadores queda además como pantalla aparte | No, vive en el panel de ventas · sí |
+| D17 | Color de los botones | Oscuros, y el azul solo para «Apartado» · azules como hoy |
+| D18 | Cuándo un producto deja de ser nuevo, en el reparto por ventas | 13 semanas · otro |
+| D19 | Topes del reparto por ventas | Mínimo 10 %, máximo 35 % y reserva para nuevos de 5 % · otros |
+| D20 | Tarifa de las neveras (dato de ejemplo) | $ 700.000 al mes · otra |
 
 ---
 
-## 6. En qué orden se cambia
+## 7. En qué orden se cambia
 
 Cada etapa se dibuja sobre la pantalla real, se aprueba y recién ahí se programa.
 
-1. **Que todo diga lo mismo** (U2, U3, U4, U11, U14): nombres de estado, colores, números con fecha, el menú y palabras de tienda. Es la base de todo lo demás.
-2. **Vender en 4 pasos** (F1), con el 3D limpio, «Apartar» o «Firmar» y el deshacer.
-3. **La primera vez y las pantallas vacías** (F3, F4).
-4. **Inicio como lista de decisiones** (F2) y Pendientes ordenado.
-5. **El montaje y la trabajadora** (F5, F9).
-6. **Espacio según ventas** (F7, F8). Necesita la integración con el ERP encendida y las decisiones D11 a D16.
+1. **La estructura** (sección 3):
+   - Inicio con las sedes;
+   - dentro de la sede, los dos caminos;
+   - «Diseñar el plano» aparte y solo para diseño.
 
-## 7. Cómo sabremos que quedó bien
+   Sin esto, lo demás no tiene dónde vivir.
+2. **Que todo diga lo mismo** (U2, U3, U4, U11, U14): nombres de estado, colores, números con su fecha, el menú y palabras de tienda.
+3. **Vender:**
+   - las tarjetas de venta;
+   - el asistente (F1), con el valor total, mensual o % de las ventas;
+   - el 3D rápido.
+4. **Los dos paneles de control** (sección 3.6), con lo que pide atención (F2) y el montaje (F5).
+5. **Planogramas con todas sus herramientas** y la vista de quien monta (F9).
+6. **Muebles a medida** en «Diseñar el plano» y **la primera vez** (F3, F4).
+7. **Espacio según ventas** (F7, F8). Necesita la integración con el ERP encendida y las decisiones D11 a D16.
+
+## 8. Cómo sabremos que quedó bien
 
 - **Una persona que nunca usó RECABRA** hace estas tres cosas en la sede de ejemplo sin ayuda:
   - vender un espacio;
