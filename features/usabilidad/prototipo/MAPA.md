@@ -1,10 +1,10 @@
-# Mapa de RECABRA nuevo (prototipo 3, ronda 9)
+# Mapa de RECABRA nuevo (prototipo 3, ronda 10)
 
-Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del código de `src/` (el enrutador está en `src/app.js › ruta()`, y cada pantalla en `src/vistas1.js` a `vistas4.js`). Sirve para dibujar el diagrama de flujo del RECABRA nuevo.
+Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del código de `src/` (el enrutador está en `src/app.js › ruta()`, y cada pantalla en `src/vistas1.js` a `vistas5.js`; lo de la ronda 10 está en `vistas5.js`). Sirve para dibujar el diagrama de flujo del RECABRA nuevo.
 
 **Cómo leerlo.** Cada pantalla trae su ruta, su nombre, quién la ve, lo que se puede hacer ahí y a dónde lleva cada cosa. `X` es una sede (`ejemplo`, `centro`, `norte` o una creada en el momento), `K` es un espacio (un mueble o una cara: `GON-03-A`, `PUN-04`, `NEV-01`…), `ID` es un mueble de Diseñar (`GON-10`, `NUE-01`…).
 
-**Quién la ve.** Hay tres papeles: **administración** (la dueña o quien vende), **quien monta** (arma en la tienda, en el celular) y el **proveedor** (con un enlace). En el prototipo el papel lo fija `?como=admin|monta|prov`, o la barra gris de arriba «Ver como». Las reglas:
+**Quién la ve.** Hay cuatro papeles: el **dueño** (la dueña: todo, más la suscripción, la copia, los datos y la bitácora), **administración** (todo lo comercial, sin lo de la cuenta), **quien monta** (arma en la tienda, en el celular; también el mercaderista del proveedor, por enlace y sin cuenta) y el **proveedor** (sin cuenta: lo suyo, en la reunión y por correo). En el prototipo el papel lo fija `?como=admin|equipo|monta|prov` (`admin` es la dueña; `equipo`, administración), o la barra gris de arriba «Ver como». Las reglas:
 
 - Toda ruta de administración abierta por quien monta muestra «Vender lo hace quien administra».
 - Abierta por el proveedor, muestra «Esta parte es del supermercado».
@@ -16,12 +16,15 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 - **Planogramas cuenta caras que llevan planograma**, tengan uno o no.
 - Cada uno cae en una sola columna: «Te toca a ti», «Esperando a otros» o «Todo bien». En ventas hay además la línea «Ya terminó».
 - Las insignias de las pestañas y el Inicio cuentan «Te toca a ti».
+- **Ronda 10:** un mueble también te toca cuando **no se pudo armar** («Resolver»), cuando **falta ubicar su parte en la cara** («Ubicarla en la cara») o cuando **falta anotar las ventas del mes** de un contrato por % («Anotar las ventas»). Un contrato cancelado o un apartado soltado sale de todas las cuentas.
+
+**Lo que se agregó en la ronda 10** (las 14 imprescindibles de la app de hoy, `diagramas/comparacion.md › Bloque 1`): está marcado con **[I-n]** en cada pantalla, y resumido en §12.
 
 ---
 
 ## 0. Lo que está en toda pantalla de administración
 
-**Barra de arriba** (`marco()`): está en todas las pantallas de administración.
+**Barra de arriba** (`marco()`): está en todas las pantallas de administración. **[I-2]** Debajo, cuando la cuenta se atrasa, una **franja** sin montos: «Pago pendiente» (el servicio sigue igual) o «Cuenta en solo lectura» (se ve todo, no se guarda), con «Ver la suscripción» (solo el dueño, lleva a `#config/plan`) y «Volver a mirar el estado».
 
 | Pieza | Qué hace | Lleva a |
 |---|---|---|
@@ -29,7 +32,7 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 | «Buscar espacio, proveedor o contrato» (también **Ctrl K**) | Abre el buscador (capa) | §1.2 |
 | «Ayuda» | Abre la ayuda de esa pantalla (capa) | §1.3 |
 | «Configuración» | — | `#config/tarifas` |
-| Avatar «DE» (Dueña, ejemplo) | Tu cuenta | `#config/plan` |
+| Avatar «DE» (Dueña, ejemplo) o «AE» (administración) | Tu cuenta | `#config/plan` (dueño) o `#config/equipo` |
 | «Saltar al contenido» (primer Tab) | Lleva el foco al contenido | — |
 
 **Barra de la sede**: está en toda pantalla dentro de una sede (`#s/X/…`).
@@ -89,11 +92,15 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 | Sede sin plano | `#s/norte/diseno` |
 | «Seguir» | `#s/norte/diseno` |
 
-#### 1.1a Diálogo «Agregar una sede» (capa sobre Inicio)
+#### 1.1a Diálogo «Agregar una sede al plan» (capa sobre Inicio y sobre Plan y cuenta) **[I-2]**
 
 - Campo «Nombre de la sede».
+- «Cuánto cuesta este mes»: «El precio por sede todavía no está publicado: al pedirla, RECABRA te escribe con el valor antes de cobrarte nada» (texto de la app de hoy) y el recuadro «[precio por sede: lo pone el dueño]».
 - «Cancelar» o **Esc** cierran.
-- **«Crear la sede»** la crea sin plano y vuelve a Inicio con el aviso «Creaste X. Sigue: dibujar su plano.», con «Deshacer».
+- «Pedir que se agregue»: aviso «Pediste la cotización…»; no crea nada todavía.
+- **«Pagar en línea»** abre el pago (§1.5) y, con el pago confirmado, «Volver a RECABRA» crea la sede sin plano y vuelve a Inicio con «Creaste X. Sigue: dibujar su plano.», con «Deshacer».
+- Administración (no dueño) ve solo: «Agregar la sede lo hace el dueño del supermercado».
+- Recién registrado (`#inicio?bienvenida=1`) **[I-1, I-10]**: la tarjeta «Configuración inicial» dice «Sigue: registra tu primer contrato o cárgalos de una planilla», con «Vender un espacio» (`#s/ejemplo/venta/1?nuevo=1`) y «Cargar de una planilla» (`#s/ejemplo/vender/panel?planilla=1`).
 
 ### 1.2 Buscador (capa; Ctrl K o el campo de la barra)
 
@@ -134,18 +141,45 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 - Leer el glosario plegable «Palabras de RECABRA».
 - Cerrarla con «Cerrar la ayuda», **Esc** o un clic afuera.
 
-### 1.4 `#config/tarifas` · `#config/equipo` · `#config/ajustes` · `#config/plan`: Configuración
+### 1.4 `#config/tarifas` · `equipo` · `ajustes` · `conexiones` · `datos` · `plan`: Configuración
 
-**Quién la ve:** administración. Vale para todo el supermercado. Tiene 4 pestañas.
+**Quién la ve:** administración. Vale para todo el supermercado. Tiene 6 pestañas; **Datos y seguridad** y **Plan y cuenta** son solo del dueño (administración no las ve; si abre su ruta, sale «Esto lo ve el dueño del supermercado» con «Volver a Tarifas»).
 
 | Pestaña | Qué se puede hacer |
 |---|---|
-| **Tarifas** | Tabla «Tarifas al mes» por tipo de espacio, con «Cambiar»: en el prototipo, solo un aviso. Tabla «Temporadas» (Navidad, Escolar): son los atajos de fechas de la venta. |
-| **Equipo** | «Invitar a alguien» (aviso). Tabla de personas: qué hace y qué ve. Quien monta «nunca ve plata». |
-| **Ajustes** | «Espacio según ventas» (plan pago): qué se mide, periodo, topes y reserva. «Borrar la sede de ejemplo» (aviso). |
-| **Plan y cuenta** | Plan, sedes, renovación y cuenta. |
+| **Tarifas** **[I-12]** (`?sede=X&editar=tipo`) | Tabla «Tarifas al mes»: la general y la columna «En [sede]», con chips para elegir la sede. «Cambiar» abre la fila en su lugar: la tarifa general y, para esa sede, «Igual que la general» o un valor propio; «Guardar» (aviso con «Deshacer»; lo ya firmado no cambia) o «No guardar». La venta toma la tarifa de la sede si tiene una. Tabla «Temporadas». |
+| **Equipo** **[I-14, I-7]** | Tabla de personas: papel (Dueño · Administración · Quien monta), sedes y estado (Activa · Invitación enviada · Desactivada). Solo el dueño: «Invitar a alguien» (diálogo §1.4a), cambiar el papel (lista), «Desactivar» (diálogo: ya no entra; lo hecho queda en la bitácora; se puede volver a activar), «Activar» y «Revocar la invitación» (diálogo). «Quién planifica y publica planogramas»: Solo administración · También el equipo. «Quién recibe los avisos»: correo comercial y de montaje por sede, el recordatorio de vencimiento, «Enviar correo de prueba» y «Guardar». «Cortar un enlace»: pegar el enlace y «Cortar el enlace» (deja de abrir; los demás siguen). Administración ve la lista y los avisos, sin poder cambiar papeles. |
+| **Ajustes** | «Espacio según ventas» (plan pago). «La sede de ejemplo»: «Borrar la sede de ejemplo» abre un diálogo que dice qué se pierde (todo lo de EJEMPLO, que es inventado). |
+| **Conexiones** **[I-13]** (`?camino=siesa`) | «Con qué sistema se conecta»: Otro sistema (por API) o Siesa Enterprise (uno solo). **Tu ERP, por API:** la dirección, qué intercambia (productos, ventas, cobros), las llaves con «Revocar» (diálogo) y «Crear una llave» (se muestra una vez: «Copiar la llave», «Listo, ya está guardada»). **Siesa (solo lectura):** las cuatro credenciales (con campos de ejemplo), el ambiente (pruebas o producción), «Probar la conexión», «Conectar Siesa» (diálogo: se revocan las llaves de la API; lo ya mandado se queda), «Emparejar las sedes con los centros de operación», «NIT de los proveedores» y «Productos compartidos». Las llaves y la conexión solo las cambia el dueño. |
+| **Datos y seguridad** **[I-6]** (solo el dueño; `?bit=` filtra) | «Copia de seguridad»: «Descargar copia de seguridad» (queda en la bitácora). «Tus datos»: «Descargar los datos del supermercado», «Descargar mis datos», motivo opcional y «Solicitar supresión» (diálogo §1.4b). «Bitácora»: quién hizo qué, con filtros (Todo, Contratos, Planogramas, Equipo, Datos). «Reporte de transparencia»: «Ver el reporte» (diálogo con sus cuatro partes; «Imprimir»). |
+| **Plan y cuenta** **[I-2]** (solo el dueño) | El estado (Al día · Pago pendiente · Solo lectura · Suspendida), el plan, las sedes y la próxima cuenta de cobro. «Pagar en línea» (Wompi, §1.5) y «Pagar por transferencia» («Ver los datos para transferir»: diálogo con «[datos bancarios de RECABRA: los pone el dueño]»); los precios van en recuadro «[… lo pone el dueño]». Cuentas de cobro. «Sedes de tu plan» con «Agregar una sede al plan» (§1.1a). «Qué pasa si una cuenta de cobro se vence» (texto de la página de precios). |
 
-**Lleva a:** las otras pestañas. A Ajustes también se llega desde «Cambiar en Configuración», en Sugerir el reparto.
+**Lleva a:** las otras pestañas. A Ajustes también se llega desde «Cambiar en Configuración», en Sugerir el reparto; a Plan y cuenta, desde la franja de la cuenta y desde «Cuenta suspendida».
+
+#### 1.4a Diálogo «Invitar a alguien» **[I-14]**
+
+- Correo y papel (Administración o Quien monta, con lo que ve cada uno).
+- «Cancelar» o **Esc**; «Mandar la invitación» agrega la fila «Invitación enviada» y da un aviso con «Deshacer».
+
+#### 1.4b Diálogo «¿Solicitar la supresión de los datos del supermercado?» **[I-6]**
+
+- El texto de la app de hoy: «Esto NO borra nada ahora mismo: registra un pedido de supresión… que revisa una persona de RECABRA, y, si corresponde, la supresión se hace a mano».
+- «Qué se perdería si se aprueba»: «[qué se suprime y qué se conserva por ley: texto vigente de la política, lo pone el dueño]», y «Antes, baja la copia de seguridad».
+- «Dejarlo así» o **Esc**; «Sí, solicitar» lo anota en la bitácora.
+
+### 1.5 Pago en línea (capa) **[I-2]**
+
+- «Estamos confirmando tu pago» («Wompi nos avisa en unos segundos…») → «Pago confirmado» («Quedó registrado contra tu cuenta de cobro»). El estado «El pago no se completó» («Wompi no lo aprobó…») existe en el código (`pagoCuerpo`). Textos de la vuelta de Wompi de hoy.
+- «Volver a RECABRA» cierra; si venía de agregar una sede, la crea.
+
+### 1.6 Entrada y cuenta (sin la barra de administración)
+
+| Ruta | Nombre | Quién | Qué se puede hacer | Lleva a |
+|---|---|---|---|---|
+| `#ingresar` (`?crear=1`) **[I-1]** | Ingresar a RECABRA / Crear una cuenta | Cualquiera | «Continuar con Google»; correo y contraseña con «Ingresar»; «Olvidé mi contraseña» (aviso); «Crear una cuenta» (aviso «Te mandamos un correo para verificar…»); «Registrar un supermercado nuevo». La administración llega a Tus sedes; quien monta, a Hoy. | `#inicio`, `#ingresar/registro` |
+| `#ingresar/registro` **[I-1]** | Registrar un supermercado nuevo | Quien lo funda | Nombre del supermercado, código, «Leí y acepto la Política…» y «…los Términos del servicio» (textos de la app de hoy), «Leer la política» y «Leer los términos» (diálogo con «[texto vigente: lo pone el dueño]»). «Crear y entrar» se habilita con las dos casillas. Nace en el plan gratis con la sede de ejemplo. | `#inicio?bienvenida=1` |
+| cualquier ruta con `?politica=datos\|terminos` **[I-1]** | «Actualizamos la Política…» / «Publicamos los Términos…» (diálogo) | Cualquiera con sesión | Versión y «Qué cambió» en recuadro «[… lo pone el dueño]»; «Leer la política completa»; «Ahora no» o **Esc**; «Aceptar» (aviso: queda registrada). | La pantalla de abajo |
+| cualquier ruta de administración con la cuenta suspendida **[I-2]** | «El servicio está suspendido» (pantalla entera) | Dueño y administración | «Ver la suscripción» (solo el dueño), «Volver a mirar el estado», «Cerrar sesión». Nunca se suspende sola: lo decide una persona de RECABRA. | `#config/plan`, `#ingresar` |
 
 ---
 
@@ -244,7 +278,7 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
   - lo propio de cada mueble va en negrita;
   - si sus fechas chocan con otra venta, la fila sale con borde rojo y el motivo;
   - con más de 6 muebles, la lista se desplaza dentro de su caja.
-- **Con un solo mueble,** el plegado «Vender por partes o por porcentaje de la cara»: la cara entera, el 50 % o el 30 %.
+- **Con un solo mueble,** el plegado «Vender por partes o por porcentaje de la cara»: la cara entera, el 50 % o el 30 %, y **[I-9]** «Por tramos» (de izquierda a derecha; 4 en una góndola) o «Por entrepaños» (de arriba abajo; 5 en una góndola): se tocan los que se venden, y el % sale solo («Eliges 2 de 4: el 50 % de la cara. Así Marta sabe dónde va»). Lo vendido así ya queda ubicado en la cara; lo vendido por % queda «Falta ubicarla en la cara».
 - **Plegado «Correo y nota para el proveedor».**
 - **Estado de error:** «Falta el proveedor: sin él no se puede firmar».
 
@@ -254,6 +288,8 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 |---|---|
 | «Atrás» | `venta/1` |
 | «Siguiente: mostrárselo» | `venta/3` |
+
+**Modo editar [I-4]** (`venta/2?editar=ID[&linea=K]`, desde la ficha o el «⋯»): el mismo paso con todo el contrato de ese proveedor cargado (con `linea`, abierto el editor de ese mueble). El título es «Editar el contrato con [proveedor]». Abajo: «Volver a la ficha» y «Siguiente: revisar y avisar», que lleva a `venta/4?editar=ID`: «Guardar y avisar», con la lista de lo que cambia (antes → ahora), a quién se le envía de nuevo (comercial; el proveedor, solo su contrato, «Tu contrato cambió»; montaje, sin precios) y los botones «Atrás», «No guardar» (vuelve a la ficha) y **«Guardar y reenviar»** (deshabilitado si choca o falta el proveedor) → la ficha, con aviso y «Deshacer». Salir del asistente sin guardar no deja nada a medias.
 
 #### Paso 3, `venta/3`: «Mostrárselo al proveedor»
 
@@ -364,7 +400,8 @@ Puede salir de dos formas:
 
   | Botón | Lleva a |
   |---|---|
-  | «Exportar CSV» | Descarga el archivo, con un aviso |
+  | «Cargar de una planilla» **[I-10]** | El cajón §3.6 (`?planilla=1`) |
+  | «Exportar CSV» | Descarga el archivo, con un aviso (mismo formato que la planilla) |
   | «Vender un espacio» | `venta/1?nuevo=1` |
 
 - **«También, fuera de las columnas»:** lo que pide atención y no es de un mueble vendido. Una línea por aviso, con su botón:
@@ -374,6 +411,8 @@ Puede salir de dos formas:
   | «Hay 6 espacios libres y 2 con una parte libre» | «Vender uno» | `venta/1?solo=1` |
   | «Marta (ejemplo) avisa: Dulces (ejemplo) quiere la Punta de góndola 6» | «Venderla» | `venta/2?e=K&p=…` |
   | «Galletas (ejemplo) vende más de lo que ocupa» | «Preparar propuesta» | §3.4 |
+
+  El aviso de quien monta trae además su «⋯» con «Descartar el aviso». **[I-11] «Datos por corregir (N)»**, en el mismo bloque y fuera de las columnas: «Contrato sin mueble en el plano» («Ubicarlo en el plano» → `#s/X/diseno`; «Cancelar el contrato de la base»), «Contrato que solo vive en el plano» («Pasarlo a la base») y «Contratos cargados antes: ¿el valor es al mes o el total?» («Es al mes», «Es el total»). Cada uno queda en «Hecho hoy» con «Deshacer».
 
 - **El tablero «¿Cómo van tus ventas?», en tres columnas.**
   - Cada mueble vendido está en una sola columna.
@@ -388,6 +427,11 @@ Puede salir de dos formas:
   | «Firmar contrato» | Apartado | `venta/4?ap=ID` |
   | «Renovar» | Vence en 30 días | `venta/2?e=K&p=…&d=…`, o la ficha si no hay aviso |
   | «Subir el dibujo» | Vendido hoy, sin dibujo | `?m=ID#armado` |
+  | «Resolver» **[I-8]** | Quien monta avisó que no se pudo | `?m=ID#armado` |
+  | «Ubicarla en la cara» **[I-9]** | Una participación sin ubicar | La ficha, `?contrato=ID&ver=cara` |
+  | «Anotar las ventas» **[I-3]** | Un contrato por % sin el corte del mes | Diálogo §3.2b |
+
+  **Menú «⋯» de cada tarjeta [I-4, I-5]** (en las tres columnas): «Ver la ficha»; según el caso, «Darle 7 días más» y «Soltarlo ya» (apartado), «Renovar» y «Ofrecérsela a otro» (vence en 30 días), «Ver el armado», «Recordarle a Marta», «Anotar las ventas», «Ver los cortes», «Dónde va en la cara»; y «Editar el contrato», «Reenviar el contrato» y «Cancelar…».
 
   **«Esperando a otros»** (hasta 4; «Ver en la tabla»): «Marta manda otra foto», «Lo arma Marta», «Empieza el …». Algunas tarjetas traen «Recordarle a Marta (ejemplo)»: queda en «Hecho hoy», con aviso y «Deshacer».
 
@@ -430,10 +474,17 @@ Puede salir de dos formas:
 
 **Qué se puede hacer:**
 
-- Leer los nombres y códigos, el estado y «Varios proveedores: cada uno firmó su parte».
-- Leer los datos: proveedor, fechas, valor al mes, etapa y quién monta.
-- Ver los muebles del contrato, cada uno con sus fechas, proveedor, marca, valor y estado.
-- Leer el **Historial** y lo pendiente.
+**Cómo está hecha (ronda 10).** Es la ficha de **una venta**. Si la venta tiene varios proveedores, adentro hay **un contrato por proveedor** («Una venta, 2 contratos: uno por proveedor»): cada uno firma y recibe solo el suyo. Cada contrato tiene sus muebles como líneas. `?ver=cortes|cara` baja hasta esa parte; `&mano=ID` abre «Dibujar a mano».
+
+**Qué se puede hacer:**
+
+- **Si es un apartado [I-5]:** «Apartado sin firmar hasta el …» y qué pasa si caduca (el día siguiente se suelta solo: queda libre, sale del panel, queda en el historial; no sale ningún correo). Botones «Firmar contrato» (`venta/4?ap=ID`), «Darle 7 días más» (aviso con «Deshacer») y «Soltarlo ya» (diálogo: queda libre hoy; se puede deshacer).
+- **Por cada contrato:** cómo se cobra (valor fijo o el % de sus ventas), fechas, correo del proveedor, quién monta y sus muebles (código, fechas, marca, valor, estado). Con varios muebles, cada línea trae su «⋯»: «Editar este mueble» y «Cancelar solo este mueble…».
+- **[I-4]** «Editar» (lleva a `venta/2?editar=ID`), «Reenviar» (diálogo: a quién le llega de nuevo; el proveedor, solo lo suyo; montaje, sin precios) y «Cancelar…» (diálogo §3.2a).
+- **[I-3] Cortes** (contrato por % de las ventas): tabla mes, ventas, se cobra y estado; «Anotar las ventas de [mes]» (diálogo §3.2b); qué cuenta en «Valor contratado», con el recuadro «[Decide el dueño: ¿el mínimo mensual o lo del último corte?]».
+- **[I-9] Dónde va en la cara** (participaciones): la cara en 10 tramos con el color de cada marca y lo libre con trama; «Falta ubicar a … (30 %)» con «Acomodar solas» (aviso con «Deshacer») y «Dibujar a mano» (`&mano=ID`: se tocan los tramos de esa marca; los de otra marca no se pueden; «Confirmar» cuando suman su %, o «No guardar»).
+- **[I-7] Correos:** «Contrato nuevo» al proveedor, «Tu contrato cambió» si se editó y «Aviso de montaje, sin precios»; «Ver el correo» abre la vista del correo (el del proveedor trae solo su contrato; el de montaje, sin precios y con el enlace «Abrir la tarea», que lleva a `#t/…`). En la sede de ejemplo no sale ningún correo.
+- **Historial**, con lo editado y lo cancelado.
 
 **Lleva a:**
 
@@ -442,11 +493,40 @@ Puede salir de dos formas:
 | «Ver en el plano» | `#s/X/vender/K` |
 | «Firmar contrato» (si está apartado) | `venta/4?ap=ID` |
 | «Renovar» (si vence en 30 días) | `venta/2?e=K&p=…&d=…` |
+| «Editar» / «Editar este mueble» | `venta/2?editar=ID[&linea=K]` (§2.2, modo editar) |
+| «Abrir la tarea» (en el correo de montaje) | `#t/k3m9-ejemplo` |
 | «Cerrar», **Esc** o un clic afuera | De vuelta al panel, en `#contratos` |
+
+#### 3.2a Diálogo «¿Cancelar el contrato…?» **[I-4]**
+
+- Con varios muebles: «Solo la [mueble]» o «El contrato entero con [proveedor]: N muebles».
+- «Motivo (queda en la bitácora)»: El proveedor desistió · Se cargó mal · La tienda necesita el espacio · Otro motivo.
+- Qué pasa (texto de la app de hoy): el espacio queda libre y deja de contar; el dibujo y la foto se quedan.
+- Correos: «hoy RECABRA no le manda correo a nadie al cancelar», con el recuadro «[Decide el dueño: ¿se le avisa al proveedor y a quien monta?]».
+- «Dejarlo así» o **Esc**; «Sí, cancelar» → aviso con «Deshacer» durante 10 minutos; queda en «Hecho hoy».
+
+#### 3.2b Diálogo «Las ventas de [mes] en la [mueble]» **[I-3]**
+
+- Lo vendido por ese proveedor en ese mueble, del 1 al último día del mes; nunca ventas de otro proveedor.
+- Con el ERP conectado: «Según tu ERP: $ …» con «Ponerlo».
+- Campo «Lo vendido» y «Se cobra el N %: $ …», en vivo.
+- «Cancelar» o **Esc**; «Guardar el corte» → aviso con «Deshacer»; el mueble pasa a «Todo bien».
 
 ### 3.3 Revisar el armado
 
+**[I-8]** Si quien monta avisó que no se pudo: «No se pudo armar: [motivo]», quién y cuándo, y su nota; «Volver a mandarlo a armar» (aviso con «Deshacer») o «Cancelar el contrato…» (§3.2a).
+
 Es el bloque de §3.1, enlazado con `?m=ID#armado`. Lo abren el buscador, el Inicio, las tarjetas y «Subir el dibujo».
+
+### 3.6 Cargar contratos de una planilla: cajón sobre el panel, `?planilla=1[&paso=2]` **[I-10]**
+
+**Quién lo ve:** administración.
+
+- **Paso 1, «Elegir la planilla»:** las columnas (Espacio, Sede, Proveedor, Correo, Marca, Valor al mes, Desde, Hasta y Nota; las fechas, día primero), que es el mismo formato de «Exportar CSV»; «Arrastra el archivo o toca para elegirlo» y «Elegir la planilla» → paso 2.
+- **Paso 2, «Revisar y guardar»:** fila por fila, «Lista», «Con aviso» (con el motivo) o «No entra» (con el motivo). «Atrás» y **«Guardar N y avisar»** → el panel, con aviso y «Deshacer». En la sede de ejemplo no sale ningún correo.
+- «Cerrar» o **Esc** vuelven al panel.
+
+(Va aquí por número; en la pantalla es un cajón del Panel de ventas.)
 
 ### 3.4 `#s/X/vender/negociacion/galletas`: Propuesta para Galletas (ejemplo)
 
@@ -627,6 +707,7 @@ Solo existe si la sede tiene un caso de «rinde más que su espacio». En el eje
   - Al pie, «N caras».
   - Filtrada, sale «Quitar el filtro». Vacía, «Ningún planograma coincide», con «Quitar los filtros».
 - **«Hecho hoy»:** con «Deshacer».
+- **Menú «⋯» de cada tarjeta:** «Abrir el planograma», «Ver el armado», «Historial» y, si hay, «Sugerir el reparto»; en una cara sin planograma, «Crear el planograma» y «Ver dónde queda». En «Te toca a ti», «Resolver» **[I-8]** cuando no se pudo armar.
 - **«Revisar el armado»** (columna derecha):
   - La guía contra la foto de Marta.
   - Con foto por revisar: el motivo, **«Armado bien»** y **«Hay que corregir»**. Los dos dan aviso y se pueden deshacer en «Hecho hoy».
@@ -751,6 +832,7 @@ La sede de quien monta es EJEMPLO. Abajo, una barra con tres secciones:
 |---|---|
 | «Volver a Hoy» | `#monta` |
 | «Tomar la foto» | `#monta/ID/enviada` |
+| «No se pudo» **[I-8]** | `#monta/ID/no-se-pudo` (§7.9) |
 
 ### 7.3 `#monta/ID/enviada`: Foto enviada
 
@@ -794,6 +876,23 @@ En administración, el aviso aparece en el Panel de ventas, en «También».
 | «Avisar a quien administra» | `#monta/aviso` |
 | «Volver a Hoy» | `#monta` |
 
+### 7.8 `#t/<enlace>`: la tarea abierta por el enlace del correo, sin cuenta **[I-7]**
+
+**Quién la ve:** quien monta, también el mercaderista del proveedor, que no tiene cuenta.
+
+- Es la misma tarea de §7.2, sin la barra de abajo y sin el nombre de nadie: arriba, el supermercado y la sede, y «Te llegó por correo. Este enlace abre solo esta tarea, sin contraseña, y vence el …».
+- «Tomar la foto» → `#t/<enlace>/enviada` («Ya puedes cerrar esta página»); «No se pudo» → `#t/<enlace>/no-se-pudo`.
+- Enlaces del ejemplo: `k3m9-ejemplo` (espacio vendido), `p7q2-ejemplo` (planograma), `viejo-ejemplo` («Este enlace venció») y `cortado-ejemplo` («Este enlace ya no abre»: lo cortaron en Equipo).
+- Las direcciones de hoy (`/?t=…` y `/?guia&t=…`) deben llevar aquí, con el mismo enlace y la misma caducidad (comparacion.md §4.3).
+
+### 7.9 `#monta/ID/no-se-pudo` → `/avisado`: «No se pudo armar la …» **[I-8]**
+
+**Quién la ve:** quien monta (también por enlace: `#t/<enlace>/no-se-pudo`).
+
+- «¿Por qué?»: El proveedor no entregó el material · No llegó el producto · El espacio está ocupado por otra cosa · Otro motivo (los de la app de hoy); nota opcional.
+- «Avisar que no se pudo» (deshabilitado sin motivo) → «Avisaste que no se pudo»: le llega a quien administra, en su panel («Resolver»). «Volver a Hoy» o, por enlace, «Ya puedes cerrar esta página».
+- «Volver a la tarea».
+
 ---
 
 ## 8. Proveedor (con su enlace; solo ve lo suyo)
@@ -835,15 +934,29 @@ En administración, el aviso aparece en el Panel de ventas, en «También».
 
 ## 10. Solo del prototipo (no son parte del producto)
 
-- `#mapa`, la ruta por defecto: «RECABRA, prototipo 3: 23 pantallas». Cada caja abre su pantalla.
-- La barra gris «Prototipo 3 de RECABRA. Ver como: Administración · Quien monta · Proveedor · Mapa».
-- `?demo=…` en la venta, `?simular=…` en el panel y `?como=…` en cualquier ruta.
+- `#mapa`, la ruta por defecto: «RECABRA, prototipo 3: 23 pantallas». Cada caja abre su pantalla. (Las pantallas de la ronda 10 no tienen caja propia en ese mapa: están en este documento.)
+- La barra gris «Prototipo 3 de RECABRA. Ver como: Dueña · Administración · Quien monta · Proveedor · Mapa».
+- `?demo=…` en la venta, `?simular=…` en el panel, `?como=…` en cualquier ruta, `?cuenta=pendiente|lectura|suspendida|aldia` (el estado de la cuenta) y `?politica=datos|terminos` (el diálogo de aceptación).
 
-## 11. Lo que quedó sin botón (para decidir)
+## 11. Lo que quedó sin botón en la ronda 9: resuelto en la ronda 10
 
-Al pasar los paneles a tres columnas, cada tarjeta lleva un solo botón: el de su aviso más urgente. Estas acciones secundarias del prototipo 2 ya no tienen dónde tocarse:
+Las cuatro acciones que no tenían dónde tocarse viven ahora en el menú «⋯» de cada tarjeta (§3.1): «Darle 7 días más», «Ofrecérsela a otro», «Descartar el aviso» y «Ver el armado».
 
-- «Darle 7 días más» a un apartado;
-- «Ofrecérsela a otro» cuando vence;
-- «Descartar» el aviso de quien monta;
-- «Ver el armado» desde el aviso de una foto que no llega. El nombre de la tarjeta lleva a la ficha, y el armado se revisa a la derecha.
+## 12. Ronda 10: dónde quedó cada imprescindible
+
+| I-n | Qué es | Dónde quedó |
+|---|---|---|
+| I-1 | Entrada y legal | `#ingresar`, `#ingresar/registro` → `#inicio?bienvenida=1`; diálogo `?politica=` (§1.6). La portada, las páginas públicas y los precios no se tocan. |
+| I-2 | Pagar el plan y la cuenta | Configuración › Plan y cuenta, pago en línea (§1.5), agregar una sede pagada (§1.1a), franja de pago pendiente o solo lectura (§0), cuenta suspendida (§1.6). |
+| I-3 | Contratos por % de las ventas | Panel › Te toca a ti «Anotar las ventas», ficha › Cortes, diálogo §3.2b. |
+| I-4 | Editar, reenviar y cancelar | Ficha (§3.2), menú «⋯», asistente en modo editar (§2.2), diálogo §3.2a. Por contrato o por mueble. |
+| I-5 | Darle 7 días más; caducidad | Menú «⋯» de la tarjeta del apartado y ficha (§3.2). |
+| I-6 | Privacidad y datos | Configuración › Datos y seguridad (solo el dueño). |
+| I-7 | Correos y enlaces sin contraseña | `#t/…` (§7.8), ficha › Correos, Configuración › Equipo › «Quién recibe los avisos» y «Cortar un enlace». |
+| I-8 | «No se pudo» | Tarea de quien monta (§7.2, §7.9) → panel «Resolver» (§3.1 y §5.1). |
+| I-9 | Repartir una cara; tramos y entrepaños | Venta 2 › «Por tramos» y «Por entrepaños» (§2.2); ficha › «Dónde va en la cara»; Te toca a ti «Ubicarla en la cara». |
+| I-10 | Cargar contratos de una planilla | Panel › «Cargar de una planilla» (§3.6); Configuración inicial del recién registrado. |
+| I-11 | Datos que no cuadran | Panel › «También» › «Datos por corregir (N)» (§3.1). |
+| I-12 | Tarifas de verdad, por sede | Configuración › Tarifas (§1.4). |
+| I-13 | API del ERP y Siesa | Configuración › Conexiones (§1.4). |
+| I-14 | Papeles, invitar, desactivar, revocar | Configuración › Equipo (§1.4); dueño frente a administración en toda Configuración. La consola de RECABRA queda fuera. |

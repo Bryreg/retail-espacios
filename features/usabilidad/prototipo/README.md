@@ -31,6 +31,17 @@ se decide qué se programa: CLAUDE.md › *Primero el dibujo, después el códig
 - **Paneles en «Tres columnas»** (Te toca a ti / Esperando a otros / Todo bien / Ya terminó), en ventas y en planogramas. Hay una sola cuenta: **muebles** en ventas y **caras** en planogramas. Las columnas, la tabla, el Inicio y las insignias de las pestañas coinciden, y `tools/cuadre.js` lo comprobaba en el prototipo. Lo que no es de un mueble va aparte, en «También». Pantallas 11 y 14.
 - **`MAPA.md`**: todas las rutas del prototipo, con qué se hace en cada una y a dónde lleva.
 
+## Ronda 10: las 14 imprescindibles de la app de hoy, dibujadas (sin aprobar todavía)
+
+Las 14 cosas que la comparación (`../diagramas/comparacion.md`, bloque 1) marcó como imprescindibles quedaron dibujadas dentro del diseño aprobado, sin cambiar las rondas 1 a 9. En `png/imprescindibles/` hay una imagen por cada una y la hoja con las 14; `MAPA.md` §12 dice dónde quedó cada I-n.
+
+Lo principal:
+- **Una venta tiene un contrato por proveedor, y cada contrato lleva sus muebles como líneas.**
+- **El menú «⋯» de cada tarjeta** reúne darle 7 días más, soltar, ofrecerla a otro, descartar, editar, reenviar y cancelar.
+- **Configuración** suma las pestañas «Datos y seguridad», «Conexiones» y «Plan y cuenta».
+
+Los textos legales, los precios y los datos bancarios **no se inventaron**: donde faltan, van recuadros «[… lo pone el dueño]».
+
 ## Actual frente a nuevo
 
 Está en `../diagramas/`:
