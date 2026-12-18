@@ -1,4 +1,4 @@
-# El dibujo aprobado de la nueva RECABRA (18 dic 2026)
+# El dibujo aprobado de la nueva RECABRA (18 dic 2026, rondas 1 a 9)
 
 Este es el **dibujo**, no la app. Implementa `../spec.md` con la estructura que definió el dueño
 (sección 3). El dueño lo aprobó pantalla por pantalla entre el 17 y el 18 dic 2026. Con este dibujo
@@ -23,6 +23,19 @@ se decide qué se programa: CLAUDE.md › *Primero el dibujo, después el códig
 | El contrato | Fechas, proveedor y marca **comunes**, y **cada mueble puede tener sus propias fechas, proveedor o marca** (el lápiz de su fila). Una fila por mueble y el pie fijo con el total. **Cabe en una pantalla.** Con varios proveedores, cada uno firma y ve solo lo suyo. | 07–10 |
 | Panel de ventas | «¿En qué va cada venta?»: los pasos como un camino, cada número con su frase y «Te toca» donde actúa el usuario. El total de la tabla cuenta **solo lo vigente hoy** y coincide con «contratado al mes». Un contrato de varios muebles ocupa una fila. | 11, 12 |
 | Planogramas, su panel, Diseñar el plano, mueble a medida, quien monta | Como en la spec, sin cambios del dueño en esta ronda. | 13–17 |
+
+## Rondas 7 a 9 (también aprobadas)
+
+- **Nuevo planograma**: botón en Planogramas → tipo de mueble → el plano ilumina → se elige la cara → planograma vacío. «¿No está tu mueble?» lleva a Diseñar el plano. «Nuevo borrador» pasó a llamarse «Nueva versión de esta cara». Pantallas 13 y 18.
+- **Minimapa arriba de la lista** en Planogramas.
+- **Paneles en «Tres columnas»** (Te toca a ti / Esperando a otros / Todo bien / Ya terminó), en ventas y en planogramas. Hay una sola cuenta: **muebles** en ventas y **caras** en planogramas. Las columnas, la tabla, el Inicio y las insignias de las pestañas coinciden, y `tools/cuadre.js` lo comprobaba en el prototipo. Lo que no es de un mueble va aparte, en «También». Pantallas 11 y 14.
+- **`MAPA.md`**: todas las rutas del prototipo, con qué se hace en cada una y a dónde lleva.
+
+## Actual frente a nuevo
+
+Está en `../diagramas/`:
+- el diagrama de flujo de la app actual y el del nuevo;
+- `comparacion.md`: qué hay en la actual que falta en el nuevo, si vale la pena y cómo se integra. Son 14 imprescindibles, 13 que conviene tener y 4 que se pueden dejar.
 
 ## Lo que pasó antes de mostrárselo
 
