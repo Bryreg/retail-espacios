@@ -1,0 +1,70 @@
+# El dibujo aprobado de la nueva RECABRA (18 dic 2026)
+
+Este es el **dibujo**, no la app. Implementa `../spec.md` con la estructura que definió el dueño
+(sección 3). El dueño lo aprobó pantalla por pantalla entre el 17 y el 18 dic 2026. Con este dibujo
+se decide qué se programa: CLAUDE.md › *Primero el dibujo, después el código*.
+
+- **`recabra-prototipo.html`**: un solo archivo, sin internet. Se abre en el navegador y se navega
+  completo. Las rutas van por `#` (por ejemplo `#s/ejemplo/vender`). Los datos son inventados; los
+  proveedores y las personas llevan «(ejemplo)».
+- **`png/`**: las pantallas clave, de 1440 de ancho salvo las que dicen «celular» (390).
+- **`tokens.md`**: el sistema de diseño en una página: letra, espacios, paleta de estados con sus
+  formas y componentes.
+- **`encargo.md`**: el encargo con el que se dibujó, que junta la spec, la auditoría y los requisitos
+  de diseño, y las verificaciones que tuvo que pasar.
+
+## Lo que aprobó el dueño, en sus palabras
+
+| Parte | Qué quedó | Pantallas |
+|---|---|---|
+| Inicio | Una fila por sede: **miniatura del plano**, el resumen (libre, vendido, apartado, en parte), el valor contratado al mes, lo que vence en 30 días y las 3 primeras cosas que piden atención. La sede sin plano dice «Sin plano todavía» y ofrece «Diseñar el plano». | 01, 02 |
+| Cambiar de sede | **Siempre vuelve al Inicio.** No hay menú desplegable: la barra de la sede tiene «← Todas las sedes» y el logo también lleva al Inicio, con la última sede marcada. | 03 |
+| Vender | El panel de la derecha muestra los **tipos de mueble** disponibles para comercializar. Al tocar uno, **el plano ilumina ese tipo** y el panel muestra **solo los códigos disponibles**. Se pueden **elegir varios muebles, de varios tipos**. «Continuar» sigue con el contrato. | 04–06 |
+| El contrato | Fechas, proveedor y marca **comunes**, y **cada mueble puede tener sus propias fechas, proveedor o marca** (el lápiz de su fila). Una fila por mueble y el pie fijo con el total. **Cabe en una pantalla.** Con varios proveedores, cada uno firma y ve solo lo suyo. | 07–10 |
+| Panel de ventas | «¿En qué va cada venta?»: los pasos como un camino, cada número con su frase y «Te toca» donde actúa el usuario. El total de la tabla cuenta **solo lo vigente hoy** y coincide con «contratado al mes». Un contrato de varios muebles ocupa una fila. | 11, 12 |
+| Planogramas, su panel, Diseñar el plano, mueble a medida, quien monta | Como en la spec, sin cambios del dueño en esta ronda. | 13–17 |
+
+## Lo que pasó antes de mostrárselo
+
+Una auditoría maestra comparó la app actual, el prototipo anterior y este, con la misma vara.
+Puntajes de 0 a 4:
+
+| | App actual | Prototipo 2 | Este |
+|---|---|---|---|
+| Usabilidad | 2,0 | 2,7 | 3,7 |
+| Diseño visual | 1,9 | 1,8 | 3,6 |
+| Acceso a los datos | 2,6 | 2,6 | 3,6 |
+| Accesibilidad | 2,7 | 1,6 | 3,7 |
+| Reglas del negocio | 2,7 | 4,0 | 4,0 |
+| Heurísticas de Nielsen (sobre 40) | 20 | 27 | 36 |
+
+Las verificaciones, repetidas en cada ronda:
+- **Accesibilidad:** axe con 0 fallas; contraste de 4,5:1 en texto y 3:1 en bordes e íconos; con
+  daltonismo, ningún estado depende solo del color.
+- **Pantallas:** nada se desborda de 1024 a 1920 ni a 390.
+- **Medidas:** 7 tamaños de letra, botones de 32, 40 y 48 px, y objetivos de 24 px en escritorio y
+  44 px en el celular.
+- **Teclado:** la venta completa se hace solo con teclado.
+- **Reglas:** quien monta no ve plata, y un proveedor no ve nada de otro.
+
+## Lo que el dueño todavía no decidió
+
+1. **La forma de cobro de un contrato de varios muebles.** Lo dibujado: una sola para todo el
+   contrato (total, al mes o % de ventas), y lo que cambia por mueble es el monto.
+2. **Los contratos por % de las ventas, ¿suman al «valor contratado»?** Lo dibujado: suman su mínimo
+   mensual.
+3. **Lo que va dibujado sin confirmar:**
+   - el plano isométrico en Vender, como en el dibujo (el dueño lo había declarado innegociable);
+   - el naranja para «vendido en parte» (no es ámbar);
+   - la miniatura del Inicio muestra solo los muebles que se venden;
+   - la etiqueta «La última que abriste» en el Inicio.
+4. **El panel de ventas mide casi dos pantallas.** Para que quepa en una, la tabla de contratos iría
+   en su propia pestaña.
+
+## Lo que la app de hoy no tiene y esto pide
+
+- **Contratos de varios muebles:** hoy cada contrato (`SpaceLease`) es un mueble con su proveedor,
+  marca y fechas. Lo dibujado agrupa varios muebles en un contrato, cada uno con datos propios y una
+  tarea de armado por mueble. Necesita un modelo nuevo y es lo más grande del cambio.
+- **Inicio por sedes con miniaturas** y **cambiar de sede volviendo al Inicio**.
+- **Vender por tipo de mueble** con el plano iluminado.

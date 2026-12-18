@@ -1,6 +1,6 @@
 # Lo que esperamos de RECABRA
 
-**Estado: aprobado por el dueño (17 dic 2026), con la opción sugerida (la primera) en cada decisión D1–D16.** Ese mismo día, el dueño definió **cómo se organiza la app** (sección 3). Esa sección manda sobre todo lo demás del documento. Siguiente paso: rehacer el dibujo de todas las pantallas con esta estructura.
+**Estado: aprobado por el dueño (17 dic 2026), con la opción sugerida (la primera) en cada decisión D1–D16.** Ese mismo día, el dueño definió **cómo se organiza la app** (sección 3). Esa sección manda sobre todo lo demás del documento. **El dibujo de todas las pantallas quedó aprobado el 18 dic 2026: `prototipo/` (empezar por su `README.md`).** Donde el dibujo y este texto no coinciden, manda el dibujo: recoge lo que el dueño cambió al verlo (vender por tipo de mueble, contratos de varios muebles con datos propios por mueble, miniatura del plano en el Inicio, cambiar de sede volviendo al Inicio).
 
 Este documento dice qué tiene que lograr RECABRA, cómo debe funcionar, qué tan fácil tiene que ser de usar y qué cambia en cada pantalla.
 

@@ -750,6 +750,23 @@ marca qué muebles se pueden alquilar y se les asignan contratos de proveedores.
 
 ## Dónde retomar
 
+### El rediseño de RECABRA: dibujo aprobado (2026-12-18)
+
+El dueño aprobó **el dibujo de toda la app nueva**: `features/usabilidad/prototipo/` (empezar por su
+`README.md`). Es el desarrollo de la spec, `features/usabilidad/spec.md`.
+
+- **Qué cambia:**
+  - el Inicio por sedes, con la miniatura del plano;
+  - cambiar de sede vuelve siempre al Inicio;
+  - Vender por tipo de mueble, con el plano iluminado;
+  - **contratos de varios muebles, cada uno con sus propias fechas, proveedor y marca**;
+  - el Panel de ventas por etapas;
+  - un sistema de diseño con medidas fijas (`tokens.md`).
+- **Lo más grande que pide:** que un contrato agrupe varios muebles. Hoy `SpaceLease` es un mueble.
+- **Cómo sigue:** el dueño decide qué se programa y en qué orden (spec › sección 7). Siguen
+  pendientes las decisiones listadas en el README del prototipo. Se programa lo que el dibujo muestra;
+  si algo no cierra, se vuelve al dibujo.
+
 ### La comercial pidió espacio según ventas (2026-12-17)
 
 En una reunión, la comercial de un supermercado recomendó que la integración con el ERP traiga lo
