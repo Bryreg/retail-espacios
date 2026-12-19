@@ -1,4 +1,4 @@
-# Mapa de RECABRA nuevo (prototipo 3, ronda 10)
+# Mapa de RECABRA nuevo (prototipo 3, ronda 12)
 
 Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del código de `src/` (el enrutador está en `src/app.js › ruta()`, y cada pantalla en `src/vistas1.js` a `vistas5.js`; lo de la ronda 10 está en `vistas5.js`). Sirve para dibujar el diagrama de flujo del RECABRA nuevo.
 
@@ -20,6 +20,10 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 
 **Lo que se agregó en la ronda 10** (las 14 imprescindibles de la app de hoy, `diagramas/comparacion.md › Bloque 1`): está marcado con **[I-n]** en cada pantalla, y resumido en §12.
 
+**Lo que cambió en la ronda 11** (el Panel de ventas más limpio, y lo mismo en su gemelo, el de planogramas): ya **no hay cajón lateral en ninguna parte**. La ficha del contrato y «Cargar de una planilla» son páginas propias (§3.2, §3.6); lo corto es un diálogo centrado. El bloque «También, fuera de las columnas» se cambió por **una línea de pastillas** bajo el subtítulo (§3.1, §5.1), y los datos que no cuadran tienen su página, «Datos por corregir» (§3.7, §5.2). Los enlaces viejos `?contrato=ID` y `?planilla=1` siguen sirviendo: llevan a la página nueva. Resumen en §13.
+
+
+**Lo que se agregó en la ronda 12** (lo que «conviene» de la app de hoy, `diagramas/comparacion.md › Bloque 2`, menos C-10, que el dueño dejó fuera): está marcado con **[C-n]** en cada pantalla y resumido en §14. Nada de lo aprobado cambia: solo se agrega, sin cajones (páginas propias o diálogos centrados).
 ---
 
 ## 0. Lo que está en toda pantalla de administración
@@ -34,6 +38,7 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 | «Configuración» | — | `#config/tarifas` |
 | Avatar «DE» (Dueña, ejemplo) o «AE» (administración) | Tu cuenta | `#config/plan` (dueño) o `#config/equipo` |
 | «Saltar al contenido» (primer Tab) | Lleva el foco al contenido | — |
+| **[C-1]** Burbuja «Servicio al cliente», abajo a la derecha. **Solo si RECABRA enciende el chat** (en el prototipo, `?chat=1`). Con respuestas sin leer lleva un «1» | Diálogo centrado §1.7 | — |
 
 **Barra de la sede**: está en toda pantalla dentro de una sede (`#s/X/…`).
 
@@ -50,7 +55,7 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 **Teclado en todas partes:**
 
 - **Ctrl K** busca.
-- **Esc** cierra lo de más arriba: globo de definición, editor de una fila, capa (buscador, visor, diálogo, cajón), ayuda o menú. En el visor de página completa vuelve a Vender.
+- **Esc** cierra lo de más arriba: globo de definición, editor de una fila, capa (buscador, visor, diálogo), ayuda o menú. En el visor de página completa vuelve a Vender. En la ficha del contrato, la planilla y «Datos por corregir», **Esc** vuelve al panel, igual que «←», con el foco en la fila o la tarjeta de donde se vino. **[ronda 12]** Igual en las páginas nuevas (§2.4, §2.5, §3.8, §4.5, §6.3 a §6.6): **Esc** hace lo mismo que su «←».
 - Los botones «i» abren un globo con la definición: al pasar el mouse o al recibir el foco.
 
 ---
@@ -92,6 +97,8 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 | Sede sin plano | `#s/norte/diseno` |
 | «Seguir» | `#s/norte/diseno` |
 
+- **[C-11] Menú «⋯» de cada sede** (a la derecha del nombre). Sede Centro y Sede Norte: «Renombrar…» (diálogo: el nombre nuevo; «Guardar» → aviso con «Deshacer») y «Eliminar…» (diálogo «Eliminar la sede «…»», con el texto de la app de hoy: se borra el plano completo en todos los computadores; queda 30 días en Configuración › Ajustes › Sedes eliminadas; en rojo, cuántos muebles, cuántos con proveedor y cuántos contratos vivos se cierran; los contratos quedan archivados y dejan de avisar; el tablero pierde los ingresos, la ocupación y los vencimientos. **«Eliminar sede» no sirve hasta escribir el nombre de la sede**. Después: aviso con «Deshacer» y la sede pasa a la papelera). EJEMPLO: «Borrar la sede de ejemplo…» (el diálogo de antes).
+
 #### 1.1a Diálogo «Agregar una sede al plan» (capa sobre Inicio y sobre Plan y cuenta) **[I-2]**
 
 - Campo «Nombre de la sede».
@@ -100,7 +107,7 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 - «Pedir que se agregue»: aviso «Pediste la cotización…»; no crea nada todavía.
 - **«Pagar en línea»** abre el pago (§1.5) y, con el pago confirmado, «Volver a RECABRA» crea la sede sin plano y vuelve a Inicio con «Creaste X. Sigue: dibujar su plano.», con «Deshacer».
 - Administración (no dueño) ve solo: «Agregar la sede lo hace el dueño del supermercado».
-- Recién registrado (`#inicio?bienvenida=1`) **[I-1, I-10]**: la tarjeta «Configuración inicial» dice «Sigue: registra tu primer contrato o cárgalos de una planilla», con «Vender un espacio» (`#s/ejemplo/venta/1?nuevo=1`) y «Cargar de una planilla» (`#s/ejemplo/vender/panel?planilla=1`).
+- Recién registrado (`#inicio?bienvenida=1`) **[I-1, I-10]**: la tarjeta «Configuración inicial» dice «Sigue: registra tu primer contrato o cárgalos de una planilla», con «Vender un espacio» (`#s/ejemplo/venta/1?nuevo=1`) y «Cargar de una planilla» (`#s/ejemplo/vender/panel/planilla`).
 
 ### 1.2 Buscador (capa; Ctrl K o el campo de la barra)
 
@@ -125,11 +132,27 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
   | **Espacios**, si se vende | `#s/X/vender/K` |
   | **Espacios**, si lleva planograma | `#s/X/planogramas/K` |
   | **Proveedores** | `#s/ejemplo/vender/panel?q=nombre#contratos` |
-  | **Contratos** | `#s/X/vender/panel?contrato=ID` (ficha) |
+  | **Contratos** | `#s/X/vender/panel/contrato/ID` (ficha, §3.2) |
   | **Planogramas** | `#s/X/planogramas/K` |
 
 - Dentro de una sede busca solo en esa sede y suma «Buscar «…» en todas las sedes», que lleva a `#inicio?buscar=…`.
 - Sin resultados: «Nada coincide con …».
+
+**[C-13] Grupo «Acciones».** Desde 3 letras, el buscador también encuentra acciones, por su nombre o por sus sinónimos de la app de hoy, **incluidos los nombres viejos**. Van primero, hasta 5:
+
+| Escribes, por ejemplo | Sale | Lleva a |
+|---|---|---|
+| «renovar», «prorrogar», «vence» | Renovar un contrato | Panel de ventas › Vence en 30 días |
+| «excel», «csv», «exportar» | Exportar los contratos · Historial de contratos, con Excel · Cargar contratos de una planilla | Panel · §3.8 · §3.6 |
+| «habeas data», «privacidad», «supresión» | Datos y seguridad | `#config/datos` |
+| «contratos» | Vender un espacio (Antes: «Contratos») | `venta/1?nuevo=1` |
+| «indicadores», «supervisar» | Panel de ventas (Antes: «Indicadores» y «Supervisar») | `vender/panel` |
+| «pendientes» | Lo que te toca hoy (Antes: «Pendientes») | `vender/panel` |
+| «montajes» | Revisar las fotos del armado (Antes: «Montajes») | `vender/panel?m=…#armado` |
+| «caras» · «plano de la sede» · «mis muebles» | Planogramas · Diseñar el plano · Tus muebles a medida | §4.1 · §6.1 · §6.5 |
+| «renumerar» · «encimados» · «temporada» · «papelera» · «permisos» · «siesa» · «pagar» | Ordenar los códigos · Revisar el plano · Temporadas · Sedes eliminadas · Quién puede publicar · Conexiones · Plan y cuenta | §6.4 · §6.3 · §1.4 · §1.4 · §1.4 · §1.4 · §1.4 |
+
+La lista completa (26 acciones y sus sinónimos) está en `src/vistas6.js › ACCIONES`.
 
 ### 1.3 Ayuda (capa no modal)
 
@@ -155,6 +178,13 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 | **Plan y cuenta** **[I-2]** (solo el dueño) | El estado (Al día · Pago pendiente · Solo lectura · Suspendida), el plan, las sedes y la próxima cuenta de cobro. «Pagar en línea» (Wompi, §1.5) y «Pagar por transferencia» («Ver los datos para transferir»: diálogo con «[datos bancarios de RECABRA: los pone el dueño]»); los precios van en recuadro «[… lo pone el dueño]». Cuentas de cobro. «Sedes de tu plan» con «Agregar una sede al plan» (§1.1a). «Qué pasa si una cuenta de cobro se vence» (texto de la página de precios). |
 
 **Lleva a:** las otras pestañas. A Ajustes también se llega desde «Cambiar en Configuración», en Sugerir el reparto; a Plan y cuenta, desde la franja de la cuenta y desde «Cuenta suspendida».
+
+**[C-11] Ronda 12, en Configuración:**
+
+- **Tarifas › Temporadas:** ahora con «Se vende» y «Cambiar» por fila (`?temporada=navidad#temporadas`): Desde, Hasta, «Se vende», «Guardar», «Volver al valor sugerido» y «No guardar». Al guardar, el atajo de fechas de la venta usa las fechas nuevas; aviso con «Deshacer».
+- **Ajustes › «Cómo se llaman tus muebles»** (`#nombres`): cada tipo («Góndola, por cara», «Punta de góndola»…) con cómo le dicen en este supermercado («Cabecera (ejemplo)») o «Igual», y «Cambiar» (`?nombre=punta`). El código no cambia.
+- **Ajustes › «Sedes eliminadas»** (`#papelera`): cada sede eliminada en los últimos 30 días, quién y cuándo, qué se cerró y el día en que se borra para siempre; «Restaurar» → vuelve a Tus sedes con su plano (aviso). Trae «Sede Sur (ejemplo)».
+- **[C-9] Equipo › «Quién planifica y publica planogramas»** ya estaba (I-14): el «⋯» de cada cara en Planogramas y el buscador llevan ahí (`#config/equipo#pub-tit`).
 
 #### 1.4a Diálogo «Invitar a alguien» **[I-14]**
 
@@ -182,6 +212,15 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 | cualquier ruta de administración con la cuenta suspendida **[I-2]** | «El servicio está suspendido» (pantalla entera) | Dueño y administración | «Ver la suscripción» (solo el dueño), «Volver a mirar el estado», «Cerrar sesión». Nunca se suspende sola: lo decide una persona de RECABRA. | `#config/plan`, `#ingresar` |
 
 ---
+
+### 1.7 Diálogo «Servicio al cliente de RECABRA» **[C-1]**
+
+**Quién lo ve:** el dueño y la administración, solo si RECABRA encendió el chat. Lo abre la burbuja (§0).
+
+- «Respondemos de lunes a viernes, de 8:00 a. m. a 5:00 p. m.» (texto de la app de hoy).
+- Los mensajes: los tuyos a la derecha y los de RECABRA a la izquierda, con día y hora; un adjunto se ve con su clip y su nombre («comprobante-diciembre (ejemplo).pdf»).
+- «Tu mensaje para RECABRA»; «Adjuntar un PDF o una imagen» («PDF o imagen, hasta 5 MB»; la «i» dice que el comprobante de una transferencia va con el clip); «No asociar a la cuenta de cobro».
+- «Enviar» → aviso «Mensaje enviado a RECABRA». «Cerrar» o **Esc** → el foco vuelve a la burbuja.
 
 ## 2. Vender espacios adicionales
 
@@ -218,6 +257,9 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 | «Continuar con el contrato» | `#s/X/venta/2` |
 | «Vender un espacio» | `#s/X/venta/1?nuevo=1` |
 | Vacío | `#s/X/diseno` |
+
+- **[C-4]** Si tocas un mueble ocupado, la línea «ocupado hasta el …» trae «Ver la ficha del espacio» (§2.5).
+- **[C-5]** En la cabecera, «Línea de tiempo» (§2.4), junto a «Vender un espacio».
 
 ### 2.2 El asistente de venta: `#s/X/venta/1` a `/4` y `/listo`
 
@@ -261,6 +303,9 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 |---|---|
 | «Cancelar» | `#s/X/vender` |
 | «Siguiente: para quién y a qué precio» (deshabilitado sin elegir) | `venta/2` |
+
+- **[C-5] «Cuándo se libera cada espacio»**, bajo las fechas: la escalera que el dueño aprobó (A·4, `docs/engram/01`). Para la duración elegida, cuántos espacios quedan libres si el contrato arranca cada uno de los próximos 120 días. A todo el ancho del bloque, **sin eje vertical**: cada meseta lleva su cifra; **peine de días** bajo el eje; debajo de cada fecha, los códigos que se liberan («+PUN-05») o que se ocupan («−…»); las temporadas que se venden, de fondo. **El cursor escribe la lectura** arriba a la derecha: «Si arrancas el 30 dic 2026 → 7 libres». Con el mouse o con el teclado (← → un día, Mayús una semana, Inicio y Fin); **tocar un día o Enter fija las fechas** (misma duración) y la lista de abajo cambia. La «i» lo explica.
+- **`venta/2?e=K&d=…&h=…`** (de la línea de tiempo): arranca con ese espacio y esas fechas exactas.
 
 #### Paso 2, `venta/2`: «Para quién y a qué precio»
 
@@ -350,6 +395,25 @@ Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del c
 | «Vender otro espacio» | `venta/1?nuevo=1` |
 | Sin venta en curso: «Ver las tarjetas de venta» | `#s/X/vender` |
 
+### 2.4 `#s/X/vender/linea[?k=K&d=…]`: Línea de tiempo de la sede **[C-5]** (ronda 12)
+
+**Quién la ve:** administración, también en la reunión con el proveedor: **las barras dicen «Vendido», «Apartado» o «Vendido en parte», nunca quién ni por cuánto** (lo dice la «i»).
+
+- Un carril por cada espacio que se vende, 12 meses desde hoy, con las rayas de los meses.
+- Cada hueco libre es un enlace («Punta de góndola 5: libre del 20 dic 2026 al 15 dic 2027»). Al tocarlo, debajo del carril: «Punta de góndola 5 disponible del … al … · N días» y **«Contratar estas fechas»** → `venta/2?e=K&d=…&h=…`.
+- A 390, los carriles se deslizan de lado y miden 44 px de alto.
+- «Vender un espacio»; «← Vender» o **Esc**.
+
+### 2.5 `#s/X/vender/K/ficha`: Ficha del espacio **[C-4, C-8]** (ronda 12)
+
+**Quién la ve:** administración. Se llega desde Vender (un mueble ocupado), desde el historial (§3.8) o el buscador.
+
+- «← Vender»; el nombre, su código, su estado y cuándo se libera; «Vender» (si está libre) o «Renovar» (si vence en 30 días), «Ver en 3D» y «Ver en el plano».
+- El resumen: Tipo, Dónde, Tarifa y cuántos contratos tuvo.
+- **«Línea de tiempo»** del espacio, de jul 2025 a dic 2027: lo vendido, lo apartado y lo que terminó o se canceló, con la raya de hoy.
+- **«Contratos de este espacio»**: los vivos y los viejos, con proveedor, fechas, valor y cómo están; los vivos llevan «Ver la ficha» (§3.2).
+- **«Archivos»** (C-8): los mismos de la pestaña de la ficha del contrato, con «Subir un archivo».
+
 ### 2.3 Visor 3D
 
 Puede salir de dos formas:
@@ -374,6 +438,15 @@ Puede salir de dos formas:
 
 ---
 
+**[C-6] Ronda 12: las herramientas de la reunión**, en una franja bajo la cabecera del visor (solo administración; el proveedor con su enlace no las ve):
+
+| Botón | Qué hace |
+|---|---|
+| «Probar su producto» | Diálogo «Probar su producto en el mueble»: los productos de ese proveedor (ejemplo) o «Subir otro producto, con foto y medidas» (nombre, ancho, alto, fondo, «Elegir la foto»); «Ponerlo en el mueble» → el espacio se llena con su producto y una nota: «es solo para mirar, no cambia el contrato». Después: «Cambiar el producto» y «Quitar el producto». |
+| «Antes y después» (se queda apretado) | La escena partida en dos, con el mismo encuadre: «Antes: así está hoy» y «Después: con …». A 390, una arriba de la otra. |
+| «Recorrer la tienda» (se queda apretado) | La cámara va de parada en parada («Parada 2 de 4: Góndola 2 · lado A», con ‹ ›). Caminar en primera persona va en un recuadro: «[Decide el dueño: ¿se mantiene caminar en primera persona?]». |
+| «Bajar la lámina» | Diálogo: PDF o imagen, «Con el producto que probaste»; «Bajar» → aviso. Lleva solo lo de ese proveedor. |
+
 ## 3. Panel de ventas
 
 ### 3.1 `#s/X/vender/panel`: Panel de ventas
@@ -390,29 +463,37 @@ Puede salir de dos formas:
 | `orden=campo` o `-campo` | Ordena la tabla |
 | `pag=N` | Página de la tabla |
 | `todas=1` | Muestra todo «Te toca a ti» |
-| `contrato=ID` | Abre la ficha (§3.2) |
+| `contrato=ID`, `planilla=1` | Enlaces viejos: llevan a `/panel/contrato/ID` y `/panel/planilla` |
 | `m=ID` | Elige el armado a revisar |
 | `simular=cargando\|error` | Estados del prototipo |
 
 **Qué se puede hacer:**
 
-- **Cabecera.** La frase que suma: «14 muebles vendidos en 12 contratos: 4 te tocan a ti, 3 esperan a otros, 6 van bien y 1 ya terminó.» Tiene dos botones:
+- **Cabecera.** La frase que suma, en una línea: «14 muebles vendidos en 12 contratos: 6 te tocan a ti, 3 esperan a otros, 4 van bien y 1 ya terminó.» Tiene tres botones:
 
   | Botón | Lleva a |
   |---|---|
-  | «Cargar de una planilla» **[I-10]** | El cajón §3.6 (`?planilla=1`) |
+  | «Cargar de una planilla» **[I-10]** | La página §3.6 (`/panel/planilla`) |
   | «Exportar CSV» | Descarga el archivo, con un aviso (mismo formato que la planilla) |
   | «Vender un espacio» | `venta/1?nuevo=1` |
 
-- **«También, fuera de las columnas»:** lo que pide atención y no es de un mueble vendido. Una línea por aviso, con su botón:
+- **Pastillas (ronda 11), debajo del subtítulo:** lo que pide atención y no es de un mueble vendido. Cada pastilla lleva un número y un verbo, y solo sale si tiene algo. El número no cambia las columnas.
 
-  | Aviso | Botón | Lleva a |
-  |---|---|---|
-  | «Hay 6 espacios libres y 2 con una parte libre» | «Vender uno» | `venta/1?solo=1` |
-  | «Marta (ejemplo) avisa: Dulces (ejemplo) quiere la Punta de góndola 6» | «Venderla» | `venta/2?e=K&p=…` |
-  | «Galletas (ejemplo) vende más de lo que ocupa» | «Preparar propuesta» | §3.4 |
+  | Pastilla | Lleva a o abre |
+  |---|---|
+  | «8 espacios libres · Vender» (la «i» dice: 6 enteros y 2 con una parte libre) | `#s/X/vender?solo=1` |
+  | «1 aviso de quien monta · Ver» | Diálogo §3.1a |
+  | «3 datos por corregir · Revisar» **[I-11]** | La página §3.7, `/panel/corregir` |
 
-  El aviso de quien monta trae además su «⋯» con «Descartar el aviso». **[I-11] «Datos por corregir (N)»**, en el mismo bloque y fuera de las columnas: «Contrato sin mueble en el plano» («Ubicarlo en el plano» → `#s/X/diseno`; «Cancelar el contrato de la base»), «Contrato que solo vive en el plano» («Pasarlo a la base») y «Contratos cargados antes: ¿el valor es al mes o el total?» («Es al mes», «Es el total»). Cada uno queda en «Hecho hoy» con «Deshacer».
+  «Galletas (ejemplo) vende más de lo que ocupa» ya no se repite: queda solo en «Rinde más que su espacio».
+
+- **[C-4]** Junto a las vistas de la tabla, «Terminados y cancelados» lleva al historial completo (§3.8).
+
+#### 3.1a Diálogo «Aviso de quien monta» (centrado)
+
+- Una línea por aviso: «Marta (ejemplo) avisa: Dulces (ejemplo) quiere la Punta de góndola 6».
+- «Venderla» → `venta/2?e=K&p=…`; «Descartar» → queda en «Hecho hoy» con «Deshacer».
+- «Cerrar» o **Esc**: el foco vuelve a la pastilla.
 
 - **El tablero «¿Cómo van tus ventas?», en tres columnas.**
   - Cada mueble vendido está en una sola columna.
@@ -428,7 +509,7 @@ Puede salir de dos formas:
   | «Renovar» | Vence en 30 días | `venta/2?e=K&p=…&d=…`, o la ficha si no hay aviso |
   | «Subir el dibujo» | Vendido hoy, sin dibujo | `?m=ID#armado` |
   | «Resolver» **[I-8]** | Quien monta avisó que no se pudo | `?m=ID#armado` |
-  | «Ubicarla en la cara» **[I-9]** | Una participación sin ubicar | La ficha, `?contrato=ID&ver=cara` |
+  | «Ubicarla en la cara» **[I-9]** | Una participación sin ubicar | La ficha, `/panel/contrato/ID?ver=cara` |
   | «Anotar las ventas» **[I-3]** | Un contrato por % sin el corte del mes | Diálogo §3.2b |
 
   **Menú «⋯» de cada tarjeta [I-4, I-5]** (en las tres columnas): «Ver la ficha»; según el caso, «Darle 7 días más» y «Soltarlo ya» (apartado), «Renovar» y «Ofrecérsela a otro» (vence en 30 días), «Ver el armado», «Recordarle a Marta», «Anotar las ventas», «Ver los cortes», «Dónde va en la cara»; y «Editar el contrato», «Reenviar el contrato» y «Cancelar…».
@@ -445,7 +526,8 @@ Puede salir de dos formas:
   - Tiene chips de vista, que cuentan muebles: Todos, Vence en 7, 30 o 90 días, Por armar y Bajo la tarifa.
   - Las columnas Espacio, Proveedor, Vence, Al mes y Qué pasa se ordenan.
   - Cada fila es un contrato. Si tiene varios muebles, una raya de fechas por mueble. Filtrada, dice «1 de los 2 muebles de su contrato».
-  - El total, «Vigentes hoy: N muebles, en N contratos», con la plata, más «No se suman N muebles: …» (apartados, por empezar, vencidos).
+  - El total, en una fila: «Vigentes hoy: N muebles, en N contratos, todas las páginas · 3 no se suman», con la plata. Cuáles no se suman (apartados, por empezar, vencidos) va en la «i» de al lado.
+  - Cada fila abre la ficha (§3.2). La nota de la raya de fechas va en la «i» de la paginación.
   - Paginación de 6 contratos: «Anterior» y «Siguiente».
   - Filtrada por columna, sale «Quitar el filtro».
   - Con una vista de vencimiento, sale «Ver en el plano», que lleva a `#s/X/vender?f=vencen`.
@@ -468,23 +550,24 @@ Puede salir de dos formas:
 - **«Rinde más que su espacio»** («i» que dice que es interno): «Preparar propuesta» lleva a §3.4.
 - Sin muebles que se vendan, la pantalla queda vacía y ofrece «Diseñar el plano».
 
-### 3.2 Ficha del contrato: cajón sobre el panel, `#s/X/vender/panel?contrato=ID`
+### 3.2 Ficha del contrato: página propia, `#s/X/vender/panel/contrato/ID[?tab=muebles|cobro|correos|archivos|historial]`
 
-**Quién la ve:** administración.
+**Quién la ve:** administración. (Hasta la ronda 10 era un cajón sobre el panel; desde la ronda 11 es una página. `?contrato=ID` lleva aquí.)
 
-**Qué se puede hacer:**
+**Cómo está hecha.** Es la ficha de **una venta**. Si la venta tiene varios proveedores, adentro hay **un contrato por proveedor** («2 contratos, uno por proveedor», con una «i»: cada uno firma y recibe solo el suyo). Cualquier `ID` de la venta abre la misma ficha.
 
-**Cómo está hecha (ronda 10).** Es la ficha de **una venta**. Si la venta tiene varios proveedores, adentro hay **un contrato por proveedor** («Una venta, 2 contratos: uno por proveedor»): cada uno firma y recibe solo el suyo. Cada contrato tiene sus muebles como líneas. `?ver=cortes|cara` baja hasta esa parte; `&mano=ID` abre «Dibujar a mano».
+- **Arriba:** «← Panel de ventas»; el título con los muebles («Góndola 4 · lado A y Punta de góndola 8»), sus códigos y su estado.
+- **Una barra de acciones:** «Editar» y «Reenviar» (con un proveedor, botones; con varios, cada uno abre «El contrato con [proveedor]») y «⋯» «Más acciones de esta venta»: «Ver en el plano», «Ver el armado», «Soltarlo ya» y «Ofrecérsela a otro» (si aplica) y «Cancelar el contrato con [proveedor]…». Si es un apartado: «Firmar contrato» y «Darle 7 días más»; si vence en 30 días: «Renovar».
+- **El resumen, en una fila:** Qué se vendió · A quién · Cuánto al mes · Hasta cuándo.
+- **Si es un apartado [I-5]:** una línea «Apartado sin firmar hasta el …»; qué pasa si caduca va en la «i».
+- **Pestañas:**
 
-**Qué se puede hacer:**
-
-- **Si es un apartado [I-5]:** «Apartado sin firmar hasta el …» y qué pasa si caduca (el día siguiente se suelta solo: queda libre, sale del panel, queda en el historial; no sale ningún correo). Botones «Firmar contrato» (`venta/4?ap=ID`), «Darle 7 días más» (aviso con «Deshacer») y «Soltarlo ya» (diálogo: queda libre hoy; se puede deshacer).
-- **Por cada contrato:** cómo se cobra (valor fijo o el % de sus ventas), fechas, correo del proveedor, quién monta y sus muebles (código, fechas, marca, valor, estado). Con varios muebles, cada línea trae su «⋯»: «Editar este mueble» y «Cancelar solo este mueble…».
-- **[I-4]** «Editar» (lleva a `venta/2?editar=ID`), «Reenviar» (diálogo: a quién le llega de nuevo; el proveedor, solo lo suyo; montaje, sin precios) y «Cancelar…» (diálogo §3.2a).
-- **[I-3] Cortes** (contrato por % de las ventas): tabla mes, ventas, se cobra y estado; «Anotar las ventas de [mes]» (diálogo §3.2b); qué cuenta en «Valor contratado», con el recuadro «[Decide el dueño: ¿el mínimo mensual o lo del último corte?]».
-- **[I-9] Dónde va en la cara** (participaciones): la cara en 10 tramos con el color de cada marca y lo libre con trama; «Falta ubicar a … (30 %)» con «Acomodar solas» (aviso con «Deshacer») y «Dibujar a mano» (`&mano=ID`: se tocan los tramos de esa marca; los de otra marca no se pueden; «Confirmar» cuando suman su %, o «No guardar»).
-- **[I-7] Correos:** «Contrato nuevo» al proveedor, «Tu contrato cambió» si se editó y «Aviso de montaje, sin precios»; «Ver el correo» abre la vista del correo (el del proveedor trae solo su contrato; el de montaje, sin precios y con el enlace «Abrir la tarea», que lleva a `#t/…`). En la sede de ejemplo no sale ningún correo.
-- **Historial**, con lo editado y lo cancelado.
+  | Pestaña | Qué tiene |
+  |---|---|
+  | «Muebles y fechas» | Un bloque por contrato, con el proveedor de título. Cada mueble: nombre, código, fechas, marca, quién lo monta, valor y estado; con varios, su «⋯» («Editar este mueble», «Cancelar solo este mueble…»). **[I-9]** En una participación, «Dónde va en la cara» (`?ver=cara`): los 10 tramos, «Falta ubicar a …», «Acomodar solas» y «Dibujar a mano» (`&mano=ID`). |
+  | «Cobro» | Por contrato: valor fijo, o el % de sus ventas con su corte. **[I-3]** Con %, la tabla de cortes, «Anotar las ventas de [mes]» (diálogo §3.2b) y el recuadro «[Decide el dueño: ¿el mínimo mensual o lo del último corte?]». `?ver=cortes` abre esta pestaña. |
+  | «Correos» **[I-7]** | El correo de cada proveedor y la lista: «Contrato nuevo», «Tu contrato cambió», «Aviso de montaje, sin precios», cada uno con «Ver el correo». El del proveedor trae solo su contrato. En la sede de ejemplo no sale ningún correo (va en la «i»). |
+  | «Historial» | Lo firmado, lo editado, lo cancelado y lo de quien monta. |
 
 **Lleva a:**
 
@@ -493,9 +576,13 @@ Puede salir de dos formas:
 | «Ver en el plano» | `#s/X/vender/K` |
 | «Firmar contrato» (si está apartado) | `venta/4?ap=ID` |
 | «Renovar» (si vence en 30 días) | `venta/2?e=K&p=…&d=…` |
-| «Editar» / «Editar este mueble» | `venta/2?editar=ID[&linea=K]` (§2.2, modo editar) |
+| «Editar» / «Editar este mueble» | `venta/2?editar=ID[&linea=K]` (§2.2, modo editar; «Volver a la ficha» vuelve aquí) |
+| «Reenviar» | Diálogo: a quién le llega de nuevo (el proveedor, solo lo suyo; montaje, sin precios) |
+| «Cancelar…» | Diálogo §3.2a |
 | «Abrir la tarea» (en el correo de montaje) | `#t/k3m9-ejemplo` |
-| «Cerrar», **Esc** o un clic afuera | De vuelta al panel, en `#contratos` |
+| «← Panel de ventas» o **Esc** | El panel como estaba (filtros y página), con el foco en la fila o tarjeta de donde se vino |
+
+**[C-8] Pestaña «Archivos»** (ronda 12, entre «Correos» e «Historial»): los archivos de los muebles de la venta (PDF, Excel o foto), con tipo, peso, mueble y fecha; «Bajar» y «Eliminar…» (diálogo: se quita de la ficha del mueble para todos; durante 10 minutos se deshace, después no se recupera; «Eliminar» → aviso con «Deshacer»). Abajo, «Subir un archivo» («PDF, Excel o una foto: la planometría, el contrato firmado, fotos viejas»). En la ficha de c5 (EJEMPLO) hay tres de ejemplo.
 
 #### 3.2a Diálogo «¿Cancelar el contrato…?» **[I-4]**
 
@@ -518,15 +605,42 @@ Puede salir de dos formas:
 
 Es el bloque de §3.1, enlazado con `?m=ID#armado`. Lo abren el buscador, el Inicio, las tarjetas y «Subir el dibujo».
 
-### 3.6 Cargar contratos de una planilla: cajón sobre el panel, `?planilla=1[&paso=2]` **[I-10]**
+### 3.6 Cargar contratos de una planilla: página propia, `#s/X/vender/panel/planilla[?paso=2]` **[I-10]**
 
-**Quién lo ve:** administración.
+**Quién lo ve:** administración. (Era un cajón; `?planilla=1` lleva aquí.)
 
 - **Paso 1, «Elegir la planilla»:** las columnas (Espacio, Sede, Proveedor, Correo, Marca, Valor al mes, Desde, Hasta y Nota; las fechas, día primero), que es el mismo formato de «Exportar CSV»; «Arrastra el archivo o toca para elegirlo» y «Elegir la planilla» → paso 2.
 - **Paso 2, «Revisar y guardar»:** fila por fila, «Lista», «Con aviso» (con el motivo) o «No entra» (con el motivo). «Atrás» y **«Guardar N y avisar»** → el panel, con aviso y «Deshacer». En la sede de ejemplo no sale ningún correo.
-- «Cerrar» o **Esc** vuelven al panel.
+- «← Panel de ventas» o **Esc** vuelven al panel.
 
-(Va aquí por número; en la pantalla es un cajón del Panel de ventas.)
+### 3.7 `#s/X/vender/panel/corregir`: Datos por corregir **[I-11]** (ronda 11)
+
+**Quién lo ve:** administración. Se llega por la pastilla «N datos por corregir · Revisar».
+
+- Subtítulo «N casos en [sede]», con una «i»: no son muebles vendidos y no cuentan en las columnas.
+- Un caso por fila, con sus botones:
+
+  | Caso | Botones |
+  |---|---|
+  | «Contrato sin mueble en el plano» | «Ubicarlo en el plano» (→ `#s/X/diseno`) · «Cancelar el contrato de la base» |
+  | «Contrato que solo vive en el plano» | «Pasarlo a la base» |
+  | «Contratos cargados antes: ¿el valor es al mes o el total?» | «Es al mes» · «Es el total» |
+
+- Cada acción da un aviso con «Deshacer» y queda en «Hecho hoy» del panel; el caso sale de la lista y la pastilla baja en uno.
+- Sin casos: «Nada por corregir», con «Volver al Panel de ventas».
+- «← Panel de ventas» o **Esc** vuelven al panel, con el foco en la pastilla.
+
+- **[C-8]** Cuando quien monta avisa «El plano no coincide con la tienda» (§7.10), sale aquí un caso más, arriba: «El plano no coincide con la tienda», con lo que avisó, «Abrir Diseñar el plano» y «Descartar». La pastilla del panel sube en uno.
+
+### 3.8 `#s/X/vender/panel/historial[?fin=termino|cancelado|reemplazado&q=…]`: Historial de contratos **[C-4]** (ronda 12)
+
+**Quién lo ve:** administración. Se llega por «Terminados y cancelados» (§3.1) o el buscador.
+
+- «Terminados, cancelados y reemplazados en EJEMPLO, sin límite de fecha.» y «Bajar en Excel» (aviso con el nombre del archivo).
+- Buscador y chips con su número: Todos · Terminados · Cancelados · Reemplazados.
+- Tabla: Espacio (lleva a la ficha del espacio, §2.5), Proveedor, Fechas, Al mes y «Cómo terminó» («Terminó el …», o «Cancelado el …» / «Reemplazado el …» con el motivo).
+- Incluye lo que se cancela en la sesión. Vacía: «Ningún contrato coincide», con «Quitar los filtros».
+- «← Panel de ventas» o **Esc**.
 
 ### 3.4 `#s/X/vender/negociacion/galletas`: Propuesta para Galletas (ejemplo)
 
@@ -603,11 +717,19 @@ Solo existe si la sede tiene un caso de «rinde más que su espacio». En el eje
   - plegado «Copiar de otra cara», con un botón por cara. Copia los productos al borrador, con aviso.
 - «Ver cómo va en el Panel de planogramas» lleva a `#s/X/planogramas/panel?c=K#armado`.
 
+- **[C-9] Ronda 12:** «Guía numerada» abre la guía para imprimir (§4.5). La cara trae su menú «⋯»: «Retirar el planograma publicado…» (si no es un borrador), «Ver la guía para imprimir» y «Quién puede publicar» (Configuración › Equipo).
+
+#### 4.1c Diálogo «Retirar el planograma publicado» **[C-9]**
+
+Texto de la app de hoy: la cara queda «Sin planograma publicado» (hoy rige la versión N); la guía de montaje de esa versión deja de mostrarse a quien monta; la versión no se borra (queda en «Versiones» y se puede volver a publicar, como borrador); si era lo único en uso de la sede, la sede deja de contarse en la próxima cuenta de cobro. «Dejarlo publicado» o «Sí, retirarlo» → aviso con «Deshacer»; la cara pasa a «Crear» en el Panel de planogramas.
+
 #### 4.1a Diálogo «Agregar productos a la cara»
 
 - Buscar en el ERP y marcar las casillas de productos.
 - «Cancelar» o **Esc** cierran.
 - **«Agregar a la cara»** lleva a `planogramas/K/borrador`, con el aviso de cuántos frentes cedió el más grande.
+
+- **[C-9] Ronda 12:** dos pestañas arriba, «Del ERP» (lo de antes) y **«Escribir a mano»**, para lo que el ERP no trae: Nombre, «Qué es» (Marca propia · Promoción · Categoría · Producto · Grupo) y «Color en la guía» (Violeta, Cian, Fucsia, Pervinca). Las pestañas se cambian también con ← →.
 
 #### 4.1b Diálogo «Historial de la …»
 
@@ -665,6 +787,14 @@ Solo existe si la sede tiene un caso de «rinde más que su espacio». En el eje
 
 ---
 
+### 4.5 `#s/X/planogramas/K/guia`: Guía de armado, para imprimir **[C-9]** (ronda 12)
+
+**Quién la ve:** administración (la hoja es para quien monta: no lleva precios).
+
+- «Imprimir» y «Mandar la guía» (aviso: le llega a quien monta, con su enlace).
+- La hoja: logo, supermercado y sede, la cara con su código, versión y desde cuándo rige; «Cómo debe quedar» (el dibujo numerado y la lista con los frentes por entrepaño); «Dónde queda» (el plano chico, marcada); **«¿No se pudo armar?»**: «Abre el enlace de esta tarea y toca «No se pudo». Elige el motivo: le llega a quien administra», con «Abrir el enlace de la tarea» (`#t/p7q2-ejemplo` → §7.8 y §7.9).
+- «← Planogramas» o **Esc**.
+
 ## 5. Panel de planogramas
 
 ### 5.1 `#s/X/planogramas/panel`: Panel de planogramas
@@ -683,7 +813,7 @@ Solo existe si la sede tiene un caso de «rinde más que su espacio». En el eje
 **Qué se puede hacer:**
 
 - **Cabecera.** La frase que suma: «En EJEMPLO, 8 caras llevan planograma: 5 te tocan a ti, 2 esperan a otros y 1 va bien.» Tiene «Exportar CSV».
-- **«También»:** solo sale si hay un aviso que no es de una cara.
+- **Pastillas (ronda 11), debajo del subtítulo:** las mismas reglas que en §3.1. En la sede de ejemplo sale solo «2 datos por corregir · Revisar», que lleva a §5.2. Si hubiera un aviso que no es de una cara, saldría «N avisos · Ver» con su diálogo.
 - **El tablero «¿Cómo van tus planogramas?», en tres columnas:**
 
   **«Te toca a ti»** (todas las tarjetas): cada tarjeta lleva su botón.
@@ -712,9 +842,20 @@ Solo existe si la sede tiene un caso de «rinde más que su espacio». En el eje
   - La guía contra la foto de Marta.
   - Con foto por revisar: el motivo, **«Armado bien»** y **«Hay que corregir»**. Los dos dan aviso y se pueden deshacer en «Hecho hoy».
   - Las alertas de «Hay que corregir» y «sin armar».
-  - Chips «También», que llevan a `?c=K#armado`.
+  - Chips «También:», que llevan a `?c=K#armado` (es parte de «Revisar el armado», no el bloque que se quitó).
 - **«Sugerencias de reparto por revisar»:** «Revisar» lleva a `planogramas/K/sugerir`.
 - Sin caras, la pantalla queda vacía y ofrece «Diseñar el plano».
+
+### 5.2 `#s/X/planogramas/panel/corregir`: Datos por corregir de planogramas (ronda 11, **propuesta**)
+
+**Quién lo ve:** administración. La misma página que §3.7, con sus casos. Los dos casos son una propuesta para que el dueño diga si van:
+
+| Caso | Botones |
+|---|---|
+| «Producto que el ERP ya no trae» («Té frío 500 ml (ejemplo)» en la Góndola 9 · lado A) | «Quitarlo del borrador» · «Dejarlo» |
+| «Planograma de una cara que ya no lleva planograma» (NEV-05, se desmarcó en Diseñar el plano) | «Retirar el planograma» · «Volver a marcarla» (→ `#s/X/diseno`) |
+
+«← Panel de planogramas» o **Esc** vuelven al panel.
 
 ---
 
@@ -759,6 +900,16 @@ Solo existe si la sede tiene un caso de «rinde más que su espacio». En el eje
   - «Empezar copiando el plano de EJEMPLO», que lleva a `?copia=1`.
 - **Viniste desde Nuevo planograma** (`?para=plan`): un aviso arriba y las caras del tipo resaltadas. «Volver a Nuevo planograma» lleva a `planogramas/nuevo[?tipo=T]`.
 
+- **[C-3, C-7] Ronda 12:**
+  - En la cabecera, un «⋯» «Más acciones: Diseñar el plano»: «Revisar el plano» (§6.3), «Ordenar los códigos» (§6.4), «Tus muebles a medida» (§6.5) y «Atajos de teclado» (diálogo §6.1b).
+  - En el catálogo, junto a «Tus muebles a medida», «Ver todos» (§6.5).
+  - En el panel del mueble, el campo **«Cómo le dicen aquí»** («la punta de los dulces»): como lo llaman en la tienda; el código no cambia.
+  - Bajo el plano, «Atajos de teclado». Con un mueble elegido y fuera de los campos: **Ctrl Z** deshace, **Ctrl D** duplica, **R** rota, **Supr** elimina (pregunta antes) y **?** abre los atajos.
+
+#### 6.1b Diálogo «Atajos de teclado» **[C-3]**
+
+Ctrl Z, Ctrl Y, Ctrl D, R, flechas (10 cm), Mayús y flechas (50 cm), Supr y ?, cada uno con lo que hace. «Cerrar» o **Esc**.
+
 #### 6.1a Diálogo «¿Eliminar la …?»
 
 - «Cancelar» o **Esc** cierran.
@@ -785,6 +936,33 @@ Solo existe si la sede tiene un caso de «rinde más que su espacio». En el eje
 | «← Diseñar el plano» | `diseno` |
 
 ---
+
+- **[C-7]** `?paso=2&editar=ID` abre el asistente para **editar** un mueble a medida («Editar» de §6.5 y §6.6).
+
+### 6.3 `#s/X/diseno/revisar[?h=N]`: Revisar el plano **[C-3]** (ronda 12)
+
+- «19 muebles · 4 pasillos en EJEMPLO» y «Volver a revisar».
+- Los hallazgos, con los textos de la app de hoy: primero lo que rompe («2 cosas rompen algo aguas abajo.»), después los avisos. Cada uno: «Rompe algo» o «Aviso», qué es («Código repetido», «Muebles encimados», «Pasillo angosto»), el texto («PUN-08 lo llevan 2 muebles — …», «ISL-01 y GON-11 se montan 0,12 m²», «Entre los pasillos 3 y 4 quedan 0,85 m — no pasa un carrito»), «Marcar en el plano» (los marca en el plano de la derecha) y «Cambiar el código» o «Ver en el plano» (§6.1). **En EJEMPLO los tres son inventados** («(ejemplo)»); en otra sede sale la cuenta de verdad: «El plano está limpio: sin dos muebles llamados igual, sin muebles encimados y con pasillos por donde se puede caminar.»
+- «← Diseñar el plano» o **Esc**.
+
+### 6.4 `#s/X/diseno/ordenar[?entiendo=1]`: Ordenar los códigos **[C-3]** (ronda 12)
+
+- «Previo: no se escribió nada todavía. 9 muebles cambian de código y 10 quedan igual.» «Imprimir el informe» (es lo que se camina en la tienda) y «Volver a calcular».
+- «Cambian de nombre»: tabla Hoy → Pasa a ser, con dónde está cada uno, y «Quedan igual: N» plegado. El nuevo orden sigue el recorrido: por tipo, de izquierda a derecha y de arriba abajo.
+- «Antes de cambiarlos»: el plano chico con los que cambian marcados; **«Qué cambia»** y **«Qué no cambia solo»** (textos de la app de hoy: letreros, guías impresas y correos que ya salieron siguen con el código de antes).
+- «Entiendo: no se deshace, no hay un botón para volver a los códigos de antes.» **«Sí, cambiar 9 códigos» no sirve hasta marcarlo.** Después: vuelve a Diseñar el plano con un aviso.
+
+### 6.5 `#s/X/diseno/medida[?retirados=1]`: Tus muebles a medida **[C-7]** (ronda 12)
+
+- «Los que creaste para Supermercado Ejemplo. Sirven en todas las sedes.» y «Crear un mueble a medida» (§6.2).
+- Cada uno: su planta, nombre (lleva a §6.6), medidas, por dentro, cómo se vende y cuántos hay colocados; «Editar» (`diseno/nuevo?paso=2&editar=ID`) y «Retirar…».
+- Plegado **«Retirados: N»**, cada uno con «Retirado el …» y «Reactivar» (aviso).
+- Diálogo «¿Retirar «…»?» (texto de la app de hoy): deja de ofrecerse en el catálogo del plano; los ya colocados siguen igual, con sus medidas y su tarifa; se reactiva desde «Retirados». «Dejarlo así» o «Retirar» → aviso con «Deshacer».
+
+### 6.6 `#s/X/diseno/medida/ID`: Ficha técnica **[C-7]** (ronda 12)
+
+- Título, código, «A medida» o «Retirado»; «Editar» y «Retirar…» (o «Reactivar»).
+- «Ficha técnica»: Parte de, Medidas, Por dentro («3 niveles · con forro»), Cómo se vende, **De dónde salen las medidas** («Las medí en la tienda» / «Ficha del fabricante» / «Un catálogo o listado», con su nota; la «i» dice qué pide cada una) y En los planos (cuántos colocados). Al lado, el dibujo con sus medidas.
 
 ## 7. Quien monta (en el celular; nunca ve plata)
 
@@ -854,10 +1032,11 @@ La sede de quien monta es EJEMPLO. Abajo, una barra con tres secciones:
 
 **Qué se puede hacer:**
 
+- **[C-8]** Arriba, dos segmentos: «Un proveedor quiere un espacio» (este) y «El plano no coincide» (§7.10).
 - Elegir el espacio en la lista y escribir quién lo quiere y una nota.
 - **«Enviar el aviso»** lleva a `#monta/aviso/enviado`.
 
-En administración, el aviso aparece en el Panel de ventas, en «También».
+En administración, el aviso aparece en el Panel de ventas, en la pastilla «1 aviso de quien monta · Ver» (§3.1a).
 
 ### 7.6 `#monta/aviso/enviado`: Aviso enviado
 
@@ -894,6 +1073,21 @@ En administración, el aviso aparece en el Panel de ventas, en «También».
 - «Volver a la tarea».
 
 ---
+
+### 7.10 `#monta/aviso?tipo=plano` → `/enviado?tipo=plano`: «El plano no coincide con la tienda» **[C-8]** (ronda 12)
+
+**Quién la ve:** quien monta.
+
+- «Tú avisas; el plano lo cambia quien administra.»
+- «¿Qué pasa?»: Hay un mueble que el plano no tiene · Un mueble del plano ya no está · Un mueble está en otro lugar · El código pegado no es el del plano. «¿Cerca de qué?» (lista), nota, «Tomar una foto (opcional)» y «Enviar el aviso».
+- Enviado: «Le llegó a quien administra, en «Datos por corregir» de su Panel de ventas.» (§3.7).
+
+### 7.11 Sin señal **[C-12]** (ronda 12; en el prototipo, `#monta?senal=0`, y `?senal=1` la devuelve)
+
+- En la barra de arriba, «Sin conexión» con su ícono. En «Hoy», la alerta: «Sin señal. Puedes seguir: las fotos se guardan en el teléfono y se mandan solas al volver la señal.»
+- «Tomar la foto» → **«Guardada en el teléfono»**: «Se manda sola al volver la señal. Mientras, queda en «Enviadas» como «Sin mandar».»
+- «Enviadas»: arriba, «1 foto sin mandar», y la tarjeta con la marca «Sin mandar» y «Guardada en el teléfono a las …».
+- Al volver la señal: aviso «Volvió la señal: se mandó 1 foto.» Por el enlace sin cuenta (§7.8) no se guarda nada en el teléfono.
 
 ## 8. Proveedor (con su enlace; solo ve lo suyo)
 
@@ -936,6 +1130,7 @@ En administración, el aviso aparece en el Panel de ventas, en «También».
 
 - `#mapa`, la ruta por defecto: «RECABRA, prototipo 3: 23 pantallas». Cada caja abre su pantalla. (Las pantallas de la ronda 10 no tienen caja propia en ese mapa: están en este documento.)
 - La barra gris «Prototipo 3 de RECABRA. Ver como: Dueña · Administración · Quien monta · Proveedor · Mapa».
+- `?chat=1` enciende el chat de servicio al cliente (ronda 12) y `?senal=0` le quita la señal a quien monta.
 - `?demo=…` en la venta, `?simular=…` en el panel, `?como=…` en cualquier ruta, `?cuenta=pendiente|lectura|suspendida|aldia` (el estado de la cuenta) y `?politica=datos|terminos` (el diálogo de aceptación).
 
 ## 11. Lo que quedó sin botón en la ronda 9: resuelto en la ronda 10
@@ -948,7 +1143,7 @@ Las cuatro acciones que no tenían dónde tocarse viven ahora en el menú «⋯�
 |---|---|---|
 | I-1 | Entrada y legal | `#ingresar`, `#ingresar/registro` → `#inicio?bienvenida=1`; diálogo `?politica=` (§1.6). La portada, las páginas públicas y los precios no se tocan. |
 | I-2 | Pagar el plan y la cuenta | Configuración › Plan y cuenta, pago en línea (§1.5), agregar una sede pagada (§1.1a), franja de pago pendiente o solo lectura (§0), cuenta suspendida (§1.6). |
-| I-3 | Contratos por % de las ventas | Panel › Te toca a ti «Anotar las ventas», ficha › Cortes, diálogo §3.2b. |
+| I-3 | Contratos por % de las ventas | Panel › Te toca a ti «Anotar las ventas», ficha › pestaña «Cobro», diálogo §3.2b. |
 | I-4 | Editar, reenviar y cancelar | Ficha (§3.2), menú «⋯», asistente en modo editar (§2.2), diálogo §3.2a. Por contrato o por mueble. |
 | I-5 | Darle 7 días más; caducidad | Menú «⋯» de la tarjeta del apartado y ficha (§3.2). |
 | I-6 | Privacidad y datos | Configuración › Datos y seguridad (solo el dueño). |
@@ -956,7 +1151,40 @@ Las cuatro acciones que no tenían dónde tocarse viven ahora en el menú «⋯�
 | I-8 | «No se pudo» | Tarea de quien monta (§7.2, §7.9) → panel «Resolver» (§3.1 y §5.1). |
 | I-9 | Repartir una cara; tramos y entrepaños | Venta 2 › «Por tramos» y «Por entrepaños» (§2.2); ficha › «Dónde va en la cara»; Te toca a ti «Ubicarla en la cara». |
 | I-10 | Cargar contratos de una planilla | Panel › «Cargar de una planilla» (§3.6); Configuración inicial del recién registrado. |
-| I-11 | Datos que no cuadran | Panel › «También» › «Datos por corregir (N)» (§3.1). |
+| I-11 | Datos que no cuadran | Panel › pastilla «N datos por corregir · Revisar» → página §3.7 (y §5.2 en planogramas). |
 | I-12 | Tarifas de verdad, por sede | Configuración › Tarifas (§1.4). |
 | I-13 | API del ERP y Siesa | Configuración › Conexiones (§1.4). |
 | I-14 | Papeles, invitar, desactivar, revocar | Configuración › Equipo (§1.4); dueño frente a administración en toda Configuración. La consola de RECABRA queda fuera. |
+
+## 13. Ronda 11: el panel más limpio
+
+| Antes (ronda 10) | Ahora (ronda 11) |
+|---|---|
+| Ficha del contrato: cajón desde la derecha, `?contrato=ID` | Página propia, `/vender/panel/contrato/ID?tab=…` (§3.2); el enlace viejo lleva aquí |
+| «Cargar de una planilla»: cajón, `?planilla=1` | Página propia, `/vender/panel/planilla` (§3.6) |
+| Bloque «También, fuera de las columnas» | Pastillas bajo el subtítulo (§3.1, §5.1) |
+| Aviso de quien monta con su «⋯» en el bloque | Pastilla → diálogo centrado §3.1a («Venderla», «Descartar») |
+| «Datos por corregir (N)» dentro del bloque | Pastilla → página §3.7; en planogramas, §5.2 (propuesta) |
+| «Galletas vende más…» repetido en el bloque | Solo en «Rinde más que su espacio» |
+| Fila aparte «No se suman 3 muebles…» bajo el total | «· 3 no se suman» en la misma fila, con la «i» |
+| Textos de ayuda en párrafos (tablero, ficha, raya de fechas, correos de ejemplo) | En una «i» |
+
+Ninguna cuenta cambió: las columnas, las insignias y el Inicio dan lo mismo que en la ronda 10 (`tools/cuadre.js`).
+
+## 14. Ronda 12: dónde quedó cada cosa que conviene
+
+| C-n | Qué es | Dónde quedó |
+|---|---|---|
+| C-1 | Servicio al cliente con adjuntos | Burbuja abajo a la derecha, solo si RECABRA la enciende (§0) → diálogo §1.7. |
+| C-2 | «Ofrecérsela a otro» | Ya estaba (ronda 10): menú «⋯» de la tarjeta y de la ficha. |
+| C-3 | Cuidar el plano | Diseñar › «⋯»: Revisar el plano (§6.3), Ordenar los códigos (§6.4); «Cómo le dicen aquí» y los atajos (§6.1, §6.1b). «Descartar» el aviso ya estaba (§3.1a). |
+| C-4 | Historial y línea de tiempo del mueble | Panel › «Terminados y cancelados» → §3.8, con Excel; Vender › mueble ocupado → ficha del espacio §2.5. |
+| C-5 | «Cuándo se libera» y la línea de la sede | La escalera A·4 en Venta › Qué y cuándo (§2.2); Vender › «Línea de tiempo» → §2.4 con «Contratar estas fechas». |
+| C-6 | El 3D de venta completo | Visor: «Probar su producto», «Antes y después», «Recorrer la tienda», «Bajar la lámina» (§2.3). Primera persona: decide el dueño. |
+| C-7 | Muebles a medida | §6.5 y §6.6: editar, retirar, reactivar y la ficha técnica. |
+| C-8 | Archivos y «No coincide» | Ficha del contrato › «Archivos» (§3.2) y ficha del espacio (§2.5); quien monta › Avisar › «El plano no coincide» (§7.10) → Datos por corregir (§3.7). |
+| C-9 | Planograma | «⋯» de la cara: retirar el publicado (§4.1c), quién publica (Equipo); «Escribir a mano» (§4.1a); guía para imprimir con «¿No se pudo armar?» (§4.5). |
+| C-10 | Metas y «Quién paga» | **Fuera, por decisión del dueño.** |
+| C-11 | Temporadas, nombres, sedes y papelera | Configuración › Tarifas y Ajustes (§1.4); Inicio › «⋯» de cada sede (§1.1). |
+| C-12 | Montar sin internet | §7.11: «Sin conexión», «Guardada en el teléfono» y «Sin mandar». |
+| C-13 | El buscador con acciones | Grupo «Acciones», con sinónimos y nombres viejos (§1.2). |
