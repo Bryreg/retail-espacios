@@ -4,7 +4,13 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-22: **la etapa 1 del rediseño, «la estructura», está programada detrás
+Última actualización: 2026-12-22 (segunda): **la etapa 2 del rediseño, el sistema de diseño de
+`tokens.md` en toda la app, también detrás de «Probar el diseño nuevo»**: IBM Plex Sans con 7 medidas
+de letra, botones de 32, 40 y 48, los cuatro estados con su color y su forma, sin ámbar ni sombras en
+lo apoyado. Apagado, cada pantalla se ve igual que antes, píxel por píxel. Ver *El rediseño, etapa 2:
+el sistema de diseño (2026-12-22)* en «Qué está hecho».
+
+Antes, ese mismo día: **la etapa 1 del rediseño, «la estructura», está programada detrás
 del interruptor «Probar el diseño nuevo»** (menú del avatar, por navegador, apagado por defecto). Con
 el interruptor encendido la app abre en «Tus sedes» (una fila por sede con la miniatura de su plano y
 sus números de hoy) y adentro de cada sede hay cinco pestañas en tres grupos, con las pantallas de hoy
@@ -767,9 +773,10 @@ interruptor «Probar el diseño nuevo»** del menú del avatar: el dueño la pru
 cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño, etapa 1: la estructura
 (2026-12-22)*, en «Qué está hecho».
 
-- **Lo que sigue** (spec › sección 7): la etapa 2, «que todo diga lo mismo» (el sistema de diseño de
-  `tokens.md` en toda la app, palabras de tienda); después Vender, los dos paneles en columnas, los
-  planogramas y lo demás. Cada una con su dibujo aprobado antes de programar.
+- **Lo que sigue** (spec › sección 7): la etapa 2 (el sistema de diseño en toda la app) ya está,
+  detrás del mismo interruptor (*El rediseño, etapa 2*). Falta lo de palabras de tienda (U2) y, después,
+  Vender, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
+  antes de programar.
 - **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
   dibujo*): son cosas de las etapas que siguen, no arreglos pendientes de ésta.
 - **Encenderlo para todos** es decisión del dueño: hoy es un interruptor por navegador; quitarlo es
@@ -2272,6 +2279,102 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El rediseño, etapa 2: el sistema de diseño (2026-12-22)
+
+`tokens.md` del dibujo aprobado en **todas las pantallas de adentro**, sin cambiar qué hacen ni dónde
+están, y **sólo con «Probar el diseño nuevo» encendido**. La portada, las páginas públicas, la consola
+de la plataforma, el enlace de montaje y la guía por correo no cambian (no montan el armazón).
+
+**Cómo está armado.** El armazón (`Dashboard.tsx`) pone `data-diseno="nuevo"` en `<html>` **al
+dibujar** (los planos eligen colores en su primer dibujo) y lo quita al desmontarse. Encender o apagar
+el interruptor **recarga la página**. Todo lo nuevo cuelga de esa marca, así que apagado no aplica
+nada (`probar-diseno` falla si una regla de las dos capas no cuelga de ella). Son dos capas:
+
+- `src/diseno.css`, a mano:
+  - los **tokens de la app** (`tema.css`) con los valores de `tokens.md`: la letra (IBM Plex Sans, la
+    de la etapa 1, también en lugar de la monoespaciada), las 7 medidas (`--t-3xs`…`--t-xl` a
+    12/12/13/14/14/16/20/32; el rótulo del plano, `--lbl-px`, a 12), los radios (4, 8, 12), las
+    sombras (`--sh-1` y `--shadow-sm` en `none`; quedan las de las capas), los neutros y **los cuatro
+    estados** (libre #047857, vendido #B42318, en parte #DD6B20 con texto #9A4A0F, apartado #1D6FD8);
+  - la acción principal en tinta y el foco en tinta;
+  - los colores de producto sin el ocre ni el naranja de «en parte»;
+  - los botones (32, 40 y 48, radio 8, presionado, desactivado y cargando), las tablas (filas de 40,
+    encabezado de 12, cifras tabulares) y el foco (2 px, separado 2 px).
+  Como casi toda la app lee esos tokens, con esto cambia casi todo.
+- `src/diseno-generado.css`, que **escribe `scripts/generar-diseno.mjs`** leyendo el CSS y los `.tsx`
+  (no se edita a mano; `probar-diseno` falla si no está al día). Toma lo escrito fuera de la escala y lo
+  lleva a ella:
+  - las letras en px de las reglas y de los `fontSize` en línea (por `[style*="font-size: …px"]`);
+  - las alturas de botón (las de las reglas de botones y las escritas en línea en un `<button>`);
+  - las sombras de elevación en lo que no es una capa;
+  - las mayúsculas espaciadas;
+  - los ámbar, oro y ocre (a la familia de «vendido en parte», según qué tan claros son);
+  - los enlaces de acción, que pasan del azul a la tinta y por eso van subrayados.
+
+**Lo que pinta con hex y no con tokens** pregunta por la marca (`src/disenoActivo.ts`):
+
+- el plano isométrico (`colorEstado` y `rangeTop` de `DashboardView`);
+- el 3D (`STATUS_COLORS`, `COLOR_EN_PARTE`);
+- la hoja de la guía (`PAPEL`).
+
+**La forma de cada estado** (tokens.md: nunca sólo el color) se dibuja encima del color:
+
+- vendido: trama diagonal;
+- apartado: contorno de guiones;
+- vendido en parte: relleno a medias.
+
+Va en el plano isométrico (`formaDelColor`, `mitadDeLaTapa`), en el plano 2D (`formaDelEstado2D`) y en
+la clave del plano (`.clave i[data-forma]`).
+
+**El tema oscuro** no está en el dibujo (D-2, sin decidir). Con el diseño nuevo sigue andando con los
+neutros de la app: sólo cambia lo que el sistema prohíbe (el ámbar pasa a naranja #FB923C y el anillo
+amarillo a claro). No es un diseño oscuro hecho a propósito.
+
+**Medido a 1440 en las pantallas de cada pestaña** (Tus sedes, Panel de ventas › Hoy, Indicadores,
+Contratos, Caras, Montajes, Plano 2D, Mis muebles, Planes y precio y Ajustes), con el interruptor
+encendido:
+
+| | Antes (etapa 1) | Después |
+|---|---|---|
+| Medidas de letra en pantalla | 17 (10; 10,5; 11,5; 12; 12,5; 13; 13,5; 14; 15; 16; 17,5; 20; 21; 22; 26; 30 y 32) | 7: 12, 13, 14, 16, 20, 24 y 32 |
+| Alturas de botón (hasta 56) | 11 (21, 26, 28, 30, 32, 34, 36, 39, 40, 43 y 46) | 3: 32, 40 y 48 |
+| Elementos en ámbar, oro u ocre | 75 | 0 |
+
+**Apagado, igual que antes**: capturas de las mismas diez pantallas, con el armazón de la etapa 1
+contra éste, dan **0 píxeles distintos** en nueve. En el Plano dan 3, del punto del guardado, que
+cambia con el momento de la captura.
+
+**Cómo se prueba.**
+
+- `npm run probar:diseno` (9 pruebas): que todo cuelgue de la marca, que el generado esté al día, la
+  escala, los estados, que no haya ámbar y las formas.
+- `e2e/sistema-de-diseno.e2e.ts`. Con el interruptor encendido, en cada pestaña y en Ajustes, mide la
+  letra en las 7 medidas y nunca menor de 12, los botones en 32/40/48, que no haya ámbar y que axe no
+  encuentre fallas serias (el contraste va adentro). Comprueba que nada se desborde a 1024, 1920 y 390,
+  y que con el interruptor apagado la marca no se ponga, ni siquiera en la portada.
+
+Se ajustaron estas pruebas:
+
+- `probar-comercial`: el 2D sigue pintando con `STATUS_FILL[pintadoDe(…)]`;
+- `probar-vender`: la trama del plano es un `<path>`, no un `<rect>`;
+- `probar-estructura`: el interruptor ahora recarga la página.
+
+#### Lo que no cerró
+
+- **Las letras de los SVG** (rótulos del plano, la escalera «Cuándo se libera», los ejes) siguen con
+  su tamaño en unidades del dibujo: se escalan con el plano y su ancho está medido para que no choquen.
+  Lo de 12 px se mide en el HTML. Las versalitas escritas como texto en mayúsculas dentro de los SVG
+  («ESCOLAR», «PUN · PUNTA DE GÓNDOLA») tampoco cambian.
+- **Los 48 px del celular** van sólo en el botón principal de cada pantalla, no en todos los botones.
+- **La forma de los estados** va en los dos planos y en la clave; las muestras de los filtros del plano
+  2D y el 3D siguen sólo con color y palabra.
+- **Textos que nombran el color viejo**: Ajustes › Metas dice «la cifra se ve en ámbar», y ahora se ve
+  naranja. No se cambió ningún texto.
+- **Las tarjetas que se tocan** (las de Indicadores, Caras y el menú de Ajustes, de más de 56 px) no
+  son botones de una línea: no se llevan a 32, 40 ni 48.
+- Las pantallas que no se midieron una por una (fichas abiertas, ventanas de Contratos, Montajes y la
+  distribución en 3D) toman los mismos tokens y reglas, pero no están en la prueba.
 
 ### El rediseño, etapa 1: la estructura (2026-12-22)
 

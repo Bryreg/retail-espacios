@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { disenoNuevoActivo } from "../../disenoActivo";
 import { ArrowRight, Check, Info, Maximize2, Minus, Plus, Printer, Ruler, X } from "lucide-react";
 import type { Guia } from "../../api/guia";
 import type { ColorDeDestino } from "../../api/planogramas";
@@ -28,7 +29,12 @@ import "./guia.css";
  */
 
 /** Los colores de los destinos en papel (los del tema claro, fijos). */
-export const PAPEL: Record<ColorDeDestino, { c: string; s: string }> = {
+export const PAPEL: Record<ColorDeDestino, { c: string; s: string }> = disenoNuevoActivo() ? {
+  // El sistema de diseño de la etapa 2: los de producto de `tokens.md`, sin el
+  // ocre ni el naranja de «vendido en parte» (`diseno.css`, `--destino-*`).
+  d1: { c: "#6D28D9", s: "#E8DFFA" }, d2: { c: "#0891B2", s: "#D5EEF4" }, d3: { c: "#86198F", s: "#F1DCF3" },
+  d4: { c: "#5B6BB0", s: "#E2E5F3" }, d5: { c: "#1A67C2", s: "#DCE8F7" }, d6: { c: "#A4338F", s: "#F4DFEF" },
+} : {
   d1: { c: "#1A67C2", s: "#DCE8F7" }, d2: { c: "#C2410C", s: "#F8E3D8" }, d3: { c: "#6D28D9", s: "#E8DFFA" },
   d4: { c: "#A4338F", s: "#F4DFEF" }, d5: { c: "#0E7490", s: "#D6EEF3" }, d6: { c: "#8A5A14", s: "#F1E6D3" },
 };

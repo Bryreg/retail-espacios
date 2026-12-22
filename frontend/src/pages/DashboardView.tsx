@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
   AlertTriangle,
@@ -222,6 +222,7 @@ import {
   vecinosDelAviso, type Aviso, type Chincheta, type GrupoDeRevision,
 } from "../components/Supervisar/paraRevisar";
 import { DondeEsta } from "../components/Supervisar/DondeEsta";
+import { disenoNuevoActivo } from "../disenoActivo";
 import { contarEstados, ordenarAvisos, type CaraDeHoy, type CuentaDeSede } from "../utils/resumenDeSede";
 import { EncabezadoDeSeccion, Mira, PestanasDeRevision, SelectorDePlata } from "../components/Supervisar/piezas";
 import {
@@ -951,8 +952,41 @@ const ESTADO_OSCURO: Record<DisplayStatus, string> = {
   maintenance: "#33414F",
 };
 
+/** El sistema de diseño de la etapa 2 (`tokens.md`): los cuatro estados, sin
+ *  ámbar. En oscuro sólo cambia el naranja (el dibujo es claro). */
+const ESTADO_DISENO: Record<DisplayStatus, string> = {
+  free: "#047857", committed: "#047857", active: "#B42318", expiring: "#DD6B20",
+  expired: "#B42318", no_contract: "#B42318", reserved: "#1D6FD8", maintenance: "#AAB3BE",
+};
+
+/** Qué FORMA lleva el color de una tapa (sistema de diseño, etapa 2): la
+ *  trama de lo vendido, el contorno de lo apartado o el relleno a medias de lo
+ *  vendido en parte. Sale del mismo color con que se pinta, así no hay otra
+ *  regla. */
+function formaDelColor(color: string): "vendido" | "apartado" | "parte" | null {
+  const c = color.toUpperCase();
+  if (c === "#B42318" || c === "#F4544E") return "vendido";
+  if (c === "#1D6FD8" || c === "#7FAEFF") return "apartado";
+  if (c === "#DD6B20" || c === "#FB923C") return "parte";
+  return null;
+}
+
+/** La mitad de una tapa (cuatro esquinas «x,y x,y x,y x,y»), cortada a lo
+ *  largo de su lado más largo. */
+function mitadDeLaTapa(puntos: string): string {
+  const p = puntos.trim().split(/\s+/).map((q) => q.split(",").map(Number) as [number, number]);
+  if (p.length !== 4) return puntos;
+  const d = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const m = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const q = d(p[0], p[1]) >= d(p[1], p[2])
+    ? [p[0], m(p[0], p[1]), m(p[3], p[2]), p[3]]
+    : [p[0], p[1], m(p[1], p[2]), m(p[0], p[3])];
+  return q.map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join(" ");
+}
+
 function colorEstado(): Record<DisplayStatus, string> {
-  return temaActual() === "oscuro" ? ESTADO_OSCURO : ESTADO_CLARO;
+  if (temaActual() === "oscuro") return disenoNuevoActivo() ? { ...ESTADO_OSCURO, expiring: "#FB923C" } : ESTADO_OSCURO;
+  return disenoNuevoActivo() ? ESTADO_DISENO : ESTADO_CLARO;
 }
 
 /** Colours for the "available for this period" reading, which answers a
@@ -981,8 +1015,15 @@ const RANGE_TOP_OSCURO: Record<RangeAvailability, string> = {
   tomado:  "#F4544E",
 };
 
+const RANGE_TOP_DISENO: Record<RangeAvailability, string> = {
+  libre: "#047857",
+  parcial: "#DD6B20",
+  tomado: "#B42318",
+};
+
 function rangeTop(): Record<RangeAvailability, string> {
-  return temaActual() === "oscuro" ? RANGE_TOP_OSCURO : RANGE_TOP_CLARO;
+  if (temaActual() === "oscuro") return disenoNuevoActivo() ? { ...RANGE_TOP_OSCURO, parcial: "#FB923C" } : RANGE_TOP_OSCURO;
+  return disenoNuevoActivo() ? RANGE_TOP_DISENO : RANGE_TOP_CLARO;
 }
 
 const RANGE_LABEL: Record<RangeAvailability, string> = {
@@ -1263,6 +1304,9 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
      dependencia, tocar el sol/luna deja el plano con la terna del modo viejo
      hasta recargar (verificador, Fase 10). */
   const [tema] = useTema();
+  /** Con el sistema de diseño de la etapa 2, la forma de cada estado. */
+  const conForma = disenoNuevoActivo();
+  const tramaIso = `trama-iso-${useId().replace(/:/g, "")}`;
 
   const [vista, setVista] = useState<Vista>(VISTA_INICIAL);
   /** La orientación pedida. Durante un arrastre va un cuadro adelante del
@@ -2294,6 +2338,13 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
         style={{ width: "100%", height: "100%", display: "block", touchAction: "none" }}
         onClick={() => onSelect(null)}
       >
+        {conForma && (
+          <defs>
+            <pattern id={tramaIso} width={6 * UNIDAD_ISO} height={6 * UNIDAD_ISO} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <path d={`M0 0H${(2.4 * UNIDAD_ISO).toFixed(4)}V${(6 * UNIDAD_ISO).toFixed(4)}H0Z`} fill="#FFFFFF" fillOpacity={0.55} />
+            </pattern>
+          </defs>
+        )}
         <g ref={escenaRef} className="iso-escena" data-foco="0">
         {/* Ground */}
         <polygon
@@ -2376,6 +2427,17 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
                   strokeLinejoin="round"
                 />
               ))}
+              {/* El sistema de diseño (etapa 2): cada estado con su FORMA, no
+                  sólo su color (tokens.md): vendido con trama diagonal,
+                  apartado con contorno de guiones, vendido en parte relleno a
+                  medias. Encima de la tapa y sin tomar el toque. */}
+              {conForma && topHalves.map((th, i) => {
+                const forma = formaDelColor(th.color);
+                if (!forma) return null;
+                if (forma === "vendido") return <polygon key={`f${i}`} points={th.points} fill={`url(#${tramaIso})`} pointerEvents="none" data-forma="vendido" />;
+                if (forma === "apartado") return <polygon key={`f${i}`} points={th.points} fill="#FFFFFF" fillOpacity={0.6} stroke={th.color} strokeWidth={TRAZO.filtro} strokeDasharray={`${(5 * UNIDAD_ISO).toFixed(3)} ${(3 * UNIDAD_ISO).toFixed(3)}`} pointerEvents="none" data-forma="apartado" />;
+                return <polygon key={`f${i}`} points={mitadDeLaTapa(th.points)} fill="#FFFFFF" fillOpacity={0.62} pointerEvents="none" data-forma="parte" />;
+              })}
               {/* Match highlight — accent glow + outline */}
               {match !== null && matched && !selected && (
                 <>
@@ -2575,7 +2637,7 @@ function MapLegend({
     <div className="clave">
       {items.map((o) => (
         <span key={o.l} title={o.t}>
-          <i style={{ background: o.c, borderColor: o.b }} />
+          <i style={{ background: o.c, borderColor: o.b }} data-forma={formaDelColor(o.c) ?? undefined} />
           {o.l}
           {o.n !== undefined && <b>{o.n}</b>}
         </span>
