@@ -1512,7 +1512,9 @@ prueba("la pastilla roja es la suma de los tres grupos, y cada aviso de cada sec
   // la pestaña «Supervisar», ahora es la de «Indicadores». En Vender esta
   // pantalla no la manda (no pide todo lo que se cuenta): la manda la copia
   // que no dibuja (`CuentaDePendientes`), así Contratos lleva el mismo número.
-  assert.match(t, /const mandaLaCuenta = modoEfectivo === "supervisar";\s*useEffect\(\(\) => \{\s*if \(mandaLaCuenta\) useArmazon\.getState\(\)\.setCuentaPendientes\(attentionCount\);/);
+  // `&& !sedeFija`: la cuenta de OTRA sede para «Tus sedes» (diseño nuevo,
+  // etapa 1) no manda la pastilla de la sede elegida.
+  assert.match(t, /const mandaLaCuenta = modoEfectivo === "supervisar" && !sedeFija;\s*useEffect\(\(\) => \{\s*if \(mandaLaCuenta\) useArmazon\.getState\(\)\.setCuentaPendientes\(attentionCount\);/);
   assert.match(t, /const grupoDeRevision: GrupoDeRevision = grupoElegido \?\? grupoParaAbrir\(cuentasDeRevision\);/, "no abre en «Hoy» o en «30 días»");
   assert.match(t, /<PestanasDeRevision cuentas=\{cuentasDeRevision\} grupo=\{grupoDeRevision\}/, "las pestañas no dicen las cuentas de los grupos");
   // Cada lista que se cuenta se dibuja, y en UN solo grupo.

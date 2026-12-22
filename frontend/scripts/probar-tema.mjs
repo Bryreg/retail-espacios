@@ -234,7 +234,13 @@ prueba("src/ no estrena orígenes externos: sin @import, sin url(http…), sin @
       const css = t;
       if (/@import\s+(url\()?["']?https?:/.test(css)) sucios.push(`${p}: @import remoto`);
       if (/url\(\s*["']?https?:/.test(css)) sucios.push(`${p}: url(http…)`);
-      if (/@font-face/.test(css)) sucios.push(`${p}: @font-face (fuente empaquetada sin revisar la CSP)`);
+      // La única excepción (etapa 1 del rediseño, 2026-12-22): IBM Plex Sans
+      // del diseño nuevo, empaquetada con la app (`./fuentes/*.woff2`, sale en
+      // `/assets/` del mismo origen: la CSP ya dice `font-src 'self'`). Nada de
+      // otro origen, y sólo en ese archivo.
+      const plexLocal = p === "src/components/Estructura/estructura.css"
+        && [...css.matchAll(/url\(\s*["']?([^"')]+)/g)].every((m) => /^\.\/fuentes\/ibm-plex-sans-latin-\d00-normal\.woff2$/.test(m[1]));
+      if (/@font-face/.test(css) && !plexLocal) sucios.push(`${p}: @font-face (fuente empaquetada sin revisar la CSP)`);
     }
   }
   assert.deepEqual(sucios, [], "\n         " + sucios.join("\n         "));

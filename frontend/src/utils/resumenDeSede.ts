@@ -1,0 +1,133 @@
+/**
+ * El resumen de una sede para «Tus sedes» (etapa 1 del rediseño).
+ *
+ * No inventa ninguna cuenta: cada número sale de la MISMA pantalla comercial
+ * que ya los dice adentro de la sede (`DashboardView`), montada sin dibujar
+ * para esa sede (`soloLaCuenta` + `sedeFija`). Así lo que dice la fila de una
+ * sede es lo mismo que dicen, ese mismo día, la clave del plano de
+ * Indicadores, el canon del mes del Inicio, «Por vencer» y la insignia de
+ * Pendientes. Esto es la parte pura: cómo se cuentan los estados de las caras,
+ * en qué orden van los avisos y adónde lleva cada uno. La corre
+ * `scripts/probar-estructura.mjs`.
+ */
+import { GRUPOS, grupoDelAviso, tituloDeSeccion, type Aviso, type GrupoDeRevision } from "../components/Supervisar/paraRevisar";
+
+/** Los cuatro estados del Inicio (spec U3): Libre · Vendido · Apartado ·
+ *  Vendido en parte. */
+export type EstadoDeCara = "libre" | "vendido" | "apartado" | "parte";
+
+export const ESTADOS_DEL_INICIO: readonly { id: EstadoDeCara; texto: string }[] = [
+  { id: "libre", texto: "Libre" },
+  { id: "vendido", texto: "Vendido" },
+  { id: "apartado", texto: "Apartado" },
+  { id: "parte", texto: "Vendido en parte" },
+];
+
+/** Una cara comercial HOY, como la mira Supervisar: su disponibilidad
+ *  (`comoLaVeSupervisar`) y si la toma una reserva (`tomadaPorReserva`). */
+export interface CaraDeHoy {
+  dispo: "libre" | "parcial" | "tomado";
+  reservada: boolean;
+}
+
+/**
+ * El estado de una cara para el Inicio. Es la regla de la clave del plano de
+ * Indicadores (`MapLegend` en Supervisar): lo tomado por una reserva se ve
+ * «Apartado» salvo que esté vendido en parte (ahí manda el naranja, se puede
+ * vender lo que queda: `seVeReservada`); lo demás, libre, en parte o vendido
+ * (que incluye lo fuera de venta por mantenimiento, como la clave).
+ */
+export function estadoDeLaCara(c: CaraDeHoy): EstadoDeCara {
+  if (c.dispo === "parcial") return "parte";
+  if (c.reservada) return "apartado";
+  return c.dispo === "libre" ? "libre" : "vendido";
+}
+
+export interface ConteoDeEstados {
+  total: number;
+  libre: number;
+  vendido: number;
+  apartado: number;
+  parte: number;
+  /** Por cara (`${fixtureId}-${A|B}`): lo que pinta la miniatura. */
+  porCara: Record<string, EstadoDeCara>;
+}
+
+export function contarEstados(caras: Iterable<readonly [string, CaraDeHoy]>): ConteoDeEstados {
+  const c: ConteoDeEstados = { total: 0, libre: 0, vendido: 0, apartado: 0, parte: 0, porCara: {} };
+  for (const [clave, cara] of caras) {
+    const e = estadoDeLaCara(cara);
+    c[e]++;
+    c.total++;
+    c.porCara[clave] = e;
+  }
+  return c;
+}
+
+/** Un aviso de Pendientes, para la fila de la sede: con su grupo y el código
+ *  como se lee. */
+export interface AvisoDeLaSede extends Aviso {
+  grupo: GrupoDeRevision;
+}
+
+/** Lo que una sede le cuenta a «Tus sedes». `canonAlMes` es `null` para quien
+ *  no administra: la pantalla comercial ni lo calcula (`canonDelMes`). */
+export interface CuentaDeSede {
+  sede: string;
+  estados: ConteoDeEstados;
+  canonAlMes: number | null;
+  /** Los que vencen en los próximos 30 días (`kpis.expiring`, «Por vencer»). */
+  vencen30: number;
+  /** Todo lo de Pendientes de esa sede, en el orden de la bandeja. */
+  avisos: AvisoDeLaSede[];
+}
+
+const ORDEN_DEL_GRUPO: Record<GrupoDeRevision, number> = Object.fromEntries(GRUPOS.map((g, i) => [g.id, i])) as Record<GrupoDeRevision, number>;
+
+/** Los avisos con su grupo, de lo más urgente a lo que es para corregir
+ *  (Hoy, 30 días, Corregir), y en cada grupo en el orden de la bandeja. */
+export function ordenarAvisos(avisos: readonly Aviso[]): AvisoDeLaSede[] {
+  return avisos
+    .map((a, i) => ({ a: { ...a, grupo: grupoDelAviso(a.seccion, a.dias) }, i }))
+    .sort((x, y) => ORDEN_DEL_GRUPO[x.a.grupo] - ORDEN_DEL_GRUPO[y.a.grupo] || x.i - y.i)
+    .map((x) => x.a);
+}
+
+/** Los avisos de planogramas (fase 4 de la distribución) se resuelven en
+ *  Montajes, que en el diseño nuevo es el Panel de planogramas. */
+export function esDePlanogramas(a: Pick<Aviso, "seccion">): boolean {
+  return a.seccion.startsWith("planograma_");
+}
+
+/** «Te toca a ti» de una sede: cuántos en ventas y cuántos en planogramas, y
+ *  los tres primeros. La suma es la insignia de Pendientes de esa sede. */
+export function teTocaATi(avisos: readonly AvisoDeLaSede[]): { ventas: number; planogramas: number; total: number; primeros: AvisoDeLaSede[] } {
+  const planogramas = avisos.filter(esDePlanogramas).length;
+  return { ventas: avisos.length - planogramas, planogramas, total: avisos.length, primeros: avisos.slice(0, 3) };
+}
+
+/** Qué dice un aviso: la sección, en minúscula después del panel
+ *  («En ventas: por vencer en 30 días»). */
+export function queDiceElAviso(a: AvisoDeLaSede): string {
+  const t = tituloDeSeccion(a.seccion, a.grupo);
+  return `En ${esDePlanogramas(a) ? "planogramas" : "ventas"}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`;
+}
+
+/** Plata completa, sin abreviar (spec U14): «$ 1.800.000». */
+export function pesosCompletos(n: number): string {
+  return "$ " + Math.round(n).toLocaleString("es-CO");
+}
+
+/**
+ * Lo que la fila de una sede muestra según quién mira. Quien trabaja en la
+ * tienda nunca ve plata (spec, sección 1): aunque llegara un monto, acá se
+ * descarta. Es la segunda puerta; la primera es el servidor, que se la redacta.
+ */
+export function cuentaParaMostrar(c: CuentaDeSede, esAdmin: boolean): CuentaDeSede {
+  return esAdmin ? c : { ...c, canonAlMes: null };
+}
+
+/** El ancho de cada tramo de la barra apilada, en %, en el orden del Inicio. */
+export function tramosDeLaBarra(e: ConteoDeEstados): { id: EstadoDeCara; n: number; pct: number }[] {
+  return ESTADOS_DEL_INICIO.map(({ id }) => ({ id, n: e[id], pct: e.total ? (e[id] / e.total) * 100 : 0 }));
+}

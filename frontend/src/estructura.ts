@@ -1,0 +1,137 @@
+/**
+ * La estructura del rediseño (etapa 1, dibujo aprobado el 18 dic 2026:
+ * `features/usabilidad/prototipo/`, spec › sección 3).
+ *
+ * Todo detrás del interruptor «Probar el diseño nuevo» (menú del avatar,
+ * guardado en este navegador). Apagado, la app es la de siempre: este archivo
+ * sólo agrega direcciones y nombres; no cambia ninguno de `modulos.ts`.
+ *
+ *   Tus sedes (`/`)
+ *    └─ Una sede: cinco pestañas en tres grupos
+ *        ├─ Vender · Panel de ventas
+ *        ├─ Planogramas · Panel de planogramas
+ *        └─ Diseñar el plano
+ *   Configuración (arriba a la derecha): Ajustes de hoy.
+ *
+ * En esta etapa cada pestaña muestra las pantallas que YA existen (se rehacen
+ * en las etapas que siguen). Las direcciones de esas pantallas no cambian
+ * (`/contratos`, `/indicadores`, `/plano`…): un enlace guardado, el «atrás» y
+ * los botones de adentro siguen llevando al mismo lugar. Lo único nuevo es
+ * `/hoy`: el Inicio de antes (lo de hoy en la sede), que pasa a ser la primera
+ * vista del Panel de ventas, porque `/` es ahora «Tus sedes».
+ *
+ * Puro, sin React: lo corre `scripts/probar-estructura.mjs`.
+ */
+import { RUTA_DE, moduloDeRuta, puedeAbrir, type Modulo } from "./modulos";
+
+/** Dónde se guarda el interruptor, por navegador. */
+export const LLAVE_DISENO_NUEVO = "recabra-diseno-nuevo";
+
+/** La última sede que se abrió desde «Tus sedes» (por supermercado). */
+export const llaveUltimaSede = (cliente: string | null) => `recabra-ultima-sede:${cliente ?? "-"}`;
+
+/** El Inicio de antes, dentro del Panel de ventas. */
+export const RUTA_HOY = "/hoy";
+
+const normal = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
+
+/** ¿La dirección es «Tus sedes»? Sólo con el diseño nuevo. */
+export function esTusSedes(pathname: string, nuevo: boolean): boolean {
+  const p = normal(pathname);
+  return nuevo && (p === "/" || p === "/index.html");
+}
+
+/**
+ * El módulo de una dirección, con el interruptor. Apagado es exactamente
+ * `moduloDeRuta` (y `/hoy` no es de nadie: va al Inicio, como cualquier
+ * dirección desconocida). Encendido, `/hoy` es el Inicio de antes; `/` también
+ * da «inicio» —es la misma pantalla comercial—, pero el armazón dibuja ahí
+ * «Tus sedes» (`esTusSedes`).
+ */
+export function moduloDeRutaCon(pathname: string, nuevo: boolean): Modulo | null {
+  if (normal(pathname) === RUTA_HOY) return nuevo ? "inicio" : null;
+  return moduloDeRuta(pathname);
+}
+
+/** La dirección de un módulo, con el interruptor: encendido, el Inicio de
+ *  antes vive en `/hoy` (la de `/` es «Tus sedes»). */
+export function rutaDeCon(m: Modulo, nuevo: boolean): string {
+  return nuevo && m === "inicio" ? RUTA_HOY : RUTA_DE[m];
+}
+
+export type Pestana = "vender" | "panel-ventas" | "planogramas" | "panel-planogramas" | "disenar";
+
+export interface DefPestana {
+  id: Pestana;
+  texto: string;
+  /** 1: vender; 2: planogramas; 3: diseñar. Una raya entre grupos. */
+  grupo: 1 | 2 | 3;
+  /** Los módulos de hoy que viven en esta pestaña, el primero es adonde lleva. */
+  modulos: readonly Modulo[];
+}
+
+/** Las cinco pestañas, en el orden del dibujo (`png/03-barra-de-la-sede.png`). */
+export const PESTANAS: readonly DefPestana[] = [
+  { id: "vender", texto: "Vender", grupo: 1, modulos: ["contratos"] },
+  { id: "panel-ventas", texto: "Panel de ventas", grupo: 1, modulos: ["inicio", "indicadores"] },
+  { id: "planogramas", texto: "Planogramas", grupo: 2, modulos: ["caras"] },
+  { id: "panel-planogramas", texto: "Panel de planogramas", grupo: 2, modulos: ["montajes"] },
+  { id: "disenar", texto: "Diseñar el plano", grupo: 3, modulos: ["plano", "plano3d", "muebles"] },
+];
+
+/** La pestaña de un módulo. «Planes y precio» no es de ninguna: es de la
+ *  cuenta, no de una sede. */
+export function pestanaDe(m: Modulo | null): Pestana | null {
+  if (!m) return null;
+  return PESTANAS.find((p) => p.modulos.includes(m))?.id ?? null;
+}
+
+/** Las pestañas que este rol abre: las de su primer módulo (y quien trabaja
+ *  en la tienda, como hoy, sólo el Inicio, Indicadores y Montajes: el Panel
+ *  de ventas y el de planogramas). */
+export function pestanasPara(esAdmin: boolean): DefPestana[] {
+  return PESTANAS.filter((p) => puedeAbrir(p.modulos[0], esAdmin));
+}
+
+/** Las vistas de adentro de una pestaña que tiene más de una pantalla de hoy:
+ *  el Panel de ventas (Hoy | Indicadores) y Diseñar el plano (2D | 3D | Mis
+ *  muebles). Es el mismo control que tenía el Plano (2D | 3D | Muebles | Caras),
+ *  sin Caras, que pasó a ser la pestaña Planogramas. */
+export const VISTAS_DE: Partial<Record<Pestana, readonly { modulo: Modulo; texto: string; para: string }[]>> = {
+  "panel-ventas": [
+    { modulo: "inicio", texto: "Hoy", para: "Lo que pide atención hoy en la sede: las cifras del día, el plano, lo que se libera y lo último que pasó" },
+    { modulo: "indicadores", texto: "Indicadores", para: "Cómo va la sede: ocupación, vencimientos, contratos y lo que hay que revisar" },
+  ],
+  disenar: [
+    { modulo: "plano", texto: "2D", para: "Dibujar la tienda vista desde arriba y editar los muebles" },
+    { modulo: "plano3d", texto: "3D", para: "Mirar la tienda en 3D: recorrerla, probar productos y distribuir caras" },
+    { modulo: "muebles", texto: "Mis muebles", para: "Los muebles de tu supermercado, con sus medidas: crearlos, editarlos y retirarlos" },
+  ],
+};
+
+/**
+ * Cada entrada del menú lateral de hoy y adónde quedó con el diseño nuevo. Es
+ * la lista que el dueño pidió («nada que funcione hoy puede quedar sin
+ * camino») y la que asevera `probar-estructura`: cada módulo de hoy tiene una
+ * pestaña, o queda en Configuración o en el menú del avatar.
+ */
+export const DONDE_QUEDO: readonly { entrada: string; modulo?: Modulo; donde: string }[] = [
+  { entrada: "Inicio", modulo: "inicio", donde: "Tus sedes (todas las sedes) y, dentro de la sede, Panel de ventas › Hoy" },
+  { entrada: "Contratos", modulo: "contratos", donde: "Vender" },
+  { entrada: "Montajes", modulo: "montajes", donde: "Panel de planogramas" },
+  { entrada: "Planogramas", modulo: "caras", donde: "Planogramas" },
+  { entrada: "Indicadores", modulo: "indicadores", donde: "Panel de ventas › Indicadores" },
+  { entrada: "Plano de la sede", modulo: "plano", donde: "Diseñar el plano › 2D" },
+  { entrada: "Plano de la sede · 3D", modulo: "plano3d", donde: "Diseñar el plano › 3D" },
+  { entrada: "Mis muebles", modulo: "muebles", donde: "Diseñar el plano › Mis muebles" },
+  { entrada: "Tarifas", donde: "Configuración › Comercial › Tarifas" },
+  { entrada: "Planes y precio", modulo: "planes", donde: "Menú del avatar › Planes y precio" },
+  { entrada: "Ajustes", donde: "Configuración (arriba a la derecha)" },
+  { entrada: "Equipo", donde: "Configuración › Equipo" },
+  { entrada: "Cuenta y suscripción", donde: "Configuración › Cuenta" },
+  { entrada: "Reporte de transparencia, copia, tus datos y bitácora", donde: "Configuración › Cuenta, como hoy" },
+  { entrada: "Selector de sede", donde: "Tus sedes: cambiar de sede es volver ahí («← Todas las sedes» o el logo)" },
+  { entrada: "Pendientes", donde: "Panel de ventas (botón «Pendientes» y la insignia de la pestaña)" },
+  { entrada: "Buscar (Ctrl K), Más, Ayuda y el estado del guardado", donde: "La barra de arriba, como hoy" },
+  { entrada: "Servicio al cliente (chat)", donde: "Abajo a la derecha, como hoy" },
+];

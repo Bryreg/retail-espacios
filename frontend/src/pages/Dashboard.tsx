@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { LogoRecabra } from "../components/Marca/Logo";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Settings, LogOut, X, Send, ShieldCheck, Download, ShieldAlert, FileText, MapPin, Inbox, Search, CircleHelp, ArrowLeft, Armchair, LayoutGrid, Moon, Sun, Tag } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Settings, LogOut, X, Send, ShieldCheck, Download, ShieldAlert, FileText, MapPin, Inbox, Search, CircleHelp, ArrowLeft, Armchair, LayoutGrid, Moon, Sun, Tag, Check } from "lucide-react";
 // El editor 3D va en su propio pedazo y se baja al entrar al modo «store»:
 // importado de una, cada carga del tablero (KPIs, Supervisar, Vender) bajaba y
 // parseaba ~160 KB gzip del editor y de la prueba de producto que no usaba.
@@ -20,8 +20,16 @@ const MountView = lazy(() => import("./MountView"));
 import type { ModoComercial } from "./DashboardView";
 import type { ReactNode } from "react";
 import { LimiteDeError } from "../components/ErrorDeApp";
+import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";
+// El diseño nuevo (etapa 1 del rediseño), detrás de «Probar el diseño nuevo»
+// del menú de la cuenta (`estructura.ts`). Apagado no se dibuja nada de esto.
+import { useDisenoNuevo } from "../store/disenoNuevo";
+import { esTusSedes, llaveUltimaSede, moduloDeRutaCon, pestanaDe, rutaDeCon } from "../estructura";
+import BarraDeLaSede from "../components/Estructura/BarraDeLaSede";
+import type { Entrar } from "../components/Estructura/TusSedes";
+const TusSedes = lazy(() => import("../components/Estructura/TusSedes"));
 import { MenuLateral, BarraDeAbajo } from "../components/Armazon/MenuDeModulos";
-import { NOMBRE_DE, RUTA_DE, moduloDeRuta, puedeAbrir, vueltaAlCambiar, type Modulo, type VueltaDelPlano } from "../modulos";
+import { NOMBRE_DE, RUTA_DE, puedeAbrir, vueltaAlCambiar, type Modulo, type VueltaDelPlano } from "../modulos";
 import { useArmazon, type DesdeMontaje, type TemaDeAjustes } from "../store/armazonStore";
 import type { ContextoDeAccion } from "../acciones";
 import Mas from "../components/Armazon/Mas";
@@ -45,7 +53,7 @@ const SiesaParaElAdmin = lazy(() => import("../components/Integracion/Siesa").th
 const ProductosCompartidos = lazy(() => import("../components/Integracion/ProductosCompartidos"));
 const RatesModal = lazy(() => import("../components/RatesModal/RatesModal"));
 const SeasonsModal = lazy(() => import("../components/SeasonPicker/SeasonsModal"));
-import { mostrarConfiguracionInicial } from "../components/Inicio/ConfiguracionInicial";
+import { mostrarConfiguracionInicial, type PasoInicial } from "../components/Inicio/ConfiguracionInicial";
 import "../components/Ajustes/ajustes.css";
 import "../armazon.css";
 import SyncStatus from "../components/SyncStatus/SyncStatus";
@@ -1503,6 +1511,8 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes, onPlanes }: {
   };
   const [abierto, setAbierto] = useState(false);
   const [tema, alternarTema] = useTema();
+  const disenoNuevo = useDisenoNuevo((s) => s.nuevo);
+  const ponerDisenoNuevo = useDisenoNuevo((s) => s.poner);
   // «Plan gratis» al lado del rol (2026-11-23): dónde está el supermercado,
   // sin franja ni aviso. Con el plan activo no dice nada.
   const enPlanGratis = usePlan()?.plan === "gratis";
@@ -1553,6 +1563,13 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes, onPlanes }: {
             data-fila-tema onClick={alternarTema}>
             Tema claro u oscuro
             <span className="der">{tema === "claro" ? <Moon {...ICONO_BARRA} /> : <Sun {...ICONO_BARRA} />}</span>
+          </button>
+          {/* El diseño nuevo (etapa 1 del rediseño): se prueba en ESTE
+              navegador, sin cambiarle la app a nadie más. */}
+          <button type="button" role="menuitemcheckbox" aria-checked={disenoNuevo} className="fila"
+            data-fila-diseno-nuevo onClick={() => { setAbierto(false); ponerDisenoNuevo(!disenoNuevo); }}>
+            Probar el diseño nuevo
+            <span className="der">{disenoNuevo ? <Check {...ICONO_BARRA} /> : null}</span>
           </button>
           {isAdmin && (
             <button type="button" role="menuitem" className="fila" data-fila-planes
@@ -1620,28 +1637,6 @@ function SelectorDeSede() {
           onSeguir={() => setPedida(null)}
           onCambiar={() => { setSede(pedida); setPedida(null); }} />
       )}
-    </div>
-  );
-}
-
-/** «¿Cambiar de sede?» con un contrato a medio cargar (2026-10-28). Seguir
- *  en la sede es lo que se hace por defecto (Enter, Esc). */
-function AvisoCambioDeSede({ actual, nueva, borrador, onSeguir, onCambiar }: {
-  actual: string; nueva: string; borrador: string; onSeguir: () => void; onCambiar: () => void;
-}) {
-  useModalAbierto();
-  const titulo = useId();
-  return (
-    <div className="aviso-sede-capa" data-capa-modal onMouseDown={onSeguir}
-      onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); onSeguir(); } }}>
-      <div className="aviso-sede" role="dialog" aria-modal="true" aria-labelledby={titulo} onMouseDown={(e) => e.stopPropagation()} data-aviso-sede>
-        <h2 id={titulo}>¿Cambiar a {nueva}?</h2>
-        <p>Tienes un contrato sin guardar en <b>{actual}</b> ({borrador}). Si cambias de sede, se pierde.</p>
-        <div className="botones">
-          <button type="button" className="sec" onClick={onCambiar}>Cambiar y descartarlo</button>
-          <button type="button" className="btn-principal" onClick={onSeguir} autoFocus>Seguir en {actual}</button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -1826,6 +1821,50 @@ function Topbar({ modulo, ir, isAdmin, operador, onIrPlataforma, onAjustes, onLo
   );
 }
 
+/** La barra de arriba del diseño nuevo (etapa 1; dibujo `png/01-inicio.png`):
+ *  el logo (lleva a «Tus sedes»), el supermercado, el buscador (Ctrl K) al
+ *  centro y, a la derecha, lo de siempre —el guardado, «Más», la ayuda— más
+ *  «Configuración» (los Ajustes de hoy) y la cuenta. Sin selector de sede:
+ *  cambiar de sede es volver a «Tus sedes». */
+function BarraNueva({ modulo, ir, isAdmin, operador, onIrPlataforma, onAjustes, onLogout, ctx, quien }: TopbarProps) {
+  const clienteNombre = useAuthStore((s) => s.clienteNombre);
+  return (
+    <header className="dn-barra" data-barra-nueva>
+      <Link to="/" className="dn-logo" aria-label="RECABRA: ir a tus sedes" data-logo-a-tus-sedes>
+        <LogoRecabra />
+      </Link>
+      {clienteNombre && <><span className="dn-sep" aria-hidden="true" /><span className="dn-org">{clienteNombre}</span></>}
+      <div className="dn-centro">
+        <button type="button" className="dn-buscador" onClick={() => useArmazon.getState().setBuscador(true)}
+          onPointerEnter={precargarBuscador} onFocus={precargarBuscador}
+          aria-label="Buscar espacio, proveedor o contrato (Ctrl K)" aria-keyshortcuts="Control+K" data-abrir-buscador>
+          <Search {...ICONO_BARRA} /><span className="txt">Buscar espacio, proveedor o contrato</span><kbd className="dn-tecla">Ctrl K</kbd>
+        </button>
+      </div>
+      <div className="dn-der">
+        <SyncStatus />
+        <Mas modulo={modulo} esAdmin={isAdmin} quien={quien} ctx={ctx} />
+        <button type="button" className="dn-btn dn-btn-fantasma dn-btn-chico" onClick={() => useArmazon.getState().setAyuda(true)}
+          aria-label="Ayuda de esta pantalla" data-abrir-ayuda>
+          <CircleHelp {...ICONO_BARRA} /><span className="dn-solo-ancho">Ayuda</span>
+        </button>
+        {isAdmin && (
+          <button type="button" className="dn-btn dn-btn-fantasma dn-btn-chico" onClick={onAjustes}
+            aria-label="Configuración" title="Tarifas, temporadas, sedes, avisos, equipo y la cuenta" data-configuracion>
+            <Settings {...ICONO_BARRA} /><span className="dn-solo-ancho">Configuración</span>
+          </button>
+        )}
+        {operador && (
+          <button type="button" className="dn-btn dn-btn-fantasma dn-btn-chico" aria-label="Plataforma" title="Plataforma" onClick={onIrPlataforma}>
+            <ShieldCheck {...ICONO_BARRA} />
+          </button>
+        )}
+        <MenuDeLaCuenta isAdmin={isAdmin} onLogout={onLogout} onAjustes={onAjustes} onPlanes={() => ir("planes")} />
+      </div>
+    </header>
+  );
+}
+
 // ─── Dashboard shell ──────────────────────────────────────────────────────────
 
 /** Los módulos cuya pantalla ya tiene su `<h1>` a la vista (el Inicio dice
@@ -1872,9 +1911,14 @@ export default function Dashboard() {
     }
   }, [planAbierto, sedesDelPlan, sede]);
 
+  /** El diseño nuevo (etapa 1): «Tus sedes» en `/`, el Inicio de antes en
+   *  `/hoy` y las pantallas de hoy en sus pestañas (`estructura.ts`). Apagado,
+   *  todo como siempre. */
+  const nuevo = useDisenoNuevo((s) => s.nuevo);
+  const enSedes = esTusSedes(location.pathname, nuevo);
   /** El módulo lo dice la dirección (`modulos.ts`). */
-  const modulo = moduloDeRuta(location.pathname);
-  const ir = useCallback((m: Modulo) => navigate(RUTA_DE[m]), [navigate]);
+  const modulo = moduloDeRutaCon(location.pathname, nuevo);
+  const ir = useCallback((m: Modulo) => navigate(rutaDeCon(m, nuevo)), [navigate, nuevo]);
   // El enlace del correo de montaje abre Montajes, sobre ese espacio.
   useEffect(() => {
     if (mountCode) navigate(RUTA_DE.montajes, { replace: true });
@@ -2060,6 +2104,35 @@ export default function Dashboard() {
     abrirAyuda: () => useArmazon.getState().setAyuda(true),
     mostrarConfiguracionInicial: () => { mostrarConfiguracionInicial(cliente); useArmazon.getState().cerrarAjustes(); ir("inicio"); },
   };
+  /** «Tus sedes» (diseño nuevo): entrar a una sede es elegirla y abrir la
+   *  pestaña. Con un contrato a medio cargar en otra sede, pregunta antes, como
+   *  preguntaba el selector de sede. La sede queda como «la última que
+   *  abriste» (por supermercado, en este navegador). */
+  const [entradaPedida, setEntradaPedida] = useState<{ sede: string; ruta: string; despues?: () => void } | null>(null);
+  const hacerEntrar = useCallback((s: string, ruta: string, despues?: () => void) => {
+    const st = useFixtureStore.getState();
+    if (st.sede !== s) st.setSede(s);
+    try { localStorage.setItem(llaveUltimaSede(cliente), s); } catch { /* sin almacenamiento, sin marca */ }
+    navigate(ruta);
+    despues?.();
+  }, [navigate, cliente]);
+  const entrarALaSede: Entrar = useCallback((s, ruta, despues) => {
+    if (useArmazon.getState().borradorDeVenta && s !== useFixtureStore.getState().sede) {
+      setEntradaPedida({ sede: s, ruta, despues });
+      return;
+    }
+    hacerEntrar(s, ruta, despues);
+  }, [hacerEntrar]);
+  /** «Seguir» de la configuración inicial, en «Tus sedes». */
+  const pasoInicial = (paso: PasoInicial["ir"], s: string | null) => {
+    const a = useArmazon.getState();
+    if (paso === "ajustes-sede") a.abrirAjustes("sede");
+    else if (paso === "ajustes-avisos") a.abrirAjustes("avisos");
+    else if (paso === "ajustes-equipo") a.abrirAjustes("equipo");
+    else if (paso === "tarifas") setModalDeAjuste("tarifas");
+    else if (s) entrarALaSede(s, paso === "plano" ? RUTA_DE.plano : RUTA_DE.contratos);
+    else navigate(paso === "plano" ? RUTA_DE.plano : RUTA_DE.contratos);
+  };
   // Ctrl K (⌘ K en Mac) abre el buscador desde cualquier pantalla.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -2105,15 +2178,18 @@ export default function Dashboard() {
         }}
       />
       {/* La franja «Ejemplo», mientras la sede elegida es la de ejemplo. */}
-      <FranjaDeEjemplo esAdmin={isAdmin} />
+      {!enSedes && <FranjaDeEjemplo esAdmin={isAdmin} />}
 
-      <div className="armazon" data-modulo={efectivo}>
-        <MenuLateral actual={efectivo} esAdmin={isAdmin} esDuenio={rolDeLaCuenta === "owner"} clienteNombre={clienteNombre}
+      <div className={nuevo ? "armazon dn-armazon dn-raiz" : "armazon"} data-modulo={efectivo} data-diseno-nuevo={nuevo || undefined}>
+        {!nuevo && <MenuLateral actual={efectivo} esAdmin={isAdmin} esDuenio={rolDeLaCuenta === "owner"} clienteNombre={clienteNombre}
           sede={sede} onAjustes={abrirAjustes}
-          onAbrirAjustes={ctx.abrirAjustes} onTarifas={isAdmin ? ctx.abrirTarifas : undefined} />
+          onAbrirAjustes={ctx.abrirAjustes} onTarifas={isAdmin ? ctx.abrirTarifas : undefined} />}
 
         <div className="armazon-der">
-          <Topbar
+          {nuevo ? (
+            <BarraNueva modulo={efectivo} ir={ir} isAdmin={isAdmin} operador={operador}
+              onIrPlataforma={() => navigate("/plataforma")} onAjustes={abrirAjustes} onLogout={logout} ctx={ctx} quien={quien} />
+          ) : <Topbar
             modulo={efectivo}
             ir={ir}
             isAdmin={isAdmin}
@@ -2123,7 +2199,13 @@ export default function Dashboard() {
             onLogout={logout}
             ctx={ctx}
             quien={quien}
-          />
+          />}
+
+          {/* Diseño nuevo: adentro de una sede, su barra con las cinco pestañas. */}
+          {nuevo && !enSedes && pestanaDe(efectivo) && (
+            <BarraDeLaSede sede={sede} modulo={efectivo} esAdmin={isAdmin}
+              alLado={pestanaDe(efectivo) === "panel-ventas" ? <BotonPendientes modulo={efectivo} ir={ir} /> : undefined} />
+          )}
 
           {/* Se vino de Montajes a resolver algo («Ubicar la zona»): mientras
               tanto, esta barra lleva de vuelta a ese montaje, esté donde esté
@@ -2185,7 +2267,10 @@ export default function Dashboard() {
                 el menú sigue andando y al cambiar de módulo se vuelve a armar. */}
             <LimiteDeError nivel="modulo" donde={NOMBRE_DE[efectivo]} reinicio={efectivo}>
             <Suspense fallback={<AbriendoModulo nombre={NOMBRE_DE[efectivo]} />}>
-            {comercial ? (
+            {enSedes ? (
+              <TusSedes esAdmin={isAdmin} entrar={entrarALaSede} onPaso={pasoInicial}
+                onAgregarSede={isAdmin ? () => { setSeccionConfig(null); useArmazon.getState().abrirAjustes("sede"); } : undefined} />
+            ) : comercial ? (
               <DashboardView
                 inicio={efectivo === "inicio"}
                 onIrAMontajes={(codigo) => {
@@ -2194,7 +2279,7 @@ export default function Dashboard() {
                   setMontajeResaltado(codigo ?? null);
                   ir("montajes");
                 }}
-                onIrAlInicio={() => ir("inicio")}
+                onIrAlInicio={() => (nuevo ? navigate("/") : ir("inicio"))}
                 modo={modoComercial}
                 onModo={(m) => ir(m === "vender" ? "contratos" : "indicadores")}
                 onDisenarPlano={() => ir("plano")}
@@ -2241,7 +2326,13 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <BarraDeAbajo actual={efectivo} esAdmin={isAdmin} />
+      {!nuevo && <BarraDeAbajo actual={efectivo} esAdmin={isAdmin} />}
+
+      {entradaPedida && (
+        <AvisoCambioDeSede actual={sede} nueva={entradaPedida.sede} borrador={useArmazon.getState().borradorDeVenta ?? ""}
+          onSeguir={() => setEntradaPedida(null)}
+          onCambiar={() => { const e = entradaPedida; setEntradaPedida(null); hacerEntrar(e.sede, e.ruta, e.despues); }} />
+      )}
 
       {/* «Ayuda»: el chat de servicio al cliente, fijo abajo a la derecha.
           Convive con el «?» de la guía de cada pantalla. A quien no es dueño ni
