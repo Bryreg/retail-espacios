@@ -1,4 +1,4 @@
-# Mapa de RECABRA nuevo (prototipo 3, ronda 12)
+# Mapa de RECABRA nuevo (prototipo 3, ronda 13)
 
 Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del código de `src/` (el enrutador está en `src/app.js › ruta()`, y cada pantalla en `src/vistas1.js` a `vistas5.js`; lo de la ronda 10 está en `vistas5.js`). Sirve para dibujar el diagrama de flujo del RECABRA nuevo.
 
@@ -292,7 +292,7 @@ La lista completa (26 acciones y sus sinónimos) está en `src/vistas6.js › AC
   - atajos: 1 mes, 3 meses, 6 meses, Navidad o Escolar;
   - «Otras fechas»: desde y hasta.
 - **El plano** (se toca un libre para elegirlo) y el conmutador «Solo lo libre».
-- **«Libres en tus fechas: N»**, agrupados por tipo, con «Elegir» / «Elegido».
+- **«Libres en tus fechas: N»** (ronda 13: en la forma compacta de Vender por tipo): cada tipo con cuántos libres, cuántos elegidos y su tarifa; al tocarlo se abren sus códigos como casillas («Elegir la …» / «Quitar la …»). Al tocar un mueble en el plano, se abre su tipo en la barra.
   - Si tocas uno ocupado, sale una alerta con cuándo se libera y hasta 3 libres parecidos para elegir.
 - **«Libres solo una parte de tus fechas»** («i» con la definición): «Desde el …» lleva a `venta/2?e=K&d=fecha`.
 - **Plegado «Vendidos o apartados en tus fechas»:** cada uno dice cuándo se libera. Los vendidos en parte traen «Vender el N % libre», que lleva a `venta/2?e=K&parte=N`.
@@ -304,10 +304,14 @@ La lista completa (26 acciones y sus sinónimos) está en `src/vistas6.js › AC
 | «Cancelar» | `#s/X/vender` |
 | «Siguiente: para quién y a qué precio» (deshabilitado sin elegir) | `venta/2` |
 
-- **[C-5] «Cuándo se libera cada espacio»**, bajo las fechas: la escalera que el dueño aprobó (A·4, `docs/engram/01`). Para la duración elegida, cuántos espacios quedan libres si el contrato arranca cada uno de los próximos 120 días. A todo el ancho del bloque, **sin eje vertical**: cada meseta lleva su cifra; **peine de días** bajo el eje; debajo de cada fecha, los códigos que se liberan («+PUN-05») o que se ocupan («−…»); las temporadas que se venden, de fondo. **El cursor escribe la lectura** arriba a la derecha: «Si arrancas el 30 dic 2026 → 7 libres». Con el mouse o con el teclado (← → un día, Mayús una semana, Inicio y Fin); **tocar un día o Enter fija las fechas** (misma duración) y la lista de abajo cambia. La «i» lo explica.
+**Dónde va cada cosa (ronda 13).** En la barra lateral, solo lo que decide: los pasos, «¿Para qué fechas?» con «Del … al …», «Libres en tus fechas» y el pie («Cancelar», «Siguiente»). **Debajo del plano**, en una tarjeta a su ancho: «Cuándo se libera cada espacio», «Libres solo una parte de tus fechas» y el plegado «Vendidos o apartados». En el código van plano → barra → lo de abajo: así los recorre el teclado y así quedan a 390 (la barra primero, después la escalera y lo demás; el plano sigue oculto en el celular).
+
+- **[C-5] «Cuándo se libera cada espacio»**, debajo del plano (ronda 13; en la ronda 12 iba en la barra, bajo las fechas): la escalera que el dueño aprobó (A·4, `docs/engram/01`). Para la duración elegida, cuántos espacios quedan libres si el contrato arranca cada uno de los próximos 120 días. A todo el ancho del bloque, **sin eje vertical**: cada meseta lleva su cifra; **peine de días** bajo el eje; debajo de cada fecha, los códigos que se liberan («+PUN-05») o que se ocupan («−…»); las temporadas que se venden, de fondo. **El cursor escribe la lectura** arriba a la derecha: «Si arrancas el 30 dic 2026 → 7 libres». Con el mouse o con el teclado (← → un día, Mayús una semana, Inicio y Fin); **tocar un día o Enter fija las fechas** (misma duración) y la lista de abajo cambia. La «i» lo explica.
 - **`venta/2?e=K&d=…&h=…`** (de la línea de tiempo): arranca con ese espacio y esas fechas exactas.
 
 #### Paso 2, `venta/2`: «Para quién y a qué precio»
+
+**Ronda 13:** con varios muebles, la lista «N muebles · en negrita, lo propio de cada uno» (con su lápiz por fila) va **debajo del plano**; si alguno choca, la barra lo dice en una alerta roja y la fila queda marcada en la lista.
 
 **Qué se puede hacer:**
 
@@ -338,6 +342,8 @@ La lista completa (26 acciones y sus sinónimos) está en `src/vistas6.js › AC
 
 #### Paso 3, `venta/3`: «Mostrárselo al proveedor»
 
+**Ronda 13:** con varios proveedores, los botones «Mostrar a …» tienen el alto normal, y lo que verá el proveedor va en una «i».
+
 **Qué se puede hacer:**
 
 - Ver la vista 3D previa.
@@ -353,6 +359,8 @@ La lista completa (26 acciones y sus sinónimos) está en `src/vistas6.js › AC
 | «Siguiente: cerrar la venta» | `venta/4` |
 
 #### Paso 4, `venta/4`: «Cerrar la venta»
+
+**Ronda 13:** con varios muebles, «El contrato, mueble por mueble» (los muebles de cada proveedor y «Cada proveedor firma su parte») va **debajo del plano**; en la barra quedan la frase («Vendes 4 muebles en un contrato, a 2 proveedores», con una «i»), las alertas, «Qué pasa al cerrar» y el pie.
 
 **Qué se puede hacer:**
 
@@ -1188,3 +1196,16 @@ Ninguna cuenta cambió: las columnas, las insignias y el Inicio dan lo mismo que
 | C-11 | Temporadas, nombres, sedes y papelera | Configuración › Tarifas y Ajustes (§1.4); Inicio › «⋯» de cada sede (§1.1). |
 | C-12 | Montar sin internet | §7.11: «Sin conexión», «Guardada en el teléfono» y «Sin mandar». |
 | C-13 | El buscador con acciones | Grupo «Acciones», con sinónimos y nombres viejos (§1.2). |
+
+## 15. Ronda 13: la barra de Vender no es más alta que el plano
+
+**La regla, para todo Vender:** a 1440 × 900 y a 1280 × 900, la barra lateral no es más alta que la columna del plano; lo que no cabe va **debajo del plano**, a su ancho. La barra ya no se estira hasta el alto de la pantalla: mide lo que trae. La mide `tools/alturas.js` en 21 estados por ancho (Vender por tipo, tipo elegido, varios elegidos, ocupado, lo que vence; los pasos 1 a 4 con uno y con varios muebles, editar, por partes, apartado y lista). La ficha del espacio y la línea de tiempo son de una sola columna.
+
+| Estado (1440) | Barra antes | Barra ahora | Columna del plano ahora |
+|---|---|---|---|
+| Paso 1 | 1.250 px | 486 px (636 con un tipo abierto) | 1.241 px (plano + escalera y lo demás) |
+| Paso 2, 4 muebles | 665 px | 429 px | 895 px |
+| Paso 2, editar | 755 px | 429 px | 985 px |
+| Paso 3, 2 proveedores | 628 px | 581 px | 613 px |
+| Paso 4, 4 muebles | 743 px | 413 px | 1.037 px |
+| Pasos 2 a 4 con un mueble | 628 px (mínimo forzado) | 353 a 509 px | 613 px |

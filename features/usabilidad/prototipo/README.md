@@ -47,6 +47,8 @@ Los textos legales, los precios y los datos bancarios **no se inventaron**: dond
 - **Ronda 11:** no queda ninguna barra lateral que se abra encima. La ficha del contrato es una página propia («← Panel de ventas», Editar, Reenviar, «⋯», un resumen en una fila y las pestañas Muebles y fechas, Cobro, Correos e Historial). El bloque «También» se reemplazó por pastillas bajo el título del panel: «8 espacios libres · Vender», «1 aviso de quien monta · Ver» y «3 datos por corregir · Revisar». Pantallas en `png/ronda11/`.
 - **Ronda 12:** lo que conviene tener de la app de hoy (comparacion.md, bloque 2), dibujado; C-10 (metas y «Quién paga») quedó fuera por decisión del dueño. Pantallas en `png/conviene/`. MAPA.md §14 dice dónde quedó cada C-n.
 
+- **Ronda 13:** en Vender, la barra lateral nunca es más alta que el plano. Lo que no cabe va en una tarjeta debajo del plano: la escalera «Cuándo se libera cada espacio», los libres solo en parte y la lista de muebles del contrato. En el paso 1, los libres se eligen por tipo y código, como en Vender por tipo. Pantallas en `png/ronda13/`.
+
 ## Actual frente a nuevo
 
 Está en `../diagramas/`:
