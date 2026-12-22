@@ -216,6 +216,7 @@ import {
   vecinosDelAviso, type Aviso, type Chincheta, type GrupoDeRevision,
 } from "../components/Supervisar/paraRevisar";
 import { DondeEsta } from "../components/Supervisar/DondeEsta";
+import { disenoNuevoActivo } from "../disenoActivo";
 import { contarEstados, ordenarAvisos, type CaraDeHoy, type CuentaDeSede } from "../utils/resumenDeSede";
 import { EncabezadoDeSeccion, Mira, PestanasDeRevision, SelectorDePlata } from "../components/Supervisar/piezas";
 import {
@@ -945,8 +946,16 @@ const ESTADO_OSCURO: Record<DisplayStatus, string> = {
   maintenance: "#33414F",
 };
 
+/** El sistema de diseño de la etapa 2 (`tokens.md`): los cuatro estados, sin
+ *  ámbar. En oscuro sólo cambia el naranja (el dibujo es claro). */
+const ESTADO_DISENO: Record<DisplayStatus, string> = {
+  free: "#047857", committed: "#047857", active: "#B42318", expiring: "#DD6B20",
+  expired: "#B42318", no_contract: "#B42318", reserved: "#1D6FD8", maintenance: "#AAB3BE",
+};
+
 function colorEstado(): Record<DisplayStatus, string> {
-  return temaActual() === "oscuro" ? ESTADO_OSCURO : ESTADO_CLARO;
+  if (temaActual() === "oscuro") return disenoNuevoActivo() ? { ...ESTADO_OSCURO, expiring: "#FB923C" } : ESTADO_OSCURO;
+  return disenoNuevoActivo() ? ESTADO_DISENO : ESTADO_CLARO;
 }
 
 /** Colours for the "available for this period" reading, which answers a
@@ -975,8 +984,15 @@ const RANGE_TOP_OSCURO: Record<RangeAvailability, string> = {
   tomado:  "#F4544E",
 };
 
+const RANGE_TOP_DISENO: Record<RangeAvailability, string> = {
+  libre: "#047857",
+  parcial: "#DD6B20",
+  tomado: "#B42318",
+};
+
 function rangeTop(): Record<RangeAvailability, string> {
-  return temaActual() === "oscuro" ? RANGE_TOP_OSCURO : RANGE_TOP_CLARO;
+  if (temaActual() === "oscuro") return disenoNuevoActivo() ? { ...RANGE_TOP_OSCURO, parcial: "#FB923C" } : RANGE_TOP_OSCURO;
+  return disenoNuevoActivo() ? RANGE_TOP_DISENO : RANGE_TOP_CLARO;
 }
 
 const RANGE_LABEL: Record<RangeAvailability, string> = {

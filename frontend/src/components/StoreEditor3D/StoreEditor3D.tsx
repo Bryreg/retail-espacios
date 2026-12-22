@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo, memo, useCallback } from "react";
+import { disenoNuevoActivo, ESTADOS_DEL_DISENO } from "../../disenoActivo";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { SinLienzo, esFaltaDeWebGL, hayWebGL } from "./SinLienzo";
@@ -530,7 +531,16 @@ function VolcadoDeProducto({
 // Cuarta tanda (2026-11-24): «Reservado» va en el azul de `--reservado` (el del
 // tema oscuro, como los otros) y lo vendido en parte se queda en el ámbar de
 // `--entra`, con su propio nombre (`COLOR_EN_PARTE`): antes compartían color.
-const STATUS_COLORS: Record<SpaceStatus, string> = {
+// Con el sistema de diseño de la etapa 2 (`disenoNuevoActivo`), los cuatro
+// estados de `tokens.md`, sin ámbar. El módulo carga después del armazón, que
+// ya puso la marca; encender o apagar el interruptor recarga la página.
+const DISENO = disenoNuevoActivo();
+const STATUS_COLORS: Record<SpaceStatus, string> = DISENO ? {
+  free:        ESTADOS_DEL_DISENO.libre,
+  occupied:    ESTADOS_DEL_DISENO.vendido,
+  reserved:    ESTADOS_DEL_DISENO.apartado,
+  maintenance: "#AAB3BE",
+} : {
   free:        "#00BE86",   // --libre
   occupied:    "#F4544E",   // --ocupado: no se puede vender
   reserved:    "#7FAEFF",   // --reservado: una reserva viva, o «Reservado» a mano
@@ -538,7 +548,7 @@ const STATUS_COLORS: Record<SpaceStatus, string> = {
 };
 /** «Vendido en parte» (una cara por participación con algo comprometido y
  *  lugar): el ámbar de `--entra`, como en el plano 2D y en el Inicio. */
-const COLOR_EN_PARTE = "#F5A524";
+const COLOR_EN_PARTE = DISENO ? ESTADOS_DEL_DISENO.parte : "#F5A524";
 
 // Non-rentable fixtures are store infrastructure. Painting them slate keeps the
 // commercial colour language (green/red/amber) meaningful: every coloured mesh
@@ -2403,7 +2413,7 @@ function ServicioClienteMesh({ w, d, h, statusColor, ghost }: { w:number;d:numbe
  */
 /** El contorno de la parte que se vende en el visor de Vender: el amarillo
  *  del botón de Vender, el mismo del marco de la puerta vendida. */
-const COLOR_DE_LA_PARTE_VENDIDA = "#f2b705";
+const COLOR_DE_LA_PARTE_VENDIDA = DISENO ? ESTADOS_DEL_DISENO.parte : "#f2b705";
 
 export function FixtureMesh({ fixture, ghost, neutro = false, facePaint, selectedSlotId, hoveredSlotId, onSlotClick, onSlotHover, colorDeEstado }: FixtureMeshProps) {
   const sc = neutro

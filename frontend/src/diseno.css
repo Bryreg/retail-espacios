@@ -1,0 +1,188 @@
+/* =========================================================================
+   El diseño nuevo, etapa 2: el sistema de diseño en toda la app
+   (`features/usabilidad/prototipo/tokens.md`, aprobado el 18 dic 2026).
+
+   TODO cuelga de `html[data-diseno="nuevo"]`, que pone el armazón
+   (`Dashboard.tsx`) sólo con «Probar el diseño nuevo» encendido y lo quita al
+   salir. Apagado, ningún selector de este archivo aplica y la app se ve como
+   siempre. La portada, la consola de la plataforma y el enlace de montaje no
+   montan el armazón: no lo ven nunca.
+
+   Dos capas:
+     1. los TOKENS de la app (`tema.css`) con los valores de `tokens.md`: la
+        letra, las 7 medidas, los radios, las sombras y los colores de estado.
+        Como toda la app ya lee esos tokens, eso solo cambia casi todo;
+     2. las PIEZAS (botones, tablas, campos) con las medidas del dibujo.
+   Lo que estaba escrito a mano en px (una medida de letra fuera de la escala)
+   lo lleva a la escala `diseno-generado.css`, que escribe
+   `scripts/generar-diseno.mjs` leyendo el CSS y los `.tsx` de la app.
+
+   Sin ámbar, oro ni ocre: «vendido en parte» es naranja (#DD6B20, texto
+   #9A4A0F) y lo que antes se pintaba ámbar, también.
+   ========================================================================= */
+
+/* ── 1. Tokens que no dependen del tema ──────────────────────────────────── */
+html[data-diseno="nuevo"] {
+  --dn-plex: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --f-display: var(--dn-plex);
+  --f-text: var(--dn-plex);
+  /* Sin monoespaciada (tokens.md): los códigos van en la misma letra, con
+     cifras tabulares, que alinean igual. */
+  --f-mono: var(--dn-plex);
+
+  /* Las 7 medidas: 12 · 13 · 14 · 16 · 20 · 24 · 32. Ninguna menor de 12. */
+  --t-3xs: 12px;
+  --t-2xs: 12px;
+  --t-xs: 13px;
+  --t-sm: 14px;
+  --t-base: 14px;
+  --t-md: 16px;
+  --t-lg: 20px;
+  --t-xl: 32px;
+  --lbl-px: 12px;
+
+  /* Radios: 4 (chico), 8 (control), 12 (tarjeta). */
+  --r-xs: 4px;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 12px;
+  --r-2xl: 12px;
+
+  /* Sin sombras, salvo lo que se abre encima (desplegables y diálogos). */
+  --sh-1: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --sh-2: 0 16px 48px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --sh-3: 0 16px 48px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+
+  --dur-1: 120ms;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* ── 1b. Colores, en claro (el tema del dibujo) ─────────────────────────── */
+html[data-diseno="nuevo"]:not([data-tema="oscuro"]) {
+  --bg-rgb: 246 247 249;          /* #F6F7F9 */
+  --surface-rgb: 255 255 255;
+  --surface-2-rgb: 246 247 249;   /* #F6F7F9 */
+  --surface-3-rgb: 238 240 243;   /* #EEF0F3 */
+  --line-soft-rgb: 238 240 243;
+  --line-rgb: 228 231 236;        /* #E4E7EC */
+  --line-strong-rgb: 195 201 210; /* #C3C9D2 */
+  --ink-1-rgb: 15 23 42;          /* #0F172A */
+  --ink-2-rgb: 84 96 114;         /* #546072 */
+  --ink-3-rgb: 84 96 114;         /* #546072 */
+  --ink-4-rgb: 96 106 126;        /* #606A7E: el más claro permitido para texto */
+  --brd-control: #7D8696;         /* borde de controles: 3,67:1 */
+
+  /* La acción principal es TINTA (tokens.md › Botón): el azul queda sólo
+     para «Apartado». El foco, un anillo de tinta. */
+  --signal-rgb: 15 23 42;
+  --on-signal-rgb: 255 255 255;
+  --signal-ink-rgb: 15 23 42;
+  --signal-borde: #0F172A;
+  --ring: #0F172A;
+
+  /* Los cuatro estados de tokens.md. */
+  --libre-rgb: 4 120 87;               /* #047857 */
+  --libre-suave-rgb: 231 243 239;      /* #E7F3EF */
+  --libre-borde-rgb: 155 205 190;      /* #9BCDBE */
+  --libre-txt-rgb: 4 120 87;           /* #047857: 5,48:1 */
+  --ocupado-rgb: 180 35 24;            /* #B42318 */
+  --ocupado-suave-rgb: 251 234 232;    /* #FBEAE8 */
+  --ocupado-borde-rgb: 232 170 164;    /* #E8AAA4 */
+  --ocupado-txt-rgb: 180 35 24;        /* #B42318: 6,57:1 */
+  --entra-rgb: 221 107 32;             /* #DD6B20: vendido en parte (no ámbar) */
+  --entra-suave-rgb: 252 239 230;      /* #FCEFE6 */
+  --entra-borde-rgb: 240 188 152;      /* #F0BC98 */
+  --entra-txt-rgb: 154 74 15;          /* #9A4A0F: 5,54:1 sobre su tinte */
+  --reservado-rgb: 29 111 216;         /* #1D6FD8 */
+  --reservado-suave-rgb: 232 240 252;  /* #E8F0FC */
+  --reservado-borde-rgb: 163 194 238;  /* #A3C2EE */
+  --reservado-txt-rgb: 23 92 211;      /* #175CD3 */
+
+  /* Los colores de producto (planogramas y marcas): los cuatro de tokens.md,
+     ninguno gris ni de estado, y sin el ocre. */
+  --destino-1-rgb: 109 40 217;   /* #6D28D9 violeta */
+  --destino-2-rgb: 8 145 178;    /* #0891B2 cian */
+  --destino-3-rgb: 134 25 143;   /* #86198F fucsia */
+  --destino-4-rgb: 91 107 176;   /* #5B6BB0 pervinca */
+  --destino-5-rgb: 26 103 194;   /* #1A67C2 azul */
+  --destino-6-rgb: 164 51 143;   /* #A4338F magenta (era ocre) */
+}
+
+/* ── 1c. Oscuro: no está en el dibujo (decisión D-2 pendiente). Sigue
+   andando con los tokens de la app, y lo único que se cambia es lo que el
+   sistema prohíbe: el ámbar pasa a naranja y el anillo amarillo a blanco. ─ */
+html[data-diseno="nuevo"][data-tema="oscuro"] {
+  --entra-rgb: 251 146 60;          /* #FB923C */
+  --entra-suave-rgb: 51 32 20;      /* #332014 */
+  --entra-borde-rgb: 124 68 32;     /* #7C4420 */
+  --entra-txt-rgb: 251 146 60;
+  --ring: #EDF3F2;
+  --destino-6-rgb: 224 123 200;     /* #E07BC8 (era ocre) */
+}
+
+/* ── 2. Piezas ───────────────────────────────────────────────────────────── */
+html[data-diseno="nuevo"] body {
+  font-family: var(--dn-plex);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+/* La letra de la app en todo lo de adentro, también lo que fija la suya. */
+html[data-diseno="nuevo"] :where(button, input, select, textarea, table, th, td, code, kbd, pre, .mono, .fig) {
+  font-family: var(--dn-plex);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botones: 32 (en filas y tarjetas), 40 (por defecto) y 48 (cierre y todo
+   botón en el celular). Radio 8, 14 px peso 600. */
+html[data-diseno="nuevo"] .btn-principal {
+  min-height: 40px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+html[data-diseno="nuevo"] .btn-principal:hover:not(:disabled) { filter: none; box-shadow: inset 0 0 0 48px rgba(255, 255, 255, 0.08); }
+html[data-diseno="nuevo"] .btn-principal:active:not(:disabled) { filter: none; transform: scale(0.98); }
+html[data-diseno="nuevo"] :where(button):active:not(:disabled) { transform: scale(0.98); }
+html[data-diseno="nuevo"] :where(button):disabled,
+html[data-diseno="nuevo"] :where(button)[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+html[data-diseno="nuevo"] .btn-principal:disabled { opacity: 0.5; }
+html[data-diseno="nuevo"] :where(button[aria-busy="true"]) { cursor: progress; }
+
+/* Los botones que medían por su relleno (y no por una altura escrita): a la
+   medida más cercana del sistema. */
+html[data-diseno="nuevo"] .btn-principal { padding-top: 0; padding-bottom: 0; line-height: 20px; }
+html[data-diseno="nuevo"] .vender .btn-principal { min-height: 40px; }
+html[data-diseno="nuevo"] .cs-filtro { min-height: 32px; }
+html[data-diseno="nuevo"] .sup .clave-pin { height: 32px; }
+html[data-diseno="nuevo"] .barra-pantalla .pieza.periodo { min-height: 48px; }
+html[data-diseno="nuevo"] .vender .chip { min-height: 32px; align-items: center; padding: 0 8px; letter-spacing: 0; }
+html[data-diseno="nuevo"] .dn-vistas button { height: 32px; }
+html[data-diseno="nuevo"] .dn-vistas { padding: 0; border: none; background: transparent; gap: 4px; }
+
+/* El anillo de foco: 2 px en tinta, separado 2 px. */
+html[data-diseno="nuevo"] :where(button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Campos: 40 de alto, borde de control. */
+html[data-diseno="nuevo"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select) {
+  border-radius: 8px;
+}
+
+/* Tablas: filas de 40, encabezado de 12 px, cifras a la derecha y tabulares. */
+html[data-diseno="nuevo"] .area-pantallas table tbody tr,
+html[data-diseno="nuevo"] [data-capa-modal] table tbody tr { height: 40px; }
+html[data-diseno="nuevo"] .area-pantallas table th { font-size: 12px; font-weight: 600; }
+html[data-diseno="nuevo"] .area-pantallas table :where(td, th) { font-variant-numeric: tabular-nums; }
+
+/* Sin sombras en lo apoyado: la tarjeta es un borde de 1 px. */
+html[data-diseno="nuevo"] .area-pantallas :where(section, article, .card, .tarjeta, [class*="tarjeta"], [class*="panel"]) { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-diseno="nuevo"] :where(button):active:not(:disabled) { transform: none; }
+}
