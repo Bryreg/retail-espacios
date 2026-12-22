@@ -62,6 +62,12 @@ import type {
 } from "../types/fixtures";
 import SeasonPicker, { describeRange, hoyComoRango, type DateRange } from "../components/SeasonPicker/SeasonPicker";
 import Libera from "../components/Libera/Libera";
+// El Vender del diseño nuevo (etapa 3 del rediseño), sólo con «Probar el
+// diseño nuevo»: los mismos datos y el mismo motor del contrato, otra forma.
+import { useDisenoNuevo } from "../store/disenoNuevo";
+import type { DatosDeVenderNuevo } from "../components/VenderNuevo/tipos";
+import { diaEnQueSeLibera } from "../components/VenderNuevo/libera";
+const VenderNuevo = lazy(() => import("../components/VenderNuevo/VenderNuevo"));
 import { claveDePrecio, diaCorto, fechaCorta, money, rangoCorto } from "../components/Contrato/Contrato";
 import type { ResumenContrato } from "../components/Contrato/Contrato";
 import Planometria, { textoDelAvisoDeMontaje } from "../components/Contrato/Planometria";
@@ -5179,6 +5185,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // vuelva a pintar cuando alguien toca el sol/luna de la barra: sin ella el
   // CSS cambiaría de tema y el plano se quedaría con los colores del otro.
   useTema();
+  /** «Probar el diseño nuevo» (etapa 3: el Vender nuevo). */
+  const disenoNuevo = useDisenoNuevo((s) => s.nuevo);
 
   const fixtures = useFixtureStore((s) => (sedeFija ? s.fixturesBySede[sedeFija] ?? SIN_MUEBLES : selectFixtures(s)));
   const { sedes, sede: sedeElegida, fixturesBySede, seasonWindows } = useFixtureStore();
@@ -6574,6 +6582,20 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     return [...acum].map(([cat, { filas, ...v }]) => ({ cat, ...v, cuenta: contarElPeriodo(filas) }))
       .sort((a, b) => (b.tarifa ?? -1) - (a.tarifa ?? -1));
   }, [fixtures, mapRange, referenceRates, sede, carasDelContrato, fichasPropias, filasDelPeriodo, dispoDeCara, comoSeLibera]);
+
+  /** Vender nuevo (etapa 3): lo vendido o apartado en TODO el periodo, con el
+   *  día en que se libera (sin nombres ni plata: lo puede mirar el proveedor). */
+  const tomadosDelPeriodo = useMemo(() => {
+    if (!mapRange || !disenoNuevo || modoEfectivo !== "vender") return [];
+    return fixtures.flatMap((f) => carasConSusPartes(f).flatMap((face) => {
+      const clave = `${f.id}-${face.face}`;
+      if (filasDelPeriodo.get(clave)?.dispo !== "tomado") return [];
+      return [{
+        clave, fixture: f, face: face.face, codigo: codigoVisible(face),
+        libera: diaEnQueSeLibera(face, mapRange.to), apartado: reservadaEnElPlano(f, face),
+      }];
+    }));
+  }, [fixtures, mapRange, disenoNuevo, modoEfectivo, carasConSusPartes, filasDelPeriodo, reservadaEnElPlano]);
 
   /** La fila de la tarifa FIJADA con un clic o un toque: sus muebles quedan
    *  encendidos hasta que se vuelve a tocar la fila (o se elige otra). Las
@@ -8931,6 +8953,100 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     );
   }
 
+  const venderNuevo = disenoNuevo && modoEfectivo === "vender" && !inicio && isAdmin;
+
+  /** El Vender del diseño nuevo (etapa 3): lo que necesita, de esta misma
+   *  pantalla. Nada se calcula de otra manera: el plano, la escalera, la lista
+   *  de lo libre por tipo y el contrato son los de siempre. */
+  function datosDeVenderNuevo(rango: DateRange): DatosDeVenderNuevo {
+    return {
+      sede, fixtures, rango, setRango: setMapRange, isAdmin,
+      plano: (
+        <IsoMap
+          fixtures={fixtures}
+          selectedKeys={carasDelContrato}
+          onSelect={selectFixture}
+          match={mapMatch}
+          range={rango}
+          resaltar={resaltarPlano}
+          dispo={dispoDeCara}
+          porPartes={porPartesDeCara}
+          cortoDe={cortoDeCara}
+          libreDesde={libreDesdeDeCara}
+        />
+      ),
+      linea: (
+        <LineaDeLaSede
+          sede={sede}
+          muebles={mueblesDeLaLinea}
+          desde={toISODate(rango.from)}
+          hasta={toISODate(rango.to)}
+          version={estadoComercial}
+          onContratar={contratarDesdeLaLinea}
+        />
+      ),
+      escalera: (
+        <Libera
+          fixtures={fixtures}
+          facesOf={carasConSusPartes}
+          tipoDe={(f) => tipoDelMueble(f, nombresPropios)}
+          desde={rango.from}
+          hasta={rango.to}
+          temporadas={temporadasDelPeriodo}
+          onLectura={escribirLectura}
+          onResaltar={destacar}
+        />
+      ),
+      lectura: <Lectura registrar={lecturaRef} />,
+      tipos: porCategoria.map((x) => ({
+        cat: x.cat, nombre: nombreDeTarifa(x.cat, nombresPropios), tarifa: x.tarifa, claves: x.claves,
+        libres: x.libres.map((d) => ({ clave: `${d.fixture.id}-${d.face}`, fixture: d.fixture, face: d.face, codigo: d.code })),
+        parciales: x.parciales.map((d) => ({
+          clave: `${d.fixture.id}-${d.face}`, fixture: d.fixture, face: d.face, codigo: d.code,
+          desde: d.desde ? toISODate(d.desde) : null, hasta: d.hasta ? toISODate(d.hasta) : null,
+          porPartes: d.porPartes ?? null, porParticipacion: !!d.porParticipacion,
+        })),
+      })),
+      tomados: tomadosDelPeriodo,
+      tipoFijado, setTipoFijado, soloLibre: mapFilter === "free",
+      setSoloLibre: (v: boolean) => setMapFilter(v ? "free" : "todos"),
+      seleccionado: selected,
+      contrato: {
+        espacios: espaciosDelContrato, claves: carasDelContrato,
+        ocupacionDe: participacionDe, onVenderAsi: venderAsi, onQuitar: quitarDelContrato,
+        onCambiarCara: alternarCara, onCambiarParte: alternarDeParte, onSumarEnTodas: sumarEnTodas,
+        onResaltar: destacar, semilla, planoPendiente,
+        onBorrador: (t: string | null) => useArmazon.getState().setBorradorDeVenta(t),
+        onFechas: (d: string, h: string) => {
+          const a = parseISODate(d), b = parseISODate(h);
+          if (a && b) setMapRange({ from: a, to: b });
+        },
+        /** Un pedido quedó en la base: se relee lo comercial (la única verdad). */
+        alGuardarUno: () => {
+          void refrescarComercial();
+          if (hayParticipaciones) void recargarOcupacion(sede);
+        },
+        /** La venta terminó (todo firmado): el contrato vuelve a vacío. */
+        alTerminar: () => {
+          ultimoGuardado.current = enContrato[0] ?? null;
+          setSelected(null);
+          setAnchor(null);
+          setEnContrato([]);
+          setSemilla(null);
+        },
+        onVerFicha: (fixtureId: string, face: "A" | "B") => {
+          const f = fixtures.find((x) => x.id === fixtureId);
+          if (!f) return;
+          setModo("supervisar");
+          revisar(f, face);
+        },
+        onDistribuir: (fixtureId: string, cara: "A" | "B") => distribuirDesdeContratos(fixtureId, cara),
+        onSalirDeEdicion: volverDeLaEdicion,
+        onPlanilla: isAdmin ? () => setCargaAbierta(true) : undefined,
+      },
+    };
+  }
+
   // Después de TODOS los hooks (un `return` antes de uno rompe la pantalla):
   // la cuenta ya viajó al armazón en su efecto; no hay nada que dibujar.
   if (soloLaCuenta) return null;
@@ -8964,7 +9080,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           canon total de la sede, y encima repetía datos que están en la tabla.
           El nombre de la sede tampoco es un hecho, es el estado de un control:
           se dice UNA vez, acá, y no vuelve a aparecer. */}
-      {!(inicio && fixtures.length > 0) && (<>
+      {!(inicio && fixtures.length > 0) && !venderNuevo && (<>
       <div className="barra-pantalla">
         {/* La sede y el modo se fueron al armazón (rediseño UX 2026-10, etapa
             2): la sede se elige UNA vez, en la barra de arriba, y Vender y
@@ -9086,6 +9202,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           } : undefined}
           libera={escaleraDelInicio}
         />
+      ) : venderNuevo && mapRange ? (
+        <Suspense fallback={<Bajando que="Vender" />}>
+          <VenderNuevo datos={datosDeVenderNuevo(mapRange)} />
+        </Suspense>
       ) : modoEfectivo === "vender" ? (
         /* Vender: la hoja de D. Cuatro paneles, el plano y la escalera a la
            izquierda, el contrato y la tarifa a la derecha. Sin KPIs — para poner un precio no sirve la ocupación

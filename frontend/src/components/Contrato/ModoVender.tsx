@@ -196,7 +196,7 @@ function Bloque({ n, titulo, children }: { n: 1 | 2 | 3; titulo: string; childre
  *  Cerrada, la línea es un renglón; abierta (la última que se tocó, o la que
  *  todavía pide algo), muestra cómo se vende, las partes o el porcentaje, y de
  *  dónde sale el precio. */
-function Fila({
+export function Fila({
   l, c, sePuedeQuitar, onResaltar, onSumarEnTodas, abierta, onAbrir, ocupacionDe, onVenderAsi,
 }: {
   l: LineaDelContrato;
@@ -477,6 +477,47 @@ function Fila({
   );
 }
 
+/** Las caras del contrato, como las lee el visor (ver la ficha, más abajo).
+ *  Afuera de la ficha para que el Vender nuevo (etapa 3) arme el MISMO visor. */
+export function carasDelVisorDe(
+  lineas: Contrato["lineas"], nombresPropios: Parameters<typeof tipoDelMueble>[1],
+): CaraDelVisor[] {
+  const c = { lineas };
+  const porCara = new Map<string, CaraDelVisor & { entera: boolean; sufijos: string[]; codigos: string[] }>();
+  // Por ESPACIO (las partes de una línea van cada una), y un porcentaje es
+  // su cara entera: el visor nunca dibuja zonas ni porcentajes.
+  for (const l of c.lineas.flatMap((x) => x.items)
+    // La exhibición no tiene 3D (`storeToFixtures` no la dibuja): ni botón ni pestaña.
+    .filter((l) => l.fixture.type !== "exhibicion")
+    .filter((l) => l.disponibilidad === "libre" && l.choqueServidor.length === 0)) {
+    const k = `${l.fixture.id}|${l.face}`;
+    const doble = isDoubleGondola(l.fixture);
+    const ya = porCara.get(k) ?? {
+      fixtureId: l.fixture.id, face: l.face, visible: codigoVisibleDe(l.fixture.code, l.face, doble, null), codigo: l.codigo,
+      tipo: tipoDelMueble(l.fixture, nombresPropios), entera: false, sufijos: [], codigos: [],
+    };
+    if (l.parte) { ya.sufijos.push(l.parte); ya.codigos.push(l.codigo); } else ya.entera = true;
+    porCara.set(k, ya);
+  }
+  return [...porCara.values()].map(({ entera, sufijos, codigos, ...cara }) => {
+    const f = c.lineas.find((l) => l.fixture.id === cara.fixtureId)!.fixture;
+    if (entera || sufijos.length === 0) {
+      return { ...cara, visible: codigoVisibleDe(f.code, cara.face, isDoubleGondola(f), null) };
+    }
+    // Las puertas, los tramos y las filas que van en el contrato, o el nicho
+    // de una pieza: `marcasDelContrato`, probada con la cámara de venta.
+    const { vanos, filas, dePiezas } = marcasDelContrato(f, cara.face, sufijos);
+    const doble = dePiezas ? false : isDoubleGondola(f);
+    return {
+      ...cara,
+      visible: `${codigoVisibleDe(f.code, cara.face, doble, null)}·${sufijos.join("·")}`,
+      codigo: codigos.join(", "),
+      ...(vanos.length ? { vanos } : {}),
+      ...(filas.length ? { filas } : {}),
+    };
+  });
+}
+
 // ─── Estados sin contrato en curso ───────────────────────────────────────────
 
 /** Un mueble que no se alquila: una caja, una pared, la zona de frutas. Tocarlo
@@ -522,7 +563,7 @@ function NoComercializable({ fixture }: { fixture: UnifiedFixture }) {
  * segundo plano después de responder. Es la diferencia entre «se intentó» y
  * «se afirmó sin intentar».
  */
-function Avisos({ avisos }: { avisos?: ResumenContrato["avisos"] }) {
+export function Avisos({ avisos }: { avisos?: ResumenContrato["avisos"] }) {
   const alerta: React.CSSProperties = {
     marginTop: 6, padding: "8px 10px", borderRadius: "var(--r-sm)",
     background: "var(--warning-50)", color: "var(--warning)",
@@ -601,11 +642,11 @@ function Avisos({ avisos }: { avisos?: ResumenContrato["avisos"] }) {
  *  recién guardado hasta quedar armado en la tienda, en cuatro pasos, con lo
  *  que ya pasó marcado. Sin plata ni nombres ajenos: lo mira el proveedor. */
 /** «Navidad», «Navidad y Escolar», «Navidad, Escolar y Semana Santa». */
-function listaConY(xs: readonly string[]): string {
+export function listaConY(xs: readonly string[]): string {
   return xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
 }
 
-function QuePasaAhora({ datos, resultados }: { datos: ResumenContrato; resultados: Readonly<Record<string, ResultadoDeTerminar | undefined>> }) {
+export function QuePasaAhora({ datos, resultados }: { datos: ResumenContrato; resultados: Readonly<Record<string, ResultadoDeTerminar | undefined>> }) {
   const alProveedor = !!datos.avisos?.smtp_listo && datos.avisos.proveedor.length > 0;
   // Una renovación que heredó la planometría ya mandó el aviso de montaje al
   // guardar (`montajeAlGuardar`): el paso lo dice, marcado. Lo que espera y se
@@ -836,41 +877,9 @@ function Ficha(props: Omit<ModoVenderProps, "cerrado" | "onSeguir">) {
   // partes marcadas (`vanos`, los del dibujo de la cara) y el producto sólo en
   // ellas; los entrepaños, por sus filas (`filas`: el `EN1` es la base). Con
   // la entera, la cara entera, como siempre.
-  const carasDelVisor = useMemo<CaraDelVisor[]>(() => {
-    const porCara = new Map<string, CaraDelVisor & { entera: boolean; sufijos: string[]; codigos: string[] }>();
-    // Por ESPACIO (las partes de una línea van cada una), y un porcentaje es
-    // su cara entera: el visor nunca dibuja zonas ni porcentajes.
-    for (const l of c.lineas.flatMap((x) => x.items)
-      // La exhibición no tiene 3D (`storeToFixtures` no la dibuja): ni botón ni pestaña.
-      .filter((l) => l.fixture.type !== "exhibicion")
-      .filter((l) => l.disponibilidad === "libre" && l.choqueServidor.length === 0)) {
-      const k = `${l.fixture.id}|${l.face}`;
-      const doble = isDoubleGondola(l.fixture);
-      const ya = porCara.get(k) ?? {
-        fixtureId: l.fixture.id, face: l.face, visible: codigoVisibleDe(l.fixture.code, l.face, doble, null), codigo: l.codigo,
-        tipo: tipoDelMueble(l.fixture, nombresPropios), entera: false, sufijos: [], codigos: [],
-      };
-      if (l.parte) { ya.sufijos.push(l.parte); ya.codigos.push(l.codigo); } else ya.entera = true;
-      porCara.set(k, ya);
-    }
-    return [...porCara.values()].map(({ entera, sufijos, codigos, ...cara }) => {
-      const f = c.lineas.find((l) => l.fixture.id === cara.fixtureId)!.fixture;
-      if (entera || sufijos.length === 0) {
-        return { ...cara, visible: codigoVisibleDe(f.code, cara.face, isDoubleGondola(f), null) };
-      }
-      // Las puertas, los tramos y las filas que van en el contrato, o el nicho
-      // de una pieza: `marcasDelContrato`, probada con la cámara de venta.
-      const { vanos, filas, dePiezas } = marcasDelContrato(f, cara.face, sufijos);
-      const doble = dePiezas ? false : isDoubleGondola(f);
-      return {
-        ...cara,
-        visible: `${codigoVisibleDe(f.code, cara.face, doble, null)}·${sufijos.join("·")}`,
-        codigo: codigos.join(", "),
-        ...(vanos.length ? { vanos } : {}),
-        ...(filas.length ? { filas } : {}),
-      };
-    });
-  }, [c.lineas, fichasPropias, nombresPropios]);
+  const carasDelVisor = useMemo<CaraDelVisor[]>(() => carasDelVisorDe(c.lineas, nombresPropios),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [c.lineas, fichasPropias, nombresPropios]);
   /** La que abre «Ver en 3D»: la última cara que se tocó en el plano (las
    *  filas van en el orden en que se tocaron). Las otras quedan a un toque en
    *  la chapa del visor. */
@@ -1442,7 +1451,7 @@ function porQueNoSeVe(l: Contrato["lineas"][number]): string {
 
 /** Mientras el visor baja (la primera vez, uno a tres segundos): la pantalla ya
  *  está en pantalla completa y algo tiene que decir qué pasa. */
-function AbriendoEl3D() {
+export function AbriendoEl3D() {
   return createPortal(
     <div className="visor-venta visor-abriendo" data-cajon-oscuro role="status">
       <Loader2 size={16} className="visor-gira" aria-hidden /> Abriendo el 3D…
@@ -1484,7 +1493,7 @@ function FallaDelVisor({ onCerrar }: { onCerrar: () => void }) {
  * aplicación entera. Con el proveedor mirando, eso era perder el contrato
  * tecleado por querer ver el 3D.
  */
-class LimiteDelVisor extends Component<{ onCerrar: () => void; children: React.ReactNode }, { fallo: boolean }> {
+export class LimiteDelVisor extends Component<{ onCerrar: () => void; children: React.ReactNode }, { fallo: boolean }> {
   state = { fallo: false };
   static getDerivedStateFromError() {
     return { fallo: true };
