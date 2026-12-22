@@ -152,6 +152,12 @@ textarea.vn-entrada { min-height: 80px; resize: vertical; }
 .vn-plano-pie { padding: 12px 16px; border-top: 1px solid var(--vn-borde); }
 .vn-plano-pie .clave { flex-wrap: wrap; }
 .vn-ver-plano { margin: 12px 16px 0; }
+.vn-clave { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: flex-end; font-size: 13px; color: var(--vn-c2); }
+.vn-clave li { display: inline-flex; align-items: center; gap: 8px; }
+.vn-clave i { width: 12px; height: 12px; border-radius: 2px; flex: none; }
+.vn-clave i[data-estado="libre"] { background: var(--libre); }
+.vn-clave i[data-estado="parte"] { background: linear-gradient(90deg, var(--entra) 50%, var(--entra-suave) 50%); border: 1px solid var(--entra); }
+.vn-clave i[data-estado="elegido"] { background: var(--vn-tinta); }
 .vn-alerta {
   display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 8px;
   background: var(--vn-sup-2); border: 1px solid var(--vn-borde);

@@ -175,7 +175,16 @@ export function PasoQueYCuando({
           <div className={`vn-plano-caja${verPlano ? " abierto" : ""}`}>
             {vista === "linea" && !presentar ? datos.linea : datos.plano}
           </div>
-          <div className={`vn-plano-pie${verPlano ? " abierto" : ""}`}>{datos.leyenda}</div>
+          <div className={`vn-plano-pie${verPlano ? " abierto" : ""}`}>
+            {/* Presentando, la clave dice sólo lo que se ofrece (sin cuántos hay vendidos). */}
+            {presentar ? (
+              <ul className="vn-clave" aria-label="Clave del plano">
+                <li><i data-estado="libre" aria-hidden="true" />Libre</li>
+                <li><i data-estado="parte" aria-hidden="true" />Libre una parte</li>
+                <li><i data-estado="elegido" aria-hidden="true" />En tu venta</li>
+              </ul>
+            ) : datos.leyenda}
+          </div>
         </section>
 
         <section className="vn-tarjeta vn-tu-venta" aria-labelledby="vn-tu-venta-tit">
