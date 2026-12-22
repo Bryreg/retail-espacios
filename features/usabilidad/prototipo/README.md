@@ -42,14 +42,14 @@ Lo principal:
 
 Los textos legales, los precios y los datos bancarios **no se inventaron**: donde faltan, van recuadros «[… lo pone el dueño]».
 
-## Rondas 11 y 12 (sin aprobar todavía)
+## Rondas 11 a 14
 
-- **Ronda 11:** no queda ninguna barra lateral que se abra encima. La ficha del contrato es una página propia («← Panel de ventas», Editar, Reenviar, «⋯», un resumen en una fila y las pestañas Muebles y fechas, Cobro, Correos e Historial). El bloque «También» se reemplazó por pastillas bajo el título del panel: «8 espacios libres · Vender», «1 aviso de quien monta · Ver» y «3 datos por corregir · Revisar». Pantallas en `png/ronda11/`.
-- **Ronda 12:** lo que conviene tener de la app de hoy (comparacion.md, bloque 2), dibujado; C-10 (metas y «Quién paga») quedó fuera por decisión del dueño. Pantallas en `png/conviene/`. MAPA.md §14 dice dónde quedó cada C-n.
+- **Ronda 11 (sin aprobar todavía):** no queda ninguna barra lateral que se abra encima. La ficha del contrato es una página propia («← Panel de ventas», Editar, Reenviar, «⋯», un resumen en una fila y las pestañas Muebles y fechas, Cobro, Correos e Historial). El bloque «También» se reemplazó por pastillas bajo el título del panel: «8 espacios libres · Vender», «1 aviso de quien monta · Ver» y «3 datos por corregir · Revisar». Pantallas en `png/ronda11/`.
+- **Ronda 12 (sin aprobar todavía):** lo que conviene tener de la app de hoy (comparacion.md, bloque 2), dibujado; C-10 (metas y «Quién paga») quedó fuera por decisión del dueño. Pantallas en `png/conviene/`. MAPA.md §14 dice dónde quedó cada C-n.
 
 - **Ronda 13:** en Vender, la barra lateral nunca es más alta que el plano. Lo que no cabe va en una tarjeta debajo del plano: la escalera «Cuándo se libera cada espacio», los libres solo en parte y la lista de muebles del contrato. En el paso 1, los libres se eligen por tipo y código, como en Vender por tipo. Pantallas en `png/ronda13/`.
 
-- **Ronda 14:** Vender rehecho para vender cómodo. Vender y el paso 1 son una sola pantalla: las fechas arriba, a todo el ancho; los tipos como filtros sobre el plano; a la derecha «Tu venta», con lo elegido, la suma y «Continuar»; la escalera debajo. En los pasos 2 a 4 el contrato usa todo el ancho y a la derecha queda «Dónde quedan». Con «Presentar al proveedor» se esconde todo lo interno y lo de otros proveedores. La venta medida pasa de 11 a 9 clics y de 43 a 34 teclas. Pantallas en `png/ronda14/`.
+- **Ronda 14 (aprobada por el dueño el 22 dic 2026; reemplaza a la 13):** Vender rehecho para vender cómodo. Vender y el paso 1 son una sola pantalla: las fechas arriba, a todo el ancho; los tipos como filtros sobre el plano; a la derecha «Tu venta», con lo elegido, la suma y «Continuar»; la escalera debajo. En los pasos 2 a 4 el contrato usa todo el ancho y a la derecha queda «Dónde quedan». Con «Presentar al proveedor» se esconde todo lo interno y lo de otros proveedores. La venta medida pasa de 11 a 9 clics y de 43 a 34 teclas. Pantallas en `png/ronda14/`.
 
 ## Actual frente a nuevo
 
