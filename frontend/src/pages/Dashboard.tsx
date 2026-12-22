@@ -56,6 +56,9 @@ const SeasonsModal = lazy(() => import("../components/SeasonPicker/SeasonsModal"
 import { mostrarConfiguracionInicial, type PasoInicial } from "../components/Inicio/ConfiguracionInicial";
 import "../components/Ajustes/ajustes.css";
 import "../armazon.css";
+// El sistema de diseño de la etapa 2: sólo con `html[data-diseno="nuevo"]`.
+import "../diseno.css";
+import "../diseno-generado.css";
 import SyncStatus from "../components/SyncStatus/SyncStatus";
 import AvisoCuentaBanner from "../components/AvisoCuentaBanner";
 import { FilaDelPlan, FranjaDeEjemplo, LineaDeSedeSinPagar, PlanEnAjustes, PlanEnContratos, RotuloSinPagar } from "../components/Plan/PlanEnPantalla";
@@ -1567,7 +1570,14 @@ function MenuDeLaCuenta({ isAdmin, onLogout, onAjustes, onPlanes }: {
           {/* El diseño nuevo (etapa 1 del rediseño): se prueba en ESTE
               navegador, sin cambiarle la app a nadie más. */}
           <button type="button" role="menuitemcheckbox" aria-checked={disenoNuevo} className="fila"
-            data-fila-diseno-nuevo onClick={() => { setAbierto(false); ponerDisenoNuevo(!disenoNuevo); }}>
+            data-fila-diseno-nuevo onClick={() => {
+              setAbierto(false);
+              ponerDisenoNuevo(!disenoNuevo);
+              // Se vuelve a abrir: los planos (2D, isométrico, 3D) eligen sus
+              // colores al dibujarse, y así todo arranca con los del diseño
+              // elegido.
+              window.location.reload();
+            }}>
             Probar el diseño nuevo
             <span className="der">{disenoNuevo ? <Check {...ICONO_BARRA} /> : null}</span>
           </button>
@@ -1915,6 +1925,15 @@ export default function Dashboard() {
    *  `/hoy` y las pantallas de hoy en sus pestañas (`estructura.ts`). Apagado,
    *  todo como siempre. */
   const nuevo = useDisenoNuevo((s) => s.nuevo);
+  // El sistema de diseño (etapa 2) cuelga de la raíz. Se pone AL DIBUJAR, no
+  // en un efecto: las pantallas que eligen colores al dibujarse (los planos)
+  // tienen que leerlo ya en su primer dibujo. Al salir del armazón (la
+  // portada, la plataforma) se quita.
+  if (typeof document !== "undefined") {
+    if (nuevo) document.documentElement.dataset.diseno = "nuevo";
+    else delete document.documentElement.dataset.diseno;
+  }
+  useEffect(() => () => { delete document.documentElement.dataset.diseno; }, []);
   const enSedes = esTusSedes(location.pathname, nuevo);
   /** El módulo lo dice la dirección (`modulos.ts`). */
   const modulo = moduloDeRutaCon(location.pathname, nuevo);

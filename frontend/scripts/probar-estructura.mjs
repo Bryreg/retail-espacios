@@ -75,7 +75,7 @@ prueba("apagado, el armazón de siempre: menú lateral, barra de arriba y barra 
   assert.match(d, /\{enSedes \? \(\s*<TusSedes /, "«Tus sedes» se dibuja sin mirar el interruptor");
   assert.match(d, /className=\{nuevo \? "armazon dn-armazon dn-raiz" : "armazon"\}/);
   // El interruptor está en el menú de la cuenta.
-  assert.match(d, /role="menuitemcheckbox" aria-checked=\{disenoNuevo\}[\s\S]{0,200}Probar el diseño nuevo/);
+  assert.match(d, /role="menuitemcheckbox" aria-checked=\{disenoNuevo\}[\s\S]{0,600}Probar el diseño nuevo/);
 });
 
 console.log("\nestructura · encendido: Tus sedes, la sede y sus cinco pestañas");
