@@ -1,4 +1,4 @@
-# Mapa de RECABRA nuevo (prototipo 3, ronda 13)
+# Mapa de RECABRA nuevo (prototipo 3, ronda 14)
 
 Inventario de **todas** las pantallas, pasos y capas del prototipo, sacado del código de `src/` (el enrutador está en `src/app.js › ruta()`, y cada pantalla en `src/vistas1.js` a `vistas5.js`; lo de la ronda 10 está en `vistas5.js`). Sirve para dibujar el diagrama de flujo del RECABRA nuevo.
 
@@ -223,6 +223,22 @@ La lista completa (26 acciones y sus sinónimos) está en `src/vistas6.js › AC
 - «Enviar» → aviso «Mensaje enviado a RECABRA». «Cerrar» o **Esc** → el foco vuelve a la burbuja.
 
 ## 2. Vender espacios adicionales
+
+> **Ronda 14: Vender, rehecho para vender cómodo.** `#s/X/vender` y `venta/1` son **la misma pantalla** (el paso 1); lo de §2.1 «Vender por tipo» queda solo para `?f=vencen` (lo que vence, desde el Inicio). Lo de abajo en §2.1 y §2.2 › Paso 1 describe la ronda 13 y vale como historia; lo vigente es este bloque y §16.
+>
+> **`#s/X/vender[/K][?tipo=T]` = `venta/1`: «Vender un espacio», paso 1.**
+> - **Arriba**, el título y los cuatro pasos (los ya hechos son enlaces para volver); a la derecha, «Línea de tiempo» y **«Presentar al proveedor»**.
+> - **Las fechas primero**, en una franja a todo el ancho: «¿Para qué fechas?» (1 mes, 3 meses, 6 meses, Navidad, Escolar), «Del … al …» y «Otras fechas». Todo lo de abajo se cuenta en esas fechas.
+> - **El plano**, con los tipos como **filtros** encima (Todos · Góndola, por lado · Punta de góndola · Nevera de puertas, cada uno con cuántos libres hay en tus fechas) y «Solo lo libre». Al elegir un tipo, el plano lo ilumina y sus códigos salen como **casillas** debajo de los filtros. También se elige tocando el plano. La leyenda va al pie del plano.
+> - **«Tu venta»**, a la derecha y siempre a la vista: cada mueble elegido con su tarifa y «×» para quitarlo, las fechas, **la suma al mes** y **«Continuar (N)»** (atajo **Ctrl Enter**).
+> - **Debajo del plano**: «Cuándo se libera cada espacio» (la escalera A·4), «Libres solo una parte de tus fechas» y el plegado «Vendidos o apartados».
+> - Si se abre con un mueble ocupado (`vender/K`), un aviso dice hasta cuándo y trae «Ver la ficha del espacio».
+> - **A 390:** pasos y acciones, fechas, filtros y casillas, «Ver el plano» (el plano es opcional), «Tu venta» y, al final, la escalera y lo demás.
+>
+> **Pasos 2 a 4 y «Venta lista»:** el contrato ocupa el ancho (la misma forma de antes: fila por mueble con lápiz y pie fijo con el total y «Siguiente»); a la derecha, **«Dónde quedan»**, el plano en miniatura con los muebles marcados y «Cambiar los muebles o las fechas». En el paso 2, **«Cerrar sin mostrar»** salta el paso 3. **Ctrl Enter** toca el botón principal de cada paso; **firmar no tiene atajo**.
+>
+> **«Presentar al proveedor»** (pasos 1 y 3): se esconden las pestañas, el buscador, la configuración, el chat, la ficha del espacio, «Solo lo libre» (queda siempre encendido), «Vendidos o apartados» y la línea de tiempo; una franja oscura dice «Estás presentando»; «Tu venta» muestra su precio y «Salir de presentar» en vez de «Continuar». **Esc** o «Salir de presentar» vuelven. Los pasos 2 y 4 (precio y firma) apagan el modo presentar.
+
 
 ### 2.1 `#s/X/vender` (y `#s/X/vender/K`): Vender espacios adicionales
 
@@ -1209,3 +1225,25 @@ Ninguna cuenta cambió: las columnas, las insignias y el Inicio dan lo mismo que
 | Paso 3, 2 proveedores | 628 px | 581 px | 613 px |
 | Paso 4, 4 muebles | 743 px | 413 px | 1.037 px |
 | Pasos 2 a 4 con un mueble | 628 px (mínimo forzado) | 353 a 509 px | 613 px |
+
+## 16. Ronda 14: vender, cómodo de punta a punta
+
+| Decisión | Por qué, en una línea |
+|---|---|
+| Vender y el paso 1, una sola pantalla | Había dos entradas para lo mismo (Vender por tipo y «Vender un espacio» → paso 1): una sola es más consistente (Nielsen 4) y ahorra un paso. |
+| Las fechas primero, a todo el ancho | Son la primera pregunta de toda venta; lo libre depende de ellas (Nielsen 2: el orden del mundo real). |
+| Los tipos como filtros sobre el plano | El tipo se elige mirando el plano; los filtros quedan a la vista y no empujan la barra (reconocer en vez de recordar, Nielsen 6). |
+| «Tu venta» como carrito, siempre a la vista | Lo elegido, la suma y «Continuar» en un solo lugar: estado visible (Nielsen 1) y un solo botón principal por pantalla. |
+| En los pasos 2 a 4, el contrato a lo ancho y el plano en miniatura | Ahí se escribe y se revisa; el plano solo orienta (Nielsen 8, diseño minimalista). |
+| «Cerrar sin mostrar» y Ctrl Enter | Mostrar es opcional y el experto va más rápido (Nielsen 7); firmar no tiene atajo, a propósito (Nielsen 5). |
+| «Presentar al proveedor» | En la reunión la pantalla la ve el proveedor: solo lo libre, el 3D y su precio; nada de otros ni de lo interno (regla de engram 01). |
+
+**Lo que cuesta la misma venta** (`tools/clics.js`; GON-02·B, GON-03·A y PUN-06 a Bebidas del Norte, firmada; sin contar las letras del proveedor):
+
+| Camino | Ronda 13 | Ronda 14 |
+|---|---|---|
+| Con el mouse, eligiendo por tipo | 11 clics | 9 clics |
+| Con el mouse, tocando el plano | 8 clics | 7 clics |
+| Solo con el teclado (un mueble, de Vender a firmar) | 43 teclas | 34 teclas |
+
+`tools/alturas.js` sigue: en Vender, «Tu venta» y «Dónde quedan» nunca son más altos que la columna principal, a 1440 y a 1280.
