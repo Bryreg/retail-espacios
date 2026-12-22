@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { DateRange } from "../SeasonPicker/SeasonPicker";
 import type { UnifiedFixture } from "../../types/fixtures";
-import type { ArgsContrato, CaraElegida, SemillaContrato } from "../Contrato/Contrato";
+import type { ArgsContrato, CaraElegida, ResumenContrato, SemillaContrato } from "../Contrato/Contrato";
 import type { CambioDePartes } from "../../utils/partesDelMueble";
 import type { FormaDeLaLinea, ParticipacionDeLaCara } from "../../utils/partes";
 
@@ -56,6 +56,8 @@ export interface DatosDeVenderNuevo {
   linea: ReactNode;
   escalera: ReactNode;
   lectura: ReactNode;
+  /** La clave del plano de Vender (la de hoy). */
+  leyenda: ReactNode;
   tipos: TipoDeVenta[];
   tomados: EspacioTomado[];
   tipoFijado: string | null;
@@ -81,8 +83,15 @@ export interface DatosDeVenderNuevo {
     alGuardarUno: () => void;
     alTerminar: () => void;
     onVerFicha: (fixtureId: string, face: "A" | "B") => void;
-    onDistribuir: (fixtureId: string, cara: "A" | "B") => void;
+    onDistribuir: (resumen: ResumenContrato, fixtureId: string, cara: "A" | "B") => void;
+    /** Lo firmado, al volver de «Distribuir la cara». */
+    retomada: ResumenContrato | null;
     onSalirDeEdicion: () => void;
+    /** Vaciar la venta (lo de «Empezar de nuevo»). */
+    onCancelar: () => void;
+    /** Renovar o editar desde una ficha: volver a ella. */
+    onVolver?: () => void;
+    rotuloDeVolver: string;
     onPlanilla?: () => void;
   };
 }

@@ -2219,7 +2219,7 @@ prueba("«Salir sin cambios» no deja el plano cambiado: editando, «Cambiar» l
   assert.match(pp, /partes: vuelta\.partes \?\? null, entrepanos: vuelta\.entrepanos \?\? null/, "deshacer manda `undefined` y el servidor conserva lo partido");
   // El guardado: primero el plano, después el pedido; si el pedido falla, el plano vuelve.
   const c = sinComent(fuenteDe("components/Contrato/Contrato.tsx"));
-  const g = c.slice(c.indexOf("async function guardar()"), c.indexOf("return {", c.indexOf("async function guardar()")));
+  const g = c.slice(c.indexOf("async function guardar("), c.indexOf("return {", c.indexOf("async function guardar(")));
   assert.ok(g.indexOf("await planoPendiente.escribir()") > 0 && g.indexOf("await planoPendiente.escribir()") < g.indexOf("await guardarContrato(lo)"),
     "el plano no se escribe justo antes del pedido");
   assert.match(g, /\} catch \(e\) \{\s*const planoQuedoCambiado = planoEscrito && !!planoPendiente\s*&& !\(await planoPendiente\.deshacer\(\)/,

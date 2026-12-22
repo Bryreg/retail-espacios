@@ -953,8 +953,11 @@ export function useContrato({
     : null;
   const puedeReservar = puedeGuardar;
 
-  async function guardar() {
-    const tipo = reservando ? "reserva" : "contrato";
+  /** `como`: el Vender nuevo (etapa 3) dice si firma o aparta en el mismo
+   *  clic («Firmar contrato» y «Apartar sin firmar» están a la vista a la vez).
+   *  Desde un `onClick` llega el evento, que no es ninguno de los dos. */
+  async function guardar(como?: unknown) {
+    const tipo = como === "reserva" || como === "contrato" ? como : reservando ? "reserva" : "contrato";
     if (!puedeGuardar || estado === "guardando" || (tipo === "reserva" && (faltaReserva || !puedeReservar))) return;
     // Plan gratis (2026-11-23): el contrato se arma y se ve el total, pero
     // guardarlo —o reservar— es del plan pago. Se abre «Activar el plan»

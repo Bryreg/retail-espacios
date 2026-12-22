@@ -773,9 +773,9 @@ interruptor «Probar el diseño nuevo»** del menú del avatar: el dueño la pru
 cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño, etapa 1: la estructura
 (2026-12-22)*, en «Qué está hecho».
 
-- **Lo que sigue** (spec › sección 7): la etapa 2 (el sistema de diseño en toda la app) ya está,
-  detrás del mismo interruptor (*El rediseño, etapa 2*). Falta lo de palabras de tienda (U2) y, después,
-  Vender, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
+- **Lo que sigue** (spec › sección 7): la etapa 2 (el sistema de diseño en toda la app) y la etapa 3
+  (el Vender nuevo) ya están, detrás del mismo interruptor (*El rediseño, etapa 2* y *etapa 3*). Falta
+  lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
   antes de programar.
 - **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
   dibujo*): son cosas de las etapas que siguen, no arreglos pendientes de ésta.
@@ -2279,6 +2279,59 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El rediseño, etapa 3: el Vender nuevo (2026-12-22)
+
+Vender como lo dibujó la **ronda 14** (`features/usabilidad/prototipo/`, MAPA §2.2–2.5 y §15–16),
+**sólo con «Probar el diseño nuevo» encendido y para quien administra**. Apagado (o para el
+mercaderista), `/contratos` es la hoja de siempre: `ModoVender` no cambió de comportamiento.
+
+**Cómo está armado** (`src/components/VenderNuevo/`):
+
+- `DashboardView` monta `VenderNuevo` en lugar de la hoja cuando `venderNuevo` (interruptor + Vender +
+  admin) y le pasa **sus** datos y funciones (`datosDeVenderNuevo`): el MISMO plano (`isoDeVender`, un
+  solo `IsoMap` para las dos), la escalera, la línea de tiempo, la lista por tipo (`porCategoria`), lo
+  vendido en todo el periodo (`tomadosDelPeriodo`, con el día en que se libera: `libera.ts`) y el
+  contrato (`enContrato` y sus manejadores). No se calcula nada de otra manera.
+- **El motor es el de hoy.** `motores.tsx` corre un `useContrato` por cada pedido (encadenados, para
+  tenerlos todos en el mismo dibujo; la clave de cada uno es estable y lo tocado a mano se guarda en
+  `memoria`). Cada línea se edita con la `Fila` de `ModoVender` (ahora exportada) en el lápiz de la
+  fila: cómo se vende (entera, puertas, tramos, entrepaños, bahías, forro, %), las partes, el %, el
+  precio propio, «Total | Al mes», lo que choca y «N internos vendidos».
+- **Varios muebles a varios proveedores, sin tocar el servidor** (decisión del dueño): `agrupar.ts`
+  parte «Tu venta» en pedidos de `POST /contratos/vender` por proveedor, marca, correo y fechas (el
+  caso de siempre es UN pedido). Al firmar se revisan **todos** con `?validar=1`
+  (`useContrato().validarAhora`, nuevo) y recién después se guardan uno tras otro
+  (`guardar("contrato" | "reserva")`: `guardar` acepta ahora el tipo, para que «Firmar» y «Apartar»
+  convivan). Si uno falla a la mitad, lo guardado se queda, la pantalla dice qué quedó firmado y qué no
+  (`textoDelCorte`) y lo que falló sigue en «Tu venta». Cada pedido manda su correo, como hoy.
+- **Apartar sin firmar:** propone 7 días (sin pasar del contrato), a la vista y editable.
+- **Presentar al proveedor** (pasos 1 y 3): `html[data-presentando]` esconde las pestañas, el
+  buscador, la ayuda, la configuración, el chat y las franjas del plan; deja sólo lo libre y nada de
+  otros proveedores. Esc vuelve. El 3D de cada proveedor lleva sólo sus muebles.
+- Lo que el dibujo no mostraba y se puso donde se propuso (para que el dueño lo revise en las
+  capturas): el precio propio y «Cómo se vende» en el lápiz; el corte del % debajo del %; «Cubre
+  Navidad y Escolar» en la franja; al mes / total; a quién se avisó, la planometría y «Distribuir la
+  cara» en «Qué sigue» de «Venta lista»; las franjas del plan gratis y de la sede sin pagar (las de
+  siempre, arriba); «N internos vendidos» en la fila y la marca «×2» en el plano. La planilla sigue
+  en «Más» y en Ctrl K; las tarifas, en Configuración.
+- **Sin «Deshacer»** en esta etapa (el dibujo lo tiene; necesita el contrato de varios muebles).
+
+**Lo que no es como en el dibujo:**
+- El paso 3 muestra el plano de la sede (no una foto del 3D) encima de los botones «Mostrar a…».
+- El plano de Vender pinta lo apartado como vendido y su clave dice «Disponible en parte» y «En el
+  contrato» (la de hoy), no «Libre solo una parte», «Apartado» y «Elegido».
+- La fecha del apartado dice «queda apartado hasta el …», el último día que se sostiene (la regla del
+  servidor), en vez de «se libera el …».
+- Las casillas de fecha las dibuja el navegador en su idioma.
+
+**Pruebas:** `npm run probar:vender-nuevo` (los pedidos, el texto del corte, cuándo se libera, que
+apagado no cambia nada, el mismo motor, lo que esconde presentar, el sistema de diseño) y
+`e2e/vender-nuevo.e2e.ts` (un mueble; tres a dos proveedores con fechas propias = dos pedidos;
+apartar; % de las ventas; una puerta y un %; lo que choca y lo que falla a la mitad; presentar; con el
+teclado; editar y renovar; «Tu venta» contra la columna del plano; sin desborde de 1024 a 1920 ni a
+390; apagado es el de hoy). `probar-comercial`, `probar-plan` y `probar-cobro-por-sede` leen
+`guardar(` con su argumento nuevo.
 
 ### El rediseño, etapa 2: el sistema de diseño (2026-12-22)
 

@@ -7671,6 +7671,21 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   /** El primer espacio del último contrato guardado («Ver la ficha»). */
   const ultimoGuardado = useRef<EnContrato | null>(null);
 
+  /** El plano de Vender: el mismo en la hoja de hoy y en el Vender nuevo. */
+  const isoDeVender = mapRange && (
+        <IsoMap
+          fixtures={fixtures}
+          selectedKeys={carasDelContrato}
+          onSelect={selectFixture}
+          match={mapMatch}
+          range={mapRange}
+          resaltar={resaltarPlano}
+          dispo={dispoDeCara}
+          porPartes={porPartesDeCara}
+          cortoDe={cortoDeCara}
+          libreDesde={libreDesdeDeCara}
+        />
+  );
   const panelPlano = mapRange && (
     <section className="vp vp-plano">
       <header>
@@ -7697,20 +7712,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
             version={estadoComercial}
             onContratar={contratarDesdeLaLinea}
           />
-        ) : (
-        <IsoMap
-          fixtures={fixtures}
-          selectedKeys={carasDelContrato}
-          onSelect={selectFixture}
-          match={mapMatch}
-          range={mapRange}
-          resaltar={resaltarPlano}
-          dispo={dispoDeCara}
-          porPartes={porPartesDeCara}
-          cortoDe={cortoDeCara}
-          libreDesde={libreDesdeDeCara}
-        />
-        )}
+        ) : isoDeVender}
       </div>
     </section>
   );
@@ -9023,20 +9025,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   function datosDeVenderNuevo(rango: DateRange): DatosDeVenderNuevo {
     return {
       sede, fixtures, rango, setRango: setMapRange, isAdmin,
-      plano: (
-        <IsoMap
-          fixtures={fixtures}
-          selectedKeys={carasDelContrato}
-          onSelect={selectFixture}
-          match={mapMatch}
-          range={rango}
-          resaltar={resaltarPlano}
-          dispo={dispoDeCara}
-          porPartes={porPartesDeCara}
-          cortoDe={cortoDeCara}
-          libreDesde={libreDesdeDeCara}
-        />
-      ),
+      plano: isoDeVender,
       linea: (
         <LineaDeLaSede
           sede={sede}
@@ -9060,6 +9049,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         />
       ),
       lectura: <Lectura registrar={lecturaRef} />,
+      leyenda: <MapLegend tally={tallyVender} modo="vender" enContrato={espaciosDelContrato.length} />,
       tipos: porCategoria.map((x) => ({
         cat: x.cat, nombre: nombreDeTarifa(x.cat, nombresPropios), tarifa: x.tarifa, claves: x.claves,
         libres: x.libres.map((d) => ({ clave: `${d.fixture.id}-${d.face}`, fixture: d.fixture, face: d.face, codigo: d.code })),
@@ -9090,7 +9080,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         },
         /** La venta terminó (todo firmado): el contrato vuelve a vacío. */
         alTerminar: () => {
-          ultimoGuardado.current = enContrato[0] ?? null;
+          setVueltaDeRenovar(null);
+          setCerrado(null);
           setSelected(null);
           setAnchor(null);
           setEnContrato([]);
@@ -9102,8 +9093,17 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           setModo("supervisar");
           revisar(f, face);
         },
-        onDistribuir: (fixtureId: string, cara: "A" | "B") => distribuirDesdeContratos(fixtureId, cara),
+        /** «Distribuir la cara» desde «Venta lista»: sale al 3D y vuelve con
+         *  lo firmado como estaba (lo guarda el armazón, como hoy). */
+        onDistribuir: (resumen: ResumenContrato, fixtureId: string, cara: "A" | "B") => {
+          useArmazon.getState().setVentaPorRetomar({ resumen, ultimo: null, fixtureId, cara });
+          distribuirDesdeContratos(fixtureId, cara);
+        },
+        retomada: cerrado,
         onSalirDeEdicion: volverDeLaEdicion,
+        onCancelar: () => { setVueltaDeRenovar(null); closeDetail(); },
+        onVolver: vueltaDeRenovar ? volverDeLaRenovacion : semilla?.edita ? volverDeLaEdicion : undefined,
+        rotuloDeVolver: ROTULO_DE_VOLVER[(vueltaDeRenovar?.a ?? origenDeEdicion.current?.vuelta) ?? "indicadores"],
         onPlanilla: isAdmin ? () => setCargaAbierta(true) : undefined,
       },
     };

@@ -148,7 +148,7 @@ console.log("cobro por sede · se pregunta antes de mandar");
 
 await prueba("Contratos y Planogramas preguntan la sede ANTES de mandar, y el autoguardado no llama al diálogo", () => {
   const c = leer("src/components/Contrato/Contrato.tsx");
-  const g = c.slice(c.indexOf("async function guardar()"));
+  const g = c.slice(c.indexOf("async function guardar("));
   assert.ok(g.indexOf("sedeSinPagar(") > 0 && g.indexOf("sedeSinPagar(") < g.indexOf('setEstado("guardando")'), "Contratos manda sin preguntar la sede");
   const st = leer("src/store/planogramaStore.ts");
   assert.match(st, /if \(automatico && enSedeSinPagar\(s\.abierta\.sede\)\) return false;/);

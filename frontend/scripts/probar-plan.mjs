@@ -87,7 +87,7 @@ console.log("\nplan · Contratos");
 
 await prueba("«Guardar contrato» y «Reservar» preguntan el plan antes de mandar nada y de tocar el plano", () => {
   const c = sinComentarios(leer("src/components/Contrato/Contrato.tsx"));
-  const guardar = c.slice(c.indexOf("async function guardar()"));
+  const guardar = c.slice(c.indexOf("async function guardar("));
   const iPlan = guardar.indexOf("await sigueGratis()");
   assert.ok(iPlan > 0, "guardar() no pregunta el plan");
   for (const [despues, que] of [['setEstado("guardando")', "el estado «guardando»"], ["planoPendiente.escribir()", "escribir el plano"],
