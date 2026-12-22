@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, useCallback, useMemo } from "react";
 // Un solo juego de íconos, 16 px y trazo 1,75 (la hoja de íconos del
 // rediseño, tabla «Plano»); los de cada tipo de mueble, en `iconos.ts`.
+import { disenoNuevoActivo } from "../../disenoActivo";
 import { horaEnColombia } from "../../utils/canon";
 import {
   MousePointer2, RotateCw, Trash2, Eye, Search, X, Undo2, Redo2, Pencil, Plus, Minus, Ellipsis, MapPin, Shapes,
@@ -129,6 +130,30 @@ const STATUS_FILL: Record<EstadoPintado, string> = {
   partial:     "rgb(var(--entra-rgb) / var(--alfa-tinte, 0.16))",
   maintenance: "rgb(var(--resto-rgb) / 0.14)",
 };
+
+/** El sistema de diseño de la etapa 2 (`disenoNuevoActivo`; el módulo carga
+ *  después del armazón y el interruptor recarga la página). */
+const CON_FORMA = disenoNuevoActivo();
+
+/** La FORMA de cada estado encima de su color (tokens.md): vendido con trama
+ *  diagonal, apartado con un contorno de guiones adentro, vendido en parte
+ *  relleno a medias. Sin tomar el toque. Sólo con el diseño nuevo. */
+function formaDelEstado2D(estado: EstadoPintado, x: number, y: number, w: number, h: number, zoom: number) {
+  if (!CON_FORMA) return null;
+  const sinToque = { pointerEvents: "none" as const };
+  if (estado === "occupied") return <rect x={x} y={y} width={w} height={h} fill="url(#dn-trama-2d)" style={sinToque} data-forma="vendido" />;
+  if (estado === "reserved") {
+    const m = 3 / zoom;
+    return <rect x={x + m} y={y + m} width={Math.max(0, w - 2 * m)} height={Math.max(0, h - 2 * m)} fill="none" stroke="var(--reservado)"
+      strokeWidth={2 / zoom} strokeDasharray={`${5 / zoom},${3 / zoom}`} style={sinToque} data-forma="apartado" />;
+  }
+  if (estado === "partial") {
+    return w >= h
+      ? <rect x={x} y={y} width={w / 2} height={h} fill="var(--entra)" fillOpacity={0.55} style={sinToque} data-forma="parte" />
+      : <rect x={x} y={y} width={w} height={h / 2} fill="var(--entra)" fillOpacity={0.55} style={sinToque} data-forma="parte" />;
+  }
+  return null;
+}
 
 /** El borde de la muestra de color de los filtros: el `-borde` de cada
  *  estado, como la clave del plano del Inicio (`MapLegend`). */
@@ -2143,6 +2168,12 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
             }}
           >
             <defs>
+              {/* El sistema de diseño (etapa 2): la trama de lo vendido. */}
+              {CON_FORMA && (
+                <pattern id="dn-trama-2d" width={8 / zoom} height={8 / zoom} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width={3 / zoom} height={8 / zoom} fill="var(--ocupado)" fillOpacity={0.55} />
+                </pattern>
+              )}
               {/* Sub-grid (0.25m) — warm tones */}
               <pattern
                 id="subgrid"
@@ -2252,6 +2283,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                       const steps = rotationSteps(item.rotY);
                       const aFill = STATUS_FILL[pintadoDe(item.id, "A", item.status)];
                       const bFill = STATUS_FILL[pintadoDe(item.id, "B", item.faceB?.status ?? "free")];
+                      const aEst = pintadoDe(item.id, "A", item.status);
+                      const bEst = pintadoDe(item.id, "B", item.faceB?.status ?? "free");
                       const noPtr = { style: { pointerEvents: "none" as const } };
                       const dividerStroke = "rgba(28,27,22,0.30)";
                       if (steps === 0 || steps === 2) {
@@ -2262,6 +2295,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                           <>
                             <rect x={px} y={py} width={pw} height={ph / 2} fill={topFill} rx={3 / zoom} {...noPtr} />
                             <rect x={px} y={py + ph / 2} width={pw} height={ph / 2} fill={botFill} rx={3 / zoom} {...noPtr} />
+                            {formaDelEstado2D(steps === 2 ? aEst : bEst, px, py, pw, ph / 2, zoom)}
+                            {formaDelEstado2D(steps === 2 ? bEst : aEst, px, py + ph / 2, pw, ph / 2, zoom)}
                             <line x1={px} y1={py + ph / 2} x2={px + pw} y2={py + ph / 2} stroke={dividerStroke} strokeWidth={1 / zoom} {...noPtr} />
                           </>
                         );
@@ -2273,6 +2308,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                         <>
                           <rect x={px} y={py} width={pw / 2} height={ph} fill={leftFill} rx={3 / zoom} {...noPtr} />
                           <rect x={px + pw / 2} y={py} width={pw / 2} height={ph} fill={rightFill} rx={3 / zoom} {...noPtr} />
+                          {formaDelEstado2D(steps === 1 ? aEst : bEst, px, py, pw / 2, ph, zoom)}
+                          {formaDelEstado2D(steps === 1 ? bEst : aEst, px + pw / 2, py, pw / 2, ph, zoom)}
                           <line x1={px + pw / 2} y1={py} x2={px + pw / 2} y2={py + ph} stroke={dividerStroke} strokeWidth={1 / zoom} {...noPtr} />
                         </>
                       );
@@ -2316,6 +2353,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                       }
                       rx={4 / zoom}
                     />
+                    {isRentable(item) && item.type !== "gondola_doble" && !isCollidingDrag
+                      && formaDelEstado2D(pintadoDe(item.id, "A", item.status), px, py, pw, ph, zoom)}
 
                     {/* Vender por partes: las juntas entre puertas o tramos, a lo
                         ancho del mueble, y un punto en el frente de cada parte

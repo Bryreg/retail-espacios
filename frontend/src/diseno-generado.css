@@ -5,6 +5,7 @@
    ========================================================================= */
 
 /* armazon.css */
+html[data-diseno="nuevo"] .menu-lateral .rotulo-grupo { text-transform: none; letter-spacing: normal; }
 html[data-diseno="nuevo"] .vista-plano button { height: 32px; }
 @media (max-width: 1023px) {
 html[data-diseno="nuevo"] .item-menu { font-size: 12px; }
@@ -18,6 +19,10 @@ html[data-diseno="nuevo"] .btn-buscar,
 html[data-diseno="nuevo"] .btn-mas,
 html[data-diseno="nuevo"] .btn-fijada,
 html[data-diseno="nuevo"] .btn-ayuda { height: 32px; }
+html[data-diseno="nuevo"] .buscador-grupo { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .buscador-mapa { text-decoration: underline; text-underline-offset: 3px; }
+html[data-diseno="nuevo"] .ayuda h3 { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .ayuda-enlace { text-decoration: underline; text-underline-offset: 3px; }
 html[data-diseno="nuevo"] .volver-montaje button { min-height: 32px; }
 
 /* caras.css */
@@ -25,6 +30,9 @@ html[data-diseno="nuevo"] .cs-filtro { min-height: 32px; }
 
 /* components/Ajustes/ajustes.css */
 html[data-diseno="nuevo"] .aj-btn { height: 32px; }
+
+/* components/Chat/chat.css */
+html[data-diseno="nuevo"] .chat-dia { text-transform: none; letter-spacing: normal; }
 
 /* components/Contrato/linea-sede.css */
 html[data-diseno="nuevo"] .lsede-cab .escala { font-size: 12px; }
@@ -34,12 +42,15 @@ html[data-diseno="nuevo"] .lsede-btn { height: 32px; }
 /* components/Contrato/visor.css */
 html[data-diseno="nuevo"] .visor-pestana { height: 32px; }
 html[data-diseno="nuevo"] .visor-cajon-cerrar { height: 32px; }
+html[data-diseno="nuevo"] .visor-producto-puesto { text-transform: none; letter-spacing: normal; }
 
 /* components/Ficha/linea.css */
 html[data-diseno="nuevo"] .linea-escala { font-size: 12px; }
 html[data-diseno="nuevo"] .linea-carril .barra { font-size: 12px; }
+html[data-diseno="nuevo"] .linea-ver-todos { text-decoration: underline; text-underline-offset: 3px; }
 
 /* components/Guia/guia.css */
+html[data-diseno="nuevo"] .guia-marca { text-transform: none; letter-spacing: normal; }
 html[data-diseno="nuevo"] .guia-v b { font-size: 24px; }
 html[data-diseno="nuevo"] .guia-paso h3 { font-size: 16px; }
 html[data-diseno="nuevo"] .guia-cara-acciones { font-size: 13px; }
@@ -55,10 +66,12 @@ html[data-diseno="nuevo"].imprimiendo-guia [data-hoja-de-guia] { font-size: 13px
 
 /* components/Indicadores/historial.css */
 html[data-diseno="nuevo"] .hist-chips > button:not(.hist-limpiar) { min-height: 32px; }
+html[data-diseno="nuevo"] .hist-limpiar { text-decoration: underline; text-underline-offset: 3px; }
 
 /* components/Indicadores/indicadores.css */
 html[data-diseno="nuevo"] .ind-tarjeta .valor { font-size: 24px; }
 html[data-diseno="nuevo"] .ind-tarjeta .leyenda { font-size: 12px; }
+html[data-diseno="nuevo"] .ind-link { text-decoration: underline; text-underline-offset: 3px; }
 html[data-diseno="nuevo"] .ind-btn { height: 32px; }
 html[data-diseno="nuevo"] .ind-ayuda > button { height: 32px; }
 html[data-diseno="nuevo"] .ind-eje .e0,
@@ -79,6 +92,7 @@ html[data-diseno="nuevo"] .mo-ley { font-size: 12px; }
 html[data-diseno="nuevo"] .mo-sw.media,
 html[data-diseno="nuevo"] .mo-sw.aviso,
 html[data-diseno="nuevo"] .mo-sw.m-media { background: #DD6B20; }
+html[data-diseno="nuevo"] .mo-link { text-decoration: underline; text-underline-offset: 3px; }
 html[data-diseno="nuevo"] .mo-accion { height: 32px; }
 @media (max-width: 639px) {
 html[data-diseno="nuevo"] .mo-meta b { font-size: 20px; }
@@ -95,12 +109,14 @@ html[data-diseno="nuevo"] .an-prio.media i { background: #DD6B20; }
 html[data-diseno="nuevo"] .an-precio > span:first-child { font-size: 32px; }
 html[data-diseno="nuevo"] .an-escala { font-size: 12px; }
 html[data-diseno="nuevo"] .fn-cab h2 { font-size: 16px; }
+html[data-diseno="nuevo"] .fn h3 { text-transform: none; letter-spacing: normal; }
 html[data-diseno="nuevo"] .fn-barra > div { font-size: 12px; }
 html[data-diseno="nuevo"] .fn-botones .mo-accion { height: 32px; }
 
 /* components/Inicio/inicio.css */
 html[data-diseno="nuevo"] .ini-cab h1 { font-size: 24px; }
 html[data-diseno="nuevo"] .ini-tarjeta .valor { font-size: 32px; }
+html[data-diseno="nuevo"] .ini-link { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) {
 html[data-diseno="nuevo"] .ini-cab h1 { font-size: 24px; }
 }
@@ -115,10 +131,11 @@ html[data-diseno="nuevo"] .int-chip { height: 32px; }
 html[data-diseno="nuevo"] .int-cobro button { font-size: 12px; }
 
 /* components/Integracion/siesa.css */
+html[data-diseno="nuevo"] .sz-hab { text-transform: none; letter-spacing: normal; }
 html[data-diseno="nuevo"] .sz-decide .aj-btn { height: 32px; }
 
 /* components/Montaje/formulario.css */
-html[data-diseno="nuevo"] .fm-rotulo { font-size: 13px; }
+html[data-diseno="nuevo"] .fm-rotulo { font-size: 13px; text-transform: none; letter-spacing: normal; }
 html[data-diseno="nuevo"] .fm-plano span { font-size: 13px; }
 html[data-diseno="nuevo"] .fm-vista button { min-height: 40px; }
 html[data-diseno="nuevo"] .fm-pregunta button { font-size: 16px; min-height: 48px; }
@@ -128,6 +145,9 @@ html[data-diseno="nuevo"] .fm-galeria { font-size: 14px; }
 html[data-diseno="nuevo"] .error-app-titulo { font-size: 16px; }
 html[data-diseno="nuevo"] .error-app-detalle { font-size: 13px; }
 html[data-diseno="nuevo"] .aviso-sin-leer button { height: 32px; }
+
+/* index.css */
+html[data-diseno="nuevo"] .rotulo { text-transform: none; letter-spacing: normal; }
 
 /* muebles.css */
 html[data-diseno="nuevo"] .mm-form h2,
@@ -139,6 +159,7 @@ html[data-diseno="nuevo"] .mm-listo h2 { font-size: 24px; }
 html[data-diseno="nuevo"] .mm-dialogo-caja h3 { font-size: 16px; }
 
 /* pages/montajes.css */
+html[data-diseno="nuevo"] .mj-enlace { text-decoration: underline; text-underline-offset: 3px; }
 html[data-diseno="nuevo"] .mj-filtros button { height: 32px; }
 @media (max-width: 639px) {
 html[data-diseno="nuevo"] .mj-quien { font-size: 14px; }
@@ -147,6 +168,7 @@ html[data-diseno="nuevo"] .mj-quien { font-size: 14px; }
 html[data-diseno="nuevo"] .mj-btn { height: 40px; }
 }
 html[data-diseno="nuevo"] .vm-opciones button { height: 40px; }
+html[data-diseno="nuevo"] .vm-sig-titulo { text-transform: none; letter-spacing: normal; }
 
 /* plan.css */
 @media (max-height: 720px) {
@@ -154,6 +176,7 @@ html[data-diseno="nuevo"] .plan-acciones button { min-height: 32px; }
 }
 html[data-diseno="nuevo"] .ini-plan button { min-height: 32px; }
 html[data-diseno="nuevo"] .franja-ejemplo button { min-height: 32px; }
+html[data-diseno="nuevo"] .sede-cuenta th { text-transform: none; letter-spacing: normal; }
 html[data-diseno="nuevo"] .sp-chip { font-size: 12px; }
 html[data-diseno="nuevo"] .sede-sin-pagar { font-size: 12px; }
 
@@ -164,16 +187,33 @@ html[data-diseno="nuevo"] .plano2d .p2-chip { height: 32px; }
 html[data-diseno="nuevo"] .plano2d .p2-pieza .nom { font-size: 12px; }
 html[data-diseno="nuevo"] .plano2d .p2-mini3d-h .p2-seg button { height: 32px; }
 html[data-diseno="nuevo"] .plano2d .p2-btn { height: 32px; }
+html[data-diseno="nuevo"] .plano2d .p2-rotulo { text-transform: none; letter-spacing: normal; }
 
 /* plataforma.css */
+html[data-diseno="nuevo"] .plat-ctrl label { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat-indice h4 { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat th { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat-chip { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat-chip--parcial { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat-pie b { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat .bandeja-lista h4 { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat .bandeja-contexto dt { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat .sp-cons .cab span { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .plat .sp-cons table th { text-transform: none; letter-spacing: normal; }
 html[data-diseno="nuevo"] .plat-confirmar { box-shadow: none; }
 
+/* renumerar.css */
+html[data-diseno="nuevo"] .renum-tabla thead th { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .renum-anexo h4 { text-transform: none; letter-spacing: normal; }
+
 /* supervisar.css */
+html[data-diseno="nuevo"] .sup .pill.chica { text-transform: none; letter-spacing: normal; }
 html[data-diseno="nuevo"] .sup .seg button { height: 32px; }
 html[data-diseno="nuevo"] .sup .selector-plata .seg button { height: 32px; }
 html[data-diseno="nuevo"] .sup .btn-s { height: 32px; }
 html[data-diseno="nuevo"] .sup .clave-pin { height: 32px; }
 html[data-diseno="nuevo"] .chip-filtro { height: 32px; }
+html[data-diseno="nuevo"] .donde-esta-cab .rotulo { text-transform: none; letter-spacing: normal; }
 
 /* vender.css */
 html[data-diseno="nuevo"] .barra-pantalla .pieza { height: 48px; }
@@ -181,6 +221,9 @@ html[data-diseno="nuevo"] .barra-pantalla .pieza.fechas { min-height: 48px; }
 html[data-diseno="nuevo"] .barra-pantalla .pieza.fechas input[type="date"] { height: 32px; }
 html[data-diseno="nuevo"] .barra-pantalla .pieza.fechas .atajos button { height: 32px; }
 html[data-diseno="nuevo"] .btn-barra { height: 32px; }
+html[data-diseno="nuevo"] .vpill { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .sello { text-transform: none; letter-spacing: normal; }
+html[data-diseno="nuevo"] .vender .tabla th { text-transform: none; letter-spacing: normal; }
 @media (max-height: 880px) {
 html[data-diseno="nuevo"] .vender > .barra-pantalla .pieza { height: 32px; }
 }
@@ -209,6 +252,12 @@ html[data-diseno="nuevo"] [style*="font-size: 17px"] { font-size: 16px !importan
 html[data-diseno="nuevo"] [style*="font-size: 18px"] { font-size: 16px !important; }
 html[data-diseno="nuevo"] [style*="font-size: 19px"] { font-size: 20px !important; }
 html[data-diseno="nuevo"] [style*="font-size: 22px"] { font-size: 24px !important; }
+
+/* Las mayúsculas espaciadas escritas en línea */
+html[data-diseno="nuevo"] [style*="text-transform: uppercase"] { text-transform: none !important; letter-spacing: normal !important; }
+
+/* Los enlaces escritos en línea con el color de la señal */
+html[data-diseno="nuevo"] :is(a, button)[style*="color: var(--signal-ink)"] { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Las alturas escritas en línea en un botón */
 html[data-diseno="nuevo"] button[style^="height: 24px"], html[data-diseno="nuevo"] button[style*="; height: 24px"] { height: 32px !important; }

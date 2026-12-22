@@ -183,6 +183,23 @@ html[data-diseno="nuevo"] .area-pantallas table :where(td, th) { font-variant-nu
 /* Sin sombras en lo apoyado: la tarjeta es un borde de 1 px. */
 html[data-diseno="nuevo"] .area-pantallas :where(section, article, .card, .tarjeta, [class*="tarjeta"], [class*="panel"]) { box-shadow: none; }
 
+/* La forma de cada estado en la clave del plano (la misma de la tapa). */
+html[data-diseno="nuevo"] .clave i[data-forma="vendido"] {
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0 2px, transparent 2px 5px) !important;
+}
+html[data-diseno="nuevo"] .clave i[data-forma="apartado"] {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6)) !important;
+  border: 2px dashed var(--reservado) !important;
+}
+html[data-diseno="nuevo"] .clave i[data-forma="parte"] {
+  background-image: linear-gradient(90deg, transparent 50%, rgba(255, 255, 255, 0.62) 50%) !important;
+}
+
+/* En el celular, el botón principal de cada pantalla mide 48. */
+@media (max-width: 767px) {
+  html[data-diseno="nuevo"] .btn-principal { min-height: 48px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-diseno="nuevo"] :where(button):active:not(:disabled) { transform: none; }
 }

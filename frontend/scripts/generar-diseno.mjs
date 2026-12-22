@@ -175,6 +175,13 @@ export function generar() {
       if (sombra && esElevacion(sombra[1]) && !ES_CAPA.test(r.selector) && !/:focus|\[aria-(pressed|current|selected)|:checked|\.activ|\[data-sel/.test(r.selector)) {
         decl.push("box-shadow: none");
       }
+      // Sin mayúsculas espaciadas (tokens.md): el rótulo en minúscula, sin
+      // tracking. El texto es el mismo; cambia cómo se dibuja.
+      if (/(?:^|;)\s*text-transform:\s*uppercase/.test(r.cuerpo)) decl.push("text-transform: none", "letter-spacing: normal");
+      // Un enlace de acción (tokens.md) va subrayado: lo que se escribía en
+      // azul para decir «se toca» ahora es tinta, y lo dice la raya.
+      if (/(?:^|;)\s*color:\s*var\(--signal-ink\)/.test(r.cuerpo) && /cursor:\s*pointer/.test(r.cuerpo)
+        && !/text-decoration:\s*underline/.test(r.cuerpo)) decl.push("text-decoration: underline", "text-underline-offset: 3px");
       if (!/tema\.css$/.test(p)) {
         for (const m of r.cuerpo.matchAll(/(?:^|;)\s*([a-z-]+)\s*:\s*([^;]*#[0-9a-fA-F]{6}[^;]*)/g)) {
           const sinAmbar = m[2].replace(/#[0-9a-fA-F]{6}\b/g, (hex) => naranjaDe(hex) ?? hex);
@@ -197,6 +204,8 @@ export function generar() {
   const enLinea = [...usados.keys()].filter((px) => aLaEscala(px) !== px).sort((a, b) => a - b);
   bloques.push(`/* Lo escrito en línea (fontSize en los .tsx) */\n${enLinea.map((px) =>
     `${PREFIJO} [style*="font-size: ${px}px"] { font-size: ${aLaEscala(px)}px !important; }`).join("\n")}`);
+  bloques.push(`/* Las mayúsculas espaciadas escritas en línea */\n${PREFIJO} [style*="text-transform: uppercase"] { text-transform: none !important; letter-spacing: normal !important; }`);
+  bloques.push(`/* Los enlaces escritos en línea con el color de la señal */\n${PREFIJO} :is(a, button)[style*="color: var(--signal-ink)"] { text-decoration: underline; text-underline-offset: 3px; }`);
   const alturas = [];
   for (const p of archivos(src, ".tsx")) {
     const t = readFileSync(p, "utf8");
