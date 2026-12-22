@@ -16,6 +16,9 @@ export const RUTAS_DE_LA_APP = [
   "login",
   "contratos",
   "indicadores",
+  // El Inicio de antes, dentro del Panel de ventas, con el diseño nuevo
+  // (etapa 1 del rediseño: `src/estructura.ts`). Apagado lleva al Inicio.
+  "hoy",
   "montajes",
   "plano",
   "planes",
@@ -40,6 +43,7 @@ export const CERRADAS_EN_ROBOTS = [
   "/api/",
   "/contratos",
   "/indicadores",
+  "/hoy",
   "/montajes",
   "/plano",
   "/planes",

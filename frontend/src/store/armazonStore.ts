@@ -16,7 +16,10 @@ export type TemaDeAjustes = "comercial" | "sede" | "avisos" | "equipo" | "cuenta
 
 /** Lo que el armazón le pide a la pantalla comercial (`DashboardView`), que
  *  es la que lo sabe hacer: abrir la planilla, ir al Diccionario. */
-export type PedidoALaPantalla = "planilla" | "diccionario" | "historial";
+export type PedidoALaPantalla = "planilla" | "diccionario" | "historial"
+  /** «Ver cuáles» de «Tus sedes» (diseño nuevo): Indicadores › Plano con lo
+   *  que vence en 30 días, como la cifra «Por vencer» del Inicio de siempre. */
+  | "porVencer";
 
 /** De qué montaje se vino a Pendientes («Ubicar la zona», «Adjuntar
  *  planometría»): la bandeja marca su fila y una barra ofrece volver a
@@ -115,6 +118,11 @@ interface EstadoDelArmazon {
   tomarTecleado: () => string;
   ayuda: boolean;
   setAyuda: (v: boolean) => void;
+  /** «Tus sedes» (diseño nuevo): el aviso de Pendientes que se tocó en la fila
+   *  de una sede (su `clave`). La bandeja lo trae a la vista y lo marca, como
+   *  una chincheta del plano, y lo suelta. */
+  avisoPedido: string | null;
+  pedirAviso: (clave: string | null) => void;
 }
 
 export const useArmazon = create<EstadoDelArmazon>()((set, get) => ({
@@ -162,4 +170,6 @@ export const useArmazon = create<EstadoDelArmazon>()((set, get) => ({
   },
   ayuda: false,
   setAyuda: (v) => set({ ayuda: v }),
+  avisoPedido: null,
+  pedirAviso: (clave) => set({ avisoPedido: clave }),
 }));

@@ -1884,7 +1884,7 @@ console.log("\nvender · rediseño 2026-10: barras, íconos, plata entera y lo q
     // (recorrido de los manuales, 2026-11-21: ahí salía sin número). En Vender esta
     // pantalla no la manda —no pide todo lo que se cuenta—: la hace la copia que no
     // dibuja, con la regla del Inicio.
-    assert.match(vista, /const mandaLaCuenta = modoEfectivo === "supervisar";/,
+    assert.match(vista, /const mandaLaCuenta = modoEfectivo === "supervisar" && !sedeFija;/,
       "la pantalla en modo Vender manda una cuenta que no es la del Inicio");
     const boton = entre(dashCodigo, "function BotonPendientes(", "\n}\n");
     assert.match(boton, /const n = cuenta;/, "la pastilla roja no lleva el mismo número en Contratos");

@@ -4,7 +4,15 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-04: **el plano de la portada ya no tiene «Ver en 3D»** y la ficha
+Última actualización: 2026-12-22: **la etapa 1 del rediseño, «la estructura», está programada detrás
+del interruptor «Probar el diseño nuevo»** (menú del avatar, por navegador, apagado por defecto). Con
+el interruptor encendido la app abre en «Tus sedes» (una fila por sede con la miniatura de su plano y
+sus números de hoy) y adentro de cada sede hay cinco pestañas en tres grupos, con las pantallas de hoy
+adentro. Apagado, la app es la de siempre. Ver *El rediseño, etapa 1: la estructura (2026-12-22)* en
+«Qué está hecho» y, para seguir, *El rediseño: etapa 1 programada; lo que sigue (2026-12-22)* en
+«Dónde retomar».
+
+Antes, el 2026-12-04: **el plano de la portada ya no tiene «Ver en 3D»** y la ficha
 que abre el cursor sobre un mueble **se va cuando el cursor se va** (las dos, pedidas por el dueño al
 ver la página). Ver *El plano de la portada: la ficha se va con el cursor y ya no hay «Ver en 3D»
 (2026-12-04)*.
@@ -749,6 +757,23 @@ marca qué muebles se pueden alquilar y se les asignan contratos de proveedores.
 ---
 
 ## Dónde retomar
+
+### El rediseño: etapa 1 programada; lo que sigue (2026-12-22)
+
+El dibujo de la app nueva que aprobó el dueño vive en la rama `claude/que-esperamos-179747428832610`,
+carpeta `features/usabilidad/` (empezar por `prototipo/README.md`; la estructura manda desde
+`spec.md` › sección 3). La **etapa 1, «la estructura»**, ya está programada y va **detrás del
+interruptor «Probar el diseño nuevo»** del menú del avatar: el dueño la prueba en producción sin
+cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño, etapa 1: la estructura
+(2026-12-22)*, en «Qué está hecho».
+
+- **Lo que sigue** (spec › sección 7): la etapa 2, «que todo diga lo mismo» (el sistema de diseño de
+  `tokens.md` en toda la app, palabras de tienda); después Vender, los dos paneles en columnas, los
+  planogramas y lo demás. Cada una con su dibujo aprobado antes de programar.
+- **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
+  dibujo*): son cosas de las etapas que siguen, no arreglos pendientes de ésta.
+- **Encenderlo para todos** es decisión del dueño: hoy es un interruptor por navegador; quitarlo es
+  borrar las ramas `nuevo ? … : …` de `Dashboard.tsx`.
 
 ### La comercial pidió espacio según ventas (2026-12-17)
 
@@ -2247,6 +2272,140 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El rediseño, etapa 1: la estructura (2026-12-22)
+
+Lo que pide `spec.md` › sección 3 y dibujan `prototipo/png/01-inicio.png`, `02-inicio-celular.png` y
+`03-barra-de-la-sede.png` (rama `claude/que-esperamos-179747428832610`), **sólo con el interruptor
+encendido**. Las pantallas de adentro son las de hoy, puestas en su pestaña; se rehacen en las
+etapas que siguen.
+
+**El interruptor.** «Probar el diseño nuevo», casilla del menú del avatar (`data-fila-diseno-nuevo`),
+para todos los roles. Se guarda en ESTE navegador (`localStorage` `recabra-diseno-nuevo` = `"1"`,
+`store/disenoNuevo.ts`); sin almacenamiento queda apagado. **Apagado, la app es idéntica a la de
+antes**: `Dashboard.tsx` dibuja el menú lateral, la barra de arriba de siempre y la barra de abajo
+del teléfono (`{!nuevo && …}`), y las direcciones dan los mismos módulos (`moduloDeRutaCon(…, false)`
+es `moduloDeRuta`). Lo comprueban `probar-estructura` y `e2e/estructura.e2e.ts` › A.
+
+**Las direcciones** (`src/estructura.ts`). Encendido, `/` es «Tus sedes» y el Inicio de antes (lo de
+hoy en la sede) pasa a `/hoy`, la primera vista del Panel de ventas. Todas las demás direcciones de
+hoy (`/contratos`, `/indicadores`, `/montajes`, `/plano`, `/plano/3d`, `/plano/muebles…`,
+`/plano/caras`, `/planes`) **no cambian** y abren su pantalla en su pestaña: los botones de adentro,
+los enlaces guardados y el «atrás» siguen andando sin tocar ninguna pantalla. `ir("inicio")` lleva a
+`/hoy`; «Volver al Inicio» de una lista a la que se llegó por una cifra, a «Tus sedes». Lo que no es
+de ningún módulo, a «Tus sedes». Los enlaces del correo (`/?t=…`, `?guia=…`, `?montar=…`) se
+resuelven antes del armazón (`App.tsx`) y no se tocaron. **`hoy` está en `RUTAS_DE_LA_APP` y en
+`CERRADAS_EN_ROBOTS`** (`scripts/sitio/rutas.mjs`): sin eso, recargar `/hoy` daba el 404 del
+servidor. Apagado, `/hoy` lleva al Inicio como cualquier dirección desconocida.
+
+**Las cinco pestañas** (`BarraDeLaSede.tsx`), en tres grupos, y qué hay adentro:
+
+| Pestaña | Lo de hoy que muestra |
+|---|---|
+| Vender | Contratos (`/contratos`) |
+| Panel de ventas | **Hoy** (el Inicio de antes, `/hoy`) e **Indicadores** (`/indicadores`), con el botón «Pendientes» |
+| Planogramas | Plano › Caras (`/plano/caras`) |
+| Panel de planogramas | Montajes (`/montajes`) |
+| Diseñar el plano | **2D** (`/plano`), **3D** (`/plano/3d`) y **Mis muebles** (`/plano/muebles`) |
+
+Las pestañas con más de una pantalla llevan sus vistas a la derecha (el mismo control que tenía el
+Plano, sin «Caras», que es Planogramas). Quien monta ve sólo el Panel de ventas y el de planogramas
+(lo mismo que abría hoy: Inicio, Indicadores y Montajes). La barra dice «← Todas las sedes», el
+nombre de la sede y «Hoy, 22 dic 2026»; **no hay selector de sede**: cambiar de sede es volver a «Tus
+sedes» (o tocar el logo), que marca «La última que abriste» y le deja el foco (`localStorage`
+`recabra-ultima-sede:<cliente>`). Entrar a otra sede con un contrato a medio cargar pregunta antes,
+con el mismo aviso del selector (`components/Armazon/AvisoCambioDeSede.tsx`, sacado de `Dashboard.tsx`
+para usarlo en los dos lugares).
+
+**Cada entrada del menú de hoy, adónde quedó** (`DONDE_QUEDO` en `estructura.ts`; `probar-estructura`
+falla si una entrada del menú no dice adónde fue): Inicio → «Tus sedes» y Panel de ventas › Hoy ·
+Contratos → Vender · Montajes → Panel de planogramas · Planogramas → Planogramas · Indicadores →
+Panel de ventas › Indicadores · Plano de la sede → Diseñar el plano › 2D / 3D · Mis muebles →
+Diseñar el plano › Mis muebles · Tarifas → Configuración › Comercial · Planes y precio → menú del
+avatar · Ajustes → **Configuración** (arriba a la derecha: abre los Ajustes de hoy) · Equipo y Cuenta y
+suscripción → Configuración › Equipo / Cuenta (con la copia, tus datos, la bitácora y el reporte de
+transparencia) · Selector de sede → «Tus sedes» · Pendientes → Panel de ventas · Buscar (Ctrl K),
+«Más», Ayuda y el estado del guardado → la barra de arriba · el chat → abajo a la derecha, como hoy.
+
+**«Tus sedes»** (`components/Estructura/TusSedes.tsx`). Una fila por sede: la miniatura del plano
+(`MiniaturaDeSede.tsx`: sólo los muebles que se venden, con la cámara y el orden de pintado del
+plano de Vender, `utils/camaraPlano.ts`, y la forma y el color de cada estado de `tokens.md`; una
+góndola doble en sus dos caras), «N espacios se venden, hoy» con la barra apilada y los cuatro
+estados, el valor contratado al mes, lo que vence en 30 días con «Ver cuáles», y «Te toca a ti» con
+las tres primeras y su botón. La sede sin plano dice «Sin plano todavía» con «Diseñar el plano». Al
+final, «Agregar sede» (abre Configuración › Sede y plano). Arriba, la tira de la Configuración
+inicial (la de siempre, en una línea, con «Seguir»).
+
+**De dónde sale cada número: de la pantalla comercial de esa sede, no de una cuenta nueva.** Cada
+fila monta `DashboardView` **sin dibujar** para su sede (`CuentaDeLaSede.tsx`: `soloLaCuenta` +
+`sedeFija` + `alContar`), y esa copia le pasa lo que ya cuenta adentro (`cuentaDeLaSede`, al lado de
+`canonDelMes`):
+
+- los cuatro estados: la clave del plano de Indicadores HOY (`filasSupervisar`, que es
+  `comoLaVeSupervisar`, y `reservadaEnElPlano`; la regla en `utils/resumenDeSede.ts › estadoDeLaCara`):
+  lo tomado por una reserva es «Apartado» salvo que esté vendido en parte; «Vendido» incluye lo fuera
+  de venta por mantenimiento, como la clave;
+- «contratado al mes, hoy»: el canon del mes del Inicio (`canonDelMes`; sólo quien administra);
+- «vencen en los próximos 30 días»: «Por vencer» (`kpis.expiring`); «Ver cuáles» abre Indicadores ›
+  Plano con ese filtro (pedido `porVencer` del armazón);
+- «Te toca a ti»: los avisos de **Pendientes** de esa sede, en el orden de la bandeja (Hoy, 30 días,
+  Corregir), partidos en ventas y planogramas (`planograma_*`). Su total es la pastilla de
+  Pendientes; las insignias de las pestañas Panel de ventas y Panel de planogramas son las dos partes.
+  El botón «Revisar» entra a la sede: uno de ventas abre Pendientes en ese aviso (marcado, `pedirAviso`),
+  uno de planogramas abre Montajes.
+
+`e2e/estructura.e2e.ts` › B lo comprueba contra la sede por dentro: el contratado es el «Canon del
+mes» del Inicio, «Por vencer» dice lo mismo y «Te toca a ti» es la pastilla de Pendientes y la
+insignia de la pestaña. La copia de otra sede **no manda la pastilla** de la sede elegida
+(`mandaLaCuenta … && !sedeFija`) ni toma lo que es de la pantalla a la vista (`pedidoFicha`). Se
+monta **cuando la fila se ve** (IntersectionObserver): con muchas sedes no se piden todas de una.
+
+**Quien monta no ve plata**: la copia ni calcula el canon (`canonDelMes` es `null` sin
+administración), la fila lo descarta otra vez (`cuentaParaMostrar`) y no lo dibuja sin el rol; sus
+avisos son los que ya ve hoy, sin plata. No ve «Configuración», «Agregar sede» ni «Diseñar el plano».
+Un supermercado nunca ve las sedes de otro: todo sale del store de la sesión, que ya está acotado al
+cliente (`scopeToCliente`). **El backend no se tocó.**
+
+**Los tokens** de `tokens.md` (letra, tamaños, espacios, alturas de botón, los cuatro estados con su
+forma) van **sólo en las piezas nuevas** (`components/Estructura/estructura.css`, todo colgado de
+`.dn-raiz` y de las clases `dn-…`); las pantallas de adentro siguen con los suyos hasta la etapa 2.
+Sin ámbar, oro ni ocre. La letra es **IBM Plex Sans empaquetada con la app** (4 `.woff2` latinos,
+~94 KB, en `components/Estructura/fuentes/` con su `OFL.txt`; Vite los deja en `/assets/`, del mismo
+origen, y la CSP ya dice `font-src 'self'`). El navegador la baja sólo con el diseño nuevo encendido.
+`probar-tema` prohibía todo `@font-face` en `src/`: ahora deja ése solo, con URL relativa a esos
+archivos. En oscuro (el tema de la app) las piezas nuevas toman los neutros de la app.
+
+**Cómo se prueba.** `npm run probar:estructura` (18 pruebas sin navegador: el interruptor apagado
+deja las mismas direcciones y el armazón de siempre, las pestañas, `DONDE_QUEDO`, la regla de los
+estados, el orden de los avisos, la plata de quien monta, los colores) y `e2e/estructura.e2e.ts`
+(A: apagado es lo de hoy y se enciende desde el menú; B y C: los números contra la sede por dentro y
+cada dirección de hoy en su pestaña, «← Todas las sedes», el logo, «Ver cuáles» y Ctrl K; D: quien
+monta; E: nada se desborda a 1024, 1440, 1920 y 390, y axe sin fallas serias en claro y en oscuro).
+Se ajustaron las pruebas que leen el código que cambió: `probar-comercial` y `probar-vender`
+(`mandaLaCuenta … && !sedeFija`), `probar-flujos` (el aviso de cambio de sede en su archivo) y
+`probar-tema` (la letra).
+
+#### Lo que no es como en el dibujo (y por qué)
+
+- **«Te toca a ti» cuenta avisos de Pendientes, no muebles ni caras.** El dibujo cuenta muebles en
+  ventas y caras en planogramas, con las columnas de los paneles nuevos (etapa 4), que no existen.
+  Mientras tanto se usa la cuenta que ya existe, y por eso el subtítulo dice «N en ventas, N en
+  planogramas» sin «muebles» ni «caras».
+- **El botón de cada aviso dice «Revisar»** y abre su fila de Pendientes (o Montajes); el dibujo
+  tiene la acción misma («Revisar la foto», «Firmar contrato», «Renovar»), que llega con los paneles.
+- **El aviso se nombra por su código** («GON-02·A») y no con palabras de tienda («Góndola 2 · lado
+  A»): eso es la etapa 2 (spec U2).
+- **«Agregar sede» abre Configuración › Sede y plano**, el camino de hoy; el diálogo «Agregar una sede
+  al plan» con el precio (ronda 10, I-2) y el menú «⋯» de cada sede (C-11) no están.
+- **«Configuración» abre los Ajustes de hoy** (la ventana con sus cinco temas), no las páginas
+  `#config/…` del dibujo. La ayuda de «Tus sedes» es la del Inicio de antes.
+- **La barra de arriba conserva el estado del guardado y «Más»**, y la de la sede las vistas
+  (Hoy | Indicadores, 2D | 3D | Mis muebles) y el botón «Pendientes»: sin eso, lo de hoy quedaba sin
+  camino.
+- **La Configuración inicial tiene los seis pasos de la app** (el dibujo dice «4 de 5»).
+- **«Contratado al mes»** es el canon del mes de hoy: con los contratos por % de las ventas suma lo
+  cargado de los cortes que cubren hoy (la regla de `canonDelMes`). El dueño decidió «lo del último
+  corte» para el Panel nuevo; cuando se programe, cambia en `canonDelMes` y lo toman las dos pantallas.
 
 ### Turnos por supermercado: uno saturado no frena a los demás (2026-12-07)
 

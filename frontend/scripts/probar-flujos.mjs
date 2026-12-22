@@ -140,7 +140,11 @@ await prueba("el mismo foco en todo y «reducir movimiento» del sistema", () =>
 await prueba("cambiar de sede con un contrato a medio cargar pregunta antes", () => {
   const db = sinComentarios(leer("src/pages/Dashboard.tsx"));
   assert.ok(db.includes("if (borrador && v !== sede) setPedida(v); else setSede(v);"));
-  assert.ok(db.includes("Cambiar y descartarlo") && /autoFocus>Seguir en \{actual\}/.test(db), "seguir es lo de por defecto");
+  // El aviso vive en su archivo desde la etapa 1 del rediseño: lo usan el
+  // selector de sede y «Tus sedes» (entrar a otra sede).
+  const aviso = sinComentarios(leer("src/components/Armazon/AvisoCambioDeSede.tsx"));
+  assert.ok(aviso.includes("Cambiar y descartarlo") && /autoFocus>Seguir en \{actual\}/.test(aviso), "seguir es lo de por defecto");
+  assert.ok(db.includes('import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";'));
   const v = sinComentarios(leer("src/components/Contrato/ModoVender.tsx"));
   assert.ok(v.includes("avisarBorrador.current?.(borrador)") && v.includes("avisarBorrador.current?.(null)"));
   assert.ok(!v.includes("armazonStore"), "Vender no alcanza el armazón (ni Supervisar por él)");

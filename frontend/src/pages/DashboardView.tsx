@@ -216,6 +216,7 @@ import {
   vecinosDelAviso, type Aviso, type Chincheta, type GrupoDeRevision,
 } from "../components/Supervisar/paraRevisar";
 import { DondeEsta } from "../components/Supervisar/DondeEsta";
+import { contarEstados, ordenarAvisos, type CaraDeHoy, type CuentaDeSede } from "../utils/resumenDeSede";
 import { EncabezadoDeSeccion, Mira, PestanasDeRevision, SelectorDePlata } from "../components/Supervisar/piezas";
 import {
   ALTURA, UNIDAD_ISO, VISTA_INICIAL, ZOOM_MAX, ZOOM_MIN, encuadreInicial, enElMundo, ejes,
@@ -358,6 +359,9 @@ function conLaReserva(e: FaceEntry, estado: EstadoPorEspacio, sede: string): Fac
     ? { ...conSiguiente, leaseId: suyo.leaseId, proximoLeaseId: suyo.proximoLeaseId }
     : { ...conSiguiente, leaseId: suyo.leaseId };
 }
+
+/** Una sede sin plano, con `sedeFija` (siempre el mismo arreglo: es un selector). */
+const SIN_MUEBLES: UnifiedFixture[] = [];
 
 const EMPTY_FACE: FaceData = {
   supplierName: "", brandCategory: "", negotiatedValue: 0,
@@ -5140,8 +5144,15 @@ const ROTULO_DE_VOLVER: Record<VueltaDeVender, string> = {
   indicadores: "Volver a Indicadores",
 };
 
-export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo, inicio = false, onIrAMontajes, onIrAlInicio, soloLaCuenta = false }: {
+export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo, inicio = false, onIrAMontajes, onIrAlInicio, soloLaCuenta = false, sedeFija, alContar }: {
   onDisenarPlano: () => void;
+  /** «Tus sedes» del diseño nuevo (etapa 1): la cuenta de OTRA sede que la
+   *  elegida, sin tocar la elegida. Sólo con `soloLaCuenta`: no dibuja nada, no
+   *  manda la pastilla de Pendientes ni atiende lo que pide el armazón. */
+  sedeFija?: string;
+  /** Con `sedeFija`: lo que la fila de esa sede dice (`utils/resumenDeSede.ts`),
+   *  con las MISMAS cuentas que esta pantalla usa adentro de la sede. */
+  alContar?: (c: CuentaDeSede) => void;
   /** Sólo para la pastilla roja de «Pendientes» fuera de lo comercial (Plano,
    *  Montajes; `Dashboard.tsx`): hace la cuenta con lo de siempre y no dibuja
    *  nada, ni atiende lo que el armazón le pide a la pantalla a la vista. */
@@ -5169,8 +5180,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // CSS cambiaría de tema y el plano se quedaría con los colores del otro.
   useTema();
 
-  const fixtures = useFixtureStore(selectFixtures);
-  const { sedes, sede, fixturesBySede, seasonWindows } = useFixtureStore();
+  const fixtures = useFixtureStore((s) => (sedeFija ? s.fixturesBySede[sedeFija] ?? SIN_MUEBLES : selectFixtures(s)));
+  const { sedes, sede: sedeElegida, fixturesBySede, seasonWindows } = useFixtureStore();
+  /** La sede de la cuenta: la elegida, o la fija de «Tus sedes». */
+  const sede = sedeFija ?? sedeElegida;
   const referenceRates = useFixtureStore((s) => s.referenceRates);
   const refrescarComercial = useFixtureStore((s) => s.refrescarComercial);
   const estadoComercial = useFixtureStore((s) => s.estadoComercial);
@@ -5465,6 +5478,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       useArmazon.getState().atender();
       setCaraDelHistorial(null);
       setPestanaInd("historial");
+    } else if (pedidoDelArmazon === "porVencer" && enIndicadores) {
+      // «Ver cuáles» de «Tus sedes» (diseño nuevo): lo mismo que la cifra
+      // «Por vencer» del Inicio de siempre.
+      useArmazon.getState().atender();
+      abrirPlanoDesde("expiring", "Por vencer (30 días)");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedidoDelArmazon, modoEfectivo, inicio, enIndicadores, isAdmin]);
@@ -5837,7 +5855,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  plano, como la abre una fila de Pendientes. Se suelta enseguida. */
   const pedidoFicha = useFixtureStore((s) => s.pedidoFicha);
   useEffect(() => {
-    if (!pedidoFicha) return;
+    if (!pedidoFicha || sedeFija) return;
     useFixtureStore.getState().soltarPedidoFicha();
     const f = fixtures.find((x) => x.id === pedidoFicha.fixtureId);
     if (!f) return;
@@ -7106,7 +7124,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  mandaba 0, así que en Contratos salía sin número—: ahí la hace la copia
    *  que no dibuja (`CuentaDePendientes` en `Dashboard.tsx`), con la misma
    *  regla que el Inicio. */
-  const mandaLaCuenta = modoEfectivo === "supervisar";
+  const mandaLaCuenta = modoEfectivo === "supervisar" && !sedeFija;
   useEffect(() => {
     if (mandaLaCuenta) useArmazon.getState().setCuentaPendientes(attentionCount);
   }, [mandaLaCuenta, attentionCount]);
@@ -7162,6 +7180,35 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     return Math.round(total);
   }, [isAdmin, kpis.vigentes, cortesSinCargar.cobros]);
 
+  /** «Tus sedes» (diseño nuevo, `sedeFija`): lo que la fila de esta sede dice,
+   *  con las cuentas de esta pantalla. Los estados son los de la clave del
+   *  plano de Indicadores HOY (`filasSupervisar` y `reservadaEnElPlano`); la
+   *  plata, el canon del mes del Inicio; «vencen», «Por vencer»; y los avisos,
+   *  los de Pendientes, en el orden de la bandeja. */
+  const cuentaDeLaSede = useMemo((): CuentaDeSede | null => {
+    if (!sedeFija || !alContar) return null;
+    const caras: [string, CaraDeHoy][] = [];
+    fixtures.forEach((f) => commercialFacesOf(f).forEach((face) => {
+      const clave = `${f.id}-${face.face}`;
+      const dispo = filasSupervisar.get(clave)?.dispo ?? dispoDeCara(f, face);
+      caras.push([clave, { dispo, reservada: reservadaEnElPlano(f, face) }]);
+    }));
+    const porId = new Map(fixtures.map((f) => [f.id, f]));
+    const conCodigo = avisos.map((a) => {
+      if (a.codigo || !a.fixtureId) return a;
+      const f = porId.get(a.fixtureId);
+      if (!f) return a;
+      return { ...a, codigo: isDoubleGondola(f) ? `${f.code}·${a.cara ?? "A"}` : f.code };
+    });
+    return {
+      sede, estados: contarEstados(caras), canonAlMes: isAdmin ? canonDelMes : null,
+      vencen30: kpis.expiring.length, avisos: ordenarAvisos(conCodigo),
+    };
+  }, [sedeFija, alContar, fixtures, filasSupervisar, dispoDeCara, reservadaEnElPlano, avisos, sede, isAdmin, canonDelMes, kpis.expiring.length]);
+  useEffect(() => {
+    if (cuentaDeLaSede) alContar?.(cuentaDeLaSede);
+  }, [cuentaDeLaSede, alContar]);
+
   /** Los puntos del plano («aire y pines»): uno por mueble con algo en «Para
    *  revisar», del color de su grupo más urgente (`puntosDelPlano`, que sale
    *  de `chinchetasDe`). Nada que no esté en `avisos`. */
@@ -7214,6 +7261,17 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     setGrupoElegido(c.grupo);
     setAvisoMarcado(c.clave);
   }, []);
+  /** «Tus sedes» (diseño nuevo): el aviso que se tocó en la fila de la sede,
+   *  en su grupo, a la vista y marcado (lo mismo que tocar su chincheta). */
+  const avisoPedido = useArmazon((s) => s.avisoPedido);
+  useEffect(() => {
+    if (soloLaCuenta || !avisoPedido || !bandejaAbierta) return;
+    useArmazon.getState().pedirAviso(null);
+    const a = avisosPorClave.get(avisoPedido);
+    if (!a) return;
+    setGrupoElegido(a.grupo);
+    window.setTimeout(() => setAvisoMarcado(a.clave), 120);
+  }, [soloLaCuenta, avisoPedido, bandejaAbierta, avisosPorClave]);
   useEffect(() => {
     if (!avisoMarcado) return;
     const el = document.querySelector<HTMLElement>(`[data-aviso="${CSS.escape(avisoMarcado)}"]`);
