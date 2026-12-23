@@ -127,13 +127,16 @@ def listar(
     salida = []
     for f in filas:
         correo = correo_de(f.detalle)
+        # Con la clave compartida de antes no hay correo ni en la sesión ni en
+        # la línea: es «administración», que es quien mira (sólo administración
+        # lee la bitácora). Con cuentas, el correo decide.
         salida.append(LineaBitacora(
             id=f.id, at=_utc(f.at), rol=f.rol, ip=f.ip, accion=f.accion,
             titulo=ACCIONES.get(f.accion, f.accion),
             entidad=f.entidad, entidad_id=f.entidad_id, detalle=f.detalle,
             texto=texto_legible(f.detalle, codigos),
             quien=(nombres.get(correo) or correo) if correo else None,
-            tuyo=bool(correo and mio and correo == mio),
+            tuyo=bool(correo and mio and correo == mio) or (not correo and not mio and f.rol in ("admin", "owner")),
         ))
     return salida
 

@@ -140,7 +140,7 @@
 .g-tu .pv-g-ic { background: var(--dn-accion); color: var(--dn-texto-inverso); }
 .g-otros .pv-g-ic { background: var(--dn-superficie); color: var(--dn-texto); border: 2px dashed var(--dn-texto-2); }
 .g-bien .pv-g-ic { background: var(--dn-libre-tinte); color: var(--dn-libre); border: 2px solid var(--dn-libre); }
-.pv-g-items { display: flex; flex-direction: column; padding: 0 var(--pv-relleno); flex: 1; }
+.pv .pv-g-items { display: flex; flex-direction: column; padding: 0 var(--pv-relleno); flex: 1; }
 .pv-g-items > li { display: flex; align-items: center; gap: var(--dn-e-3); min-height: var(--pv-fila); padding: var(--dn-e-2) 0; border-top: 1px solid var(--dn-separador); }
 .pv-g-items > li .crece { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--dn-e-2); }
 .pv-g-items .pv-tarjeta-tu .crece { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; }

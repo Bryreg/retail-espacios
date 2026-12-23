@@ -73,6 +73,7 @@ const PanelDeVentas = lazy(() => import("../components/PanelDeVentas/PanelDeVent
 import type { DatosDelPanel } from "../components/PanelDeVentas/PanelDeVentas";
 import { tablero as tableroDelPanel, type LineaDelPanel } from "../components/PanelDeVentas/ventas";
 import { ventasDeLaSede } from "../api/panelDeVentas";
+import { getHistorialDeLaSede, type ContratoCerrado } from "../api/spaces";
 import { getContacts } from "../api/auth";
 import { nombreDelMes } from "../utils/cobroPorSede";
 import { claveDePrecio, diaCorto, fechaCorta, money, rangoCorto } from "../components/Contrato/Contrato";
@@ -7405,18 +7406,30 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       .catch(() => { if (vivo) setQuienMonta(null); });
     return () => { vivo = false; };
   }, [panel, isAdmin, soloLaCuenta, sede]);
-  /** El % de cada participación (el resumen de la distribución). */
+  /** El % de cada participación y si le falta ubicarse en la cara (lo
+   *  dibujado no alcanza lo contratado): el resumen de la distribución. */
   const pctDeParticipacion = useMemo(() => {
-    const m = new Map<string, number>();
+    const m = new Map<string, { pct: number; sinUbicar: boolean }>();
     const pre = `${sede.trim().toUpperCase()}-`;
     for (const c of revisionPc.resumen?.caras ?? []) {
       for (const p of c.participaciones) {
         const cod = p.codigo.toUpperCase();
-        m.set(cod.startsWith(pre) ? cod : pre + cod, Math.round(p.puntos_basicos) / 100);
+        m.set(cod.startsWith(pre) ? cod : pre + cod, { pct: Math.round(p.puntos_basicos) / 100, sinUbicar: p.dibujado_pb < p.puntos_basicos });
       }
     }
     return m;
   }, [revisionPc.resumen, sede]);
+  /** «Ya terminó»: lo que venció en el último mes. El plano ya no lo trae (los
+   *  vencidos se cierran al leer); lo dice el historial de la sede. */
+  const [terminados, setTerminados] = useState<ContratoCerrado[]>([]);
+  useEffect(() => {
+    if (!panel || !isAdmin || soloLaCuenta) return;
+    let vivo = true;
+    getHistorialDeLaSede(sede, { estado: "terminado" })
+      .then((h) => { if (vivo) setTerminados(h.filas); })
+      .catch(() => { if (vivo) setTerminados([]); });
+    return () => { vivo = false; };
+  }, [panel, isAdmin, soloLaCuenta, sede, estadoComercial]);
   const { lineasDelPanel, entradaDelPanel } = useMemo(() => {
     const entradas = new Map<string, FaceEntry>();
     if (!isAdmin) return { lineasDelPanel: null as LineaDelPanel[] | null, entradaDelPanel: entradas };
@@ -7464,7 +7477,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         else if (!p && fase === "vigente" && porArmar.has(clave)) armado = { estado: "armar", desde: e.startDate };
       }
       const f = e.fixture;
-      const pct = e.parte && esParticipacion(e.parte) ? pctDeParticipacion.get(codigoCompleto) ?? null : null;
+      const dePc = e.parte && esParticipacion(e.parte) ? pctDeParticipacion.get(codigoCompleto) ?? null : null;
+      const pct = dePc?.pct ?? null;
       lineas.push({
         clave, leaseId, reservaId: null, ventaId: leaseId !== null ? ventasIds.get(`l${leaseId}`) ?? null : null,
         fixtureId: f.id, cara: e.face, nombre: codigoVisible(e), codigoCompleto,
@@ -7473,7 +7487,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         alMes: c ? alMesDelCobro(c) : enLaUnidad(e.negotiatedValue, e.startDate, e.endDate, "mes"),
         porVentas: !!c, pct, esParticipacion: !!(e.parte && esParticipacion(e.parte)),
         tarifa: null, bajoTarifa: bajo.has(clave),
-        armado, sinUbicar: !!p?.falta_distribucion, corte: leaseId !== null && fase !== "vencido" ? corte.get(leaseId) ?? null : null,
+        armado, sinUbicar: fase !== "vencido" && (!!p?.falta_distribucion || !!dePc?.sinUbicar), corte: leaseId !== null && fase !== "vencido" ? corte.get(leaseId) ?? null : null,
         siguienteFirmado: !!e.siguienteFirmado, recordadoHoy: false,
       });
     }
@@ -7488,9 +7502,22 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         tarifa: null, bajoTarifa: false, armado: { estado: "sin" }, sinUbicar: false, corte: null, siguienteFirmado: false, recordadoHoy: false,
       });
     }
+    const yaEstan = new Set(lineas.map((l) => l.leaseId).filter((x) => x !== null));
+    for (const t of terminados) {
+      if (!t.hasta || t.hasta >= hoyIso || yaEstan.has(t.lease_id)) continue;
+      const m = muebleDelEspacio(t.espacio);
+      lineas.push({
+        clave: `fin:${t.lease_id}`, leaseId: t.lease_id, reservaId: null, ventaId: ventasIds.get(`l${t.lease_id}`) ?? null,
+        fixtureId: m?.fixture.id ?? null, cara: m?.cara ?? "A", nombre: codigoDelEspacio(t.espacio), codigoCompleto: t.espacio.toUpperCase(),
+        tipo: m ? tipoDelMueble(m.fixture, nombresPropios) : "", proveedor: t.proveedor || "Sin proveedor", marca: t.marca || "",
+        desde: t.desde ?? t.hasta, hasta: t.hasta, apartado: false, caduca: null,
+        alMes: t.valor_al_mes ?? 0, porVentas: false, pct: null, esParticipacion: false,
+        tarifa: null, bajoTarifa: false, armado: { estado: "sin" }, sinUbicar: false, corte: null, siguienteFirmado: false, recordadoHoy: false,
+      });
+    }
     return { lineasDelPanel: lineas, entradaDelPanel: entradas };
   }, [isAdmin, kpis, montaje.sinMontar, faltaPlanometria.filas, cortesSinCargar.pendientes, cortesSinCargar.cargados, cortesSinCargar.cobros,
-    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios]);
+    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios, terminados]);
   /** «Te toca a ti» de ventas, con la regla del panel: la insignia y «Tus sedes». */
   const panelDeLaSede = useMemo(() => {
     if (!lineasDelPanel) return null;
