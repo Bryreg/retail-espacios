@@ -50,14 +50,14 @@ const SEDES = [
       { id: 'c9', k: 'PUN-05', p: 'dulces', d: '2026-11-20', h: '2026-12-19', m: 600000 },
       { id: 'c10', g: 'K-12', k: 'PUN-08', p: 'bebidas', d: '2026-07-01', h: '2027-06-30', m: 600000, cobro: { pct: 6, corte: 'mensual' },
         cortes: [{ mes: '2026-10', ventas: 9200000, estado: 'cobrado' }, { mes: '2026-11', ventas: null, erp: 8750000 }] },
-      { id: 'c11', k: 'NEV-01', cod: 'NEV-01·PC1', p: 'lacteos', pct: 50, d: '2026-12-15', h: '2027-05-31', m: 350000, tramos: [0, 1, 2, 3, 4] },
+      { id: 'c11', k: 'NEV-01', cod: 'NEV-01·PC1', p: 'lacteos', pct: 50, d: '2026-12-01', h: '2027-05-31', m: 350000, tramos: [0, 1, 2, 3, 4] },
       { id: 'c12', k: 'PUN-07', p: 'snacks', d: '2027-01-10', h: '2027-04-09', m: 600000 },
       { id: 'a1', k: 'PUN-04', p: 'galletas', d: '2026-12-16', h: '2027-06-15', m: 600000, apartado: true, hecho: '2026-12-11', suelta: '2026-12-17' },
     ],
     mon: [
-      { id: 'm1', c: 'c4', e: 'revisar', hora: '8:12 a. m.' }, { id: 'm2', c: 'c11', e: 'armar', desde: '2026-12-15' },
+      { id: 'm1', c: 'c4', e: 'revisar', hora: '8:12 a. m.' }, { id: 'm2', c: 'c11', e: 'armar', desde: '2026-12-01' } /* ronda 16: lleva 15 días sin armar */,
       { id: 'm3', c: 'c7', e: 'otra', pedida: '2026-12-14', motivo: 'Falta el cartel de arriba' },
-      ...['c1', 'c2', 'c3', 'c5', 'c6', 'c8', 'c9', 'c10'].map((c, i) => ({ id: 'ok' + i, c, e: 'aprobado' })),
+      ...['c1', 'c2', 'c3', 'c5', 'c8', 'c9', 'c10'].map((c, i) => ({ id: 'ok' + i, c, e: 'aprobado' })), // ronda 16: c6 vino de la planilla de antes y nunca tuvo foto
     ],
     plan: [
       { k: 'GON-09-A', v: 2, etapa: 'armar', desde: '2026-12-15', sug: true, prods: prods(['Gaseosa cola 1,5 L (ejemplo)', 35, 45, 'ojos'], ['Agua sin gas 600 ml (ejemplo)', 30, 20, 'pecho'], ['Jugo de naranja 1 L (ejemplo)', 20, 20, 'cintura'], ['Té frío 500 ml (ejemplo)', 15, 15, 'piso']) },
@@ -68,16 +68,25 @@ const SEDES = [
     ],
     /* Los del Panel de planogramas (ronda 11): propuesta, para que el dueño confirme */
     corregirP: [
-      { id: 'dp-erp', tipo: 'Producto que el ERP ya no trae', txt: '«Té frío 500 ml (ejemplo)», en la Góndola 9 · lado A: el ERP dejó de mandarlo hace 30 días.', acc: [['Quitarlo del borrador', 'Quitaste el Té frío 500 ml del borrador de la Góndola 9 · lado A'], ['Dejarlo', 'Dejaste el Té frío 500 ml en la Góndola 9 · lado A']] },
+      { id: 'dp-erp', erp: 1, tipo: 'Producto que el ERP ya no trae', txt: '«Té frío 500 ml (ejemplo)», en la Góndola 9 · lado A: el ERP dejó de mandarlo hace 30 días.', acc: [['Quitarlo del borrador', 'Quitaste el Té frío 500 ml del borrador de la Góndola 9 · lado A'], ['Dejarlo', 'Dejaste el Té frío 500 ml en la Góndola 9 · lado A']] },
       { id: 'dp-desmarcada', tipo: 'Planograma de una cara que ya no lleva planograma', txt: 'NEV-05, Nevera 5: se desmarcó en Diseñar el plano y su planograma sigue publicado.', acc: [['Retirar el planograma', 'Retiraste el planograma de NEV-05'], ['Volver a marcarla', 'href', '#s/ejemplo/diseno']] },
     ],
     avisos: [{ k: 'PUN-06', p: 'dulces' }],
     rinde: [{ p: 'galletas', c: 'c1', vende: 75 }],
     /* Datos que no cuadran (ronda 10, I-11): los mismos casos que hoy salen en Pendientes */
     corregir: [
-      { id: 'dc-fantasma', tipo: 'Contrato sin mueble en el plano', txt: 'GON-05·A, Aseo (ejemplo), hasta el 30 jun 2027: la base lo tiene y ningún plano lo dibuja.', acc: [['Ubicarlo en el plano', 'href', '#s/ejemplo/diseno'], ['Cancelar el contrato de la base', 'Cancelaste el contrato de la base de GON-05·A']] },
+      { id: 'dc-fantasma', tipo: 'Contrato sin mueble en el plano', txt: 'GON-05·A, Aseo (ejemplo), hasta el 30 jun 2027: la base lo tiene y ningún plano lo dibuja.', acc: [['Ubicarlo en el plano', 'href', '#s/ejemplo/diseno'], ['Cancelar el contrato de la base', 'Cancelaste el contrato de la base de GON-05·A. Le avisamos por correo a Aseo (ejemplo)', 'avisa']] },
       { id: 'dc-plano', tipo: 'Contrato que solo vive en el plano', txt: 'NEV-04, Lácteos (ejemplo), del 1 feb 2026 al 31 ene 2027: el plano lo dibuja y la base no lo tiene.', acc: [['Pasarlo a la base', 'Pasaste a la base el contrato de NEV-04']] },
       { id: 'dc-forma', tipo: 'Contratos cargados antes: ¿el valor es al mes o el total?', txt: '2 contratos de la planilla vieja dicen «$ 1.800.000» sin decir si es al mes o por todo el periodo.', acc: [['Es al mes', 'Marcaste los 2 contratos como valor al mes'], ['Es el total', 'Marcaste los 2 contratos como valor total']] },
+      /* Ronda 16: los 7 casos que hoy salen en Pendientes y el dibujo no ubicaba (decisión del dueño, 23 dic 2026).
+         Un botón que manda un correo lleva «avisa» (o «avisaMonta», si el correo es para quien monta): queda con «No se deshace». */
+      { id: 'dc-termino', r16: 1, tipo: 'Contrato de participación sin término', txt: 'GON-02·B·PC3, Snacks (ejemplo), del 1 oct 2026 al 31 mar 2027: no dice qué % de la cara le toca, así que cuenta como la cara entera hasta que se aclare. Por eso la Góndola 2 · lado B se ve tomada.', acc: [['Ponerle su %…', 'dialogo', 'termino'], ['Es la cara entera', 'Dejaste el contrato GON-02·B·PC3 como la cara entera']] },
+      { id: 'dc-ocupado', r16: 1, tipo: 'Ocupado sin contrato', txt: 'GON-03·B, Góndola 3 · lado B: el plano la muestra ocupada y no tiene contrato ni apartado.', acc: [['Registrar su contrato', 'href', '#s/ejemplo/venta/2?e=GON-03-B'], ['Dejarla libre', 'Dejaste libre la Góndola 3 · lado B']] },
+      { id: 'dc-amano', r16: 1, tipo: 'Marcado reservado a mano', txt: 'GON-04·B, Góndola 4 · lado B: alguien la marcó «reservada» a mano, sin proveedor ni fecha. Así no se suelta nunca.', acc: [['Apartarla de verdad', 'href', '#s/ejemplo/venta/2?e=GON-04-B'], ['Liberarla', 'Liberaste la Góndola 4 · lado B']] },
+      { id: 'dc-sinmueble', r16: 1, tipo: 'Participación sin mueble', txt: 'NEV-03, Nevera 3: en Diseñar el plano ya no se vende por partes (ahora lleva planograma) y tiene 1 participación viva de Lácteos (ejemplo) hasta el 31 mar 2027.', acc: [['Volver a venderla por partes', 'href', '#s/ejemplo/diseno/NEV-03'], ['Terminar lo que queda…', 'dialogo', 'sinmueble']] },
+      { id: 'dc-problemas', r16: 1, tipo: 'Distribución con problemas', txt: 'Góndola 1 · lado A: un tramo de Galletas (ejemplo) quedó fuera de la cara cuando se cambió su ancho en Diseñar el plano.', acc: [['Arreglarla en la cara', 'href', '#s/ejemplo/vender/panel/contrato/c1?ver=cara']] },
+      { id: 'dc-revisar', r16: 1, tipo: 'Distribución para revisar', txt: 'Nevera 1: el mueble cambió desde que se confirmó cómo se reparte (pasó de 6 a 5 puertas).', acc: [['Revisar la cara', 'href', '#s/ejemplo/vender/panel/contrato/c11?ver=cara'], ['Sigue bien así', 'Confirmaste que la Nevera 1 sigue bien repartida']] },
+      { id: 'dc-viejo', r16: 1, tipo: 'Montaje sin reporte', txt: 'Punta de góndola 1, Snacks (ejemplo): vino de la planilla de antes, arrancó el 1 oct 2026 y nadie mandó nunca la foto del armado.', acc: [['Ya estaba armada', 'Marcaste la Punta de góndola 1 como armada, sin foto'], ['Pedirle la foto a Marta (ejemplo)', 'Le pediste a Marta (ejemplo) la foto de la Punta de góndola 1', 'avisaMonta']] },
     ],
   },
   { id: 'centro', n: 'Sede Centro', monta: 'Jorge (ejemplo)', W: 13, H: 9.6,
@@ -261,7 +270,10 @@ const MOTIVOS_NS = { sin_material: 'El proveedor no entregó el material', sin_p
       (cuentaV y cuentaP, en vistas2.js); el que no es de uno va aparte, en «También».
    ===================================================================== */
 const DONE = new Set();
-const HECHO = { 'ejemplo:v': [{ id: 'h0', t: 'Aprobaste la foto de la Punta de góndola 8, Bebidas del Norte (ejemplo)', hora: '8:05 a. m.', vencido: true }], 'ejemplo:p': [], 'centro:v': [], 'centro:p': [], 'norte:v': [], 'norte:p': [] };
+/* Ronda 16: «Hecho hoy» es de toda la administración de la sede, con quién lo hizo. `t3` es la frase dicha por otro */
+const HECHO = { 'ejemplo:v': [{ id: 'h0', t: 'Aprobaste la foto de la Punta de góndola 8, Bebidas del Norte (ejemplo)', t3: 'aprobó la foto de la Punta de góndola 8, Bebidas del Norte (ejemplo)', quien: 'Dueña (ejemplo)', hora: '8:05 a. m.', vencido: true },
+    { id: 'h1', t: 'Reenviaste el contrato de la Góndola 1 · lado B a Aseo (ejemplo)', t3: 'reenvió el contrato de la Góndola 1 · lado B a Aseo (ejemplo)', quien: 'Andrés (ejemplo)', hora: '7:52 a. m.', fin: 1 }],
+  'ejemplo:p': [{ id: 'hp0', t: 'Marcaste bien armado el planograma de la Nevera 2', t3: 'marcó bien armado el planograma de la Nevera 2', quien: 'Andrés (ejemplo)', hora: '9:41 a. m.', vencido: true }], 'centro:v': [], 'centro:p': [], 'norte:v': [], 'norte:p': [] };
 const base = () => '#s/' + SD.id;
 function atencionV() {
   const L = [], B = base();

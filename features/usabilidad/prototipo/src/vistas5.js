@@ -71,7 +71,7 @@ function menuDe(x, panel) {
   if (e === 'apartado') L.push(['Darle 7 días más', { attrs: `data-prorrogar="${c.id}"` }], ['Soltarlo ya', { attrs: `data-soltar="${c.id}" aria-haspopup="dialog"` }]);
   if (e === 'porvencer') L.push(['Renovar', { href: `${B}/venta/2?e=${c.k}&p=${c.p}&d=${masDias(c.h, 1)}` }], ['Ofrecérsela a otro', { href: `${B}/venta/2?e=${c.k}&d=${masDias(c.h, 1)}` }]);
   if (m && ['armar', 'otra', 'dibujo', 'nosepudo', 'revisar'].includes(m.e)) L.push(['Ver el armado', { href: `${B}/vender/panel?m=${m.id}#armado` }]);
-  if (m && ['armar', 'otra'].includes(m.e) && !DONE.has(SD.id + 'mo-' + m.id)) L.push([`Recordarle a ${SD.monta}`, { attrs: `data-hecho="${SD.id}mo-${m.id}" data-panel="v" data-txt="Le recordaste a ${esc(SD.monta)} la foto de la ${esc(E(m.k).n)}"` }]);
+  if (m && ['armar', 'otra'].includes(m.e) && !DONE.has(SD.id + 'mo-' + m.id)) L.push([`Recordarle a ${SD.monta}`, { attrs: sinAQuien() ? `aria-disabled="true" data-motivo="${esc(MOTIVO_SIN_A_QUIEN())}"` : `data-hecho="${SD.id}mo-${m.id}" data-panel="v" data-avisa="1" data-txt="Le recordaste a ${esc(SD.monta)} la foto de la ${esc(E(m.k).n)}"` }]);
   if (cortePendiente(c)) L.push(['Anotar las ventas', { attrs: `data-corte="${c.id}" aria-haspopup="dialog"` }]);
   if (c.cobro) L.push(['Ver los cortes', { href: fichaH(c.id, '?tab=cobro') }]);
   if (c.pct) L.push(['Dónde va en la cara', { href: fichaH(c.id, '?ver=cara') }]);
@@ -99,7 +99,7 @@ function pastillasHTML(panel) {
   return `<ul class="pastillas" aria-label="Fuera de las columnas">${L.map(x => { const t = `<b data-n="${x.n}">${x.n}</b> ${x.n === 1 ? x.uno : x.varios}<span class="pastilla-verbo">${x.verbo}</span>`;
     return `<li data-pastilla="${x.id}">${x.href ? `<a class="pastilla" href="${x.href}">${t}</a>` : `<button type="button" class="pastilla" ${x.attrs}>${t}</button>`}${x.def ? def(`${x.n} ${x.varios}`, x.def) : ''}</li>`; }).join('')}</ul>`;
 }
-const porCorregir = panel => ((panel === 'v' ? SD.corregir : SD.corregirP) || []).filter(x => !DONE.has(SD.id + x.id));
+const porCorregir = panel => ((panel === 'v' ? SD.corregir : SD.corregirP) || []).filter(x => !DONE.has(SD.id + x.id) && (!x.erp || erpConectado())); // ronda 16: lo del ERP, solo con el ERP conectado
 /* El aviso de quien monta (y cualquier otro suelto), en un diálogo centrado */
 function dlgAvisos(panel, trig) {
   const av = (panel === 'v' ? cuentaV() : cuentaP()).tambien.filter(d => d.id !== 'libres' && !d.id.startsWith('ri-'));
@@ -500,7 +500,7 @@ function aplicarEdicion() {
     c.editado = HOY; });
   const pr = PROV[SD.con.find(x => x.id === id).p];
   V = nuevo();
-  conDeshacer('v', `Guardaste los cambios y se reenvió el contrato a ${pr}`, () => antes.forEach(a => Object.assign(SD.con.find(x => x.id === a.id), a, { editado: undefined })), () => irFicha(id));
+  sinDeshacer('v', `Guardaste los cambios y se reenvió el contrato a ${pr}`, () => antes.forEach(a => Object.assign(SD.con.find(x => x.id === a.id), a, { editado: undefined })), () => irFicha(id));
 }
 document.addEventListener('click', ev => {
   const t = ev.target.closest('button, a, [role="button"], summary'); if (!t) return;
@@ -521,7 +521,7 @@ document.addEventListener('click', ev => {
     conDeshacer('v', solo ? `Cancelaste la ${E(c.k).n}: quedó libre` : `Cancelaste el contrato con ${PROV[c.p]}: ${plural(L.length, 'mueble quedó libre', 'muebles quedaron libres')}`, () => L.forEach(x => { delete x.cancelado; delete x.motivoCancel; }), () => quedan.length ? irFicha(quedan[0].id) : irA(`${base()}/vender/panel`)); return; }
   if (d.reenviar) { const c = SD.con.find(x => x.id === d.reenviar);
     dlgSimple(`¿Reenviar el contrato con ${esc(PROV[c.p])}?`, `<p>Se envía de nuevo, igual que al firmarlo, a:</p><ul class="lista-puntos t-chico"><li><span><b>Comercial</b>: gerente y administrador de ${esc(SD.n)}.</span></li><li><span><b>El proveedor</b>: ${PROV_CORREO[c.p] || 'sin correo'}, solo su contrato.</span></li><li><span><b>Montaje</b>: ${SD.monta}, sin precios.</span></li></ul>${SD.practica ? '<p class="t-chico c2">En la sede de ejemplo no sale ningún correo: es para practicar.</p>' : ''}`, btn('Reenviar', { v: 'pri', ic: 'enviar', attrs: `data-reenviar-ok="${c.id}"` }), t); return; }
-  if (d.reenviarOk) { const c = SD.con.find(x => x.id === d.reenviarOk); cerrarCapaSiDialogo(); hecho('v', `Reenviaste el contrato con ${PROV[c.p]}`); aviso(`Reenviaste el contrato a ${PROV[c.p]}.`); return; }
+  if (d.reenviarOk) { const c = SD.con.find(x => x.id === d.reenviarOk); cerrarCapaSiDialogo(); hecho('v', `Reenviaste el contrato con ${PROV[c.p]}`).fin = 1; CORREO_SESION.push({ c: c.id, tipo: 'reenvio', hora: horaAhora() }); aviso(`Reenviaste el contrato a ${PROV[c.p]}.`); return; }
   if (d.correo) { const [tipo, id] = d.correo.split(':'); dialogo(tipo === 'montaje' ? 'El aviso de montaje' : 'El correo del proveedor', correoHTML(tipo, id), btn('Cerrar', { attrs: 'data-cerrar-capa="1"' }), t); return; }
   if (d.corte) { dlgCorte(d.corte, t); return; }
   if (d.ponerErp) { const i = $('#corte-ventas'); i.value = miles(+d.ponerErp); i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); return; }
@@ -530,18 +530,18 @@ document.addEventListener('click', ev => {
     x.ventas = v; x.estado = 'por_cobrar'; cerrarCapaSiDialogo();
     conDeshacer('v', `Anotaste las ventas de ${mesLargo(x.mes)} de ${PROV[c.p]}: se cobran ${$$(v * c.cobro.pct / 100)}`, () => { x.ventas = null; delete x.estado; }, () => ruta()); return; }
   if (d.acomodar) { const c = SD.con.find(x => x.id === d.acomodar), usados = SD.con.filter(x => x.k === c.k && x.tramos && etapaV(x)).flatMap(x => x.tramos), n = c.pct / 10, libres = [...Array(10).keys()].filter(i => !usados.includes(i));
-    c.tramos = libres.slice(0, n); conDeshacer('v', `Acomodaste a ${PROV[c.p]} en los tramos ${c.tramos.map(i => i + 1).join(', ')} de la ${E(c.k).n}`, () => { c.tramos = null; }, () => ruta()); return; }
+    c.tramos = libres.slice(0, n); sinDeshacer('v', `Acomodaste a ${PROV[c.p]} en los tramos ${c.tramos.map(i => i + 1).join(', ')} de la ${E(c.k).n}: a ${SD.monta} le llega dónde armarla`, () => { c.tramos = null; }, () => ruta()); return; }
   if (d.zonaCol !== undefined) { const i = +d.zonaCol; ZONA.cols = ZONA.cols.includes(i) ? ZONA.cols.filter(x => x !== i) : ZONA.cols.concat(i).sort((a, b) => a - b); ruta(); const b = $(`[data-zona-col="${i}"]`); if (b) b.focus(); return; }
-  if (d.zonaOk) { const c = SD.con.find(x => x.id === d.zonaOk); c.tramos = ZONA.cols.slice(); ZONA.id = null; ZONA.cols = []; conDeshacer('v', `Ubicaste a ${PROV[c.p]} en los tramos ${c.tramos.map(i => i + 1).join(', ')}`, () => { c.tramos = null; }, () => irFicha(c.id, '&ver=cara')); return; }
-  if (d.rearmar) { const m = SD.mon.find(x => x.id === d.rearmar), antes = Object.assign({}, m); m.e = 'armar'; m.desde = HOY; conDeshacer('v', `Le volviste a mandar a ${SD.monta} el armado de la ${E(m.k).n}`, () => Object.assign(m, antes), () => ruta()); return; }
-  if (d.rearmarp) { const p = SD.plan.find(x => x.k === d.rearmarp), antes = p.etapa; p.etapa = 'armar'; p.desde = HOY; conDeshacer('p', `Le volviste a mandar a ${SD.monta} el planograma de la ${E(p.k).n}`, () => { p.etapa = antes; }, () => ruta()); return; }
+  if (d.zonaOk) { const c = SD.con.find(x => x.id === d.zonaOk); c.tramos = ZONA.cols.slice(); ZONA.id = null; ZONA.cols = []; sinDeshacer('v', `Ubicaste a ${PROV[c.p]} en los tramos ${c.tramos.map(i => i + 1).join(', ')}: a ${SD.monta} le llega dónde armarla`, () => { c.tramos = null; }, () => irFicha(c.id, '&ver=cara')); return; }
+  if (d.rearmar) { const m = SD.mon.find(x => x.id === d.rearmar), antes = Object.assign({}, m); m.e = 'armar'; m.desde = HOY; sinDeshacer('v', `Le volviste a mandar a ${SD.monta} el armado de la ${E(m.k).n}`, () => Object.assign(m, antes), () => ruta()); return; }
+  if (d.rearmarp) { const p = SD.plan.find(x => x.k === d.rearmarp), antes = p.etapa; p.etapa = 'armar'; p.desde = HOY; sinDeshacer('p', `Le volviste a mandar a ${SD.monta} el planograma de la ${E(p.k).n}`, () => { p.etapa = antes; }, () => ruta()); return; }
   if (d.guardarEdicion) { aplicarEdicion(); return; }
   if (d.parteModo) { V.parteModo = V.parteModo === d.parteModo ? null : d.parteModo; V.parteSel = []; V.parte = null; V.total = null; ruta(); const b = $(`[data-parte-modo="${d.parteModo}"]`); if (b) b.focus(); return; }
   if (d.parteSel !== undefined) { const i = +d.parteSel; V.parteSel = V.parteSel.includes(i) ? V.parteSel.filter(x => x !== i) : V.parteSel.concat(i).sort((a, b) => a - b); V.total = null; ruta(); const b = $(`[data-parte-sel="${i}"]`); if (b) b.focus(); return; }
   if (d.planillaOk) { const F = filasPlanilla().filter(x => x.estado !== 'no'), ids = [];
     F.forEach((x, i) => { const id = 'pl' + Date.now() + i; ids.push(id); SD.con.push({ id, k: x.k, p: x.p, d: x.d, h: x.h, m: x.m, hecho: HOY }); SD.mon.push({ id: 'mp' + id, c: id, k: x.k, e: 'dibujo' }); });
     PLANILLA.filas = null; cerrarCapaSiDialogo();
-    conDeshacer('v', `Guardaste ${plural(F.length, 'contrato', 'contratos')} de la planilla${SD.practica ? '. De lo guardado en la sede de ejemplo no salió ningún aviso' : ''}`, () => { SD.con = SD.con.filter(c => !ids.includes(c.id)); SD.mon = SD.mon.filter(m => !ids.includes(m.c)); }, () => irA(`${base()}/vender/panel`)); return; }
+    sinDeshacer('v', `Guardaste ${plural(F.length, 'contrato', 'contratos')} de la planilla${SD.practica ? '. De lo guardado en la sede de ejemplo no salió ningún aviso' : ''}`, () => { SD.con = SD.con.filter(c => !ids.includes(c.id)); SD.mon = SD.mon.filter(m => !ids.includes(m.c)); }, () => irA(`${base()}/vender/panel`)); return; }
   if (d.aceptarPolitica) { const { path, q } = leerHash(); q.delete('politica'); const s = q.toString(); history.replaceState(null, '', '#' + path + (s ? '?' + s : '')); $$a('#capas > *').forEach(x => x.remove()); ruta(); aviso('Aceptaste la nueva versión. Queda registrada con tu nombre y la fecha.'); return; }
   if (d.legal) { dialogo(d.legal === 'terminos' ? 'Términos del servicio' : 'Política de Tratamiento de Datos Personales', `<p>${recuadro(d.legal === 'terminos' ? 'texto vigente de los términos: lo pone el dueño' : 'texto vigente de la política: lo pone el dueño')}</p><p class="t-chico c2">Es la misma página pública de hoy (${d.legal === 'terminos' ? '/terminos' : '/politica-datos'}); el prototipo no la copia.</p>`, btn('Cerrar', { attrs: 'data-cerrar-capa="1"' }), t); return; }
   if (d.pagar) { if (d.pagar === 'sede' && !(($('#sede-nombre') || {}).value || '').trim()) { aviso('Escribe el nombre de la sede.'); return; } dialogoPago(d.pagar); return; }
