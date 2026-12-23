@@ -254,7 +254,9 @@ const SITIOS = [
     /const tipo = tipoDelMueble\(l\.fixture, nombresPropios\);\s*const tipoDeLaLinea = l\.tipo === "pc" \? `\$\{tipo\.replace\([^`]*\}, por participación` : tipo;[\s\S]*?\{tipoDeLaLinea\}<\/span>/],
   ["components/Contrato/ModoVender.tsx", "el visor 3D y la lámina de Vender (la chapa de cada cara)",
     // Por cara del visor (las puertas vendidas de una nevera son una cara).
-    /const carasDelVisor = useMemo<CaraDelVisor\[\]>\(\(\) => \{[\s\S]*?tipo: tipoDelMueble\(l\.fixture, nombresPropios\),[\s\S]*?\}, \[c\.lineas, fichasPropias, nombresPropios\]\);/],
+    // Desde la etapa 3 la cuenta vive en `carasDelVisorDe` (la reusa el Vender
+    // nuevo) y la ficha la llama con el MISMO nombre propio.
+    /export function carasDelVisorDe\([\s\S]*?tipo: tipoDelMueble\(l\.fixture, nombresPropios\),[\s\S]*?const carasDelVisor = useMemo<CaraDelVisor\[\]>\(\(\) => carasDelVisorDe\(c\.lineas, nombresPropios\),[\s\S]*?\[c\.lineas, fichasPropias, nombresPropios\]\);/],
   ["components/Contrato/ModoVender.tsx", "el aviso de lo que no se alquila",
     /<b>\{conNombrePropio\(fixture, nombresPropios, fixture\.label \|\| fixture\.code\)\}<\/b>/],
   ["components/StoreEditor3D/StoreEditor3D.tsx", "el panel del Editor 3D", /font-bold text-dark-ink-1">\{conNombrePropio\(fix, nombresPropios, fix\.label\)\}/],

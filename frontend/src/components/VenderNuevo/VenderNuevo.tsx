@@ -448,7 +448,7 @@ export function CabeceraDeLaVenta({ paso, titulo, refTitulo, enlaces, onIrAPaso,
       {presentar && (
         <p className="vn-presentando-nota" role="status">
           <Eye size={16} strokeWidth={1.75} aria-hidden />
-          <span><b>Estás presentando.</b> Se ve solo lo libre, sin otros proveedores ni plata interna. «Salir de presentar» o Esc para volver.</span>
+          <span><b>Estás presentando.</b> Se ve solo lo libre, sin otros proveedores ni precios internos. «Salir de presentar» o Esc para volver.</span>
         </p>
       )}
     </>

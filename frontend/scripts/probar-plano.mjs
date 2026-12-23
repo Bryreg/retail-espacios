@@ -680,8 +680,10 @@ prueba("«Vender» desde el Plano abre el contrato CON el espacio: el reinicio p
     if (m[1].includes("sedeDelContrato.current === sede")) continue;
     assert.doesNotMatch(m[1], /setEnContrato\(\[\]\)|setSelected\(null\)/, "otro efecto de [sede] vacía el contrato al montar");
   }
-  // Las únicas formas de vaciarlo: cerrar, guardar, y el cambio de sede.
-  assert.equal((dv.match(/setEnContrato\(\[\]\)/g) ?? []).length, 3, "apareció otro lugar que vacía el contrato");
+  // Las únicas formas de vaciarlo: cerrar, guardar, el cambio de sede y el
+  // final de una venta del Vender nuevo (etapa 3: todo firmado, `alTerminar`).
+  assert.match(tramo(dv, "alTerminar: () => {", "},"), /setEnContrato\(\[\]\)/, "el Vender nuevo ya no vacía el contrato al terminar la venta");
+  assert.equal((dv.match(/setEnContrato\(\[\]\)/g) ?? []).length, 4, "apareció otro lugar que vacía el contrato");
 });
 
 prueba("el panel B y el lienzo: códigos ocultables, entrepaños en una cuenta, «Mirar» sin subir, la pista del dibujo", () => {

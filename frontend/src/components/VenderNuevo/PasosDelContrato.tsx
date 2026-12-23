@@ -383,7 +383,7 @@ export function PasosDelContrato({
               );
             })}
             {proveedores > 1 && (
-              <p className="vn-nota-firma"><UserRound {...ICONO} /><span><b>Cada proveedor firma su parte</b> y recibe solo lo suyo: nunca ve los muebles ni la plata del otro.</span></p>
+              <p className="vn-nota-firma"><UserRound {...ICONO} /><span><b>Cada proveedor firma su parte</b> y recibe solo lo suyo: nunca ve los muebles ni el dinero del otro.</span></p>
             )}
           </section>
         )}
