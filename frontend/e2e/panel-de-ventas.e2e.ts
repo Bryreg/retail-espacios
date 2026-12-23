@@ -19,6 +19,7 @@
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { conSesion, entrar, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, type Mueble, type Sesion } from "./sembrar";
 
 const CAPTURAS = process.env.CAPTURAS || "";
@@ -141,6 +142,24 @@ async function sembrar(api: APIRequestContext, sede: string) {
   return { admin, worker, lacteos };
 }
 
+/** Para las capturas (`BD_DE_CAPTURA`, la base SQLite del servidor de la prueba):
+ *  lo sembrado se vendió AYER, como en el dibujo, así «Hecho hoy» muestra sólo
+ *  lo que se hizo hoy. Corre la bitácora de las altas de esa sede un día atrás. */
+function lasAltasFueronAyer(sede: string) {
+  const bd = process.env.BD_DE_CAPTURA;
+  if (!bd) return;
+  execFileSync(process.env.E2E_PYTHON || "python3", ["-c", `
+import sqlite3, sys
+from datetime import datetime, timedelta
+c = sqlite3.connect(sys.argv[1]); s = sys.argv[2] + "-"
+altas = ("contrato.alta", "venta.alta", "reserva_espacio.alta", "participacion.contrato", "planometria.alta", "cobro.corte")
+for i, at, e, d in c.execute("select id, at, entidad_id, detalle from audit_log where accion in (%s)" % ",".join("?" * len(altas)), altas).fetchall():
+    if s in (e or "") + " " + (d or ""):
+        c.execute("update audit_log set at = ? where id = ?", (str(datetime.fromisoformat(at) - timedelta(days=1)), i))
+c.commit()
+`, bd, sede]);
+}
+
 /** Con `CAPTURAS`: la pantalla entera, con el panel sin rodar por dentro (la
  *  ventana se estira al alto del panel, como la hoja completa del dibujo). */
 async function capturar(page: Page, nombre: string) {
@@ -175,8 +194,9 @@ test("A: con el interruptor apagado, /hoy y /ventas/panel llevan al Inicio de si
 
 test("B a E: el panel cuenta muebles, sus botones hacen lo suyo y «Hecho hoy» dice quién", async ({ page, request }) => {
   test.setTimeout(240_000);
-  const sede = sedeUnica("PV");
+  const sede = CAPTURAS ? "EJEMPLO" : sedeUnica("PV");
   const { admin } = await sembrar(request, sede);
+  lasAltasFueronAyer(sede);
   await sesionEnElNavegador(page, admin, sede);
   await sinPendientesDelDia(page);
   await conDisenoNuevo(page);
@@ -280,8 +300,9 @@ test("B a E: el panel cuenta muebles, sus botones hacen lo suyo y «Hecho hoy» 
 
 test("D: sin nadie que reciba los avisos de montaje, «Recordarle» queda apagado y dice dónde se arregla", async ({ page, request }) => {
   test.setTimeout(180_000);
-  const sede = sedeUnica("PVD");
+  const sede = CAPTURAS ? "CENTRO" : sedeUnica("PVD");
   const { admin } = await sembrar(request, sede);
+  lasAltasFueronAyer(sede);
   await contactos(request, admin, sede, []);
   await sesionEnElNavegador(page, admin, sede);
   await sinPendientesDelDia(page);
@@ -303,8 +324,9 @@ test("D: sin nadie que reciba los avisos de montaje, «Recordarle» queda apagad
 
 test("F: quien monta no ve el panel; nada se desborda a 1440 ni a 390", async ({ page, request }) => {
   test.setTimeout(180_000);
-  const sede = sedeUnica("PVF");
+  const sede = CAPTURAS ? "NORTE" : sedeUnica("PVF");
   const { admin, worker } = await sembrar(request, sede);
+  lasAltasFueronAyer(sede);
   await sesionEnElNavegador(page, admin, sede);
   await sinPendientesDelDia(page);
   await conDisenoNuevo(page);

@@ -2404,7 +2404,10 @@ cambia para todos es lo que agrega el servidor y nadie de hoy lee (`quien`/`tuyo
 **Cómo se prueba.** `npm run probar:paneles` (15), `e2e/panel-de-ventas.e2e.ts` (A apagado; B–E las
 columnas, la insignia, «Vigentes hoy» = «Valor contratado», el chip, el CSV, Aprobar y Deshacer,
 Recordarle, Subir la foto tú, «Hecho hoy»; D sin a quién avisar; F quien monta y sin desborde a 1440 y
-390) y `backend/tests/test_panel_de_ventas.py`. Se ajustaron `probar-armazon` (el Inicio con panel no
+390) y `backend/tests/test_panel_de_ventas.py`. Con `CAPTURAS=<carpeta>` deja las capturas; con
+`BD_DE_CAPTURA` (la base del servidor de la prueba) las altas de la siembra quedan de ayer, así «Hecho
+hoy» muestra sólo lo de hoy, y el supermercado se llama como diga `CLIENTE_POR_DEFECTO_NOMBRE`
+(«Supermercado Ejemplo (ejemplo)» en las del dueño). Se ajustaron `probar-armazon` (el Inicio con panel no
 abre la bandeja sola ni lleva plano) y `e2e/estructura` › B (al entrar, el panel: «Valor contratado» =
 el contratado de «Tus sedes» y «Te toca a ti» = la insignia).
 
