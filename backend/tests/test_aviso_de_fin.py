@@ -66,7 +66,7 @@ def test_al_proveedor_solo_lo_suyo_sin_motivo_ni_precio_y_quien_monta_sin_armado
     tp._plano(client, admin)
     enviados = _correos(monkeypatch, client, admin)
     lease_id = _vendido(client, admin)
-    otro = _vendido(client, admin, "NEV-03", proveedor="Alpina", correo="ventas@alpina.co")
+    otro = _vendido(client, admin, "NEV-03", proveedor="Snacks (ejemplo)", correo="ventas@snacks.ejemplo")
     vista = _vista(client, admin, lease_id)
     assert vista["proveedor_correo"] == "compras@valle.co"
     assert vista["quien_monta"] is None, "el armado todavía esperaba su planometría"
@@ -80,7 +80,7 @@ def test_al_proveedor_solo_lo_suyo_sin_motivo_ni_precio_y_quien_monta_sin_armado
     assert asunto == vista["al_proveedor"]["asunto"] and asunto.startswith("Tu contrato terminó")
     assert "desistió" not in html and "motivo" not in html.lower()
     assert "130.000" not in html and "$" not in html
-    assert "Alpina" not in html and "NEV-03" not in html
+    assert "Snacks" not in html and "NEV-03" not in html
     # El motivo sí queda en la bitácora.
     bit = client.get("/api/bitacora/", headers=admin)
     assert bit.status_code == 200, bit.text
@@ -129,7 +129,7 @@ def test_si_ya_estaba_armado_retira_la_exhibicion(client, admin, monkeypatch):
 def test_un_proveedor_sin_correo_no_recibe_y_la_vista_lo_dice(client, admin, monkeypatch):
     tp._plano(client, admin)
     enviados = _correos(monkeypatch, client, admin)
-    lease_id = _vendido(client, admin, proveedor="Sin Correo SA", correo=None)
+    lease_id = _vendido(client, admin, proveedor="Aseo (ejemplo)", correo=None)
     vista = _vista(client, admin, lease_id)
     assert vista["proveedor_correo"] is None and vista["al_proveedor"] is None
     antes = len(enviados)

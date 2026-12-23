@@ -7,8 +7,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { comercial, conSesion, entrar, gondola, plano, sedeUnica, sesionEnElNavegador, venderEntera } from "./sembrar";
 
-const FOTOS = process.env.E2E_FOTOS;
-
 async function conDisenoNuevo(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem("recabra-diseno-nuevo", "1");
@@ -45,7 +43,6 @@ test("diseño nuevo: «Terminar contrato» dice a quién se avisa, no se deshace
   await expect(dlg.locator("[data-no-se-deshace]")).toHaveText(/No se deshace/);
   await expect(dlg.getByRole("button", { name: /Deshacer/ })).toHaveCount(0);
   await dlg.locator("[data-motivo-de-fin]").selectOption("La tienda necesita el espacio");
-  if (FOTOS) await page.screenshot({ path: `${FOTOS}/a-terminar-dialogo.png` });
 
   await dlg.locator("[data-si-terminar]").click();
   await expect.poll(async () => (await comercial(request, admin))[`${sede}-GON-01`]?.status ?? "libre").not.toBe("occupied");
@@ -75,5 +72,4 @@ test("diseño nuevo: la ficha de un contrato por % de las ventas dice lo que sum
   await page.goto("/indicadores");
   await page.getByRole("button", { name: "Ver ficha" }).first().click();
   await expect(page.locator("[data-valor-contratado-cobro]")).toContainText("$ 0 · todavía sin corte");
-  if (FOTOS) await page.screenshot({ path: `${FOTOS}/a-ficha-todavia-sin-corte.png` });
 });
