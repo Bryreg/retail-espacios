@@ -80,6 +80,23 @@ Decisiones del dueño:
   **«$ 0 · todavía sin corte»**. «Vigentes hoy» suma lo mismo. Pantallas 12 a 15.
 - **Un apartado de varios muebles se firma junto**, con «¿Uno ya no va? Suéltalo antes desde la ficha». Pantalla 11.
 
+## Ronda 16 (para aprobar, 23 dic 2026)
+
+Lo que el plan de la etapa 5 (`../etapa5-plan.md`) marcó «FALTA EN EL DIBUJO», ya con las decisiones del dueño del 23 dic:
+- los datos que no cuadran;
+- el armado de 14 días o más;
+- «Subir la foto tú»;
+- el chip «Por % de la cara»;
+- otro mueble se vende aparte;
+- «Recordarle» sin a quién avisar;
+- «Hecho hoy» con quién lo hizo;
+- «Deshacer» solo en lo que no avisa;
+- la pestaña «Correos».
+
+Las pantallas están en `png/ronda16/` y `png/comparar/r16.png` las compara con la ronda 15. MAPA.md §18 dice dónde quedó cada cosa.
+
+Desde esta ronda las fuentes están en el repo: `index.html` y `src/`, y `tools/construir.py` las junta en `recabra-prototipo.html`.
+
 ## Actual frente a nuevo
 
 Está en `../diagramas/`:

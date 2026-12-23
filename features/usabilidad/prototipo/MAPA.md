@@ -1290,3 +1290,63 @@ Lo que el plan de la etapa 4 marcó «FALTA EN EL DIBUJO», con las decisiones d
 - que el de quien monta no lleve plata.
 
 `tools/comparar15.js` y `comparar15.py` arman `png/comparar/r15.png`: antes (ronda 14) y después.
+
+## 18. Ronda 16: lo que faltaba dibujar para los paneles (etapa 5, 23 dic 2026)
+
+Lo que el plan de la etapa 5 (`../etapa5-plan.md`) marcó «FALTA EN EL DIBUJO», con las decisiones del dueño del 23 dic 2026:
+- **«Deshacer»** va solo en lo que no avisa. Lo que manda un correo o borra un archivo dice «No se deshace».
+- **Los datos que no cuadran** van en «Datos por corregir»: los 7 casos de Pendientes que el dibujo no ubicaba y los 2 de planogramas.
+- **Un armado con 14 días o más** sin hacerse sube a «Te toca a ti».
+- **La pestaña «Correos»** dice qué salió, a quién y cuándo. «Ver el correo» se arma en el momento, sin guardar copias.
+
+El código está en `src/vistas9.js` y los datos en `src/datos.js`. Hay dos parámetros que solo sirven en el prototipo:
+- `?sinmonta=1`: nadie recibe los avisos de montaje de la sede;
+- `?erp=0`: sin el ERP conectado.
+
+**Las fuentes del prototipo.** Desde esta ronda están en el repo:
+- `index.html` y `src/`, sacadas del HTML armado hasta la ronda 15;
+- `tools/construir.py`, que las junta. Da el mismo archivo, byte a byte;
+- `tools/todo.sh`, que arma el prototipo y corre la revisión (`tools/revisar.js`) y esta ronda.
+
+| Qué | Dónde quedó | PNG (`png/ronda16/`) |
+|---|---|---|
+| Los 7 casos de Pendientes | «Datos por corregir» (§3.7). Cada caso dice qué pasa y trae el botón que lo resuelve:<br>· **Contrato de participación sin término**, el que cita `CLAUDE.md` («Ponerle su %…» · «Es la cara entera»)<br>· Ocupado sin contrato («Registrar su contrato» · «Dejarla libre»)<br>· Marcado reservado a mano («Apartarla de verdad» · «Liberarla»)<br>· Participación sin mueble («Volver a venderla por partes» · «Terminar lo que queda…», que avisa al proveedor y no se deshace)<br>· Distribución con problemas («Arreglarla en la cara»)<br>· Distribución para revisar («Revisar la cara» · «Sigue bien así»)<br>· Montaje sin reporte («Ya estaba armada» · «Pedirle la foto a Marta (ejemplo)»)<br>La pastilla del panel pasa de 3 a 10 | 01, 02, 03, 04 |
+| Los 2 casos del Panel de planogramas | «Datos por corregir» de planogramas (§5.2), que ya no es una propuesta. «Producto que el ERP ya no trae» sale **solo con el ERP conectado**. Sin el ERP, una línea lo dice y lleva a «Conectar el ERP» | 05, 06 |
+| El armado con 14 días o más | Pasa de «Esperando a otros» a «Te toca a ti» con «Lleva N días sin armar» y «Recordarle a …». En «Revisar el armado», la alerta va en rojo. Si ya se le recordó hoy, dice «le recordaste hoy» y el botón es «Ver el armado». La regla vale también en planogramas | 07, 08 |
+| «Subir la foto tú» | En «Revisar el armado», junto a «Recordarle». El diálogo trae la foto y la casilla «Ya la comparé con cómo debe quedar: está bien», marcada:<br>· marcada: se aprueba y el contrato pasa a Vigente;<br>· sin marcar: queda «Foto por revisar», como «Tu foto».<br>A quien monta se le quita la tarea, sin correo. Se deshace | 08, 09 |
+| El chip de las participaciones | Tabla «Contratos»: «Por % de la cara», con todas las de la sede. Cada fila dice su % y abre «Dónde va en la cara» | 10 |
+| Agregar un mueble a un contrato firmado | No se agrega. Al editar (paso 2) una línea dice: «¿Otro mueble? A un contrato firmado no se le agregan muebles: véndelo aparte desde Vender y queda en su propio contrato, con su correo». Trae «Vender otro espacio» | 11 |
+| «Recordarle» sin a quién avisar | El botón queda desactivado. Al tocarlo dice: «Nadie recibe los avisos de montaje de [sede]: elige quién los recibe en Configuración › Equipo». En «Revisar el armado» lo dice una línea con «Elegir quién los recibe». Lo mismo pasa con «Pedir otra foto» y «Pedirle la foto» | 12 |
+| «Hecho hoy», con quién lo hizo | Lo de toda la administración de la sede:<br>· lo tuyo dice «Tú · hora»;<br>· lo de otra persona empieza por su nombre («Andrés (ejemplo) reenvió…»).<br>La «i» explica qué se deshace | 13, 14 |
+| «Deshacer» según la decisión | Ver la tabla de abajo | 04, 13, 15, 16 |
+| La pestaña «Correos» de la ficha | Una tabla por contrato: Qué correo, A quién (con su dirección) y Cuándo (día y hora), y «Ver el correo».<br>· Comercial recibe un solo resumen por venta.<br>· El aviso de montaje va uno por mueble.<br>· Al abrir un correo, una línea dice «Armado ahora, con los datos de hoy. RECABRA no guarda una copia del que salió».<br>· También salen el reenvío y los recordatorios de la sesión | 17, 18, 19 |
+
+**Dónde hay «Deshacer» y dónde «No se deshace»** (en el aviso de abajo y en «Hecho hoy»):
+
+| Se deshace durante 10 minutos (no le avisa a nadie) | No se deshace (manda un correo o borra) |
+|---|---|
+| Aprobar una foto · Subir la foto tú · Darle 7 días más · Soltar o cancelar un apartado (al proveedor no le llega nada) · Anotar las ventas · Es al mes / Es el total · Pasarlo a la base · Dejarla libre · Liberarla · Ponerle su % · Es la cara entera · Sigue bien así · Ya estaba armada · Descartar un aviso · Armado bien (planograma) · Quitarlo del borrador / Dejarlo / Retirar el planograma | Pedir otra foto · Recordarle a … · Pedirle la foto · Volver a mandarlo a armar · Hay que corregir (le llega la guía de nuevo) · Reenviar · Editar y reenviar · Guardar la planilla y avisar · Acomodar o ubicar una participación (a quien monta le llega dónde armarla) · Publicar un planograma · Terminar un contrato o lo que queda · Cancelar el contrato de la base · Eliminar un archivo |
+
+**Datos del prototipo que cambian:**
+- En EJEMPLO, la Nevera 1 (Lácteos, 50 %) arranca el 1 dic 2026 y su armado lleva 15 días. Por eso:
+  - «Te toca a ti» pasa de 6 a 7 muebles;
+  - «Esperando a otros» pasa de 3 a 2.
+- La Punta de góndola 1 (Snacks) ya no tiene registro de armado: es el «Montaje sin reporte».
+- «Hecho hoy» trae una acción de Andrés (ejemplo) en cada panel.
+
+**Lo que no cambió:**
+- Las columnas, la tabla y las cuentas siguen con la regla de la ronda 9. `tools/revisar.js` revisa el cuadre: columnas, frase, insignias e Inicio.
+- Los «Borradores sin confirmar» de una distribución no tienen fila propia: caen en «Ubicarla en la cara».
+- «Montaje sin reporte» y la regla de los 14 días son casos distintos:
+  - el primero es un contrato de antes que nunca tuvo tarea de armado;
+  - el segundo, una tarea mandada que nadie hizo.
+
+`tools/ronda16.js` saca los 19 PNG a 1440 y revisa en cada uno:
+- axe 4.11.4, las 7 medidas de letra y las 3 alturas de botón;
+- el contraste, que no haya ámbar y que nada se desborde;
+- que lo que avisa no traiga «Deshacer»;
+- que «Hecho hoy» diga quién lo hizo;
+- que sin ERP no salga el caso del ERP;
+- que el correo del proveedor no nombre a otro y que el de quien monta no lleve plata.
+
+`tools/comparar16.js` y `comparar16.py` arman `png/comparar/r16.png`: la ronda 15, sacada de git, contra la 16.
