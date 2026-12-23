@@ -1,6 +1,6 @@
 from datetime import date
 from typing import Optional
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -918,14 +918,7 @@ def create_lease(
     return lease
 
 
-@router.delete("/{space_id}/leases/{lease_id}", status_code=204, dependencies=[Depends(exige_plan_para_dar_de_baja)])
-def cancel_lease(
-    space_id: int,
-    lease_id: int,
-    request: Request,
-    rol: str = Depends(require_admin),
-    db: Session = Depends(get_db),
-):
+def _contrato_para_terminar(db: Session, space_id: int, lease_id: int) -> SpaceLease:
     lease = db.query(SpaceLease).filter(
         SpaceLease.id == lease_id,
         SpaceLease.space_id == space_id,
@@ -934,6 +927,46 @@ def cancel_lease(
         raise HTTPException(status_code=404, detail="Contrato no encontrado")
     if not lease.is_active:
         raise HTTPException(status_code=409, detail="El contrato ya estaba cancelado")
+    return lease
+
+
+@router.get("/{space_id}/leases/{lease_id}/terminar")
+def avisos_al_terminar(
+    space_id: int,
+    lease_id: int,
+    rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    """«Terminar contrato» (ronda 15): a quién se le avisaría por correo y qué
+    diría cada correo, antes de confirmar. Sólo administración: lleva el correo
+    del proveedor. No escribe nada (``services/aviso_de_fin.py``)."""
+    from app.services import aviso_de_fin
+
+    lease = _contrato_para_terminar(db, space_id, lease_id)
+    return aviso_de_fin.correos_de(db, lease, cliente.nombre).para_la_pantalla()
+
+
+@router.delete("/{space_id}/leases/{lease_id}", status_code=204, dependencies=[Depends(exige_plan_para_dar_de_baja)])
+def cancel_lease(
+    space_id: int,
+    lease_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    motivo: Optional[str] = Query(default=None, max_length=200),
+    rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    """Terminar (cancelar) un contrato. Desde el 2026-12-23 (decisión del
+    dueño) avisa por correo, después del commit: al proveedor, sólo lo suyo y
+    sin el motivo; a quien monta, sin precios, si ya le había llegado el armado
+    (``services/aviso_de_fin.py``). ``motivo`` va sólo a la bitácora."""
+    from app.services import aviso_de_fin
+
+    lease = _contrato_para_terminar(db, space_id, lease_id)
+    # Lo que se avisa se decide ANTES de escribir la baja: es lo que se mostró.
+    avisos = aviso_de_fin.correos_de(db, lease, cliente.nombre)
 
     lease.is_active = False
     # El día de la baja (auditoría P2-13): la serie lo devenga hasta el día
@@ -958,10 +991,12 @@ def cancel_lease(
     anotar(
         db, request, rol, "contrato.baja",
         entidad="contrato", entidad_id=lease.id,
-        detalle=f"{space.code if space else space_id} · {lease.marca or '—'}",
+        detalle=f"{space.code if space else space_id} · {lease.marca or '—'}"
+        + (f" · motivo: {motivo.strip()}" if motivo and motivo.strip() else ""),
     )
     # Si es el contrato de una participación de cara, su término queda
     # «cancelado» (`baja_en`) con su historia; si ya había vencido por fecha,
     # «vencido». Nada para cualquier otro contrato. Misma transacción.
     al_cancelar_contrato(db, lease, actor_de(request, rol))
     db.commit()
+    aviso_de_fin.avisar(db, background_tasks, avisos, send_mail_to_bg)
