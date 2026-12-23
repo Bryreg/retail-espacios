@@ -7517,7 +7517,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     }
     return { lineasDelPanel: lineas, entradaDelPanel: entradas };
   }, [isAdmin, kpis, montaje.sinMontar, faltaPlanometria.filas, cortesSinCargar.pendientes, cortesSinCargar.cargados, cortesSinCargar.cobros,
-    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios, terminados]);
+    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios, terminados, fichasPropias]);
   /** «Te toca a ti» de ventas, con la regla del panel: la insignia y «Tus sedes». */
   const panelDeLaSede = useMemo(() => {
     if (!lineasDelPanel) return null;

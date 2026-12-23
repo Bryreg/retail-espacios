@@ -141,6 +141,21 @@ async function sembrar(api: APIRequestContext, sede: string) {
   return { admin, worker, lacteos };
 }
 
+/** Con `CAPTURAS`: la pantalla entera, con el panel sin rodar por dentro (la
+ *  ventana se estira al alto del panel, como la hoja completa del dibujo). */
+async function capturar(page: Page, nombre: string) {
+  if (!CAPTURAS) return;
+  const v = page.viewportSize()!;
+  const alto = await page.evaluate(() => {
+    const a = document.querySelector("[data-area-del-panel]") as HTMLElement | null;
+    return a ? Math.ceil(a.getBoundingClientRect().top + a.scrollHeight + 8) : document.documentElement.scrollHeight;
+  });
+  await page.setViewportSize({ width: v.width, height: Math.max(v.height, alto) });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `${CAPTURAS}/${nombre}.png` });
+  await page.setViewportSize(v);
+}
+
 const n = async (page: Page, col: string) => Number(await page.locator(`[data-col="${col}"] b`).innerText());
 
 test("A: con el interruptor apagado, /hoy y /ventas/panel llevan al Inicio de siempre", async ({ page, request }) => {
@@ -197,13 +212,13 @@ test("B a E: el panel cuenta muebles, sus botones hacen lo suyo y «Hecho hoy» 
   // La tabla: de a 6 contratos, la raya de fechas y «2 muebles» en un contrato.
   await expect(page.locator("[data-fila-contrato]")).toHaveCount(6);
   await expect(page.locator("[data-tabla-contratos]")).not.toContainText("NaN");
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/app-1440-panel.png`, fullPage: true });
+  await capturar(page, `app-1440-panel`);
 
   // E. El chip «Por % de la cara».
   await page.locator('[data-chip="pct"]').click();
   await expect(page.locator("[data-fila-contrato]")).toHaveCount(1);
   await expect(page.locator("[data-fila-contrato]")).toContainText("el 30 %");
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/app-1440-por-pct-de-la-cara.png`, fullPage: true });
+  await capturar(page, `app-1440-por-pct-de-la-cara`);
   await page.locator('[data-chip="todos"]').click();
   await page.locator("[data-buscar-contratos]").fill("Galletas");
   await expect(page.locator("[data-fila-contrato]")).toHaveCount(1);
@@ -243,7 +258,7 @@ test("B a E: el panel cuenta muebles, sus botones hacen lo suyo y «Hecho hoy» 
   await nevera.locator('[data-accion="ver-armado"]').click();
   await expect(armado).toContainText("lleva 15 días");
   await expect(armado.locator(".pv-alerta-error")).toBeVisible();
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/app-1440-armado-15-dias.png`, fullPage: true });
+  await capturar(page, `app-1440-armado-15-dias`);
   await armado.locator("[data-subir-la-foto-tu]").click();
   const dlg = page.getByRole("dialog", { name: /Subir la foto del armado de NEV-01/ });
   await expect(dlg).toBeVisible();
@@ -254,7 +269,7 @@ test("B a E: el panel cuenta muebles, sus botones hacen lo suyo y «Hecho hoy» 
   await expect(dlg).toHaveCount(0);
   await expect(page.locator("[data-hecho-hoy]")).toContainText("Subiste la foto del armado de NEV-01");
   await expect.poll(() => n(page, "tu")).toBe(8);
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/app-1440-hecho-hoy.png`, fullPage: true });
+  await capturar(page, `app-1440-hecho-hoy`);
 
   // Lo que el panel no tiene todavía lleva a la pantalla de hoy: «Firmar contrato» abre Pendientes en ese apartado.
   await page.locator(`[data-columna="tu"] [data-accion="firmar"]`).first().click();
@@ -282,7 +297,7 @@ test("D: sin nadie que reciba los avisos de montaje, «Recordarle» queda apagad
   await page.locator("[data-revisar-el-armado] .pv-chip-armado", { hasText: "NEV-01" }).click();
   await expect(page.locator("[data-revisar-el-armado]")).toContainText("«Recordarle» no le llegaría a nadie");
   await expect(page.locator("[data-revisar-el-armado]").getByRole("button", { name: "Elegir quién los recibe" })).toBeVisible();
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/app-1440-recordarle-sin-a-quien.png`, fullPage: true });
+  await capturar(page, `app-1440-recordarle-sin-a-quien`);
 });
 
 test("F: quien monta no ve el panel; nada se desborda a 1440 ni a 390", async ({ page, request }) => {
@@ -309,7 +324,7 @@ test("F: quien monta no ve el panel; nada se desborda a 1440 ni a 390", async ({
       return L;
     });
     expect(fuera, `a ${ancho}`).toEqual([]);
-    if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/app-${ancho}-panel-completo.png`, fullPage: true });
+    await capturar(page, `app-${ancho}-panel-completo`);
   }
   // Quien monta: /ventas/panel lo lleva a su Hoy, sin plata.
   const p2 = await page.context().newPage();

@@ -103,20 +103,23 @@ test("B y C: «Tus sedes» dice lo mismo que la sede por dentro, y las direccion
   await expect(fila.locator('[data-miniatura] [data-estado="vendido"]')).toHaveCount(2);
   await sinFallasDeAxe(page, "Tus sedes");
 
-  // Entrar: con algo de ventas que le toca, al Panel de ventas (el Inicio de
-  // antes, en /hoy), con su barra y sus cinco pestañas.
+  // Entrar: con algo de ventas que le toca, al Panel de ventas, con su barra y
+  // sus cinco pestañas. Desde la etapa 5 A, para quien administra es el panel
+  // nuevo (`/ventas/panel`), que reemplaza al Inicio de antes (`/hoy`).
   await fila.locator(`[data-entrar="${sede}"]`).click();
-  await expect(page).toHaveURL(/\/hoy$/);
+  await expect(page).toHaveURL(/\/ventas\/panel$/);
   const barra = page.locator("[data-barra-de-la-sede]");
   await expect(barra.locator("[data-sede-de-la-barra]")).toHaveText(sede);
   await expect(barra).toContainText(/Hoy, \d{1,2} [a-z]{3} \d{4}/);
   await expect(barra.locator("[data-pestana]")).toHaveText(["Vender", "Panel de ventas", "Planogramas", "Panel de planogramas", "Diseñar el plano"].map((t) => new RegExp(`^${t}`)));
   await expect(barra.locator('[data-pestana="panel-ventas"]')).toHaveAttribute("aria-current", "page");
-  // Los mismos números por dentro: el canon del mes y «Por vencer» del Inicio,
-  // y la pastilla de Pendientes (que es la insignia del Panel de ventas).
-  await expect(page.locator('[data-cifra-inicio="Canon del mes"]')).toContainText(contratado);
-  await expect(page.locator('[data-cifra-inicio="Por vencer (30 días)"]')).toContainText("1");
-  await expect(page.locator(".btn-pendientes .cuenta")).toHaveText(String(teToca));
+  // Los mismos números por dentro (etapa 5 A, el Panel de ventas): «Valor
+  // contratado», lo que vence en 30 días y «Te toca a ti», que es lo que
+  // cuentan la fila de «Tus sedes» y la insignia de la pestaña (muebles, no
+  // avisos de Pendientes).
+  await expect(page.locator("[data-valor-al-mes]")).toHaveText(contratado);
+  await expect(page.locator("[data-tabla-contratos]")).toContainText("1 mueble vence en los próximos 30 días");
+  await expect(page.locator('[data-col="tu"] b')).toHaveText(String(teToca));
   await expect(barra.locator('[data-insignia="panel-ventas"]')).toHaveText(String(teToca));
   await sinFallasDeAxe(page, "la sede, Panel de ventas");
 

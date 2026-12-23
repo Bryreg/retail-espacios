@@ -75,7 +75,7 @@
 /* La «i» con su definición: al pasar el mouse o con el foco. */
 .pv-def { position: relative; display: inline-flex; vertical-align: middle; }
 .pv-def > button {
-  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  display: inline-flex; align-items: center; justify-content: center; inline-size: 24px; block-size: 24px;
   border-radius: 999px; border: 0; background: none; color: var(--dn-texto-2); cursor: help; padding: 0;
 }
 .pv-def > button:hover { background: var(--dn-hover); color: var(--dn-texto); }
@@ -268,9 +268,11 @@
 
 @media (max-width: 767px) {
   .pv { padding: var(--dn-e-4) var(--dn-margen) var(--dn-e-12); }
-  .pv-btn-chico, .pv-chip, .pv-pastilla, .pv-chip-armado { min-height: 44px; }
+  .pv-btn-chico, .pv-chip, .pv-pastilla, .pv-chip-armado { min-height: 48px; }
   .pv-cab-acc .pv-btn { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pv-btn, .pv-globo { transition: none; }
 }
+/* En la cabecera de una tarjeta, el título y su línea ceden; la insignia queda a la derecha. */
+.pv-tarjeta-cab > .crece { flex: 1 1 0; }

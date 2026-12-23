@@ -185,7 +185,8 @@ export function cosasDe(l: LineaDelPanel, hoy: string, quienMonta: string): Cosa
     cosas.push({ grupo: "tu", frase: "Revisar la foto", accion: "revisar-foto" });
   }
   if (l.corte) cosas.push({ grupo: "tu", frase: `Anotar las ventas de ${l.corte.mes}`, accion: "anotar" });
-  if (e === "porvencer") cosas.push({ grupo: "tu", frase: `Vence el ${fecha(l.hasta)}: renovar u ofrecer`, accion: "renovar" });
+  // Lo que vence en 30 días se renueva aunque todavía se esté armando.
+  if (!l.siguienteFirmado && dias(hoy, l.hasta) <= 30) cosas.push({ grupo: "tu", frase: `Vence el ${fecha(l.hasta)}: renovar u ofrecer`, accion: "renovar" });
   if (cosas.length === 0) cosas.push({ grupo: "bien", frase: `Vence el ${fecha(l.hasta)}`, accion: null });
   return cosas;
 }
