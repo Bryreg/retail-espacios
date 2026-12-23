@@ -207,7 +207,8 @@ import type { AvisoDeMontaje } from "../api/planograms";
 import type { CobroPorVentas } from "../api/cobros";
 import type { ReservaDeEspacio } from "../api/reservas";
 import {
-  ROTULO_DEL_VALOR, enLaUnidad, tarifaEnLaUnidad, textoCortoDelCobro, textoDelCobro,
+  ROTULO_DEL_VALOR, TODAVIA_SIN_CORTE, alMesDelCobro, cobroEnLaUnidad, enLaUnidad, mesDelCorte, tarifaEnLaUnidad,
+  textoCortoDelCobro, textoDelCobro, ultimoCorte,
   type UnidadDePlata,
 } from "../components/Supervisar/plata";
 import { useUnidadDePlata } from "../components/Supervisar/useUnidadDePlata";
@@ -3573,6 +3574,8 @@ function FixtureDetailCard({
    *  nuevo o las fechas libres. */
   const [vueltasDeLaReserva, setVueltasDeLaReserva] = useState(0);
   const cobroDeLaCara = isAdmin && hasContract ? cobroDe?.(codigoDeLaCara) : undefined;
+  // Diseño nuevo (ronda 15, dibujos 14 y 15): lo que el contrato por % suma en «Valor contratado».
+  const disenoNuevoEnLaFicha = useDisenoNuevo((s) => s.nuevo);
   /** La planometría pedida, si es de OTRO contrato que el de la cara (una
    *  parte o una participación): va arriba, aparte. */
   const pedidaAparte = planometriaPedida && planometriaPedida.codigo.toUpperCase() !== codigoDeLaCara.toUpperCase()
@@ -3812,6 +3815,18 @@ function FixtureDetailCard({
                 </span>
               </div>
             )}
+            {isAdmin && disenoNuevoEnLaFicha && cobroDeLaCara && (() => {
+              const u = ultimoCorte(cobroDeLaCara.cortes);
+              return (
+                <div className="valor-ficha" data-valor-contratado-cobro>
+                  <span className="rotulo">En «Valor contratado»</span>
+                  <span className="mono">
+                    {u ? `${formatCOP(alMesDelCobro(cobroDeLaCara))} al mes · lo del último corte, ${mesDelCorte(u.periodo_hasta)}`
+                      : `$ 0 · ${TODAVIA_SIN_CORTE}`}
+                  </span>
+                </div>
+              );
+            })()}
             {!entry.reservaHasta && (
               <MontajeDeLaFicha entry={entry} reporte={montajeDe?.(entry)} isAdmin={isAdmin}
                 onAbrir={onAbrirMontaje ? (registrar) => onAbrirMontaje(fullSpaceCode(fixture.sede || sedeDelMapa, entry.code), registrar) : undefined} />
@@ -4788,7 +4803,7 @@ function SpacesTable({
     for (const e of filtered) {
       if (displayStatus(e) === "free" || e.reservaHasta) continue;
       const c = cobroDe?.(e);
-      total += c ? enLaUnidad(c.cobrado, c.desde, c.hasta, unidad) : enLaUnidad(e.negotiatedValue, e.startDate, e.endDate, unidad);
+      total += c ? cobroEnLaUnidad(c, unidad) : enLaUnidad(e.negotiatedValue, e.startDate, e.endDate, unidad);
     }
     return total;
   }, [suma, filtered, cobroDe, unidad]);
@@ -7106,13 +7121,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     // en «Al mes», el total de acá y aquél son el mismo número.
     const hoyIso = hoyEnColombia();
     const en = (x: FaceEntry) => enLaUnidad(x.negotiatedValue, x.startDate, x.endDate, unidad);
-    // Los que se cobran por ventas y corren hoy: lo cargado en sus cortes.
+    // Los que se cobran por ventas y corren hoy: «Al mes», lo del último corte
+    // (decisión del dueño, 22 dic 2026); «Total», lo cargado en sus cortes.
     const porVentas = cortesSinCargar.cobros.filter((c) => c.desde <= hoyIso && hoyIso <= c.hasta);
     let canon = 0;
     for (const x of kpis.vigentes) canon += en(x);
     let cargado = 0;
     for (const c of porVentas) {
-      canon += enLaUnidad(c.cobrado, c.desde, c.hasta, unidad);
+      canon += cobroEnLaUnidad(c, unidad);
       cargado += c.cobrado;
     }
     let vence = 0;
@@ -7125,7 +7141,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const por = new Map<string, number>();
     for (const x of kpis.vigentes) if (x.supplierName) por.set(x.supplierName, (por.get(x.supplierName) ?? 0) + en(x));
     for (const c of porVentas) {
-      const monto = enLaUnidad(c.cobrado, c.desde, c.hasta, unidad);
+      const monto = cobroEnLaUnidad(c, unidad);
       if (c.proveedor && monto > 0) por.set(c.proveedor, (por.get(c.proveedor) ?? 0) + monto);
     }
     const total = canon || 1;
@@ -7135,7 +7151,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       pct: Math.round((revenue / total) * 100),
       barra: (revenue / maximo) * 100,
       vence: venciendo.has(name),
-      porVentas: porVentas.some((c) => c.proveedor === name && c.cobrado > 0),
+      porVentas: porVentas.some((c) => c.proveedor === name && cobroEnLaUnidad(c, unidad) > 0),
     }));
     quienes.sort(ordenQuienPaga === "nombre"
       ? (a, b) => a.name.localeCompare(b.name, "es")
@@ -7339,7 +7355,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     let total = 0;
     for (const x of kpis.vigentes) total += enLaUnidad(x.negotiatedValue, x.startDate, x.endDate, "mes");
     for (const c of cortesSinCargar.cobros) {
-      if (c.desde <= hoyIso && hoyIso <= c.hasta) total += enLaUnidad(c.cobrado, c.desde, c.hasta, "mes");
+      if (c.desde <= hoyIso && hoyIso <= c.hasta) total += alMesDelCobro(c);
     }
     return Math.round(total);
   }, [isAdmin, kpis.vigentes, cortesSinCargar.cobros]);
@@ -8747,7 +8763,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       const m = muebleDelEspacio(c.espacio);
       if (!m) continue;
       const k = `${m.fixture.id}-${m.cara}`;
-      porVentasDe.set(k, [...(porVentasDe.get(k) ?? []), { alMes: enLaUnidad(c.cobrado, c.desde, c.hasta, "mes"), proveedor: c.proveedor ?? "" }]);
+      porVentasDe.set(k, [...(porVentasDe.get(k) ?? []), { alMes: alMesDelCobro(c), proveedor: c.proveedor ?? "" }]);
     }
     // Los montajes de cada cara: los de los contratos y los de los planogramas.
     const montajesDe = new Map<string, { estado: EstadoDeMontajeEnElMapa; detalle: string; abrir: () => void }[]>();
@@ -9749,7 +9765,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
                 )}
                 <span className="nota">
                   {unidad === "mes" ? "al mes" : "en total"} · «Al mes | Total», arriba
-                  {plata.quienes.some((x) => x.porVentas) ? " · lo cobrado por % de venta, ya cargado" : ""}
+                  {plata.quienes.some((x) => x.porVentas) ? (unidad === "mes" ? " · lo de % de las ventas, del último corte" : " · lo cobrado por % de venta, ya cargado") : ""}
                 </span>
               </div>
             </Card>

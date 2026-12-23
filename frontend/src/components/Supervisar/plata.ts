@@ -51,6 +51,49 @@ export function enLaUnidad(total: number, desde: string, hasta: string, unidad: 
   return alMesDe(total, desde, hasta);
 }
 
+/** Lo mínimo de un contrato por % de las ventas que hace falta para contarlo. */
+export interface CobroParaContar {
+  desde: string;
+  hasta: string;
+  /** Lo cargado en todos sus cortes. */
+  cobrado: number;
+  cortes: { periodo_desde: string; periodo_hasta: string; monto: number }[];
+}
+
+/** «$ 0 · todavía sin corte»: cómo se dice un contrato por % de las ventas que
+ *  todavía no tiene ningún corte (decisión del dueño, 23 dic 2026). */
+export const TODAVIA_SIN_CORTE = "todavía sin corte";
+
+/** El último corte cargado (el de `periodo_hasta` más tardío), o null. */
+export function ultimoCorte<T extends { periodo_desde: string; periodo_hasta: string }>(cortes: readonly T[]): T | null {
+  let u: T | null = null;
+  for (const c of cortes) if (!u || c.periodo_hasta > u.periodo_hasta) u = c;
+  return u;
+}
+
+/** Lo que un contrato por % de las ventas suma «al mes» en «Valor contratado»:
+ *  lo de su ÚLTIMO corte, repartido en los meses de ese corte (uno «al final»
+ *  cubre todo el contrato). No el promedio de lo cobrado en todo el plazo ni un
+ *  mínimo: decisión del dueño (22 dic 2026, ronda 15). Sin corte todavía, 0. */
+export function alMesDelCobro(c: CobroParaContar): number {
+  const u = ultimoCorte(c.cortes);
+  return u ? enLaUnidad(u.monto, u.periodo_desde, u.periodo_hasta, "mes") : 0;
+}
+
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** «oct 2026»: el mes de un corte, por su último día (`2026-10-31`). */
+export function mesDelCorte(iso: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(iso);
+  return m ? `${MESES_CORTOS[Number(m[2]) - 1]} ${m[1]}` : iso;
+}
+
+/** Un contrato por % de las ventas en la unidad elegida: «Al mes», lo del
+ *  último corte (`alMesDelCobro`); «Total», lo cargado en todos sus cortes. */
+export function cobroEnLaUnidad(c: CobroParaContar, unidad: UnidadDePlata): number {
+  return unidad === "mes" ? alMesDelCobro(c) : enLaUnidad(c.cobrado, c.desde, c.hasta, "total");
+}
+
 /** Una tarifa de referencia (que es AL MES) en la unidad elegida: en «Total»,
  *  por los meses del periodo que se está mirando. */
 export function tarifaEnLaUnidad(tarifaAlMes: number, desde: string, hasta: string, unidad: UnidadDePlata): number {

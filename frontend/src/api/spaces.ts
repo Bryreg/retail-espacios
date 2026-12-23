@@ -56,8 +56,38 @@ export const guardarNotaDelEspacio = (spaceId: number, nota: string) =>
     .put<{ donde: "contrato" | "reserva" | "espacio"; nota: string }>(`/spaces/${spaceId}/nota`, { nota })
     .then((r) => r.data);
 
-export const cancelLease = (spaceId: number, leaseId: number) =>
-  client.delete(`/spaces/${spaceId}/leases/${leaseId}`);
+/** Terminar (cancelar) un contrato. `motivo` va sólo a la bitácora: ningún
+ *  correo lo lleva. Desde el 2026-12-23 avisa por correo al proveedor y a
+ *  quien monta (decisión del dueño; `services/aviso_de_fin.py`). */
+export const cancelLease = (spaceId: number, leaseId: number, motivo?: string) =>
+  client.delete(`/spaces/${spaceId}/leases/${leaseId}`, motivo ? { params: { motivo } } : undefined);
+
+/** Un correo de «Terminar contrato», como se le muestra a quien termina. */
+export interface CorreoDeFin {
+  para: string[];
+  asunto: string;
+  filas: [string, string][];
+  pie: string;
+}
+
+/** `GET /spaces/{id}/leases/{id}/terminar`: a quién se le avisaría y qué. */
+export interface AvisosAlTerminar {
+  sede_de_ejemplo: boolean;
+  correo_listo: boolean;
+  /** El día en que termina (hoy, en Colombia), ISO. */
+  termina: string;
+  proveedor: string | null;
+  proveedor_correo: string | null;
+  /** «Retira la exhibición» o «Ya no tienes que armarla»; null: nada. */
+  quien_monta: string | null;
+  quien_monta_correos: string[];
+  quien_monta_por_que_no: "sin_armado" | "sin_correos" | null;
+  al_proveedor: CorreoDeFin | null;
+  a_quien_monta: CorreoDeFin | null;
+}
+
+export const avisosAlTerminar = (spaceId: number, leaseId: number): Promise<AvisosAlTerminar> =>
+  client.get<AvisosAlTerminar>(`/spaces/${spaceId}/leases/${leaseId}/terminar`).then((r) => r.data);
 
 export const getSuppliers = () =>
   client.get<Supplier[]>("/suppliers/").then((r) => r.data);
