@@ -1,0 +1,154 @@
+/* =========================================================================
+   RECABRA · tokens del sistema (prototipo 3)
+   Tres capas: primitivo → semántico → componente.
+   Ningún valor de color, tamaño, espacio, radio, sombra o alto vive fuera
+   de este archivo. app.css usa sólo var(--…).
+   ========================================================================= */
+
+:root {
+  /* ── 1. PRIMITIVOS ─────────────────────────────────────────────────── */
+  /* Neutros fríos */
+  --p-tinta: #0F172A;          /* 17,85:1 sobre blanco */
+  --p-gris-700: #546072;       /* 6,38:1 */
+  --p-gris-600: #606A7E;       /* 5,44:1: el más claro permitido para texto */
+  --p-gris-500: #7D8696;       /* 3,67:1: bordes de controles */
+  --p-gris-300: #C3C9D2;
+  --p-gris-200: #E4E7EC;       /* separadores decorativos */
+  --p-gris-100: #EEF0F3;
+  --p-gris-50: #F6F7F9;
+  --p-blanco: #FFFFFF;
+  --p-marca: #232958;          /* azul de la marca: sólo el logo */
+  /* Estados (auditoría R3, validados con dataviz: ALL CHECKS PASS) */
+  --p-verde-700: #047857;  --p-verde-50: #E7F3EF;
+  --p-rojo-700: #B42318;   --p-rojo-50: #FBEAE8;
+  --p-naranja-600: #DD6B20; --p-naranja-800: #9A4A0F; --p-naranja-50: #FCEFE6;
+  --p-azul-600: #1D6FD8;   --p-azul-700: #175CD3;   --p-azul-50: #E8F0FC;
+  /* Productos (planogramas y marcas): ninguno repite un color de estado ni se lee gris.
+     Validador de dataviz: ALL CHECKS PASS (vecinos en el orden de la cara). */
+  --p-prod-violeta: #6D28D9;   /* texto blanco 7,1:1 */
+  --p-prod-cian: #0891B2;      /* texto tinta 4,85:1 */
+  --p-prod-fucsia: #86198F;    /* texto blanco 8,24:1 */
+  --p-prod-pervinca: #5B6BB0;  /* texto blanco 5,03:1 */
+  /* Transparencias de tinta para estados de interacción */
+  --p-tinta-4: rgba(15, 23, 42, 0.04);
+  --p-tinta-8: rgba(15, 23, 42, 0.08);
+  --p-tinta-40: rgba(15, 23, 42, 0.40);
+
+  /* Tipografía: IBM Plex Sans, la letra que ya eligió la app (ESTADO › «La identidad, elegida») */
+  --p-familia: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --p-t-12: 12px; --p-l-16: 16px;
+  --p-t-13: 13px; --p-l-18: 18px;
+  --p-t-14: 14px; --p-l-20: 20px;
+  --p-t-16: 16px; --p-l-24: 24px;
+  --p-t-20: 20px; --p-l-28: 28px;
+  --p-t-24: 24px; --p-l-32: 32px;
+  --p-t-32: 32px; --p-l-40: 40px;
+  --p-peso-400: 400; --p-peso-500: 500; --p-peso-600: 600; --p-peso-700: 700;
+
+  /* Espaciado: 4, 8, 12, 16, 24, 32, 48 y nada más */
+  --p-e-0: 0px;
+  --p-e-1: 4px; --p-e-2: 8px; --p-e-3: 12px; --p-e-4: 16px; --p-e-6: 24px; --p-e-8: 32px; --p-e-12: 48px;
+
+  /* Radios, trazos, alturas, sombras, tiempos */
+  --p-r-4: 4px; --p-r-8: 8px; --p-r-12: 12px; --p-r-lleno: 999px;
+  --p-b-1: 1px; --p-b-2: 2px; --p-b-3: 3px;
+  --p-h-22: 22px; --p-h-24: 24px; --p-h-32: 32px; --p-h-40: 40px; --p-h-44: 44px; --p-h-48: 48px; --p-h-56: 56px;
+  --p-sombra-capa: 0 16px 48px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --p-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --p-ms-120: 120ms; --p-ms-160: 160ms; --p-ms-240: 240ms;
+
+  /* ── 2. SEMÁNTICOS ─────────────────────────────────────────────────── */
+  --c-texto: var(--p-tinta);
+  --c-texto-2: var(--p-gris-700);
+  --c-texto-3: var(--p-gris-600);
+  --c-texto-inverso: var(--p-blanco);
+  --c-fondo: var(--p-gris-50);
+  --c-superficie: var(--p-blanco);
+  --c-superficie-2: var(--p-gris-50);
+  --c-superficie-3: var(--p-gris-100);
+  --c-borde-control: var(--p-gris-500);
+  --c-separador: var(--p-gris-200);
+  --c-trazo-suave: var(--p-gris-300);
+  --c-accion: var(--p-tinta);
+  --c-foco: var(--p-tinta);
+  --c-foco-inverso: var(--p-blanco);
+  --c-hover: var(--p-tinta-4);
+  --c-presionado: var(--p-tinta-8);
+  --c-velo: var(--p-tinta-40);
+  --c-peligro: var(--p-rojo-700);
+  --c-peligro-tinte: var(--p-rojo-50);
+  --c-marca: var(--p-marca);
+
+  --c-libre: var(--p-verde-700);      --c-libre-tinte: var(--p-verde-50);      --c-libre-texto: var(--p-verde-700);
+  --c-vendido: var(--p-rojo-700);     --c-vendido-tinte: var(--p-rojo-50);     --c-vendido-texto: var(--p-rojo-700);
+  --c-parte: var(--p-naranja-600);    --c-parte-tinte: var(--p-naranja-50);    --c-parte-texto: var(--p-naranja-800);
+  --c-apartado: var(--p-azul-600);    --c-apartado-tinte: var(--p-azul-50);    --c-apartado-texto: var(--p-azul-700);
+  --c-urgente: var(--p-rojo-700);
+
+  --f-familia: var(--p-familia);
+  --t-rotulo: var(--p-t-12);   --l-rotulo: var(--p-l-16);
+  --t-chico: var(--p-t-13);    --l-chico: var(--p-l-18);
+  --t-cuerpo: var(--p-t-14);   --l-cuerpo: var(--p-l-20);
+  --t-tarjeta: var(--p-t-16);  --l-tarjeta: var(--p-l-24);
+  --t-titulo: var(--p-t-20);   --l-titulo: var(--p-l-28);
+  --t-cifra: var(--p-t-24);    --l-cifra: var(--p-l-32);
+  --t-protagonista: var(--p-t-32); --l-protagonista: var(--p-l-40);
+  --peso-normal: var(--p-peso-400); --peso-medio: var(--p-peso-500); --peso-semi: var(--p-peso-600); --peso-fuerte: var(--p-peso-700);
+
+  --e-0: var(--p-e-0); --e-1: var(--p-e-1); --e-2: var(--p-e-2); --e-3: var(--p-e-3); --e-4: var(--p-e-4); --e-6: var(--p-e-6); --e-8: var(--p-e-8); --e-12: var(--p-e-12);
+  --margen-pagina: var(--p-e-6);
+  --r-chico: var(--p-r-4); --r-control: var(--p-r-8); --r-tarjeta: var(--p-r-12); --r-pildora: var(--p-r-lleno);
+  --b-fino: var(--p-b-1); --b-medio: var(--p-b-2); --b-grueso: var(--p-b-3);
+  --sombra-capa: var(--p-sombra-capa);
+  --mov-rapido: var(--p-ms-120); --mov-normal: var(--p-ms-160); --mov-capa: var(--p-ms-240);
+  --ease-out: var(--p-ease-out);
+  --z-barra: 10; --z-capa: 40; --z-aviso: 60; --z-proto: 80;
+
+  /* ── 3. COMPONENTES ────────────────────────────────────────────────── */
+  --boton-alto-chico: var(--p-h-32);
+  --boton-alto: var(--p-h-40);
+  --boton-alto-grande: var(--p-h-48);
+  --boton-radio: var(--r-control);
+  --boton-relleno: var(--e-4);
+  --boton-relleno-chico: var(--e-3);
+  --campo-alto: var(--p-h-40);
+  --campo-borde: var(--c-borde-control);
+  --insignia-alto: var(--p-h-22);
+  --enlace-alto: var(--p-h-24);
+  --objetivo-tactil: var(--p-h-44);
+  --tarjeta-radio: var(--r-tarjeta);
+  --tarjeta-relleno: var(--e-4);
+  --tarjeta-relleno-principal: var(--e-6);
+  --tabla-fila: var(--p-h-40);
+  --tabla-fila-lectura: var(--p-h-32);
+  --pestana-alto: var(--p-h-48);
+  --barra-alto: var(--p-h-56);
+  --panel-lateral: 380px;
+  --panel-asistente: 448px;
+  --panel-asistente-ancho: 600px;
+  --mini-sede: clamp(200px, 17vw, 280px);
+  /* Grupos de los paneles (octava ronda): forma + texto + color, nunca solo color */
+  --c-g-tu: var(--c-accion); --c-g-tu-texto: var(--c-texto-inverso);
+  --c-g-otros: var(--c-texto-2);
+  --c-g-bien: var(--c-libre); --c-g-bien-tinte: var(--c-libre-tinte); --c-g-bien-texto: var(--c-libre-texto);
+  --c-g-fin: var(--c-borde-control);
+  --col-codigo: 84px;
+  --contenido-max: 1872px;
+  --col-etiqueta: 176px;
+  --escala-presion: 0.98;
+  --medida-lectura: 72ch; --medida-vacio: 56ch; --medida-larga: 96ch;
+  --alto-pantalla: 100vh;
+  --tracking-cifra: -0.01em;
+  --mov-giro: 0.8s; --mov-brillo: 1.2s; --mov-nulo: 0.01ms;
+  /* Dibujos (SVG): trazos, rayas y opacidades */
+  --trazo-1: 1; --trazo-12: 1.2; --trazo-125: 1.25; --trazo-15: 1.5; --trazo-2: 2; --trazo-3: 3; --trazo-6: 6;
+  --raya-guion: 5 3; --raya-camino: 7 5; --raya-punto: 2 1.5; --raya-falta: 4 3;
+  --opacidad-off: 0.5; --opacidad-lado: 0.55; --opacidad-lado2: 0.6; --opacidad-apagado: 0.28; --opacidad-frente: 0.22; --opacidad-velo: 0.3; --opacidad-marca: 0.35; --opacidad-rotulo: 0.94;
+}
+
+@media (max-width: 767px) {
+  :root { --margen-pagina: var(--p-e-4); --campo-alto: var(--p-h-44); }
+}
+
+/* El logo lleva sus propios colores: son de la marca, no del sistema de estados */
+:root { --p-logo-rojo: #EB5844; --p-logo-verde: #01A872; --p-logo-amarillo: #FABA1B; --p-logo-tri: #44B493; }

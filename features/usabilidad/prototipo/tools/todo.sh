@@ -1,0 +1,11 @@
+#!/bin/bash
+# Arma el prototipo y corre la revisión. Rehecho el 23 dic 2026, después de perder el disco: lo esencial del todo.sh de antes.
+# Necesita playwright (NODE_PATH) y axe-core 4.11.4, la versión del frontend (AXE=ruta a axe.min.js; por defecto, la del scratchpad).
+set -e
+cd "$(dirname "$0")"
+export NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules}
+python3 construir.py
+node revisar.js | tee revisar.out | tail -3
+if [ -f ronda16.js ]; then node ronda16.js | tee ronda16.out | tail -2; fi
+if [ -f comparar16.js ]; then node comparar16.js antes > comparar16.out && node comparar16.js despues >> comparar16.out && python3 comparar16.py >> comparar16.out; fi
+echo FIN
