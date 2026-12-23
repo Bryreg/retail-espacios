@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, cloneElement, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
   AlertTriangle,
@@ -62,6 +62,12 @@ import type {
 } from "../types/fixtures";
 import SeasonPicker, { describeRange, hoyComoRango, type DateRange } from "../components/SeasonPicker/SeasonPicker";
 import Libera from "../components/Libera/Libera";
+// El Vender del diseño nuevo (etapa 3 del rediseño), sólo con «Probar el
+// diseño nuevo»: los mismos datos y el mismo motor del contrato, otra forma.
+import { useDisenoNuevo } from "../store/disenoNuevo";
+import type { DatosDeVenderNuevo } from "../components/VenderNuevo/tipos";
+import { diaEnQueSeLibera } from "../components/VenderNuevo/libera";
+const VenderNuevo = lazy(() => import("../components/VenderNuevo/VenderNuevo"));
 import { claveDePrecio, diaCorto, fechaCorta, money, rangoCorto } from "../components/Contrato/Contrato";
 import type { ResumenContrato } from "../components/Contrato/Contrato";
 import Planometria, { textoDelAvisoDeMontaje } from "../components/Contrato/Planometria";
@@ -1110,6 +1116,15 @@ interface IsoMapProps {
    *  para que quien administra distinga a simple vista lo negociado de lo
    *  vendido y de lo vendido en parte (ámbar). Sólo el plano de Supervisar lo pasa. */
   reservada?: (f: UnifiedFixture, face: FaceEntry) => boolean;
+  /** SÓLO el Vender nuevo (etapa 3): el rótulo de cada cara como lo dibujó la
+   *  ronda 14 —el estado en sus fechas, con su forma y su color—, o `null`
+   *  para no rotular esa cara. Sin esto, los rótulos son los de siempre. */
+  rotuloDeVenta?: (f: UnifiedFixture, face: FaceEntry, info: {
+    dispo: RangeAvailability; partes: string | null; desde?: Date; hastaLibre: Date | null;
+  }) => { estado: string; forma: FormaDelRotulo } | null;
+  /** SÓLO el Vender nuevo: la cara libre sólo una parte de las fechas se pinta
+   *  verde con puntos (no en el naranja de lo vendido en parte). */
+  puntosDe?: (f: UnifiedFixture, face: FaceEntry) => boolean;
   /** Lo que dice el rótulo de una cara «parcial» POR SUS PARTES («1 de 3
    *  puertas vendida»), en vez del día en que se libera: con la puerta 2
    *  vendida, «libre 14 oct» leía como que la nevera entera se libera hoy.
@@ -1179,7 +1194,12 @@ const MARGEN_DEL_ENCUADRE = 8;
  *  Acá va lo que el rótulo DICE, que no cambia al mover la cámara. Dónde cae
  *  —el ancla— sale de la escena (`scene.anclas`), que sí se rehace con cada
  *  giro. */
+/** La forma del estado en el rótulo del Vender nuevo (`rotuloDeVenta`). */
+export type FormaDelRotulo = "libre" | "fechas" | "parte" | "vendido" | "apartado" | "elegido";
+
 interface Rotulo {
+  /** El Vender nuevo: la forma de su estado (color y signo del rótulo). */
+  forma?: FormaDelRotulo;
   /** `${fixtureId}-${cara}` — la misma llave con la que el contrato, la tarifa
    *  y la escalera nombran una cara. Es lo que permite que el resaltado sea
    *  una sola función. */
@@ -1281,7 +1301,7 @@ type Gesto = "girar" | "mover" | "acercar" | "pellizco";
  *    tiembla y —peor— la medición del deschoque se hace contra la geometría
  *    del paso anterior.
  */
-function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, dispo, reservada, porPartes, cortoDe, libreDesde, chinchetas, onChincheta, senalar, irAlMueble }: IsoMapProps) {
+function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, dispo, reservada, porPartes, cortoDe, libreDesde, chinchetas, onChincheta, senalar, irAlMueble, rotuloDeVenta, puntosDe }: IsoMapProps) {
   /** La disponibilidad de una cara en el periodo: la combinada con sus
    *  partes si quien dibuja la sabe, y si no la de la cara sola. */
   const dispoDe = useCallback(
@@ -1372,6 +1392,7 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
       const faces = facesOf(f);
       const paint = (face: FaceEntry) => {
         const d = dispoDe(f, face);
+        if (puntosDe && d === "parcial" && puntosDe(f, face)) return rangeTop().libre;
         // Una reserva viva se ve reservada (azul) aunque arranque después: es
         // lo negociado. Lo vendido en parte sigue en su ámbar.
         return reservada && seVeReservada(reservada(f, face), d === "parcial") ? colorEstado().reserved : rangeTop()[d];
@@ -1515,7 +1536,7 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
 
     return { prisms, piso, anclas, e, unidad, base };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planta, range, tema, vista, dispoDe, reservada, porPartes, libreDesde]);
+  }, [planta, range, tema, vista, dispoDe, reservada, porPartes, libreDesde, puntosDe]);
   /** El lienzo existe: los oyentes que se cuelgan de él esperan a esto. Sin
    *  muebles el componente no dibuja nada, y un efecto que corrió en ese
    *  momento no vuelve a correr cuando los muebles llegan. */
@@ -1552,6 +1573,16 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
         // contrato o una reserva que arrancan después—: «libre 19 oct» se leía
         // como «se libera el 19 oct». Dice hasta cuándo se puede vender.
         const hastaLibre = desde && !partes ? ultimoDiaLibreDesdeElArranque(entry, desde, range.from, range.to) : null;
+        const propio = rotuloDeVenta?.(f, entry, { dispo, partes, desde, hastaLibre });
+        if (rotuloDeVenta && !propio) continue;
+        if (propio) {
+          salida.push({
+            clave: `${f.id}-${entry.face}`, cod: doble ? `${nombre}·${entry.face}` : nombre,
+            fecha: propio.estado, forma: propio.forma, choque: choque ? choque.marca : "",
+            peso: choque ? 0 : propio.forma === "elegido" ? 1 : propio.forma === "vendido" || propio.forma === "apartado" ? 3 : 2,
+          });
+          continue;
+        }
         salida.push({
           clave: `${f.id}-${entry.face}`,
           cod: doble ? `${nombre}·${entry.face}` : nombre,
@@ -1574,7 +1605,7 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
     // cede—, después lo que se libera (lleva fecha), lo libre y lo tomado: si
     // dos se pisan, el que cede es el que menos se está vendiendo.
     return salida.sort((a, b) => a.peso - b.peso || (a.cod < b.cod ? -1 : 1));
-  }, [fixtures, range, dispoDe, porPartes, cortoDe, libreDesde]);
+  }, [fixtures, range, dispoDe, porPartes, cortoDe, libreDesde, rotuloDeVenta]);
 
   // ── Del plano a la pantalla ──────────────────────────────────────────────
   //
@@ -2010,11 +2041,13 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => aplicar());
+    // Si los rótulos no se pudieron medir (el plano estaba escondido, como el
+    // del Vender nuevo a 390 hasta tocar «Ver el plano»), se miden al aparecer.
+    const ro = new ResizeObserver(() => (calibrado.current ? aplicar() : calibrar()));
     ro.observe(el);
     window.addEventListener("resize", aplicar);
     return () => { ro.disconnect(); window.removeEventListener("resize", aplicar); };
-  }, [aplicar, hayEscena]);
+  }, [aplicar, calibrar, hayEscena]);
 
   /** EL RESALTADO: apaga la sala y enciende esos muebles.
    *
@@ -2337,6 +2370,17 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
             <pattern id={tramaIso} width={6 * UNIDAD_ISO} height={6 * UNIDAD_ISO} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <path d={`M0 0H${(2.4 * UNIDAD_ISO).toFixed(4)}V${(6 * UNIDAD_ISO).toFixed(4)}H0Z`} fill="#FFFFFF" fillOpacity={0.55} />
             </pattern>
+            {puntosDe && (
+              <pattern id={`${tramaIso}-p`} width={5 * UNIDAD_ISO} height={5 * UNIDAD_ISO} patternUnits="userSpaceOnUse">
+                <path d={`M${(1.2 * UNIDAD_ISO).toFixed(4)} ${(2.5 * UNIDAD_ISO).toFixed(4)}a${(1.2 * UNIDAD_ISO).toFixed(4)} ${(1.2 * UNIDAD_ISO).toFixed(4)} 0 1 0 ${(2.4 * UNIDAD_ISO).toFixed(4)} 0a${(1.2 * UNIDAD_ISO).toFixed(4)} ${(1.2 * UNIDAD_ISO).toFixed(4)} 0 1 0 ${(-2.4 * UNIDAD_ISO).toFixed(4)} 0Z`} fill="#FFFFFF" fillOpacity={0.75} />
+              </pattern>
+            )}
+            {rotuloDeVenta && (
+              <filter id={`${tramaIso}-r`} x="-0.08" y="-0.16" width="1.16" height="1.32">
+                <feFlood style={{ floodColor: "var(--surface)" }} />
+                <feComposite in="SourceGraphic" />
+              </filter>
+            )}
           </defs>
         )}
         <g ref={escenaRef} className="iso-escena" data-foco="0">
@@ -2426,6 +2470,10 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
                   apartado con contorno de guiones, vendido en parte relleno a
                   medias. Encima de la tapa y sin tomar el toque. */}
               {conForma && topHalves.map((th, i) => {
+                const caraDeLaMitad = puntosDe ? faces.find((x) => x.face === th.cara) : undefined;
+                if (caraDeLaMitad && dispoDe(f, caraDeLaMitad) === "parcial" && puntosDe!(f, caraDeLaMitad)) {
+                  return <polygon key={`f${i}`} points={th.points} fill={`url(#${tramaIso}-p)`} pointerEvents="none" data-forma="puntos" />;
+                }
                 const forma = formaDelColor(th.color);
                 if (!forma) return null;
                 if (forma === "vendido") return <polygon key={`f${i}`} points={th.points} fill={`url(#${tramaIso})`} pointerEvents="none" data-forma="vendido" />;
@@ -2467,6 +2515,8 @@ function IsoMap({ fixtures, selectedKeys, onSelect, match, range, resaltar, disp
                 data-cod={l.cod}
                 data-choque={l.choque || undefined}
                 data-sel={selectedKeys.includes(l.clave) ? "1" : undefined}
+                data-forma={l.forma}
+                filter={l.forma ? `url(#${tramaIso}-r)` : undefined}
                 x={ax}
                 y={ay}
                 ref={(el) => { if (el) txtRefs.current.set(l.clave, el); else txtRefs.current.delete(l.clave); }}
@@ -5241,6 +5291,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // vuelva a pintar cuando alguien toca el sol/luna de la barra: sin ella el
   // CSS cambiaría de tema y el plano se quedaría con los colores del otro.
   useTema();
+  /** «Probar el diseño nuevo» (etapa 3: el Vender nuevo). */
+  const disenoNuevo = useDisenoNuevo((s) => s.nuevo);
 
   const fixtures = useFixtureStore((s) => (sedeFija ? s.fixturesBySede[sedeFija] ?? SIN_MUEBLES : selectFixtures(s)));
   const { sedes, sede: sedeElegida, fixturesBySede, seasonWindows } = useFixtureStore();
@@ -6637,6 +6689,20 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       .sort((a, b) => (b.tarifa ?? -1) - (a.tarifa ?? -1));
   }, [fixtures, mapRange, referenceRates, sede, carasDelContrato, fichasPropias, filasDelPeriodo, dispoDeCara, comoSeLibera]);
 
+  /** Vender nuevo (etapa 3): lo vendido o apartado en TODO el periodo, con el
+   *  día en que se libera (sin nombres ni plata: lo puede mirar el proveedor). */
+  const tomadosDelPeriodo = useMemo(() => {
+    if (!mapRange || !disenoNuevo || modoEfectivo !== "vender") return [];
+    return fixtures.flatMap((f) => carasConSusPartes(f).flatMap((face) => {
+      const clave = `${f.id}-${face.face}`;
+      if (filasDelPeriodo.get(clave)?.dispo !== "tomado") return [];
+      return [{
+        clave, fixture: f, face: face.face, codigo: codigoVisible(face),
+        libera: diaEnQueSeLibera(face, mapRange.to), apartado: reservadaEnElPlano(f, face),
+      }];
+    }));
+  }, [fixtures, mapRange, disenoNuevo, modoEfectivo, carasConSusPartes, filasDelPeriodo, reservadaEnElPlano]);
+
   /** La fila de la tarifa FIJADA con un clic o un toque: sus muebles quedan
    *  encendidos hasta que se vuelve a tocar la fila (o se elige otra). Las
    *  caras se rehacen con el periodo y el contrato, así que lo encendido las
@@ -6649,6 +6715,42 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     fijadoEnPlano.current = fila ? fila.claves : null;
     destacar(null);
   }, [tipoFijado, porCategoria, destacar, modoEfectivo]);
+
+  /** Vender nuevo (etapa 3): las formas y los rótulos del plano del dibujo de
+   *  la ronda 14. Memorizados: el plano rehace su escena cuando cambian. */
+  const puntosDeVenta = useCallback((f: UnifiedFixture, face: FaceEntry) => {
+    const como = filasDelPeriodo.get(`${f.id}-${face.face}`)?.como;
+    return !!como && !como.porPartes && !porParticipacion(f);
+  }, [filasDelPeriodo]);
+  const rotulosDeVenta = useMemo(() => {
+    type Info = { dispo: RangeAvailability; partes: string | null; desde?: Date; hastaLibre: Date | null };
+    const d = (x: Date) => `${x.getDate()} ${MONTHS_ES[x.getMonth()]} ${x.getFullYear()}`;
+    const hacer = (presentar: boolean) => (f: UnifiedFixture, face: FaceEntry, i: Info) => {
+      const clave = `${f.id}-${face.face}`;
+      if (carasDelContrato.includes(clave)) return { estado: "✓ Elegido", forma: "elegido" as const };
+      if (tipoFijado && rateTypeOf(f) !== tipoFijado) return null;
+      if (i.dispo === "libre") return { estado: "● Libre en tus fechas", forma: "libre" as const };
+      if (i.dispo === "parcial") {
+        if (i.partes || porParticipacion(f)) {
+          return { estado: presentar ? "◐ Libre una parte" : `◐ ${i.partes ?? "Vendido en parte"}`, forma: "parte" as const };
+        }
+        if (i.hastaLibre) return { estado: `△ Libre hasta el ${d(i.hastaLibre)}`, forma: "fechas" as const };
+        if (i.desde) return { estado: `△ Libre desde el ${d(i.desde)}`, forma: "fechas" as const };
+        return { estado: "△ Libre una parte de tus fechas", forma: "fechas" as const };
+      }
+      // Lo vendido o apartado no se rotula delante del proveedor.
+      if (presentar || !mapRange) return null;
+      if (reservadaEnElPlano(f, face)) {
+        const r = reservaViva(estadoComercial, f.sede || sede, face.code);
+        const hasta = r?.reservaHasta ? parseISODate(r.reservaHasta.slice(0, 10)) : null;
+        return { estado: hasta ? `◌ Apartado hasta el ${d(hasta)}` : "◌ Apartado", forma: "apartado" as const };
+      }
+      const libera = diaEnQueSeLibera(face, mapRange.to);
+      const l = libera ? parseISODate(libera) : null;
+      return { estado: l ? `■ Se libera el ${d(l)}` : "■ Vendido", forma: "vendido" as const };
+    };
+    return { normal: hacer(false), presentando: hacer(true), ninguno: () => null };
+  }, [carasDelContrato, tipoFijado, mapRange, reservadaEnElPlano, estadoComercial, sede, fichasPropias]);
 
   // ── KPI computation (per rentable face — doubles count as 2 units) ──
   // Buckets use displayStatus() so KPIs, Atención, map chips and table agree.
@@ -7649,6 +7751,21 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   /** El primer espacio del último contrato guardado («Ver la ficha»). */
   const ultimoGuardado = useRef<EnContrato | null>(null);
 
+  /** El plano de Vender: el mismo en la hoja de hoy y en el Vender nuevo. */
+  const isoDeVender = mapRange && (
+        <IsoMap
+          fixtures={fixtures}
+          selectedKeys={carasDelContrato}
+          onSelect={selectFixture}
+          match={mapMatch}
+          range={mapRange}
+          resaltar={resaltarPlano}
+          dispo={dispoDeCara}
+          porPartes={porPartesDeCara}
+          cortoDe={cortoDeCara}
+          libreDesde={libreDesdeDeCara}
+        />
+  );
   const panelPlano = mapRange && (
     <section className="vp vp-plano">
       <header>
@@ -7675,20 +7792,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
             version={estadoComercial}
             onContratar={contratarDesdeLaLinea}
           />
-        ) : (
-        <IsoMap
-          fixtures={fixtures}
-          selectedKeys={carasDelContrato}
-          onSelect={selectFixture}
-          match={mapMatch}
-          range={mapRange}
-          resaltar={resaltarPlano}
-          dispo={dispoDeCara}
-          porPartes={porPartesDeCara}
-          cortoDe={cortoDeCara}
-          libreDesde={libreDesdeDeCara}
-        />
-        )}
+        ) : isoDeVender}
       </div>
     </section>
   );
@@ -8993,6 +9097,104 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     );
   }
 
+  const venderNuevo = disenoNuevo && modoEfectivo === "vender" && !inicio && isAdmin;
+
+  /** El Vender del diseño nuevo (etapa 3): lo que necesita, de esta misma
+   *  pantalla. Nada se calcula de otra manera: el plano, la escalera, la lista
+   *  de lo libre por tipo y el contrato son los de siempre. */
+  function datosDeVenderNuevo(rango: DateRange): DatosDeVenderNuevo {
+    return {
+      sede, fixtures, rango, setRango: setMapRange, isAdmin,
+      // El MISMO plano de la hoja, con los rótulos y las formas del dibujo de la
+      // ronda 14 (sólo acá: la hoja de hoy no recibe estas propiedades).
+      plano: ({ presentar, sinRotulos }: { presentar: boolean; sinRotulos?: boolean }) => isoDeVender && cloneElement(isoDeVender, {
+        reservada: reservadaEnElPlano,
+        puntosDe: puntosDeVenta,
+        rotuloDeVenta: sinRotulos ? rotulosDeVenta.ninguno : presentar ? rotulosDeVenta.presentando : rotulosDeVenta.normal,
+      }),
+      linea: (
+        <LineaDeLaSede
+          sede={sede}
+          muebles={mueblesDeLaLinea}
+          desde={toISODate(rango.from)}
+          hasta={toISODate(rango.to)}
+          version={estadoComercial}
+          onContratar={contratarDesdeLaLinea}
+        />
+      ),
+      escalera: (
+        <Libera
+          fixtures={fixtures}
+          facesOf={carasConSusPartes}
+          tipoDe={(f) => tipoDelMueble(f, nombresPropios)}
+          desde={rango.from}
+          hasta={rango.to}
+          temporadas={temporadasDelPeriodo}
+          onLectura={escribirLectura}
+          onResaltar={destacar}
+        />
+      ),
+      lectura: <Lectura registrar={lecturaRef} />,
+      leyenda: <MapLegend tally={tallyVender} modo="vender" enContrato={espaciosDelContrato.length} />,
+      tipos: porCategoria.map((x) => ({
+        cat: x.cat, nombre: nombreDeTarifa(x.cat, nombresPropios), tarifa: x.tarifa, claves: x.claves,
+        libres: x.libres.map((d) => ({ clave: `${d.fixture.id}-${d.face}`, fixture: d.fixture, face: d.face, codigo: d.code })),
+        parciales: x.parciales.map((d) => ({
+          clave: `${d.fixture.id}-${d.face}`, fixture: d.fixture, face: d.face, codigo: d.code,
+          desde: d.desde ? toISODate(d.desde) : null, hasta: d.hasta ? toISODate(d.hasta) : null,
+          porPartes: d.porPartes ?? null, porParticipacion: !!d.porParticipacion,
+        })),
+      })),
+      tomados: tomadosDelPeriodo,
+      tipoFijado, setTipoFijado, soloLibre: mapFilter === "free",
+      setSoloLibre: (v: boolean) => setMapFilter(v ? "free" : "todos"),
+      seleccionado: selected,
+      contrato: {
+        espacios: espaciosDelContrato, claves: carasDelContrato,
+        ocupacionDe: participacionDe, onVenderAsi: venderAsi, onQuitar: quitarDelContrato,
+        onCambiarCara: alternarCara, onCambiarParte: alternarDeParte, onSumarEnTodas: sumarEnTodas,
+        onResaltar: destacar, semilla, planoPendiente,
+        onBorrador: (t: string | null) => useArmazon.getState().setBorradorDeVenta(t),
+        onFechas: (d: string, h: string) => {
+          const a = parseISODate(d), b = parseISODate(h);
+          if (a && b) setMapRange({ from: a, to: b });
+        },
+        /** Un pedido quedó en la base: se relee lo comercial (la única verdad). */
+        alGuardarUno: () => {
+          void refrescarComercial();
+          if (hayParticipaciones) void recargarOcupacion(sede);
+        },
+        /** La venta terminó (todo firmado): el contrato vuelve a vacío. */
+        alTerminar: () => {
+          setVueltaDeRenovar(null);
+          setCerrado(null);
+          setSelected(null);
+          setAnchor(null);
+          setEnContrato([]);
+          setSemilla(null);
+        },
+        onVerFicha: (fixtureId: string, face: "A" | "B") => {
+          const f = fixtures.find((x) => x.id === fixtureId);
+          if (!f) return;
+          setModo("supervisar");
+          revisar(f, face);
+        },
+        /** «Distribuir la cara» desde «Venta lista»: sale al 3D y vuelve con
+         *  lo firmado como estaba (lo guarda el armazón, como hoy). */
+        onDistribuir: (resumen: ResumenContrato, fixtureId: string, cara: "A" | "B") => {
+          useArmazon.getState().setVentaPorRetomar({ resumen, ultimo: null, fixtureId, cara });
+          distribuirDesdeContratos(fixtureId, cara);
+        },
+        retomada: cerrado,
+        onSalirDeEdicion: volverDeLaEdicion,
+        onCancelar: () => { setVueltaDeRenovar(null); closeDetail(); },
+        onVolver: vueltaDeRenovar ? volverDeLaRenovacion : semilla?.edita ? volverDeLaEdicion : undefined,
+        rotuloDeVolver: ROTULO_DE_VOLVER[(vueltaDeRenovar?.a ?? origenDeEdicion.current?.vuelta) ?? "indicadores"],
+        onPlanilla: isAdmin ? () => setCargaAbierta(true) : undefined,
+      },
+    };
+  }
+
   // Después de TODOS los hooks (un `return` antes de uno rompe la pantalla):
   // la cuenta ya viajó al armazón en su efecto; no hay nada que dibujar.
   if (soloLaCuenta) return null;
@@ -9026,7 +9228,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           canon total de la sede, y encima repetía datos que están en la tabla.
           El nombre de la sede tampoco es un hecho, es el estado de un control:
           se dice UNA vez, acá, y no vuelve a aparecer. */}
-      {!(inicio && fixtures.length > 0) && (<>
+      {!(inicio && fixtures.length > 0) && !venderNuevo && (<>
       <div className="barra-pantalla">
         {/* La sede y el modo se fueron al armazón (rediseño UX 2026-10, etapa
             2): la sede se elige UNA vez, en la barra de arriba, y Vender y
@@ -9148,6 +9350,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           } : undefined}
           libera={escaleraDelInicio}
         />
+      ) : venderNuevo && mapRange ? (
+        <Suspense fallback={<Bajando que="Vender" />}>
+          <VenderNuevo datos={datosDeVenderNuevo(mapRange)} />
+        </Suspense>
       ) : modoEfectivo === "vender" ? (
         /* Vender: la hoja de D. Cuatro paneles, el plano y la escalera a la
            izquierda, el contrato y la tarifa a la derecha. Sin KPIs — para poner un precio no sirve la ocupación

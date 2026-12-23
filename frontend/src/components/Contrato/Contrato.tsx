@@ -953,8 +953,11 @@ export function useContrato({
     : null;
   const puedeReservar = puedeGuardar;
 
-  async function guardar() {
-    const tipo = reservando ? "reserva" : "contrato";
+  /** `como`: el Vender nuevo (etapa 3) dice si firma o aparta en el mismo
+   *  clic («Firmar contrato» y «Apartar sin firmar» están a la vista a la vez).
+   *  Desde un `onClick` llega el evento, que no es ninguno de los dos. */
+  async function guardar(como?: unknown) {
+    const tipo = como === "reserva" || como === "contrato" ? como : reservando ? "reserva" : "contrato";
     if (!puedeGuardar || estado === "guardando" || (tipo === "reserva" && (faltaReserva || !puedeReservar))) return;
     // Plan gratis (2026-11-23): el contrato se arma y se ve el total, pero
     // guardarlo —o reservar— es del plan pago. Se abre «Activar el plan»
@@ -1066,6 +1069,17 @@ export function useContrato({
     }
   }
 
+  /** El Vender nuevo (etapa 3 del rediseño), que guarda una venta de varios
+   *  proveedores o fechas en varios pedidos: antes de firmar el primero, le
+   *  pregunta al servidor por TODOS (`?validar=1`, no escribe nada). Devuelve
+   *  lo que no entraría, con el texto que se le puede mostrar al proveedor. */
+  const validarAhora = async (tipo: "contrato" | "reserva"): Promise<string[]> => {
+    const { pedido: lo } = armarPedido(tipo, false);
+    if (lo.lineas.length === 0) return [];
+    const r = await validarContrato(lo);
+    return r.filas.map((f) => f.mensaje).filter((m): m is string => !!m);
+  };
+
   return {
     // La sede efectiva: los muebles dibujados antes de que existiera esa
     // columna no la traen, y ahí manda la sede activa.
@@ -1080,7 +1094,7 @@ export function useContrato({
     reservando, setReservando, caduca, setCaduca, faltaReserva, puedeReservar, hoy,
     dias, nMeses, textoDeMeses, fechasEnOrden, puedeGuardar, falta,
     vienenDelPeriodo: !!rango && desde === iso(rango.from) && hasta === iso(rango.to),
-    estado, error, guardar,
+    estado, error, guardar, validarAhora,
     // «Editar contrato»: el contrato que se reabre, lo que cambia, el aviso de
     // los cortes vencidos, y el mapa y la ocupación SIN el propio contrato
     // (los usa la línea para lo que choca y para cambiar cómo se vende).

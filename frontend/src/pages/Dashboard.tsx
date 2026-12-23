@@ -2281,7 +2281,8 @@ export default function Dashboard() {
           >
             {/* El título de la pantalla para quien navega con lector (P2-21):
                 las que no dicen el suyo en un <h1> visible. */}
-            {!CON_TITULO_PROPIO.has(efectivo) && <h1 className="sr-only">{NOMBRE_DE[efectivo]}</h1>}
+            {/* El Vender nuevo (etapa 3) trae su título a la vista: «Vender un espacio». */}
+            {!CON_TITULO_PROPIO.has(efectivo) && !(nuevo && efectivo === "contratos" && isAdmin) && <h1 className="sr-only">{NOMBRE_DE[efectivo]}</h1>}
             {/* Un error en la pantalla del módulo no tumba el armazón (P1-19):
                 el menú sigue andando y al cambiar de módulo se vuelve a armar. */}
             <LimiteDeError nivel="modulo" donde={NOMBRE_DE[efectivo]} reinicio={efectivo}>
