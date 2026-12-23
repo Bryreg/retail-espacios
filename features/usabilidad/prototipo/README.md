@@ -80,7 +80,9 @@ Decisiones del dueño:
   **«$ 0 · todavía sin corte»**. «Vigentes hoy» suma lo mismo. Pantallas 12 a 15.
 - **Un apartado de varios muebles se firma junto**, con «¿Uno ya no va? Suéltalo antes desde la ficha». Pantalla 11.
 
-## Ronda 16 (para aprobar, 23 dic 2026)
+## Ronda 16 (aprobada por el dueño, 23 dic 2026)
+
+Aprobada entera, incluida la lista de acciones que pasan a «No se deshace» porque mandan correo (MAPA §18).
 
 Lo que el plan de la etapa 5 (`../etapa5-plan.md`) marcó «FALTA EN EL DIBUJO», ya con las decisiones del dueño del 23 dic:
 - los datos que no cuadran;
