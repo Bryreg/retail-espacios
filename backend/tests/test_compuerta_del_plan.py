@@ -67,7 +67,7 @@ ESCRITORAS = {
     ("app.services.historial", "anotar_baja"),
 }
 
-PREFIJOS_DE_CONTRATOS = ("/api/contratos", "/api/reservas", "/api/participaciones", "/api/leases")
+PREFIJOS_DE_CONTRATOS = ("/api/contratos", "/api/reservas", "/api/participaciones", "/api/leases", "/api/ventas")
 
 #: Rutas que tocan un contrato por un camino que la lectura del código no ve
 #: (asignan a una fila ya leída, o lo hace un servicio que no está en
@@ -279,12 +279,16 @@ def test_las_rutas_del_encargo_llevan_compuerta(client):
         ("POST", "/api/layout/{sede}/repisas/{fixture_id}/{slot_id}/contrato"),  # repisas del 3D
         ("POST", "/api/contratos/precio-sin-forma/corregir"),
         ("POST", "/api/contratos/precio-sin-forma/deshacer"),
+        ("POST", "/api/ventas/firmar"),                                  # firmar un apartado de varios muebles
     }
     for ruta in sorted(crear):
         assert con.get(ruta) == {exige_plan_pago}, ruta
-    # Contratos (Vender, renovar y editar): la única con vista previa.
+    # Contratos (Vender, renovar y editar) y la venta de varios muebles (etapa 4,
+    # la misma vista previa de Vender): las únicas con vista previa.
     assert con.get(("POST", "/api/contratos/vender")) == {exige_plan_pago_salvo_previa}
-    assert [r for r, c in con.items() if exige_plan_pago_salvo_previa in c] == [("POST", "/api/contratos/vender")], \
+    assert con.get(("POST", "/api/ventas")) == {exige_plan_pago_salvo_previa}
+    assert sorted(r for r, c in con.items() if exige_plan_pago_salvo_previa in c) == [
+        ("POST", "/api/contratos/vender"), ("POST", "/api/ventas")], \
         "`exige_plan_pago_salvo_previa` deja pasar `?validar=1`: en otra ruta sería una llave maestra"
     bajas = {
         ("DELETE", "/api/spaces/{space_id}/leases/{lease_id}"),
@@ -316,8 +320,9 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
     duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
     rutas = sorted(_con_compuerta(app))
     # 15 de contratos y reservas, más «Retirar el planograma publicado»
-    # (2026-11-28), que lleva la de las bajas.
-    assert len(rutas) == 16, rutas
+    # (2026-11-28), que lleva la de las bajas, y la venta de varios muebles
+    # con su «firmar» (etapa 4).
+    assert len(rutas) == 18, rutas
 
     for metodo, path in rutas:
         r = gratis.request(metodo, _url(path), headers=duena)
@@ -339,13 +344,14 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
 
 
 def test_la_vista_previa_no_es_una_llave_maestra(gratis):
-    """``?validar=1`` deja pasar SÓLO en Contratos, y ahí no escribe nada. En
-    cualquier otra ruta con compuerta, el parámetro no cambia el 402."""
+    """``?validar=1`` deja pasar SÓLO en Contratos y en la venta de varios
+    muebles, y ahí no escribe nada. En cualquier otra ruta con compuerta, el
+    parámetro no cambia el 402."""
     from app.main import app
 
     duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
     for metodo, path in sorted(_con_compuerta(app)):
-        if path == "/api/contratos/vender":
+        if path in ("/api/contratos/vender", "/api/ventas"):
             continue
         for valor in ("1", "true", "on"):
             r = gratis.request(metodo, _url(path), headers=duena, params={"validar": valor})
@@ -359,6 +365,10 @@ def test_la_vista_previa_no_es_una_llave_maestra(gratis):
             assert valor == ""
     r = gratis.post("/api/contratos/vender", headers=duena, params={"validar": "0"}, json={})
     assert r.status_code == 402
+    # La venta de varios muebles, igual.
+    for valor in ("0", "false", "no"):
+        r = gratis.post("/api/ventas", headers=duena, params={"validar": valor}, json={})
+        assert r.status_code == 402, (valor, r.status_code)
 
 
 def test_lo_que_no_es_contrato_sigue_andando_en_gratis(gratis):

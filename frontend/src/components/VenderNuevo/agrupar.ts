@@ -1,11 +1,8 @@
 /**
- * Vender varios muebles a varios proveedores SIN cambiar la base (etapa 3 del
- * rediseño; decisión del dueño, 2026-12-22): «Tu venta» se parte en PEDIDOS de
- * hoy (`POST /api/contratos/vender`, uno por proveedor, marca, correo y
- * fechas). Cada pedido es todo o nada; entre pedidos no hay transacción: se
- * revisan todos antes de firmar (`?validar=1`, la vista previa del motor) y se
- * guardan uno tras otro. Si uno falla a la mitad, lo guardado se queda y lo que
- * falló sigue en «Tu venta». Puro: lo corre `scripts/probar-vender-nuevo.mjs`.
+ * Vender varios muebles a varios proveedores: «Tu venta» se parte en PEDIDOS,
+ * uno por proveedor, marca, correo y fechas (etapa 3), y desde la etapa 4 todos
+ * van JUNTOS en una venta (`POST /api/ventas`, todo o nada): si una línea no
+ * entra, no se firma nada. Puro: lo corre `scripts/probar-vender-nuevo.mjs`.
  */
 import type { CaraElegida } from "../Contrato/Contrato";
 
@@ -83,18 +80,10 @@ export function cuentaDeLaVenta(grupos: readonly Grupo[]): { muebles: number; pr
   return { muebles: caras.size, proveedores: proveedores.size };
 }
 
-/** «Vendes 4 muebles a 2 proveedores» (decisión del dueño: nada de «en un
- *  contrato», que hoy son contratos de un mueble cada uno). */
+/** «Vendes 4 muebles en un contrato, a 2 proveedores» (el dibujo aprobado,
+ *  ronda 14 y 15): desde la etapa 4 la venta es UNA, firmada de una vez. */
 export function fraseDeLaVenta(muebles: number, proveedores: number, apartando = false): string {
   const verbo = apartando ? "Apartas" : "Vendes";
-  const m = `${muebles} ${muebles === 1 ? "mueble" : "muebles"}`;
-  if (proveedores <= 1) return `${verbo} ${m}${proveedores === 1 ? " a 1 proveedor" : ""}.`;
-  return `${verbo} ${m} a ${proveedores} proveedores.`;
-}
-
-/** Lo que dice la pantalla cuando un pedido falla a la mitad. */
-export function textoDelCorte(firmados: readonly string[], fallados: readonly string[], motivo: string): string {
-  const f = firmados.length ? `Quedaron firmados: ${firmados.join(", ")}.` : "No se firmó nada.";
-  const n = fallados.length ? ` No se firmaron: ${fallados.join(", ")}${motivo ? ` (${motivo.replace(/\.$/, "")})` : ""}. Siguen en «Tu venta» para reintentar.` : "";
-  return f + n;
+  const m = `${muebles} ${muebles === 1 ? "mueble" : "muebles"} en un contrato`;
+  return proveedores > 1 ? `${verbo} ${m}, a ${proveedores} proveedores.` : `${verbo} ${m}.`;
 }

@@ -21,7 +21,7 @@ import {
 import type { DatosDeVenderNuevo } from "./tipos";
 import type { Motor } from "./motores";
 import { BotonPresentar, CabeceraDeLaVenta, type EstadoDeLaVenta, type Paso } from "./VenderNuevo";
-import { caraDe, cuentaDeLaVenta, fraseDeLaVenta, textoDelCorte } from "./agrupar";
+import { caraDe, cuentaDeLaVenta, fraseDeLaVenta } from "./agrupar";
 import { alMes, choqueDe, conPrecio, dia, meses, plata, plural } from "./util";
 import { CampoProveedor } from "../Contrato/CamposDelContrato";
 import { Avisos, carasDelVisorDe, Fila, QuePasaAhora } from "../Contrato/ModoVender";
@@ -47,8 +47,7 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 
 export type CierreDeLaVenta =
   | { estado: "revisando" | "firmando"; texto: string }
-  | { estado: "error"; texto: string }
-  | { estado: "partido"; texto: string; firmados: string[]; fallados: string[]; fallo: string };
+  | { estado: "error"; texto: string };
 
 type Fila = { l: LineaDelContrato; m: Motor };
 
@@ -840,15 +839,7 @@ function AvisoDelCierre({ cierre, motores }: { cierre: CierreDeLaVenta | null; m
   if (cierre.estado === "revisando" || cierre.estado === "firmando") {
     return <p className="vn-chico" role="status"><Loader2 size={14} className="vn-gira" aria-hidden /> {cierre.estado === "revisando" ? "Revisando la venta con el servidor…" : "Firmando…"}</p>;
   }
-  if (cierre.estado === "error") return <div className="vn-alerta vn-alerta-error" role="alert"><AlertTriangle {...ICONO} /><div className="crece">{cierre.texto}</div></div>;
-  if (cierre.estado !== "partido") return null;
-  const motivo = motores.find((m) => m.id === cierre.fallo)?.c.error ?? errorDelMotor;
-  return (
-    <div className="vn-alerta vn-alerta-error" role="alert" data-venta-partida>
-      <AlertTriangle {...ICONO} />
-      <div className="crece">{textoDelCorte(cierre.firmados, cierre.fallados, motivo)}</div>
-    </div>
-  );
+  return <div className="vn-alerta vn-alerta-error" role="alert" data-no-se-firmo-nada><AlertTriangle {...ICONO} /><div className="crece">{cierre.texto}</div></div>;
 }
 
 /** «Ver su tarjeta»: la ficha del primer espacio firmado, en Indicadores. */

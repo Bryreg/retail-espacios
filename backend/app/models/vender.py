@@ -257,3 +257,40 @@ class VerificacionDeMontaje(Base):
     nota = Column(Text, nullable=True)
     verificada_por = Column(String, nullable=True)
     verificada_en = Column(DateTime(timezone=True), nullable=False, default=_ahora)
+
+
+class Venta(Base):
+    """Una venta de Vender (etapa 4 del rediseño, decisión del dueño): varios
+    muebles, cada uno con sus fechas, su proveedor y su marca, firmados JUNTOS
+    (``POST /api/ventas``, todo o nada). Cada proveedor firma su parte: lo que
+    firma cada uno se deduce de sus líneas (el ``supplier_id`` de cada
+    contrato o reserva), no se guarda dos veces.
+
+    Tabla NUEVA: ``space_leases`` no gana ninguna columna (test_t22). Un
+    contrato de antes no tiene venta y se lee como «venta de uno». La venta no
+    guarda plata ni datos del proveedor: eso sigue en cada contrato."""
+
+    __tablename__ = "ventas"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id = Column(Integer, primary_key=True)
+    sede = Column(String, nullable=False, index=True)
+    tipo = Column(String, nullable=False)                  # «contrato» | «reserva» (al crearla)
+    creada_en = Column(DateTime(timezone=True), nullable=False, default=_ahora)
+    creada_por = Column(String, nullable=True)
+
+
+class LineaDeVenta(Base):
+    """Un mueble de una venta: apunta a UNA cosa —un contrato, una reserva de
+    una cara o una parte, o un término de participación (un % apartado)—. Al
+    firmar un apartado, la línea pasa a apuntar al contrato que nació."""
+
+    __tablename__ = "lineas_de_venta"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id = Column(Integer, primary_key=True)
+    venta_id = Column(Integer, ForeignKey("ventas.id"), nullable=False, index=True)
+    orden = Column(Integer, nullable=False, default=0)
+    lease_id = Column(Integer, ForeignKey("space_leases.id"), nullable=True, unique=True)
+    reserva_id = Column(Integer, ForeignKey("reservas_de_espacio.id"), nullable=True, unique=True)
+    participacion_id = Column(Integer, ForeignKey("participaciones.id"), nullable=True, unique=True)

@@ -2,12 +2,11 @@
  * El Vender nuevo (etapa 3 del rediseño: el dibujo de la ronda 14), detrás de
  * «Probar el diseño nuevo». Recorre la venta de punta a punta contra el
  * servidor de verdad y mira la base:
- *  · un mueble; tres muebles a un proveedor; dos proveedores (dos pedidos);
+ *  · un mueble; tres muebles a un proveedor; dos proveedores (UNA venta, etapa 4);
  *  · fechas propias en una fila; apartar (7 días, editable); % de las ventas;
  *  · una puerta de una nevera; un porcentaje de una cara;
  *  · editar y renovar desde la ficha;
- *  · lo que choca (nada se firma) y lo que falla a la mitad (lo firmado se
- *    queda y se dice);
+ *  · lo que choca: no se firma nada, ni lo demás (todo o nada, etapa 4);
  *  · presentar esconde lo interno; la venta entera con el teclado; axe;
  *  · «Tu venta» nunca más alta que la columna del plano, y nada se desborda.
  * Apagado, Contratos es el de hoy (la ficha de siempre).
@@ -89,10 +88,15 @@ test("un mueble: los cuatro pasos y «Venta lista», y la base lo tiene", async 
   await expect.poll(async () => (await contratos(request, admin, sede))[`${sede}-GON-01`]?.supplierName).toBe("Bebidas del Norte (ejemplo)");
 });
 
-test("tres muebles a dos proveedores, uno con fechas propias: un pedido por cada uno, y nada más", async ({ page, request }) => {
+test("tres muebles a dos proveedores, uno con fechas propias: una sola venta con un pedido por cada uno", async ({ page, request }) => {
   const { admin, sede } = await preparar(page, request, "VN2");
-  const pedidos: string[] = [];
-  page.on("request", (r) => { if (r.method() === "POST" && /\/api\/contratos\/vender$/.test(r.url())) pedidos.push(r.postData() ?? ""); });
+  const ventas: string[] = [];
+  const sueltos: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "POST") return;
+    if (/\/api\/ventas$/.test(r.url())) ventas.push(r.postData() ?? "");
+    if (/\/api\/contratos\/vender$/.test(r.url())) sueltos.push(r.postData() ?? "");
+  });
   await page.goto("/contratos");
   await elegir(page, /^Góndola/, ["GON-01·A", "GON-02·A"]);
   await elegir(page, /^Punta/, ["PUN-01"]);
@@ -111,13 +115,15 @@ test("tres muebles a dos proveedores, uno con fechas propias: un pedido por cada
   await expect(page.locator(".vn-fm-lista")).toContainText("Galletas La Abuela (ejemplo)");
   await continuar(page);
   await page.getByRole("button", { name: "Siguiente: cerrar la venta" }).click();
-  await expect(page.locator(".vn-frase")).toContainText("Vendes 3 muebles a 2 proveedores.");
+  await expect(page.locator(".vn-frase")).toContainText("Vendes 3 muebles en un contrato, a 2 proveedores.");
   await expect(page.locator(".vn-firma")).toContainText("Bebidas del Norte (ejemplo) firma 2 muebles");
   await expect(page.locator(".vn-firma")).toContainText("Galletas La Abuela (ejemplo) firma 1 mueble");
   await page.locator("[data-firmar]").click();
   await expect(page.locator("[data-guardado]")).toContainText("Listo: vendiste");
-  // Dos pedidos de hoy, sin un camino nuevo al servidor.
-  expect(pedidos.length).toBe(2);
+  // UNA venta con los dos pedidos (todo o nada), y ningún guardado suelto.
+  expect(ventas.length).toBe(1);
+  expect(sueltos.length).toBe(0);
+  expect(JSON.parse(ventas[0]).pedidos.length).toBe(2);
   const c = await contratos(request, admin, sede);
   expect(c[`${sede}-GON-01`]?.supplierName).toBe("Bebidas del Norte (ejemplo)");
   expect(c[`${sede}-GON-02`]?.supplierName).toBe("Bebidas del Norte (ejemplo)");
@@ -151,7 +157,7 @@ test("apartar sin firmar: 7 días a la vista, se puede cambiar, y queda una rese
 test("% de las ventas con su corte, debajo del %", async ({ page, request }) => {
   const { sede } = await preparar(page, request, "VN4");
   const cuerpos: string[] = [];
-  page.on("request", (r) => { if (r.method() === "POST" && /\/api\/contratos\/vender$/.test(r.url())) cuerpos.push(r.postData() ?? ""); });
+  page.on("request", (r) => { if (r.method() === "POST" && /\/api\/ventas$/.test(r.url())) cuerpos.push(r.postData() ?? ""); });
   await page.goto("/contratos");
   await elegir(page, /^Punta/, ["PUN-01"]);
   await continuar(page);
@@ -198,7 +204,7 @@ test("una puerta de la nevera y un porcentaje de una cara: con la pieza de hoy",
   await expect(page.locator("[data-guardado]")).toContainText("25");
 });
 
-test("lo que choca no se firma; lo que falla a la mitad dice qué quedó firmado y sigue en «Tu venta»", async ({ page, request }) => {
+test("lo que choca no se firma, ni lo demás: la venta es todo o nada; sin la línea que choca, se firma", async ({ page, request }) => {
   const { admin, sede } = await preparar(page, request, "VN6");
   await page.goto("/contratos");
   await elegir(page, /^Góndola/, ["GON-01·A", "GON-02·A"]);
@@ -210,43 +216,29 @@ test("lo que choca no se firma; lo que falla a la mitad dice qué quedó firmado
   await precio(page, "900000");
   await page.getByRole("button", { name: "Cerrar sin mostrar" }).click();
 
-  // Otra persona vende GON-02·A mientras tanto: la revisión lo encuentra y
-  // no se firma nada.
+  // Otra persona vende GON-02·A mientras tanto: el servidor la rechaza y no
+  // se firma NADA, tampoco GON-01·A, que es de otro proveedor.
   await venderEntera(request, admin, sede, `${sede}-GON-02`, { proveedor: "Otro (ejemplo)", valor: 500_000, desde: isoDentroDe(0) });
+  let ventas = 0;
+  page.on("request", (r) => { if (r.method() === "POST" && /\/api\/ventas$/.test(r.url())) ventas++; });
   await page.locator("[data-firmar]").click();
-  await expect(page.locator(".vn-alerta-error").first()).toBeVisible();
+  await expect(page.locator("[data-no-se-firmo-nada]")).toContainText("No se firmó nada");
+  expect(ventas).toBe(1);
   expect((await contratos(request, admin, sede))[`${sede}-GON-01`]?.status ?? "libre").not.toBe("occupied");
+  // Lo que no entró queda marcado en su fila, y todo sigue en «Tu venta».
+  await expect(page.locator(".vn-mini")).toContainText("GON-02·A");
 
-  // Sin el choque, el segundo pedido falla a la mitad (el servidor dice 409).
+  // Sin la línea que choca, se firma lo demás.
   await page.getByRole("button", { name: "Atrás" }).click();
   await page.getByRole("button", { name: "Atrás" }).click();
-  await page.getByRole("button", { name: "Cambiar GON-02·A" }).click();
-  await page.locator(".vn-fm-editor").getByRole("button", { name: "Igual que los demás" }).click();
   await page.getByRole("button", { name: /^Qué y cuándo/ }).click();
   await page.locator(".vn-tu-venta").getByRole("button", { name: "Quitar GON-02·A de tu venta" }).click();
-  await elegir(page, /^Punta/, ["PUN-01"]);
   await continuar(page);
-  await page.getByRole("button", { name: "Cambiar PUN-01" }).click();
-  await page.locator(".vn-fm-editor").getByLabel("Proveedor", { exact: true }).fill("Aseo Total (ejemplo)");
-  await page.locator(".vn-fm-editor").getByRole("button", { name: "Listo" }).click();
   await precio(page, "900000");
   await page.getByRole("button", { name: "Cerrar sin mostrar" }).click();
-  let guardados = 0;
-  await page.route("**/api/contratos/vender", async (route) => {
-    if (route.request().method() !== "POST") return route.continue();
-    guardados++;
-    if (guardados === 2) {
-      return route.fulfill({ status: 409, contentType: "application/json",
-        body: JSON.stringify({ detail: { code: "contrato_invalido", message: "PUN-01 ya está vendido en esas fechas.", filas: [{ indice: 0, code: "ocupado", mensaje: "PUN-01 ya está vendido en esas fechas." }] } }) });
-    }
-    return route.continue();
-  });
   await page.locator("[data-firmar]").click();
-  await expect(page.locator("[data-venta-partida]")).toContainText("Quedaron firmados: GON-01·A.");
-  await expect(page.locator("[data-venta-partida]")).toContainText("No se firmaron: PUN-01");
-  await expect(page.locator(".vn-mini")).toContainText("PUN-01");
+  await expect(page.locator("[data-guardado]")).toContainText("Listo: vendiste");
   await expect.poll(async () => (await contratos(request, admin, sede))[`${sede}-GON-01`]?.supplierName).toBe("Bebidas del Norte (ejemplo)");
-  expect((await contratos(request, admin, sede))[`${sede}-PUN-01`]?.status ?? "libre").not.toBe("occupied");
 });
 
 test("presentar al proveedor esconde lo interno; Esc vuelve", async ({ page, request }) => {

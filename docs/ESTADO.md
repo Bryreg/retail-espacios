@@ -4,7 +4,17 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-23: **la etapa 4 del rediseño, primera parte (PR A, sin tocar la
+Última actualización: 2026-12-23: **la etapa 4 del rediseño, segunda parte (PR B, la base)**:
+- **La venta de varios muebles se firma de una sola vez:** `POST /api/ventas` firma todo o nada. La
+  base suma dos tablas nuevas, `ventas` y `lineas_de_venta`; `space_leases` no gana ninguna columna.
+- **El Vender nuevo manda toda «Tu venta» en una sola llamada:** si una línea no entra, no se firma
+  nada.
+- **`POST /api/ventas/firmar`** firma juntos los muebles apartados de un proveedor.
+- **Una «huella»** (prueba y script de sólo lectura) demuestra que los contratos de antes no cambian.
+
+Ver *El rediseño, etapa 4 (B): la venta de varios muebles (2026-12-23)* en «Qué está hecho».
+
+Antes, ese mismo día: **la etapa 4 del rediseño, primera parte (PR A, sin tocar la
 base)**:
 - **«Terminar contrato» avisa por correo:** al proveedor, sólo lo suyo y sin el motivo ni precios; a
   quien monta, sin precios, «Retira la exhibición» o «Ya no tienes que armarla».
@@ -2291,6 +2301,123 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El rediseño, etapa 4 (B): la venta de varios muebles (2026-12-23)
+
+**Lo que se dibujó y aprobó:**
+- Un contrato con varios muebles, cada uno con sus fechas, su proveedor y su marca, firmado de una
+  sola vez. Lo pidió el dueño; está en el dibujo de las rondas 10 a 15.
+- Un apartado de varios muebles se firma junto (ronda 15, dibujo 11).
+
+**Lo que se programó:**
+- la base y el servidor;
+- el Vender nuevo, que firma en una sola llamada (detrás de «Probar el diseño nuevo»).
+
+**La base: dos tablas NUEVAS** (`models/vender.py`, `Venta` y `LineaDeVenta`):
+- `create_all` las crea al arrancar, **sin migración**.
+- **`space_leases` no gana ninguna columna** (`test_t22`).
+- La venta guarda la sede, el tipo, cuándo y quién. Cada línea apunta a UNA cosa: un contrato
+  (`lease_id`), una reserva de una cara o una parte (`reserva_id`) o el término de un % apartado
+  (`participacion_id`).
+- **No guardan plata ni datos del proveedor**: lo que firma cada proveedor se deduce del
+  `supplier_id` de sus contratos.
+- **Un contrato de antes no tiene venta** y se lee como «venta de uno» (`ventas.venta_de` da `None`).
+  **No hay relleno de datos.**
+- Las dos tablas están clasificadas:
+  - en el traspaso entre bases (`traspaso.TABLAS_DEL_CLIENTE`);
+  - en el borrado de la sede de ejemplo (`TABLAS_POR_SEDE` incluye `ventas`; las líneas se van por
+    sus claves foráneas).
+
+**`POST /api/ventas`** (`routers/ventas.py`, `services/ventas.py`):
+- **Qué recibe:** lo común una vez (sede, tipo, caducidad, la forma de cobro y la nota) y los
+  `pedidos`, cada uno con su proveedor, correo, marca, fechas y líneas.
+- **El orden de siempre, para toda la venta:**
+  1. revisar;
+  2. tomar los candados de todos los muebles juntos;
+  3. `expire_all`;
+  4. revisar otra vez;
+  5. escribir cada pedido con el `_escribir` de `/contratos/vender`;
+  6. escribir la venta y sus líneas;
+  7. un commit.
+- **La revisión** es `vender.revisar_pedidos`: `revisar` de siempre, generalizada a varios pedidos.
+  - Las caras enteras y las partes de todos los pedidos van en UNA tanda de la planilla, cada fila
+    con su proveedor y sus fechas: la misma punta en dos pedidos con fechas que se pisan choca.
+  - Los % de una misma cara se suman entre todos los pedidos.
+  - `/contratos/vender` usa la misma función con un pedido y sus filas quedan como siempre (sin
+    `pedido`).
+- **Un rechazo** es el 409 `contrato_invalido` de siempre, con `pedido` e `indice` en cada fila.
+- **`?validar=1`** revisa sin escribir y es la vista previa. Tiene la misma compuerta de Vender
+  (`exige_plan_pago_salvo_previa`): `test_compuerta_del_plan` la cuenta como la segunda ruta con
+  vista previa.
+- **Sólo administración.**
+- **Los correos salen después del commit, en un solo envío:** comercial recibe uno, cada proveedor
+  uno con lo suyo, y el de montaje espera su planometría.
+- **La respuesta trae lo de cada pedido**, con sus avisos: el proveedor de ESE pedido.
+
+**El hueco de «una cara entera y un % de la misma cara»:**
+- **No existía.** El plan de la etapa decía que sí; se probó contra `main` y no.
+- Una cara se vende por participación y entonces no se vende entera («puedes darle el 100 %»), o
+  no se vende por participación y entonces el % se rechaza.
+- `test_ventas.py` lo deja escrito para las dos formas, en un pedido y repartido en dos: no queda
+  nada escrito.
+
+**Firmar un apartado de varios muebles** (`POST /api/ventas/firmar`, con `reserva_id` o
+`participacion_id`):
+- Firma JUNTAS, todo o nada, las reservas vivas de esa venta que son del mismo proveedor: las de
+  una cara o parte con `reservas.confirmar`, las de un % con `participaciones.confirmar_reserva`.
+- Cada línea pasa a apuntar al contrato que nació.
+- Los correos salen después, en un envío.
+- Una reserva de antes, sin venta, se firma sola.
+- Compuerta: `exige_plan_pago`.
+
+**La huella: los contratos que ya existen no cambian.**
+- `tests/test_ventas.py` siembra contratos «de antes» de todas las formas: entero, una puerta, un %,
+  por ventas y una reserva.
+- Después vende y firma un apartado de una venta nueva, y compara fila por fila y con un sello
+  (sha256) los contratos, sus condiciones, sus cobros, las reservas y los términos: tienen que ser
+  idénticos.
+- Para probarlo en una copia restaurada (`docs/operacion.md` §4) está
+  **`backend/scripts/huella_de_contratos.py`**, que **sólo lee**. Da, por sede, cuántos contratos
+  hay, cuántos vivos, la suma y un sello. Se corre antes y después contra la misma copia, con
+  `--hasta-id` igual al último contrato de antes.
+
+**El Vender nuevo** (`components/VenderNuevo/`):
+- «Firmar contrato» y «Apartar sin firmar» hacen **una sola llamada** (`guardarVenta`).
+- Cada motor da su pedido (`useContrato().paraLaVenta`). Al volver, recibe lo suyo:
+  - si se guardó, `alGuardarEnLaVenta`, y sigue «Venta lista»;
+  - si fue rechazado, `alRechazoEnLaVenta`: marca sus filas por `indice` y dice «No se firmó nada».
+- El plan gratis y la sede sin pagar se preguntan antes, una vez (`antesDeGuardar`).
+- La frase vuelve a la del dibujo: **«Vendes 3 muebles en un contrato, a 2 proveedores.»**
+- Se fueron la venta partida y `textoDelCorte`.
+- «Editar contrato» y «Renovar» siguen por `POST /contratos/vender`.
+
+**Cómo se prueba:**
+- `tests/test_ventas.py`: 10 pruebas.
+  - tres muebles a dos proveedores de una vez, con un correo por proveedor y sólo lo suyo;
+  - todo o nada: no queda una venta, una línea ni un correo;
+  - el mismo mueble en dos pedidos;
+  - dos % de la misma cara en dos pedidos;
+  - cara entera y %;
+  - `validar` no escribe;
+  - quien monta no vende;
+  - la huella;
+  - firmar un apartado de varios;
+  - la compuerta.
+- Se ajustaron `test_compuerta_del_plan` (dos rutas nuevas con su compuerta) y `probar-vender-nuevo`
+  (la frase, y «Firmar» en una sola llamada).
+- `e2e/vender-nuevo.e2e.ts`:
+  - tres muebles a dos proveedores son UNA venta con dos pedidos;
+  - lo que choca: no se firma nada, ni lo demás; sin la línea que choca, se firma.
+
+**Lo que no es como en el dibujo:**
+- **«Firmar un apartado de varios muebles» (dibujo 11) no tiene pantalla todavía.** El dibujo lo
+  pone en el paso 4 de la venta («?ap=»), al que se llega desde «Firmar contrato» de la tarjeta del
+  apartado en el Panel de ventas. Ninguna de las dos pantallas existe hoy, y el apartado se confirma
+  de a uno en Supervisar › Reservas por caducar. El servidor ya lo hace; falta decidir dónde va el
+  botón mientras no esté el panel.
+- **Una reserva confirmada por el camino de siempre** (Supervisar o la distribución) no mueve su
+  línea al contrato nuevo: la línea sigue apuntando a la reserva, que tiene el contrato en su
+  `lease_id`. Es suficiente para leer la venta. Lo mueve `POST /api/ventas/firmar`.
+
 ### El rediseño, etapa 4 (A): «Terminar contrato» y el último corte (2026-12-23)
 
 La primera parte de la etapa 4: lo que no toca la base. Es lo que aprobó el dueño en la **ronda 15**
@@ -2387,13 +2514,12 @@ mercaderista), `/contratos` es la hoja de siempre: `ModoVender` no cambió de co
   `memoria`). Cada línea se edita con la `Fila` de `ModoVender` (ahora exportada) en el lápiz de la
   fila: cómo se vende (entera, puertas, tramos, entrepaños, bahías, forro, %), las partes, el %, el
   precio propio, «Total | Al mes», lo que choca y «N internos vendidos».
-- **Varios muebles a varios proveedores, sin tocar el servidor** (decisión del dueño): `agrupar.ts`
-  parte «Tu venta» en pedidos de `POST /contratos/vender` por proveedor, marca, correo y fechas (el
-  caso de siempre es UN pedido). Al firmar se revisan **todos** con `?validar=1`
-  (`useContrato().validarAhora`, nuevo) y recién después se guardan uno tras otro
-  (`guardar("contrato" | "reserva")`: `guardar` acepta ahora el tipo, para que «Firmar» y «Apartar»
-  convivan). Si uno falla a la mitad, lo guardado se queda, la pantalla dice qué quedó firmado y qué no
-  (`textoDelCorte`) y lo que falló sigue en «Tu venta». Cada pedido manda su correo, como hoy.
+- **Varios muebles a varios proveedores.**
+  - **Etapa 3, sin tocar el servidor** (decisión del dueño): `agrupar.ts` parte «Tu venta» en
+    pedidos por proveedor, marca, correo y fechas, que se guardaban uno tras otro. Si uno fallaba a
+    la mitad, lo guardado se quedaba.
+  - **Desde la etapa 4 (B)**, todos van juntos en `POST /api/ventas`, todo o nada (*El rediseño,
+    etapa 4 (B)*, arriba). `textoDelCorte` y la «venta partida» ya no existen.
 - **Apartar sin firmar:** propone 7 días (sin pasar del contrato), a la vista y editable.
 - **Presentar al proveedor** (pasos 1 y 3): `html[data-presentando]` esconde las pestañas, el
   buscador, la ayuda, la configuración, el chat y las franjas del plan; deja sólo lo libre y nada de
