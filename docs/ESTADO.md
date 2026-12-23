@@ -2382,7 +2382,7 @@ planometría) y la foto:
 sólo leen: desde el inicio del día de Colombia y lo que nombra un espacio de la sede), con `quien` (el
 nombre de la cuenta o su correo) y `tuyo`. Lo tuyo dice «Tú · 8:05 a. m.»; lo de otra persona empieza
 por su nombre. Lo que avisa o borra dice **«No se deshace»**; lo que no, «Deshacer» durante 10
-minutos y después «Ya no se puede deshacer»; una venta firmada no trae nada. Con la clave compartida
+minutos y después «Ya no se puede deshacer»; lo ya deshecho no lo vuelve a ofrecer; una venta firmada no trae nada. Con la clave compartida
 de antes (sin cuenta), lo de administración se lee como tuyo.
 
 **«Tus sedes» y las insignias** cuentan lo mismo que la columna: `CuentaDeSede.panel` (`n` y los tres
@@ -2401,7 +2401,7 @@ compuerta del plan).
 son las de siempre (`e2e/panel-de-ventas` › A, `probar-estructura`, `probar-paneles`). Lo único que
 cambia para todos es lo que agrega el servidor y nadie de hoy lee (`quien`/`tuyo` en la bitácora).
 
-**Cómo se prueba.** `npm run probar:paneles` (14), `e2e/panel-de-ventas.e2e.ts` (A apagado; B–E las
+**Cómo se prueba.** `npm run probar:paneles` (15), `e2e/panel-de-ventas.e2e.ts` (A apagado; B–E las
 columnas, la insignia, «Vigentes hoy» = «Valor contratado», el chip, el CSV, Aprobar y Deshacer,
 Recordarle, Subir la foto tú, «Hecho hoy»; D sin a quién avisar; F quien monta y sin desborde a 1440 y
 390) y `backend/tests/test_panel_de_ventas.py`. Se ajustaron `probar-armazon` (el Inicio con panel no

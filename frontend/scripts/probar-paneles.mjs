@@ -222,6 +222,15 @@ prueba("«Deshacer» sólo en lo que no avisa y lo hiciste tú; lo que avisa o b
   assert.equal(H.estadoDeLoHecho(l("montaje.verificado", 2, { detalle: "X · coincide", tuyo: false, quien: "Andrés (ejemplo)" }), ahora), "nada");
 });
 
+prueba("lo que ya se deshizo no vuelve a ofrecer «Deshacer»", () => {
+  const ls = [
+    { id: 1, at: "2026-12-16T13:00:00Z", accion: "montaje.verificado", entidad_id: "EJEMPLO-GON-02", detalle: "x · coincide", titulo: "" },
+    { id: 2, at: "2026-12-16T13:02:00Z", accion: "montaje.verificacion_deshecha", entidad_id: "EJEMPLO-GON-02", titulo: "" },
+    { id: 3, at: "2026-12-16T13:03:00Z", accion: "montaje.verificado", entidad_id: "EJEMPLO-GON-02", detalle: "x · coincide", titulo: "" },
+  ];
+  assert.deepEqual([...H.yaDeshechas(ls)], [1]);
+});
+
 prueba("con quién lo hizo: lo tuyo dice «Tú · hora»; lo de otra persona empieza por su nombre", () => {
   const mio = { id: 1, at: "2026-12-16T13:05:00Z", accion: "montaje.verificado", titulo: "Montaje de contrato verificado", detalle: "EJEMPLO-PUN-08 · coincide · yo@ejemplo.co", texto: "PUN-08 · coincide · yo@ejemplo.co", tuyo: true, quien: "Dueña (ejemplo)" };
   assert.equal(H.fraseDeLoHecho(mio), "Aprobaste la foto de PUN-08");

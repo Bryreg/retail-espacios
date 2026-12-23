@@ -63,6 +63,21 @@ export function estadoDeLoHecho(l: LineaDeLaBitacora, ahora: number): EstadoDeLo
   return l.tuyo && CON_DESHACER.has(l.accion) ? "deshacer" : "nada";
 }
 
+/** Lo que ya se deshizo (hay un «…_deshecha» después, del mismo espacio): no
+ *  vuelve a ofrecer «Deshacer». */
+export function yaDeshechas(ls: readonly LineaDeLaBitacora[]): Set<number> {
+  const DE: Record<string, string> = { "montaje.verificacion_deshecha": "montaje.verificado", "montaje.subida_deshecha": "montaje.subido" };
+  const fuera = new Set<number>();
+  for (const d of ls) {
+    const de = DE[d.accion];
+    if (!de) continue;
+    const antes = ls.filter((l) => l.accion === de && l.entidad_id === d.entidad_id && l.at <= d.at && !fuera.has(l.id))
+      .sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id)[0];
+    if (antes) fuera.add(antes.id);
+  }
+  return fuera;
+}
+
 /** El código del espacio de la línea, como se lee («PUN-08»): del texto, sin el correo. */
 export function sinElCorreo(t: string | null | undefined): string {
   return (t ?? "").replace(/\s·\s[^\s·@]+@[^\s·@]+\.[^\s·@]+\s*$/, "").trim();

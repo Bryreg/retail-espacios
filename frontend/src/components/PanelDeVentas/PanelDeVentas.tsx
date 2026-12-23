@@ -15,7 +15,7 @@ import {
   textoDeLoQueNoSeSuma, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO,
   type Accion, type Grupo, type LineaDelPanel, type Orden, type Tarjeta, type Vista,
 } from "./ventas";
-import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, inicioDelDia, lineasDeHechoHoy } from "./hechoHoy";
+import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, inicioDelDia, lineasDeHechoHoy, yaDeshechas } from "./hechoHoy";
 import "./panel-de-ventas.css";
 
 const IC = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -113,6 +113,8 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     hechoHoyDeLaSede(sede, inicioDelDia()).then((l) => { if (vivo) setHecho(lineasDeHechoHoy(l)); }).catch(() => { if (vivo) setHecho([]); });
     return () => { vivo = false; };
   }, [sede, vueltaHecho]);
+  /** Lo ya deshecho no vuelve a ofrecer «Deshacer». */
+  const deshechas = useMemo(() => yaDeshechas(hecho ?? []), [hecho]);
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => { const i = window.setInterval(() => setAhora(Date.now()), 30_000); return () => window.clearInterval(i); }, []);
   /** Lo recordado hoy (de la bitácora y de lo que se acaba de tocar). */
@@ -508,7 +510,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
               ) : (
                 <ul className="pv-hecho">
                   {hecho.map((l) => {
-                    const e = estadoDeLoHecho(l, ahora);
+                    const e = deshechas.has(l.id) ? "nada" : estadoDeLoHecho(l, ahora);
                     return (
                       <li key={l.id} data-hecho={l.accion}>
                         <div className="crece">

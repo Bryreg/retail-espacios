@@ -243,6 +243,7 @@ test("B a E: el panel cuenta muebles, sus botones hacen lo suyo y «Hecho hoy» 
   await aviso.getByRole("button", { name: "Deshacer" }).click();
   await expect.poll(() => n(page, "tu")).toBe(9);
   await expect(page.locator("[data-hecho-hoy]")).toContainText("Deshiciste la aprobación");
+  await expect(page.locator('[data-hecho-hoy] [data-hecho="montaje.verificado"]').getByRole("button", { name: "Deshacer" })).toHaveCount(0);
 
   // «Recordarle»: avisa, no se deshace; la tarjeta dice «le recordaste hoy».
   await nevera.locator('[data-accion="recordar"]').click();
