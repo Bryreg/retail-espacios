@@ -1193,3 +1193,25 @@ body.presentando .barra-centro, body.presentando .barra-der, body.presentando .s
 .ver-correo > summary { list-style: none; cursor: pointer; }
 .ver-correo > summary::-webkit-details-marker { display: none; }
 .ver-correo .correo table td, .ver-correo .correo table th { vertical-align: top; }
+
+/* ── Ronda 17: avisos de quien monta, «A quién ofrecerle espacio» y «Sugerencias de reparto» ── */
+.av-lista { list-style: none; margin: 0; padding: 0; }
+.av-tarj { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--e-12) * 3); gap: var(--e-4); padding: var(--e-4); border: var(--b-fino) solid var(--c-separador); border-radius: var(--r-control); align-items: start; }
+.av-tarj:not(:has(.av-foto)) { grid-template-columns: minmax(0, 1fr); }
+.av-cuerpo { display: flex; flex-direction: column; gap: var(--e-2); min-width: var(--e-0); }
+.av-foto { margin: 0; border: var(--b-fino) solid var(--c-separador); border-radius: var(--r-chico); overflow: hidden; }
+.av-foto figcaption { padding: var(--e-1) var(--e-2); font-size: var(--t-rotulo); line-height: var(--l-rotulo); color: var(--c-texto-2); border-top: var(--b-fino) solid var(--c-separador); }
+@media (max-width: 767px) { .av-tarj { grid-template-columns: minmax(0, 1fr); } }
+.eleccion { flex-direction: row; align-items: center; text-decoration: none; color: var(--c-texto); min-height: var(--objetivo-tactil); }
+.eleccion:hover { background: var(--c-hover); }
+.eleccion:focus-visible { outline: var(--b-medio) solid var(--c-foco); outline-offset: var(--b-fino); }
+.eleccion .crece { display: flex; flex-direction: column; gap: var(--e-1); }
+.eleccion-ic { display: inline-flex; align-items: center; justify-content: center; width: var(--objetivo-tactil); height: var(--objetivo-tactil); border-radius: var(--r-pildora); background: var(--c-superficie-3); flex: none; }
+.lista-of { list-style: none; margin: 0; padding: 0; }
+.of-fila { display: flex; gap: var(--e-3); align-items: flex-start; flex-wrap: wrap; padding: var(--e-4) var(--tarjeta-relleno); border-top: var(--b-fino) solid var(--c-separador); }
+.of-fila:first-child { border-top: none; }
+.of-fila .crece { min-width: calc(var(--e-12) * 4); }
+.of-rinde { align-self: flex-start; }
+.of-reco { padding: var(--e-3); border-radius: var(--r-control); background: var(--c-superficie-2); }
+.of-meses { cursor: default; }
+.of-meses b { margin-left: var(--e-1); }
