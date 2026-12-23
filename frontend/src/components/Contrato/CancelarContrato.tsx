@@ -4,6 +4,8 @@ import { cancelLease, getSpaceByCode } from "../../api/spaces";
 import { describeError } from "../../api/client";
 import type { Lease } from "../../types";
 import { fechaCorta } from "./Contrato";
+import { useDisenoNuevo } from "../../store/disenoNuevo";
+import TerminarContrato from "./TerminarContrato";
 
 /**
  * Cancelar el contrato de un espacio.
@@ -17,6 +19,11 @@ import { fechaCorta } from "./Contrato";
  * arranca: ése es el que hay que soltar cuando un proveedor se cae antes de
  * empezar, y era el más difícil de alcanzar porque su id no salía en ninguna
  * respuesta.
+ *
+ * Con «Probar el diseño nuevo» (ronda 15): «Terminar contrato», con su diálogo
+ * (`TerminarContrato`): a quién se avisa por correo y «No se deshace». Apagado,
+ * la confirmación de siempre; los correos al terminar salen igual (decisión del
+ * dueño, 23 dic 2026: los manda el servidor).
  */
 
 export default function CancelarContrato({
@@ -43,6 +50,8 @@ export default function CancelarContrato({
   const [preguntando, setPreguntando] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [error, setError] = useState("");
+  const nuevo = useDisenoNuevo((s) => s.nuevo);
+  const [terminando, setTerminando] = useState(false);
 
   const buscar = useCallback(async () => {
     const espacio = await getSpaceByCode(spaceCode);
@@ -107,6 +116,34 @@ export default function CancelarContrato({
       </div>
     </div>
   );
+
+  if (nuevo) {
+    return (
+      <>
+      {cartelFantasma}
+      <button
+        type="button"
+        onClick={() => setTerminando(true)}
+        aria-haspopup="dialog"
+        data-terminar-contrato-boton
+        style={{
+          display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+          width: "100%", height: 32, borderRadius: "var(--r-md)",
+          border: "1px solid var(--line)", background: "var(--surface)",
+          color: "var(--danger)", fontSize: 12, fontWeight: 600,
+          fontFamily: "inherit", cursor: "pointer",
+        }}
+      >
+        <Trash2 size={13} /> {fantasma ? "Cancelar el contrato de la base" : "Terminar contrato"}
+      </button>
+      {terminando && (
+        <TerminarContrato spaceId={ids.spaceId} leaseId={ids.leaseId} nombre={nombre ?? spaceCode}
+          onCerrar={() => setTerminando(false)}
+          onTerminado={(aviso) => { setTerminando(false); onCancelado(aviso); }} />
+      )}
+      </>
+    );
+  }
 
   if (!preguntando) {
     return (

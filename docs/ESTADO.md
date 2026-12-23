@@ -4,7 +4,18 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-22 (segunda): **la etapa 2 del rediseño, el sistema de diseño de
+Última actualización: 2026-12-23: **la etapa 4 del rediseño, primera parte (PR A, sin tocar la
+base)**:
+- **«Terminar contrato» avisa por correo:** al proveedor, sólo lo suyo y sin el motivo ni precios; a
+  quien monta, sin precios, «Retira la exhibición» o «Ya no tienes que armarla».
+- **Un contrato por % de las ventas suma en «Valor contratado» lo de su último corte**, y $ 0 si
+  todavía no tiene ninguno.
+
+Las dos cosas valen también con «Probar el diseño nuevo» apagado: las decidió el dueño. El diálogo
+nuevo va detrás del interruptor. Ver *El rediseño, etapa 4 (A): «Terminar contrato» y el último
+corte (2026-12-23)* en «Qué está hecho».
+
+Antes, el 2026-12-22 (segunda): **la etapa 2 del rediseño, el sistema de diseño de
 `tokens.md` en toda la app, también detrás de «Probar el diseño nuevo»**: IBM Plex Sans con 7 medidas
 de letra, botones de 32, 40 y 48, los cuatro estados con su color y su forma, sin ámbar ni sombras en
 lo apoyado. Apagado, cada pantalla se ve igual que antes, píxel por píxel. Ver *El rediseño, etapa 2:
@@ -2280,6 +2291,84 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El rediseño, etapa 4 (A): «Terminar contrato» y el último corte (2026-12-23)
+
+La primera parte de la etapa 4: lo que no toca la base. Es lo que aprobó el dueño en la **ronda 15**
+del dibujo (rama `claude/que-esperamos-179747428832610`, `features/usabilidad/prototipo/png/ronda15/`,
+MAPA §17), con sus decisiones del 23 dic 2026:
+- no hay «Deshacer», hay «Terminar contrato»;
+- los correos de una venta salen enseguida;
+- si ya estaba armado, «Retira la exhibición»;
+- un % sin corte suma «$ 0 · todavía sin corte».
+
+**1. «Valor contratado» = el último corte** (`components/Supervisar/plata.ts`):
+- `alMesDelCobro` es lo de su último corte cargado (el de `periodo_hasta` más tardío), repartido en
+  los meses de ese corte: un corte «al final» cubre todo el contrato. Sin corte, 0.
+- `cobroEnLaUnidad` es eso «Al mes»; en «Total» sigue siendo lo cargado en todos los cortes.
+- **Cambia con el interruptor apagado o encendido:** son las cuatro cuentas «al mes» de la sede:
+  - el canon del mes del Inicio, de Indicadores, de «Tus sedes» y del mapa de decisión
+    (`canonDelMes`);
+  - la suma de la tabla de Indicadores;
+  - «Quién paga» (`plata`);
+  - el ingreso por cara del Mapa (`porVentasDe`).
+- Antes repartían lo cobrado en todo el plazo del contrato.
+- El rótulo de «Quién paga» dice «· lo de % de las ventas, del último corte» en «Al mes».
+- **No cambia la curva de 12 meses** ni `GET /dashboard/serie` (`services/canon.py`, `utils/canon.ts`):
+  esas miden lo devengado en cada mes, otra cosa.
+- **Con el diseño nuevo**, la ficha del espacio de un contrato por % agrega la fila «En «Valor
+  contratado»»: «$ 552.000 al mes · lo del último corte, oct 2026» o «$ 0 · todavía sin corte».
+  Corresponde al dibujo 14/15 (`data-valor-contratado-cobro`).
+- La tarjeta «Valor contratado» del Panel de ventas (dibujos 12 y 13) es del panel nuevo, que
+  todavía no existe.
+- Lo prueban `probar-comercial` («último corte», con su caso «al final» y sin corte) y
+  `e2e/terminar-contrato.e2e.ts`.
+
+**2. «Terminar contrato» y sus correos** (`services/aviso_de_fin.py`):
+- `DELETE /spaces/{id}/leases/{id}` guarda lo mismo de siempre: la baja, la bitácora y el término
+  de una participación. **Después del commit encola dos correos**, armados antes de escribir:
+  - **Al proveedor** («Tu contrato terminó»), si tiene correo: sólo su espacio, lo firmado y «hoy».
+    Sin el motivo y sin precios.
+  - **A quien monta**, sin precios, sólo si ya le había llegado el armado (el contrato no está en
+    `montajes_pendientes`) y el contrato no terminó solo.
+    - Dice «Retira la exhibición» si el último reporte que cuenta para el contrato (desde la víspera
+      del arranque, la regla de `routers/montaje.py`) dice montado.
+    - Si no, dice «Ya no tienes que armarla».
+    - Si nunca le llegó el armado, no le llega nada.
+- La sede de ejemplo no manda ninguno.
+- `?motivo=` (opcional, hasta 200 letras) va **sólo** a la bitácora («· motivo: …»).
+- Las reservas y los apartados no avisan, como está dibujado.
+- **`GET /spaces/{id}/leases/{id}/terminar`** (sólo administración) devuelve lo mismo que saldría:
+  a quién, qué dice cada correo y, si a quien monta no le llega nada, por qué (`sin_armado` o
+  `sin_correos`). Lo que se ve antes de confirmar es lo que sale.
+- **Cambia con el interruptor apagado o encendido:** los correos salen desde cualquiera de las tres
+  pantallas que terminan un contrato: la ficha del espacio, la leyenda de participaciones y
+  Distribuir la cara. Con el interruptor apagado, la confirmación de siempre no lo dice.
+- **Con el diseño nuevo**, la ficha del espacio dice «Terminar contrato» (`CancelarContrato`). Abre
+  `TerminarContrato`, el diálogo de los dibujos 02, 03 y 07:
+  - «Termina hoy, …»;
+  - el motivo («queda en la bitácora; no va en ningún correo»);
+  - «A quién le avisamos por correo», con «Ver el correo»;
+  - «No se deshace. Si fue un error, vuelve a venderlo desde Vender.»
+
+  El aviso de después dice a quién se avisó. «Cancelar el contrato de la base» (el contrato sin
+  mueble) conserva su nombre, como en el dibujo (§3.7).
+- Lo prueban `tests/test_aviso_de_fin.py` (6 pruebas: lo suyo, sin motivo ni plata; las dos frases
+  de quien monta; sin correo; quien monta no ve la vista previa; terminar dos veces no manda dos
+  veces) y `e2e/terminar-contrato.e2e.ts`.
+
+**Lo que no es como en el dibujo** (llega con la venta de varios muebles, PR B, y con el Panel de
+ventas):
+- **El menú «Terminar contrato» con «Solo la …», «El contrato con …» y «Toda la venta»** (dibujos 01
+  y 04) y el «⋯» de las tarjetas del panel (09). Hoy un contrato es un mueble y la ficha de la venta
+  no existe: se termina de a un contrato.
+- **Quien monta se nombra por su correo**, no por su nombre («Marta (ejemplo)» en el dibujo): la
+  libreta de avisos guarda correos.
+- **«Hecho hoy» con «No se deshace»** (08) es del panel nuevo.
+- **«Venta lista»** ya no tenía «Deshacer» desde la etapa 3 y dice a quién se avisó. Le falta «Si
+  algo quedó mal, ábrelo en su ficha»: la ficha del contrato no existe todavía.
+- La leyenda de participaciones y Distribuir la cara siguen con su confirmación de siempre. Sus
+  correos sí salen, porque los manda el servidor.
+
 ### El rediseño, etapa 3: el Vender nuevo (2026-12-22)
 
 Vender como lo dibujó la **ronda 14** (`features/usabilidad/prototipo/`, MAPA §2.2–2.5 y §15–16),
@@ -2579,9 +2668,8 @@ Se ajustaron las pruebas que leen el código que cambió: `probar-comercial` y `
   (Hoy | Indicadores, 2D | 3D | Mis muebles) y el botón «Pendientes»: sin eso, lo de hoy quedaba sin
   camino.
 - **La Configuración inicial tiene los seis pasos de la app** (el dibujo dice «4 de 5»).
-- **«Contratado al mes»** es el canon del mes de hoy: con los contratos por % de las ventas suma lo
-  cargado de los cortes que cubren hoy (la regla de `canonDelMes`). El dueño decidió «lo del último
-  corte» para el Panel nuevo; cuando se programe, cambia en `canonDelMes` y lo toman las dos pantallas.
+- **«Contratado al mes»** es el canon del mes de hoy (`canonDelMes`). Desde la etapa 4 (A), un
+  contrato por % de las ventas suma lo de su **último corte**, y $ 0 si todavía no tiene ninguno.
 
 ### Turnos por supermercado: uno saturado no frena a los demás (2026-12-07)
 
@@ -8814,6 +8902,9 @@ Detalles que se ganaron el lugar:
   lo que dura el contrato*.
 
 ### Cancelar un contrato
+
+**Desde el 2026-12-23 avisa por correo al proveedor y a quien monta** (*El rediseño, etapa 4 (A)*,
+arriba). Lo de esta sección es la historia de cómo se llegó.
 
 `DELETE /spaces/{id}/leases/{id}` existía desde siempre y **ninguna pantalla lo llamaba**.
 El agujero se veía en el propio mensaje de choque de fechas —«Cancelalo primero o ajustá

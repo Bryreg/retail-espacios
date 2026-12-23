@@ -1628,7 +1628,27 @@ prueba("«Al mes» reparte cada contrato en SUS meses (`utils/meses.ts`), «Tota
   assert.ok(memo.length > 500, "no está la plata de Supervisar");
   assert.doesNotMatch(memo, /\/\s*30\b/, "la plata de Supervisar divide por 30 a mano");
   assert.match(memo, /enLaUnidad\(x\.negotiatedValue, x\.startDate, x\.endDate, unidad\)/);
-  assert.match(memo, /canon \+= enLaUnidad\(c\.cobrado, c\.desde, c\.hasta, unidad\);/, "el canon no suma lo cargado de los contratos por % de venta");
+  assert.match(memo, /canon \+= cobroEnLaUnidad\(c, unidad\);/, "el canon no suma lo de los contratos por % de venta");
+});
+
+prueba("«Valor contratado»: un contrato por % de las ventas suma lo de su ÚLTIMO corte, y sin corte $ 0 (ronda 15)", () => {
+  const c = (cortes) => ({ desde: "2026-07-01", hasta: "2027-06-30", cobrado: cortes.reduce((a, x) => a + x.monto, 0), cortes });
+  const oct = { periodo_desde: "2026-10-01", periodo_hasta: "2026-10-31", monto: 552000 };
+  const sep = { periodo_desde: "2026-09-01", periodo_hasta: "2026-09-30", monto: 700000 };
+  assert.equal(PL.alMesDelCobro(c([sep, oct])), 552000, "no es el último corte");
+  assert.equal(PL.alMesDelCobro(c([oct, sep])), 552000, "el orden de los cortes cambió la cuenta");
+  assert.equal(PL.alMesDelCobro(c([])), 0, "sin corte tiene que sumar $ 0");
+  // Un corte «al final» cubre todo el plazo: se reparte en sus meses.
+  assert.equal(PL.alMesDelCobro(c([{ periodo_desde: "2026-07-01", periodo_hasta: "2027-06-30", monto: 1200000 }])), 100000);
+  assert.equal(PL.cobroEnLaUnidad(c([sep, oct]), "mes"), 552000);
+  assert.equal(PL.cobroEnLaUnidad(c([sep, oct]), "total"), 1252000, "«Total» es lo cargado en todos los cortes");
+  assert.equal(PL.TODAVIA_SIN_CORTE, "todavía sin corte");
+  // Las cuatro cuentas «al mes» de la sede (el canon del Inicio y de «Tus sedes», la suma de la tabla, «Quién
+  // paga» y el mapa de decisión) salen de ahí: ninguna promedia lo cobrado en todo el plazo.
+  const t = sinComent(fuenteDe("pages/DashboardView.tsx"));
+  assert.doesNotMatch(t, /enLaUnidad\(c\.cobrado/, "una cuenta sigue promediando lo cobrado en todo el plazo");
+  assert.match(t, /total \+= alMesDelCobro\(c\)/, "el canon del Inicio no usa el último corte");
+  assert.match(t, /\{ alMes: alMesDelCobro\(c\), proveedor/, "el mapa de decisión no usa el último corte");
 });
 
 prueba("el selector «Al mes | Total» manda en las cifras, la columna de la tabla y «Quién paga»; el trabajador no ve plata", () => {
