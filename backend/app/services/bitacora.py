@@ -122,6 +122,8 @@ ACCIONES.update({
     "guia.foto": "Foto de la guía de montaje",
     "montaje.verificado": "Montaje de contrato verificado",
     "ajustes.metas": "Metas de Indicadores cambiadas",
+    # Rediseño, etapa 4 (B): la venta de varios muebles, firmada de una vez.
+    "venta.alta": "Venta de varios muebles firmada",
 })
 
 # Auditoría P2-14 (2026-10-30): las escrituras de administración que no
