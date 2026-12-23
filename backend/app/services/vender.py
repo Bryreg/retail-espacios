@@ -183,82 +183,110 @@ def revisar(db: Session, p: dict, excluir_lease: Optional[int] = None,
     ``excluir_lease`` / ``excluir_termino``: SÓLO «Editar contrato»
     (``services/editar_contrato.py``): el contrato que se edita no choca ni
     ocupa capacidad contra sí mismo. El guardado de Vender nunca los pasa."""
-    _validar_pedido(p)
+    (rev,) = revisar_pedidos(db, [p], excluir_lease=excluir_lease, excluir_termino=excluir_termino)
+    for f in rev.filas:
+        f.pop("pedido", None)  # un solo pedido: las filas son las de siempre
+    return rev
+
+
+def revisar_pedidos(db: Session, pedidos: list[dict], excluir_lease: Optional[int] = None,
+                    excluir_termino: Optional[int] = None) -> list[Revision]:
+    """La revisión de UNO O VARIOS pedidos juntos (la venta de varios muebles,
+    etapa 4): cada pedido con su proveedor, su marca y sus fechas, y todos
+    contra todos. Una ``Revision`` por pedido; sus filas llevan ``pedido`` (el
+    número del pedido) e ``indice`` (la línea dentro de ese pedido).
+
+    · Las caras enteras y las partes de TODOS los pedidos van en UNA tanda de la
+      planilla (``bulk_leases._revisar``): cada fila con su proveedor y sus
+      fechas, así que la misma punta en dos pedidos con fechas que se pisan
+      choca como dentro de un pedido.
+    · Los porcentajes de la misma cara se suman entre todos los pedidos antes
+      de compararlos con la capacidad (``fisicos_de``, ``revisar_capacidad``).
+    · Una cara entera y un % de la MISMA cara nunca van juntos: una cara se
+      vende por participación (y entera no: «puedes darle el 100 %») o no (y
+      un % no). Lo prueba ``tests/test_ventas.py``."""
+    for p in pedidos:
+        _validar_pedido(p)
     dia = hoy()
-    sede = normalizar(p["sede"])
-    rev = Revision()
+    sede = normalizar(pedidos[0]["sede"])
+    revs = [Revision() for _ in pedidos]
 
     # ── Caras enteras y partes: la revisión de la planilla, en una tanda ─────
-    enteras = [(i, x) for i, x in enumerate(p["lineas"]) if (x.get("espacio") or "").strip()]
+    enteras = [(k, i, x) for k, p in enumerate(pedidos) for i, x in enumerate(p["lineas"])
+               if (x.get("espacio") or "").strip()]
     if enteras:
         lote = LoteIn(sede=sede, filas=[
-            FilaIn(fila=i, espacio=x["espacio"], sede=sede, proveedor=p["proveedor"], correo=p.get("correo"),
-                   marca=p.get("marca"), valor=x.get("valor") or 0, desde=p["desde"].isoformat(),
-                   hasta=p["hasta"].isoformat(), nota=p.get("nota"))
-            for i, x in enteras
+            FilaIn(fila=n, espacio=x["espacio"], sede=sede, proveedor=pedidos[k]["proveedor"],
+                   correo=pedidos[k].get("correo"), marca=pedidos[k].get("marca"), valor=x.get("valor") or 0,
+                   desde=pedidos[k]["desde"].isoformat(), hasta=pedidos[k]["hasta"].isoformat(),
+                   nota=pedidos[k].get("nota"))
+            for n, (k, i, x) in enumerate(enteras)
         ])
         # El valor lo mira `_errores_de_valor` (un contrato por ventas va en 0).
         # Delante del proveedor: un choque se dice «tomado», sea contrato o reserva.
         por_fila = {f.fila: f for f in _revisar(db, lote, exigir_valor=False, delante_del_proveedor=True,
                                                 excluir_lease=excluir_lease, excluir_termino=excluir_termino)}
-        for i, x in enteras:
-            f = por_fila[i]
-            linea = Linea(indice=i, entrada=x, fila=f)
-            rev.lineas.append(linea)
+        for n, (k, i, x) in enumerate(enteras):
+            f = por_fila[n]
+            rev, p = revs[k], pedidos[k]
+            rev.lineas.append(Linea(indice=i, entrada=x, fila=f))
             if f.estado == ERROR:
                 rev.filas.append(_fila_de_error(i, f.codigo or x["espacio"], "linea_invalida", f.mensajes[0],
-                                                mensajes=f.mensajes))
+                                                mensajes=f.mensajes, pedido=k))
                 continue
             malo = _errores_de_valor(p, x)
             if malo:
-                rev.filas.append(_fila_de_error(i, f.codigo, "valor", malo))
+                rev.filas.append(_fila_de_error(i, f.codigo, "valor", malo, pedido=k))
 
     # ── Porcentajes: la revisión de participaciones, y la suma entre líneas ──
     plano = PlanoIndexado(db)
     datos_por_cara: dict[str, part.Datos] = {}
-    #: Lo que ya pidieron las líneas anteriores del pedido en cada cara.
-    pedidos: dict[str, list[dict]] = {}
+    #: Lo que ya pidieron las líneas anteriores (de TODOS los pedidos) en cada cara.
+    pedido_en_cara: dict[str, list[dict]] = {}
     renovados: set[int] = set()
-    supplier_clave = clave_de_proveedor(p["proveedor"])
-    for i, x in enumerate(p["lineas"]):
-        pc = x.get("participacion")
-        if not pc:
-            continue
-        pb = int(pc["puntos_basicos"])
-        linea = Linea(indice=i, entrada=x, pb=pb)
-        rev.lineas.append(linea)
-        espacio = pc["cara"]
-        try:
-            cara = part.resolver_cara(db, sede, pc["cara"], plano)
-            linea.cara = cara
-            espacio = cara.codigo
-            datos = datos_por_cara.get(cara.codigo)
-            if datos is None:
-                datos = datos_por_cara[cara.codigo] = part.leer(db, cara.codigo)
-            linea.datos = datos
-            malo = _errores_de_valor(p, x)
-            if malo:
-                rev.filas.append(_fila_de_error(i, espacio, "valor", malo))
+    for k, p in enumerate(pedidos):
+        rev = revs[k]
+        supplier_clave = clave_de_proveedor(p["proveedor"])
+        for i, x in enumerate(p["lineas"]):
+            pc = x.get("participacion")
+            if not pc:
                 continue
-            if pc.get("renueva") is not None:
-                _revisar_renovacion(db, p, linea, supplier_clave, renovados)
-            else:
-                part.revisar_alta(db, cara, datos, {"tipo": "alta", "pb": pb, "desde": p["desde"],
-                                                    "hasta": p["hasta"]},
-                                  excluir_lease=excluir_lease, excluir_termino=excluir_termino)
-            antes = pedidos.setdefault(cara.codigo, [])
-            if antes:
-                # Las líneas anteriores de ESTA cara en este pedido todavía no
-                # están en la base: se suman a lo que cuenta.
-                fisicos = part.fisicos_de(db, cara, p["desde"], p["hasta"], excluir_lease=excluir_lease)
-                I = reglas.intervalos_que_cuentan(datos.todos, fisicos, dia, excluir_id=excluir_termino) + antes
-                part._rechazo(reglas.revisar_capacidad(I, fisicos, pb, p["desde"], p["hasta"], cara.letra, dia))
-            antes.append({"desde": p["desde"], "hasta": p["hasta"], "pb": pb})
-        except HTTPException as e:
-            rev.filas.append(_fila_de_rechazo(i, espacio, pb, e))
-    rev.lineas.sort(key=lambda x: x.indice)
-    rev.filas.sort(key=lambda f: f["indice"])
-    return rev
+            pb = int(pc["puntos_basicos"])
+            linea = Linea(indice=i, entrada=x, pb=pb)
+            rev.lineas.append(linea)
+            espacio = pc["cara"]
+            try:
+                cara = part.resolver_cara(db, sede, pc["cara"], plano)
+                linea.cara = cara
+                espacio = cara.codigo
+                datos = datos_por_cara.get(cara.codigo)
+                if datos is None:
+                    datos = datos_por_cara[cara.codigo] = part.leer(db, cara.codigo)
+                linea.datos = datos
+                malo = _errores_de_valor(p, x)
+                if malo:
+                    rev.filas.append(_fila_de_error(i, espacio, "valor", malo, pedido=k))
+                    continue
+                if pc.get("renueva") is not None:
+                    _revisar_renovacion(db, p, linea, supplier_clave, renovados)
+                else:
+                    part.revisar_alta(db, cara, datos, {"tipo": "alta", "pb": pb, "desde": p["desde"],
+                                                        "hasta": p["hasta"]},
+                                      excluir_lease=excluir_lease, excluir_termino=excluir_termino)
+                antes = pedido_en_cara.setdefault(cara.codigo, [])
+                if antes:
+                    # Las líneas anteriores de ESTA cara en la venta todavía no
+                    # están en la base: se suman a lo que cuenta.
+                    fisicos = part.fisicos_de(db, cara, p["desde"], p["hasta"], excluir_lease=excluir_lease)
+                    I = reglas.intervalos_que_cuentan(datos.todos, fisicos, dia, excluir_id=excluir_termino) + antes
+                    part._rechazo(reglas.revisar_capacidad(I, fisicos, pb, p["desde"], p["hasta"], cara.letra, dia))
+                antes.append({"desde": p["desde"], "hasta": p["hasta"], "pb": pb})
+            except HTTPException as e:
+                rev.filas.append({**_fila_de_rechazo(i, espacio, pb, e), "pedido": k})
+    for rev in revs:
+        rev.lineas.sort(key=lambda x: x.indice)
+        rev.filas.sort(key=lambda f: f["indice"])
+    return revs
 
 
 def _revisar_renovacion(db: Session, p: dict, linea: Linea, supplier_clave: str, renovados: set[int]) -> None:

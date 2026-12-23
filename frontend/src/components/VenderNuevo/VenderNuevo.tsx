@@ -25,7 +25,8 @@ import { AbriendoEl3D, carasDelVisorDe, LimiteDelVisor } from "../Contrato/ModoV
 import type { CaraActiva, CaraDelVisor } from "../Contrato/VisorDeVenta";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { toISODate } from "../../types/seasons";
-import type { ModoPrecio } from "../../api/vender";
+import { filasRechazadas, guardarVenta, pedidoDeLaVenta, type ModoPrecio, type VentaDeVariosGuardada } from "../../api/vender";
+import { describeError } from "../../api/client";
 import "./vender-nuevo.css";
 
 const VisorDeVenta = lazy(() => import("../Contrato/VisorDeVenta"));
@@ -247,56 +248,45 @@ export default function VenderNuevo({ datos }: { datos: DatosDeVenderNuevo }) {
     requestAnimationFrame(() => { titulo.current?.focus(); window.scrollTo({ top: 0 }); });
   }, []);
 
-  /** Firmar o apartar TODA la venta: se revisan todos los pedidos con el
-   *  servidor (`?validar=1`, no escribe nada) y se guardan uno tras otro. Si
-   *  uno falla a la mitad, lo guardado se queda, la pantalla dice qué quedó
-   *  firmado y qué no, y lo que falló sigue en «Tu venta». */
+  /** Firmar o apartar TODA la venta de una sola vez (etapa 4): cada motor da
+   *  su pedido y van todos juntos en `POST /ventas`, todo o nada. Si una línea
+   *  no entra no se firma nada, y cada motor marca sus filas rechazadas. */
   const firmar = async (motores: Motor[], tipo: "contrato" | "reserva") => {
     const pedidos = motores.filter((m) => m.c.lineas.length > 0);
     if (!pedidos.length) return;
-    setCierre({ estado: "revisando", texto: "" });
+    if (!(await pedidos[0].c.antesDeGuardar())) return;
+    const partes = pedidos.map((m) => ({ m, parte: m.c.paraLaVenta(tipo) }));
+    const primero = partes[0].parte.pedido;
+    setCierre({ estado: "firmando", texto: "" });
+    let resp: VentaDeVariosGuardada;
     try {
-      const filas = await Promise.all(pedidos.map((m) => m.c.validarAhora(tipo)));
-      const malas = filas.flat();
-      if (malas.length) {
-        setCierre({ estado: "error", texto: `No se firmó nada. ${[...new Set(malas)].join(" ")}` });
-        return;
+      resp = await guardarVenta({
+        sede: primero.sede, tipo, caduca: primero.caduca, cobro: primero.cobro, nota: primero.nota,
+        pedidos: partes.map((x) => pedidoDeLaVenta(x.parte.pedido)),
+      });
+    } catch (e) {
+      const filas = filasRechazadas(e);
+      if (filas) {
+        partes.forEach((x, k) => x.m.c.alRechazoEnLaVenta(filas.filter((f) => (f.pedido ?? 0) === k), x.parte));
+        setCierre({ estado: "error", texto: `No se firmó nada. ${[...new Set(filas.map((f) => f.mensaje).filter(Boolean))].join(" ")}` });
+      } else {
+        setCierre({ estado: "error", texto: describeError(e, "No se pudo guardar la venta. No se firmó nada: vuelve a intentarlo.") });
       }
-    } catch {
-      // Sin la revisión no se arranca: no se guarda la mitad a ciegas.
-      setCierre({ estado: "error", texto: "No se pudo revisar la venta con el servidor. No se firmó nada: vuelve a intentarlo." });
       return;
     }
-    setCierre({ estado: "firmando", texto: "" });
+    // Lo guardado: cada motor dice lo suyo («Venta lista») y sale de «Tu venta».
     enSecuencia.current = true;
-    const hechos: { m: Motor; r: ResumenContrato }[] = [];
-    let fallo: Motor | null = null;
-    for (const m of pedidos) {
-      guardados.current.delete(m.id);
-      await m.c.guardar(tipo);
-      const r = guardados.current.get(m.id);
-      if (!r) { fallo = m; break; }
-      hechos.push({ m, r });
-    }
+    partes.forEach((x, k) => { guardados.current.delete(x.m.id); x.m.c.alGuardarEnLaVenta(tipo, resp.pedidos[k]); });
     enSecuencia.current = false;
-    // Lo guardado sale de «Tu venta» (ya está en la base) y la base se relee.
-    for (const { m } of hechos) {
+    const hechos = partes.map((x) => guardados.current.get(x.m.id)).filter((r): r is ResumenContrato => !!r);
+    for (const { m } of partes) {
       for (const e of m.grupo.espacios) k.onQuitar(e.fixture.id, e.face, e.parte);
       for (const e of m.grupo.espacios) setPropios((x) => { const y = { ...x }; delete y[caraDe(e)]; return y; });
     }
-    if (hechos.length) k.alGuardarUno();
-    const todos = [...firmados, ...hechos.map((h) => h.r)];
-    setFirmados(todos);
-    if (!fallo) {
-      setCierre(null);
-      irA(5);
-      return;
-    }
-    const firmadosTxt = hechos.flatMap((h) => h.r.espacios);
-    const fallados = pedidos.slice(hechos.length).flatMap((m) => m.c.lineas.map((l) => l.visible));
-    // El motivo lo dice el motor que falló, ya con su error (la pantalla lo
-    // lee vivo: `c.error`).
-    setCierre({ estado: "partido", texto: "", firmados: firmadosTxt, fallados, fallo: fallo.id });
+    k.alGuardarUno();
+    setFirmados([...firmados, ...hechos]);
+    setCierre(null);
+    irA(5);
   };
 
   const terminar = () => {

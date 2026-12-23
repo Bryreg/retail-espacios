@@ -1503,7 +1503,8 @@ console.log("\nvender · el contrato del rediseño (todo o nada)");
     for (const f of ARCHIVOS_VENDER.filter(hay)) if (/api\/bulkLeases|confirmarLote|validarLote/.test(codigo(f))) hits.push(`${f} usa la tanda de la planilla (no es todo o nada)`);
     assert.deepEqual(hits, [], `\n         ${hits.join("\n         ")}`);
     const rutas = [...apiVender.matchAll(/client\s*\.\s*(get|post|put|patch|delete)\s*<[^>]*>\s*\(\s*["'`]([^"'`]+)["'`]/g)].map((m) => `${m[1]} ${m[2]}`);
-    assert.deepEqual(rutas.sort(), ["get /suppliers/completar", "post /contratos/vender", "post /contratos/vender"], `api/vender.ts habla con: ${rutas.join(", ")}`);
+    // Desde la etapa 4, también la venta de varios muebles (`POST /ventas`, todo o nada).
+    assert.deepEqual(rutas.sort(), ["get /suppliers/completar", "post /contratos/vender", "post /contratos/vender", "post /ventas"], `api/vender.ts habla con: ${rutas.join(", ")}`);
     const reexportes = [...apiVender.matchAll(/export\s*(?:\*|\{[^}]*\})\s*from\s*["']([^"']+)["']/g)].map((m) => m[1]);
     assert.deepEqual(reexportes, [], "api/vender.ts pasa otro módulo de escritura");
     assert.match(apiVender, /params: \{ validar: 1 \}/, "la vista previa no es `?validar=1` (escribiría)");

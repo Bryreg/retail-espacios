@@ -30,6 +30,7 @@ from app.routers import participaciones as participaciones_routes
 from app.routers import planogramas as planogramas_routes
 from app.routers import guia as guia_routes
 from app.routers import vender as vender_routes
+from app.routers import ventas as ventas_routes
 from app.routers import cobros as cobros_routes
 from app.routers import reservas as reservas_routes
 from app.routers import montajes as montajes_routes
@@ -954,6 +955,8 @@ app.include_router(guia_routes.router, prefix="/api")
 # Guardar un contrato de Vender de una vez, todo o nada
 # (`routers/vender.py`, `docs/rediseno/vender-api.md`).
 app.include_router(vender_routes.router, prefix="/api")
+# La venta de varios muebles, de una sola vez (etapa 4; `routers/ventas.py`).
+app.include_router(ventas_routes.router, prefix="/api")
 # Los contratos que se cobran por un % de lo vendido: sus cortes. Sólo
 # administración.
 app.include_router(cobros_routes.router, prefix="/api")

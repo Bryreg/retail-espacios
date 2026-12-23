@@ -99,6 +99,8 @@ export interface VentaGuardada {
 /** Una línea que el servidor rechazó. `indice` es su lugar en `lineas` (desde 0).
  *  Sin nombres ni el % de otro: lo que queda y desde cuándo. */
 export interface FilaRechazada {
+  /** En una venta de varios pedidos (`POST /ventas`), de qué pedido es la línea. */
+  pedido?: number;
   indice: number;
   espacio: string;
   code: string;
@@ -143,6 +145,36 @@ export const validarContrato = (pedido: PedidoDeVenta): Promise<Revision> =>
       if (filas) return { ok: false, filas };
       throw e;
     });
+
+/** Lo de UN pedido dentro de una venta: su proveedor, su correo, su marca y sus fechas. */
+export type PedidoDeLaVenta = Pick<PedidoDeVenta, "proveedor" | "correo" | "marca" | "desde" | "hasta" | "lineas">;
+
+/** La venta de varios muebles (etapa 4): todos los pedidos de «Tu venta», con lo común una sola vez. */
+export interface Venta {
+  sede: string;
+  tipo: "contrato" | "reserva";
+  caduca: string | null;
+  cobro: Cobro;
+  nota?: string;
+  pedidos: PedidoDeLaVenta[];
+}
+
+/** Lo que guardó la venta: lo de cada pedido, en el mismo orden. */
+export interface VentaDeVariosGuardada {
+  venta_id: number;
+  pedidos: VentaGuardada[];
+  avisos?: AvisosContrato | null;
+}
+
+/** De un pedido de siempre (`armarPedido`), lo que va en la venta. */
+export function pedidoDeLaVenta(p: PedidoDeVenta): PedidoDeLaVenta {
+  return { proveedor: p.proveedor, correo: p.correo, marca: p.marca, desde: p.desde, hasta: p.hasta, lineas: p.lineas };
+}
+
+/** Guarda TODA la venta o nada (`POST /ventas`). Un 409 `contrato_invalido`
+ *  trae las filas con su `pedido` y su `indice`: no se escribió nada. */
+export const guardarVenta = (venta: Venta): Promise<VentaDeVariosGuardada> =>
+  client.post<VentaDeVariosGuardada>("/ventas", venta, { timeout: 90_000 }).then((r) => r.data);
 
 /** UN nombre de proveedor que empieza con lo escrito (desde 3 letras), o `null`.
  *  Nunca una lista. */

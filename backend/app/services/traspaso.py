@@ -123,6 +123,9 @@ TABLAS_DEL_CLIENTE = frozenset({
     # `suppliers`, que viajan con ellas.
     "condiciones_de_contrato", "precios_de_reserva", "cobros_por_venta", "cortes_de_venta",
     "montajes_pendientes", "reservas_de_espacio",
+    # La venta de varios muebles (etapa 4): la venta y sus líneas. Cuelgan de
+    # `space_leases`, `reservas_de_espacio` y `participaciones`, que viajan con ellas.
+    "ventas", "lineas_de_venta",
     # «Editar contrato» (2026-10-22): el contrato que se cerró porque otro lo
     # reemplazó. Cuelga de `space_leases`, que viaja con ella.
     "contratos_reemplazados",

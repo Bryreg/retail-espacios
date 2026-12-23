@@ -8,7 +8,7 @@ import type { DateRange } from "../SeasonPicker/SeasonPicker";
 import { parseISODate, upcomingSeasons } from "../../types/seasons";
 import {
   codigoDelRechazo, completarProveedor, filasRechazadas, guardarContrato, validarContrato,
-  type Cobro, type FilaRechazada, type LineaDeVenta, type ModoPrecio, type PedidoDeVenta,
+  type Cobro, type FilaRechazada, type LineaDeVenta, type ModoPrecio, type PedidoDeVenta, type VentaGuardada,
 } from "../../api/vender";
 import { describeError } from "../../api/client";
 import type { AvisosContrato } from "../../types";
@@ -998,7 +998,36 @@ export function useContrato({
         planoEscrito = true;
       }
       const resp = await guardarContrato(lo);
+      cerrarGuardado(tipo, resp);
+    } catch (e) {
+      // El plano vuelve a como estaba: no queda la nevera partida con el
+      // contrato entero vivo. Si la vuelta no entra (auditoría P2-16), se dice
+      // la verdad: el contrato no se guardó, pero el plano SÍ quedó cambiado.
+      const planoQuedoCambiado = planoEscrito && !!planoPendiente
+        && !(await planoPendiente.deshacer().catch(() => false));
+      const nada = planoQuedoCambiado
+        ? "El contrato no se guardó, pero el plano quedó con la forma nueva y no se pudo volver atrás: revísalo en Plano de la sede antes de seguir."
+        : "No se guardó nada.";
+      if (edita && codigoDelRechazo(e) === "contrato_cambio") {
+        setCambioAjeno(true);
+        setError(`Ese contrato cambió mientras lo editabas (lo guardó otra pestaña o alguien más). ${nada} Vuelve a Indicadores y ábrelo de nuevo.`);
+        setEstado("error");
+        return;
+      }
+      const filas = filasRechazadas(e);
+      if (filas) {
+        marcarRechazo(filas, deDonde, firma, nada);
+      } else {
+        setError(planoQuedoCambiado ? `No se pudo guardar el contrato. ${nada}` : describeError(e, "No se pudo guardar el contrato. No se guardó nada."));
+      }
+      setEstado("error");
+    }
+  }
 
+  /** Lo de después de guardar: «Contrato guardado» (`onGuardado`) con lo que
+   *  quedó esperando la planometría. */
+  function cerrarGuardado(tipo: "contrato" | "reserva", resp: VentaGuardada) {
+    {
       // La planometría no va en el formulario: se carga con el contrato ya
       // hecho (decisión de la dueña, 2026-10-20). Desde el 2026-11-24 se puede
       // adjuntar en «Contrato guardado», que recibe acá lo que quedó esperando.
@@ -1030,44 +1059,54 @@ export function useContrato({
           sinReenvio: !!resp.edicion?.sin_reenvio,
         } } : {}),
       });
-    } catch (e) {
-      // El plano vuelve a como estaba: no queda la nevera partida con el
-      // contrato entero vivo. Si la vuelta no entra (auditoría P2-16), se dice
-      // la verdad: el contrato no se guardó, pero el plano SÍ quedó cambiado.
-      const planoQuedoCambiado = planoEscrito && !!planoPendiente
-        && !(await planoPendiente.deshacer().catch(() => false));
-      const nada = planoQuedoCambiado
-        ? "El contrato no se guardó, pero el plano quedó con la forma nueva y no se pudo volver atrás: revísalo en Plano de la sede antes de seguir."
-        : "No se guardó nada.";
-      if (edita && codigoDelRechazo(e) === "contrato_cambio") {
-        setCambioAjeno(true);
-        setError(`Ese contrato cambió mientras lo editabas (lo guardó otra pestaña o alguien más). ${nada} Vuelve a Indicadores y ábrelo de nuevo.`);
-        setEstado("error");
-        return;
-      }
-      const filas = filasRechazadas(e);
-      if (filas) {
-        const porLlave: Record<string, FilaRechazada> = {};
-        for (const f of filas) {
-          const de = deDonde[f.indice];
-          if (de) porLlave[de.item.llave] = f;
-        }
-        setRechazo({ firma, porLlave });
-        // Un % que ya no entra: otro lo tomó mientras se armaba. Se vuelve a
-        // leer la ocupación anónima, así «queda X %» de la línea dice lo
-        // mismo que el rechazo.
-        if (filas.some((f) => f.code === "capacidad_excedida")) {
-          void recargarOcupacion(sede);
-        }
-        setError(Object.keys(porLlave).length === filas.length
-          ? `${nada} Revisa las líneas marcadas.`
-          : `${nada} ${filas.map((f) => f.mensaje).filter(Boolean).join(" ")}`);
-      } else {
-        setError(planoQuedoCambiado ? `No se pudo guardar el contrato. ${nada}` : describeError(e, "No se pudo guardar el contrato. No se guardó nada."));
-      }
-      setEstado("error");
     }
   }
+
+  /** Las líneas que el servidor rechazó, marcadas en su fila (por `indice`). */
+  function marcarRechazo(filas: FilaRechazada[], deDonde: ReturnType<typeof armarPedido>["deDonde"], firma: string, nada: string) {
+    const porLlave: Record<string, FilaRechazada> = {};
+    for (const f of filas) {
+      const de = deDonde[f.indice];
+      if (de) porLlave[de.item.llave] = f;
+    }
+    setRechazo({ firma, porLlave });
+    // Un % que ya no entra: otro lo tomó mientras se armaba. Se vuelve a
+    // leer la ocupación anónima, así «queda X %» de la línea dice lo
+    // mismo que el rechazo.
+    if (filas.some((f) => f.code === "capacidad_excedida")) {
+      void recargarOcupacion(sede);
+    }
+    setError(Object.keys(porLlave).length === filas.length
+      ? `${nada} Revisa las líneas marcadas.`
+      : `${nada} ${filas.map((f) => f.mensaje).filter(Boolean).join(" ")}`);
+  }
+
+  /** La venta de varios muebles (etapa 4): «Tu venta» se firma en UN pedido al
+   *  servidor (`POST /ventas`, todo o nada). Cada motor da su parte
+   *  (`paraLaVenta`), la pantalla manda todo junto y cada motor recibe lo suyo:
+   *  lo guardado (`alGuardarEnLaVenta`) o sus filas rechazadas
+   *  (`alRechazoEnLaVenta`). El plan gratis y la sede sin pagar se preguntan
+   *  antes, una vez (`antesDeGuardar`). */
+  async function antesDeGuardar(): Promise<boolean> {
+    if (await sigueGratis()) {
+      abrirActivarElPlan();
+      return false;
+    }
+    return !(await sedeSinPagar(lineas[0]?.fixture.sede || sede));
+  }
+  const paraLaVenta = (tipo: "contrato" | "reserva") => ({ ...armarPedido(tipo, false), firma: firmaValidacion });
+  const alGuardarEnLaVenta = (tipo: "contrato" | "reserva", resp: VentaGuardada) => {
+    setEstado("idle");
+    setError("");
+    setRechazo(null);
+    cerrarGuardado(tipo, resp);
+  };
+  const alRechazoEnLaVenta = (filas: FilaRechazada[], parte: ReturnType<typeof paraLaVenta>) => {
+    if (filas.length) {
+      marcarRechazo(filas, parte.deDonde, parte.firma, "No se firmó nada.");
+      setEstado("error");
+    }
+  };
 
   /** El Vender nuevo (etapa 3 del rediseño), que guarda una venta de varios
    *  proveedores o fechas en varios pedidos: antes de firmar el primero, le
@@ -1095,6 +1134,7 @@ export function useContrato({
     dias, nMeses, textoDeMeses, fechasEnOrden, puedeGuardar, falta,
     vienenDelPeriodo: !!rango && desde === iso(rango.from) && hasta === iso(rango.to),
     estado, error, guardar, validarAhora,
+    antesDeGuardar, paraLaVenta, alGuardarEnLaVenta, alRechazoEnLaVenta,
     // «Editar contrato»: el contrato que se reabre, lo que cambia, el aviso de
     // los cortes vencidos, y el mapa y la ocupación SIN el propio contrato
     // (los usa la línea para lo que choca y para cambiar cómo se vende).

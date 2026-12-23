@@ -91,19 +91,21 @@ prueba("las partes de una cara van con su cara (lo propio es de la cara)", () =>
   assert.equal(g.find((x) => !x.comun).espacios.length, 2);
 });
 
-prueba("«Vendes N muebles a M proveedores» (sin «en un contrato»)", () => {
-  assert.equal(A.fraseDeLaVenta(4, 2), "Vendes 4 muebles a 2 proveedores.");
-  assert.equal(A.fraseDeLaVenta(1, 1), "Vendes 1 mueble a 1 proveedor.");
-  assert.equal(A.fraseDeLaVenta(3, 1, true), "Apartas 3 muebles a 1 proveedor.");
+prueba("«Vendes N muebles en un contrato, a M proveedores» (el dibujo; etapa 4: una venta)", () => {
+  assert.equal(A.fraseDeLaVenta(4, 2), "Vendes 4 muebles en un contrato, a 2 proveedores.");
+  assert.equal(A.fraseDeLaVenta(2, 1), "Vendes 2 muebles en un contrato.");
+  assert.equal(A.fraseDeLaVenta(3, 1, true), "Apartas 3 muebles en un contrato.");
   const g = A.agrupar([mueble("g1"), mueble("g1", "B"), mueble("p1")], comun, { "p1-A": { proveedor: "Otro (ejemplo)" } });
   assert.deepEqual(A.cuentaDeLaVenta(g), { muebles: 3, proveedores: 2 });
 });
 
-prueba("si falla a la mitad: qué quedó firmado, qué no y que sigue en «Tu venta»", () => {
-  const t = A.textoDelCorte(["GON-02·B", "PUN-04"], ["PUN-06"], "PUN-06 ya está vendido en esas fechas.");
-  assert.match(t, /^Quedaron firmados: GON-02·B, PUN-04\./);
-  assert.match(t, /No se firmaron: PUN-06 \(PUN-06 ya está vendido en esas fechas\)\. Siguen en «Tu venta» para reintentar\./);
-  assert.match(A.textoDelCorte([], ["PUN-06"], ""), /^No se firmó nada\./);
+prueba("etapa 4: «Firmar» manda TODA la venta en una llamada (`POST /ventas`), todo o nada", () => {
+  assert.equal(A.textoDelCorte, undefined, "sigue el texto de la venta partida a la mitad");
+  const vn = sinComentarios(leer("src", "components", "VenderNuevo", "VenderNuevo.tsx"));
+  assert.match(vn, /await guardarVenta\(\{/, "«Firmar» no usa la venta de una sola llamada");
+  assert.doesNotMatch(vn, /\.c\.guardar\(tipo\)/, "«Firmar» guarda pedido tras pedido otra vez");
+  assert.doesNotMatch(vn, /validarAhora/, "«Firmar» vuelve a revisar pedido por pedido");
+  assert.doesNotMatch(sinComentarios(leer("src", "components", "VenderNuevo", "PasosDelContrato.tsx")), /partido|data-venta-partida/);
 });
 
 console.log("\nvender nuevo · cuándo se libera");
@@ -159,17 +161,18 @@ prueba("cada pedido corre en `useContrato` y cada línea se edita con la `Fila` 
   assert.doesNotMatch(todo, /guardarContrato|bulkLeases|vender-varios|fetch\(|client\.(post|put)/);
 });
 
-prueba("firmar: primero se revisan TODOS los pedidos, después se guardan uno tras otro", () => {
+prueba("firmar: TODA la venta en una llamada; si algo no entra, cada motor marca lo suyo y no se firma nada", () => {
   const f = vn.slice(vn.indexOf("const firmar = async"), vn.indexOf("const terminar ="));
-  const revisa = f.indexOf("validarAhora(tipo)");
-  const guarda = f.indexOf("await m.c.guardar(tipo)");
-  assert.ok(revisa > 0 && guarda > revisa, "se guarda antes de revisar todo");
-  assert.match(f, /if \(malas\.length\) \{\s*setCierre\(\{ estado: "error", texto: `No se firmó nada\./);
-  assert.match(f, /for \(const m of pedidos\) \{[\s\S]*if \(!r\) \{ fallo = m; break; \}/);
-  // Lo guardado sale de «Tu venta»; lo que falló, queda.
-  assert.match(f, /for \(const \{ m \} of hechos\) \{\s*for \(const e of m\.grupo\.espacios\) k\.onQuitar/);
+  const antes = f.indexOf("antesDeGuardar()");
+  const guarda = f.indexOf("await guardarVenta(");
+  assert.ok(antes > 0 && guarda > antes, "se guarda antes de mirar el plan");
+  assert.match(f, /pedidos: partes\.map\(\(x\) => pedidoDeLaVenta\(x\.parte\.pedido\)\)/);
+  assert.match(f, /x\.m\.c\.alRechazoEnLaVenta\(filas\.filter\(\(f\) => \(f\.pedido \?\? 0\) === k\), x\.parte\)/);
+  assert.match(f, /texto: `No se firmó nada\./);
+  // Lo guardado sale de «Tu venta» (todo: o se guardó todo o nada).
+  assert.match(f, /for \(const \{ m \} of partes\) \{\s*for \(const e of m\.grupo\.espacios\) k\.onQuitar/);
   const c = sinComentarios(leer("src", "components", "Contrato", "Contrato.tsx"));
-  assert.match(c, /const validarAhora = async \(tipo: "contrato" \| "reserva"\): Promise<string\[\]> => \{\s*const \{ pedido: lo \} = armarPedido\(tipo, false\);[\s\S]*await validarContrato\(lo\)/);
+  assert.match(c, /const paraLaVenta = \(tipo: "contrato" \| "reserva"\) => \(\{ \.\.\.armarPedido\(tipo, false\), firma: firmaValidacion \}\);/);
   assert.match(c, /const tipo = como === "reserva" \|\| como === "contrato" \? como : reservando \? "reserva" : "contrato";/);
 });
 
