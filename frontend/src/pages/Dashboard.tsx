@@ -24,7 +24,7 @@ import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";
 // El diseño nuevo (etapa 1 del rediseño), detrás de «Probar el diseño nuevo»
 // del menú de la cuenta (`estructura.ts`). Apagado no se dibuja nada de esto.
 import { useDisenoNuevo } from "../store/disenoNuevo";
-import { esTusSedes, llaveUltimaSede, moduloDeRutaCon, pestanaDe, rutaDeCon } from "../estructura";
+import { RUTA_HOY, RUTA_PANEL_DE_VENTAS, esPanelDeVentas, esTusSedes, llaveUltimaSede, moduloDeRutaCon, pestanaDe, rutaDeCon } from "../estructura";
 import BarraDeLaSede from "../components/Estructura/BarraDeLaSede";
 import type { Entrar } from "../components/Estructura/TusSedes";
 const TusSedes = lazy(() => import("../components/Estructura/TusSedes"));
@@ -1937,7 +1937,16 @@ export default function Dashboard() {
   const enSedes = esTusSedes(location.pathname, nuevo);
   /** El módulo lo dice la dirección (`modulos.ts`). */
   const modulo = moduloDeRutaCon(location.pathname, nuevo);
-  const ir = useCallback((m: Modulo) => navigate(rutaDeCon(m, nuevo)), [navigate, nuevo]);
+  const ir = useCallback((m: Modulo) => navigate(rutaDeCon(m, nuevo, isAdmin)), [navigate, nuevo, isAdmin]);
+  /** El Panel de ventas (etapa 5 A): con el diseño nuevo, quien administra ve
+   *  el panel en lugar del Inicio de antes; `/hoy` lleva ahí (un enlace
+   *  guardado, «Volver», lo que pide `ir("inicio")`). Quien monta sigue en `/hoy`. */
+  const panelDeVentas = isAdmin && esPanelDeVentas(location.pathname, nuevo);
+  useEffect(() => {
+    const p = location.pathname.replace(/\/+$/, "") || "/";
+    if (nuevo && isAdmin && p === RUTA_HOY) navigate(RUTA_PANEL_DE_VENTAS + location.search, { replace: true });
+    else if (nuevo && !isAdmin && p === RUTA_PANEL_DE_VENTAS) navigate(RUTA_HOY, { replace: true });
+  }, [nuevo, isAdmin, location.pathname, location.search, navigate]);
   // El enlace del correo de montaje abre Montajes, sobre ese espacio.
   useEffect(() => {
     if (mountCode) navigate(RUTA_DE.montajes, { replace: true });
@@ -2293,6 +2302,7 @@ export default function Dashboard() {
             ) : comercial ? (
               <DashboardView
                 inicio={efectivo === "inicio"}
+                panel={panelDeVentas}
                 onIrAMontajes={(codigo) => {
                   // Desde una fila de Pendientes («Ir a Montajes»): esa fila,
                   // marcada (`resaltar`), como al volver de Pendientes.

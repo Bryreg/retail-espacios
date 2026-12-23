@@ -3,7 +3,7 @@ import { ChevronRight, Pencil, Plus } from "lucide-react";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { useAuthStore } from "../../store/authStore";
 import { useArmazon } from "../../store/armazonStore";
-import { llaveUltimaSede } from "../../estructura";
+import { llaveUltimaSede, rutaDeCon } from "../../estructura";
 import { useConfiguracionInicial, type PasoInicial } from "../Inicio/ConfiguracionInicial";
 import { RotuloSinPagar, useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
 import { tituloDeSeccion } from "../Supervisar/paraRevisar";
@@ -23,7 +23,7 @@ const igual = (a: string | null | undefined, b: string | null | undefined) =>
   !!a && !!b && a.trim().toUpperCase() === b.trim().toUpperCase();
 
 /** Dos cuentas que dicen lo mismo: no se vuelve a dibujar la página. */
-const firma = (c: CuentaDeSede) => JSON.stringify([c.estados, c.canonAlMes, c.vencen30, c.avisos.map((a) => [a.clave, a.grupo, a.codigo])]);
+const firma = (c: CuentaDeSede) => JSON.stringify([c.estados, c.canonAlMes, c.vencen30, c.avisos.map((a) => [a.clave, a.grupo, a.codigo]), c.panel ?? null]);
 
 export interface Entrar {
   /** Entra a la sede (la elige en el store) y va a `ruta`; `despues` corre ya
@@ -187,10 +187,12 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
   alContar: (c: CuentaDeSede) => void;
 }) {
   const [refFila, vista] = useYaSeVio<HTMLDivElement>();
-  const toca = cuenta ? teTocaATi(cuenta.avisos) : null;
+  const toca = cuenta ? teTocaATi(cuenta.avisos, cuenta.panel) : null;
   // Con algo de ventas que le toca, la sede abre en el Panel de ventas; si no,
-  // en Vender. Quien trabaja en la tienda no vende: siempre el Panel.
-  const ruta = !esAdmin || (toca && toca.ventas > 0) ? "/hoy" : "/contratos";
+  // en Vender. Quien trabaja en la tienda no vende: siempre el Panel. Para
+  // quien administra, el Panel de ventas es el de la etapa 5 A.
+  const alPanel = rutaDeCon("inicio", true, esAdmin);
+  const ruta = !esAdmin || (toca && toca.ventas > 0) ? alPanel : "/contratos";
   const ir = (r: string, despues?: () => void) => (e: React.MouseEvent) => { e.preventDefault(); entrar(sede, r, despues); };
   const abrirAviso = (a: AvisoDeLaSede) => (esDePlanogramas(a)
     ? ir("/montajes")
@@ -266,7 +268,20 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
         ) : (
           <>
             <ol className="dn-toca-lista">
-              {toca.primeros.map((a, i) => (
+              {toca.delPanel.map((x, i) => (
+                <li key={x.clave} data-aviso-sede="panel">
+                  <span className="dn-nro" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <div className="dn-toca-que">{x.nombre}</div>
+                    <div className="dn-toca-donde">En ventas: {x.frase.charAt(0).toLowerCase()}{x.frase.slice(1)}</div>
+                  </div>
+                  <a href={alPanel} className={"dn-btn dn-btn-chico" + (i === 0 ? " dn-btn-pri" : "")}
+                    onClick={ir(alPanel)} aria-label={`Revisar ${x.nombre}`}>
+                    Revisar
+                  </a>
+                </li>
+              ))}
+              {toca.primeros.map((a, j) => { const i = j + toca.delPanel.length; return (
                 <li key={a.clave} data-aviso-sede={a.seccion}>
                   <span className="dn-nro" aria-hidden="true">{i + 1}</span>
                   <div>
@@ -278,11 +293,11 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
                     Revisar
                   </a>
                 </li>
-              ))}
+              ); })}
             </ol>
             <div className="dn-ver">
               {toca.ventas > 0 && (
-                <a href="/hoy" className="dn-enlace" onClick={ir("/hoy", () => useArmazon.getState().abrirBandeja())} data-ver-ventas>
+                <a href={alPanel} className="dn-enlace" onClick={cuenta?.panel ? ir(alPanel) : ir("/hoy", () => useArmazon.getState().abrirBandeja())} data-ver-ventas>
                   {toca.ventas === 1 ? "Ver el de ventas" : `Ver los ${toca.ventas} de ventas`}
                 </a>
               )}

@@ -33,6 +33,12 @@ export const llaveUltimaSede = (cliente: string | null) => `recabra-ultima-sede:
 /** El Inicio de antes, dentro del Panel de ventas. */
 export const RUTA_HOY = "/hoy";
 
+/** El Panel de ventas (etapa 5 A, MAPA §3.1): para quien administra, con el
+ *  diseño nuevo, reemplaza al Inicio de antes (`/hoy` lleva acá). Es el mismo
+ *  módulo «inicio» —la misma pantalla comercial, las mismas cuentas—, dibujado
+ *  como el panel del dibujo. Quien monta sigue con Hoy e Indicadores. */
+export const RUTA_PANEL_DE_VENTAS = "/ventas/panel";
+
 const normal = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 
 /** ¿La dirección es «Tus sedes»? Sólo con el diseño nuevo. */
@@ -49,14 +55,22 @@ export function esTusSedes(pathname: string, nuevo: boolean): boolean {
  * «Tus sedes» (`esTusSedes`).
  */
 export function moduloDeRutaCon(pathname: string, nuevo: boolean): Modulo | null {
-  if (normal(pathname) === RUTA_HOY) return nuevo ? "inicio" : null;
+  const p = normal(pathname);
+  if (p === RUTA_HOY || p === RUTA_PANEL_DE_VENTAS) return nuevo ? "inicio" : null;
   return moduloDeRuta(pathname);
 }
 
+/** ¿La dirección es el Panel de ventas? Sólo con el diseño nuevo. */
+export function esPanelDeVentas(pathname: string, nuevo: boolean): boolean {
+  return nuevo && normal(pathname) === RUTA_PANEL_DE_VENTAS;
+}
+
 /** La dirección de un módulo, con el interruptor: encendido, el Inicio de
- *  antes vive en `/hoy` (la de `/` es «Tus sedes»). */
-export function rutaDeCon(m: Modulo, nuevo: boolean): string {
-  return nuevo && m === "inicio" ? RUTA_HOY : RUTA_DE[m];
+ *  antes vive en `/hoy` (la de `/` es «Tus sedes»), y para quien administra es
+ *  el Panel de ventas (etapa 5 A). */
+export function rutaDeCon(m: Modulo, nuevo: boolean, esAdmin = false): string {
+  if (nuevo && m === "inicio") return esAdmin ? RUTA_PANEL_DE_VENTAS : RUTA_HOY;
+  return RUTA_DE[m];
 }
 
 export type Pestana = "vender" | "panel-ventas" | "planogramas" | "panel-planogramas" | "disenar";
@@ -108,6 +122,20 @@ export const VISTAS_DE: Partial<Record<Pestana, readonly { modulo: Modulo; texto
     { modulo: "muebles", texto: "Mis muebles", para: "Los muebles de tu supermercado, con sus medidas: crearlos, editarlos y retirarlos" },
   ],
 };
+
+/** Las vistas de una pestaña para ese rol. Quien administra, con el Panel de
+ *  ventas (etapa 5 A), ve «Panel | Indicadores»: el Panel reemplaza a «Hoy».
+ *  Quien monta sigue con «Hoy | Indicadores». */
+export function vistasDe(p: Pestana | null, esAdmin: boolean): readonly { modulo: Modulo; texto: string; para: string; ruta?: string }[] | undefined {
+  if (!p) return undefined;
+  if (p === "panel-ventas" && esAdmin) {
+    return [
+      { modulo: "inicio", texto: "Panel", para: "Cómo van tus ventas: lo que te toca, lo que espera a otros, los contratos y el valor contratado", ruta: RUTA_PANEL_DE_VENTAS },
+      ...(VISTAS_DE["panel-ventas"] ?? []).filter((v) => v.modulo !== "inicio"),
+    ];
+  }
+  return VISTAS_DE[p];
+}
 
 /**
  * Cada entrada del menú lateral de hoy y adónde quedó con el diseño nuevo. Es

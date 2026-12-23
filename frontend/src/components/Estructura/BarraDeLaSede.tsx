@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { VISTAS_DE, pestanaDe, pestanasPara, rutaDeCon } from "../../estructura";
+import { pestanaDe, pestanasPara, rutaDeCon, vistasDe } from "../../estructura";
 import type { Modulo } from "../../modulos";
 import { fechaCorta } from "../../utils/propuesta";
 import { hoyEnColombia } from "../../utils/canon";
@@ -20,7 +20,9 @@ const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
  *
  * Las insignias cuentan «Te toca a ti»: lo de Pendientes de la sede, el de
  * ventas en el Panel de ventas y el de planogramas en el de planogramas (la
- * misma cuenta que la fila de la sede en «Tus sedes»).
+ * misma cuenta que la fila de la sede en «Tus sedes»). Desde la etapa 5 A,
+ * para quien administra, la de ventas es la columna «Te toca a ti» del panel:
+ * muebles, no avisos.
  *
  * Adentro de cada pestaña van, por ahora, las pantallas de hoy
  * (`estructura.ts`); las que tienen más de una (el Panel de ventas, Diseñar el
@@ -40,13 +42,14 @@ export default function BarraDeLaSede({ sede, modulo, esAdmin, alLado }: {
   const [cuenta, setCuenta] = useState<CuentaDeSede | null>(null);
   const alContar = useCallback((c: CuentaDeSede) => setCuenta((antes) => {
     if (antes && antes.sede === c.sede && antes.avisos.length === c.avisos.length
-      && antes.avisos.every((a, i) => a.clave === c.avisos[i].clave)) return antes;
+      && antes.avisos.every((a, i) => a.clave === c.avisos[i].clave)
+      && (antes.panel?.n ?? null) === (c.panel?.n ?? null)) return antes;
     return c;
   }), []);
-  const toca = cuenta && cuenta.sede === sede ? teTocaATi(cuenta.avisos) : null;
+  const toca = cuenta && cuenta.sede === sede ? teTocaATi(cuenta.avisos, cuenta.panel) : null;
   const actual = pestanaDe(modulo);
   const pestanas = pestanasPara(esAdmin);
-  const vistas = actual ? VISTAS_DE[actual] : undefined;
+  const vistas = vistasDe(actual, esAdmin);
   const insignia = (id: string) => (!toca ? 0 : id === "panel-ventas" ? toca.ventas : id === "panel-planogramas" ? toca.planogramas : 0);
 
   return (
@@ -73,7 +76,7 @@ export default function BarraDeLaSede({ sede, modulo, esAdmin, alLado }: {
                   {del.map((p) => {
                     const n = insignia(p.id);
                     return (
-                      <Link key={p.id} to={rutaDeCon(p.modulos[0], true)} className="dn-pestana"
+                      <Link key={p.id} to={rutaDeCon(p.modulos[0], true, esAdmin)} className="dn-pestana"
                         aria-current={actual === p.id ? "page" : undefined} data-pestana={p.id}>
                         {p.texto}
                         {n > 0 && <><span className="dn-cuenta" aria-hidden="true" data-insignia={p.id}>{n}</span><span className="sr-only">, {n} te {n === 1 ? "toca" : "tocan"} a ti</span></>}
@@ -91,7 +94,7 @@ export default function BarraDeLaSede({ sede, modulo, esAdmin, alLado }: {
               <div className="dn-vistas" role="group" aria-label="Vista" data-vistas-de-la-pestana>
                 {vistas.map((v) => (
                   <button key={v.modulo} type="button" aria-pressed={modulo === v.modulo} title={v.para}
-                    onClick={() => navigate(rutaDeCon(v.modulo, true))} data-vista={v.modulo}>
+                    onClick={() => navigate(v.ruta ?? rutaDeCon(v.modulo, true, esAdmin))} data-vista={v.modulo}>
                     {v.texto}
                   </button>
                 ))}

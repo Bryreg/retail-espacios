@@ -68,6 +68,13 @@ import { useDisenoNuevo } from "../store/disenoNuevo";
 import type { DatosDeVenderNuevo } from "../components/VenderNuevo/tipos";
 import { diaEnQueSeLibera } from "../components/VenderNuevo/libera";
 const VenderNuevo = lazy(() => import("../components/VenderNuevo/VenderNuevo"));
+// El Panel de ventas (etapa 5 A del rediseño): sólo con el diseño nuevo y para quien administra.
+const PanelDeVentas = lazy(() => import("../components/PanelDeVentas/PanelDeVentas"));
+import type { DatosDelPanel } from "../components/PanelDeVentas/PanelDeVentas";
+import { tablero as tableroDelPanel, type LineaDelPanel } from "../components/PanelDeVentas/ventas";
+import { ventasDeLaSede } from "../api/panelDeVentas";
+import { getContacts } from "../api/auth";
+import { nombreDelMes } from "../utils/cobroPorSede";
 import { claveDePrecio, diaCorto, fechaCorta, money, rangoCorto } from "../components/Contrato/Contrato";
 import type { ResumenContrato } from "../components/Contrato/Contrato";
 import Planometria, { textoDelAvisoDeMontaje } from "../components/Contrato/Planometria";
@@ -5271,8 +5278,11 @@ const ROTULO_DE_VOLVER: Record<VueltaDeVender, string> = {
   indicadores: "Volver a Indicadores",
 };
 
-export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo, inicio = false, onIrAMontajes, onIrAlInicio, soloLaCuenta = false, sedeFija, alContar }: {
+export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo, inicio = false, panel = false, onIrAMontajes, onIrAlInicio, soloLaCuenta = false, sedeFija, alContar }: {
   onDisenarPlano: () => void;
+  /** Con `inicio`: el Panel de ventas del diseño nuevo (etapa 5 A) en lugar
+   *  del Inicio de antes. Sólo quien administra; lo decide el armazón. */
+  panel?: boolean;
   /** «Tus sedes» del diseño nuevo (etapa 1): la cuenta de OTRA sede que la
    *  elegida, sin tocar la elegida. Sólo con `soloLaCuenta`: no dibuja nada, no
    *  manda la pastilla de Pendientes ni atiende lo que pide el armazón. */
@@ -5583,7 +5593,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  cajón, con «Dónde está». */
   /** Organización por rol (2026-11-24): el Inicio de quien administra es el
    *  plano de su sede, y la ficha también se abre al lado. */
-  const inicioConPlano = inicio && isAdmin;
+  // El Panel de ventas (etapa 5 A) no tiene plano: la ficha va en su cajón.
+  const inicioConPlano = inicio && isAdmin && !panel;
   const fichaEnPlano = ((enIndicadores && pestanaInd === "plano") || inicioConPlano) && !bandejaAbierta;
   /** La fila de «Para revisar» desde la que se abrió la ficha (su aviso): da
    *  «← Por vencer · 1 de 4» y ‹ ›. Se anota al tocar la fila
@@ -7318,7 +7329,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // este efecto vuelve a correr y la abre.
   const avisoLegalPuesto = useAuthStore((s) => s.pedirConsentimiento || !!s.pedirTerminos);
   useEffect(() => {
-    if (soloLaCuenta || !inicio || cuentasDeRevision.hoy === 0 || avisoLegalPuesto) return;
+    // En el Panel de ventas no: lo de hoy ya está en sus columnas.
+    if (soloLaCuenta || !inicio || panel || cuentasDeRevision.hoy === 0 || avisoLegalPuesto) return;
     const hoyIso = toISODate(new Date());
     const LLAVE = "recabra-pendientes-del-dia";
     try {
@@ -7326,7 +7338,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       window.localStorage.setItem(LLAVE, hoyIso);
     } catch { return; /* sin almacenamiento no se abre sola: mejor eso que abrirla siempre */ }
     useArmazon.getState().abrirBandeja("hoy");
-  }, [soloLaCuenta, inicio, cuentasDeRevision.hoy, avisoLegalPuesto]);
+  }, [soloLaCuenta, inicio, panel, cuentasDeRevision.hoy, avisoLegalPuesto]);
 
   /** La serie de canon por mes (`GET /dashboard/serie`, sólo administración):
    *  la curva de 12 meses y «Todas las sedes» de Indicadores, y el canon del
@@ -7360,6 +7372,132 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     return Math.round(total);
   }, [isAdmin, kpis.vigentes, cortesSinCargar.cobros]);
 
+  // ─── El Panel de ventas (etapa 5 A del rediseño) ────────────────────────
+  //
+  // Cada mueble vendido, con lo que esta pantalla ya cuenta: los contratos de
+  // la sede (`kpis.todas`), las reservas vivas, el montaje de cada contrato
+  // (`montajeDe`), lo que espera planometría o zona (`faltaPlanometria`), los
+  // cortes sin anotar y el último corte de lo que se cobra por ventas. No se
+  // cuenta nada de otra manera: el panel cambia la forma (`PanelDeVentas/ventas.ts`).
+  /** A qué venta pertenece cada contrato o reserva (`GET /api/ventas?sede=`). */
+  const [ventasIds, setVentasIds] = useState<Map<string, number>>(() => new Map());
+  useEffect(() => {
+    if (!panel || !isAdmin || soloLaCuenta) return;
+    let vivo = true;
+    ventasDeLaSede(sede).then((ls) => {
+      if (!vivo) return;
+      const m = new Map<string, number>();
+      for (const l of ls) {
+        if (l.lease_id !== null) m.set(`l${l.lease_id}`, l.venta_id);
+        if (l.reserva_id !== null) m.set(`r${l.reserva_id}`, l.venta_id);
+      }
+      setVentasIds(m);
+    }).catch(() => { if (vivo) setVentasIds(new Map()); });
+    return () => { vivo = false; };
+  }, [panel, isAdmin, soloLaCuenta, sede, estadoComercial]);
+  /** Quién recibe los avisos de montaje de la sede (la libreta de Configuración). */
+  const [quienMonta, setQuienMonta] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!panel || !isAdmin || soloLaCuenta) return;
+    let vivo = true;
+    setQuienMonta(null);
+    getContacts().then((b) => { if (vivo) setQuienMonta(b.by_sede[sede.trim().toUpperCase()]?.mercaderista ?? []); })
+      .catch(() => { if (vivo) setQuienMonta(null); });
+    return () => { vivo = false; };
+  }, [panel, isAdmin, soloLaCuenta, sede]);
+  /** El % de cada participación (el resumen de la distribución). */
+  const pctDeParticipacion = useMemo(() => {
+    const m = new Map<string, number>();
+    const pre = `${sede.trim().toUpperCase()}-`;
+    for (const c of revisionPc.resumen?.caras ?? []) {
+      for (const p of c.participaciones) {
+        const cod = p.codigo.toUpperCase();
+        m.set(cod.startsWith(pre) ? cod : pre + cod, Math.round(p.puntos_basicos) / 100);
+      }
+    }
+    return m;
+  }, [revisionPc.resumen, sede]);
+  const { lineasDelPanel, entradaDelPanel } = useMemo(() => {
+    const entradas = new Map<string, FaceEntry>();
+    if (!isAdmin) return { lineasDelPanel: null as LineaDelPanel[] | null, entradaDelPanel: entradas };
+    const hoyIso = hoyEnColombia();
+    const espera = new Map(faltaPlanometria.filas.map((f) => [f.lease_id, f]));
+    const porArmar = new Set(montaje.sinMontar.map((e) => claveDeFila(e)));
+    const corte = new Map<number, { mes: string; aviso: string }>();
+    for (const c of cortesSinCargar.pendientes) {
+      const k = `${c.lease_id}|${c.periodo_desde}`;
+      if (k in cortesSinCargar.cargados || corte.has(c.lease_id)) continue;
+      corte.set(c.lease_id, { mes: nombreDelMes(c.periodo_desde), aviso: `corte:${k}` });
+    }
+    const cobro = new Map(cortesSinCargar.cobros.map((c) => [c.lease_id, c]));
+    const bajo = new Set(kpis.belowReference.map((e) => claveDeFila(e)));
+    const cuando = (iso: string | null | undefined) => {
+      if (!iso) return null;
+      const t = Date.parse(/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso}Z`);
+      if (Number.isNaN(t)) return null;
+      const dia = new Date(t - 5 * 3_600_000).toISOString().slice(0, 10);
+      const hora = new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" }).format(t);
+      return dia === hoyIso ? `hoy a las ${hora}` : `el ${fechaCorta(dia)}`;
+    };
+    const lineas: LineaDelPanel[] = [];
+    for (const { entry: e, fase } of kpis.todas) {
+      if (e.reservaHasta || e.reservado) continue;
+      if (fase !== "vigente" && fase !== "pendiente" && fase !== "vencido") continue;
+      const leaseId = typeof e.leaseId === "number" ? e.leaseId : null;
+      const codigoCompleto = fullSpaceCode(e.fixture.sede || sede, e.code).toUpperCase();
+      const clave = claveDeFila(e);
+      entradas.set(clave, e);
+      const p = leaseId !== null ? espera.get(leaseId) : undefined;
+      const rep = fase === "vencido" ? undefined : montajeDe(e);
+      const c = leaseId !== null ? cobro.get(leaseId) : undefined;
+      let armado: LineaDelPanel["armado"] = { estado: "sin" };
+      if (fase !== "vencido") {
+        if (p?.falta_planometria) armado = { estado: "dibujo" };
+        else if (rep?.estado === "no_montado") {
+          armado = { estado: "nosepudo", montajeId: rep.id, motivo: rep.motivo ? MOTIVO_LABEL[rep.motivo as MountMotivo] : null, por: rep.reportado_por ?? null, en: cuando(rep.confirmado_en) };
+        } else if (rep && !rep.verificacion) {
+          armado = { estado: "foto", montajeId: rep.id, fotoId: rep.file_id ?? null, por: rep.reportado_por ?? null, en: cuando(rep.confirmado_en) };
+        } else if (rep && rep.verificacion?.resultado === "no_coincide") {
+          const en = rep.verificacion.en ? new Date(Date.parse(rep.verificacion.en) - 5 * 3_600_000).toISOString().slice(0, 10) : e.startDate;
+          armado = { estado: "otra", montajeId: rep.id, desde: en, motivo: rep.verificacion.nota ?? null };
+        } else if (rep) armado = { estado: "aprobado", montajeId: rep.id };
+        else if (!p && fase === "vigente" && porArmar.has(clave)) armado = { estado: "armar", desde: e.startDate };
+      }
+      const f = e.fixture;
+      const pct = e.parte && esParticipacion(e.parte) ? pctDeParticipacion.get(codigoCompleto) ?? null : null;
+      lineas.push({
+        clave, leaseId, reservaId: null, ventaId: leaseId !== null ? ventasIds.get(`l${leaseId}`) ?? null : null,
+        fixtureId: f.id, cara: e.face, nombre: codigoVisible(e), codigoCompleto,
+        tipo: tipoDelMueble(f, nombresPropios), proveedor: e.supplierName || "Sin proveedor", marca: e.brandCategory || "",
+        desde: e.startDate, hasta: e.endDate, apartado: false, caduca: null,
+        alMes: c ? alMesDelCobro(c) : enLaUnidad(e.negotiatedValue, e.startDate, e.endDate, "mes"),
+        porVentas: !!c, pct, esParticipacion: !!(e.parte && esParticipacion(e.parte)),
+        tarifa: null, bajoTarifa: bajo.has(clave),
+        armado, sinUbicar: !!p?.falta_distribucion, corte: leaseId !== null && fase !== "vencido" ? corte.get(leaseId) ?? null : null,
+        siguienteFirmado: !!e.siguienteFirmado, recordadoHoy: false,
+      });
+    }
+    for (const r of reservasSinConfirmar.vivas) {
+      const m = muebleDelEspacio(r.espacio);
+      lineas.push({
+        clave: `res:${r.id}`, leaseId: null, reservaId: r.id, ventaId: ventasIds.get(`r${r.id}`) ?? null,
+        fixtureId: m?.fixture.id ?? null, cara: m?.cara ?? "A", nombre: codigoDelEspacio(r.espacio), codigoCompleto: r.espacio.toUpperCase(),
+        tipo: m ? tipoDelMueble(m.fixture, nombresPropios) : "", proveedor: r.proveedor || "Sin proveedor", marca: r.marca || "",
+        desde: r.desde, hasta: r.hasta, apartado: true, caduca: r.caduca,
+        alMes: r.valor ? enLaUnidad(r.valor, r.desde, r.hasta, "mes") : 0, porVentas: false, pct: null, esParticipacion: false,
+        tarifa: null, bajoTarifa: false, armado: { estado: "sin" }, sinUbicar: false, corte: null, siguienteFirmado: false, recordadoHoy: false,
+      });
+    }
+    return { lineasDelPanel: lineas, entradaDelPanel: entradas };
+  }, [isAdmin, kpis, montaje.sinMontar, faltaPlanometria.filas, cortesSinCargar.pendientes, cortesSinCargar.cargados, cortesSinCargar.cobros,
+    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios]);
+  /** «Te toca a ti» de ventas, con la regla del panel: la insignia y «Tus sedes». */
+  const panelDeLaSede = useMemo(() => {
+    if (!lineasDelPanel) return null;
+    const t = tableroDelPanel(lineasDelPanel, hoyEnColombia(), "quien monta");
+    return { n: t.tu.length, primeros: t.tu.slice(0, 3).map((x) => ({ clave: x.linea.clave, nombre: x.linea.nombre, frase: x.frase })) };
+  }, [lineasDelPanel]);
+
   /** «Tus sedes» (diseño nuevo, `sedeFija`): lo que la fila de esta sede dice,
    *  con las cuentas de esta pantalla. Los estados son los de la clave del
    *  plano de Indicadores HOY (`filasSupervisar` y `reservadaEnElPlano`); la
@@ -7383,8 +7521,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     return {
       sede, estados: contarEstados(caras), canonAlMes: isAdmin ? canonDelMes : null,
       vencen30: kpis.expiring.length, avisos: ordenarAvisos(conCodigo),
+      // Con el diseño nuevo y para quien administra, «Te toca a ti» de ventas
+      // es la columna del Panel de ventas (etapa 5 A): muebles, no avisos.
+      panel: disenoNuevo && isAdmin ? panelDeLaSede : null,
     };
-  }, [sedeFija, alContar, fixtures, filasSupervisar, dispoDeCara, reservadaEnElPlano, avisos, sede, isAdmin, canonDelMes, kpis.expiring.length]);
+  }, [sedeFija, alContar, fixtures, filasSupervisar, dispoDeCara, reservadaEnElPlano, avisos, sede, isAdmin, canonDelMes, kpis.expiring.length, disenoNuevo, panelDeLaSede]);
   useEffect(() => {
     if (cuentaDeLaSede) alContar?.(cuentaDeLaSede);
   }, [cuentaDeLaSede, alContar]);
@@ -9211,6 +9352,62 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     };
   }
 
+  /** El Panel de ventas (etapa 5 A): lo que necesita, de esta misma pantalla.
+   *  Cada botón lleva a la pantalla de hoy que ya lo hace (Pendientes, la
+   *  ficha del espacio, Distribuir, Vender); lo nuevo del panel —aprobar,
+   *  pedir otra foto, «Recordarle», «Subir la foto tú»— lo hace el panel. */
+  function datosDelPanel(lineas: LineaDelPanel[]): DatosDelPanel {
+    const hoyIso = hoyEnColombia();
+    const fixtureDe = (l: LineaDelPanel) => (l.fixtureId ? fixtures.find((x) => x.id === l.fixtureId) ?? null : null);
+    const abrirAviso = (clave: string, g: GrupoDeRevision) => {
+      useArmazon.getState().abrirBandeja(g);
+      useArmazon.getState().pedirAviso(clave);
+    };
+    const porVentasHoy = cortesSinCargar.cobros.filter((c) => c.desde <= hoyIso && hoyIso <= c.hasta);
+    return {
+      sede, hoy: hoyIso, lineas,
+      cargando: !estadoComercial,
+      sinLeer: revisionSinLeer,
+      onReintentar: reintentarRevision,
+      quienMonta,
+      libres: { enteros: libresSet.size, enParte: enParteSet.size },
+      datosPorCorregir: avisos.filter((a) => grupoDelAviso(a.seccion, a.dias) === "corregir" && a.seccion !== "bajo_tarifa").length,
+      valor: {
+        contratado: canonDelMes ?? 0,
+        apartado: lineas.filter((l) => l.apartado).reduce((a, l) => a + l.alMes, 0),
+        libre: sinAlquilar.plata,
+        porVentas: porVentasHoy.map((c) => {
+          const u = ultimoCorte(c.cortes);
+          return { proveedor: c.proveedor ?? "Sin proveedor", nombre: codigoDelEspacio(c.espacio), corte: u ? { mes: mesDelCorte(u.periodo_hasta), monto: alMesDelCobro(c) } : null };
+        }),
+        bajo: kpis.belowReference.filter((e) => contractPhase(e) === "vigente").map((e) => ({ nombre: codigoVisible(e), alMes: e.alMes, tarifa: e.ref })),
+      },
+      acciones: {
+        abrirFicha: (l) => { const f = fixtureDe(l); if (f) revisar(f, l.cara); },
+        firmar: (l) => { if (l.reservaId !== null) abrirAviso(`res:${l.reservaId}`, grupoDelAviso("reservas", l.caduca ? daysUntil(l.caduca) : null)); },
+        renovar: (l) => { const e = entradaDelPanel.get(l.clave); if (e) renovar(e); },
+        subirDibujo: (l) => {
+          if (l.leaseId === null) return;
+          setPlanometriaAbierta(l.leaseId);
+          const fila = faltaPlanometria.filas.find((x) => x.lease_id === l.leaseId);
+          abrirAviso(`pl:${l.leaseId}`, grupoDelAviso("falta_planometria", fila?.dias_para_empezar ?? null));
+        },
+        resolver: (l) => abrirMontaje(l.codigoCompleto, false),
+        ubicar: (l) => { if (l.fixtureId) abrirEnDistribucion(l.fixtureId, l.cara); },
+        anotar: (l) => { if (l.corte) abrirAviso(l.corte.aviso, "hoy"); },
+        venderUnEspacio: () => setModo("vender"),
+        cargarPlanilla: () => setCargaAbierta(true),
+        verLibres: () => { setMapFilter("free"); setModo("vender"); },
+        verDatosPorCorregir: () => useArmazon.getState().abrirBandeja("corregir"),
+        // `setModo` le pide al armazón el módulo: Indicadores, en esa pestaña.
+        verTerminados: () => { setPestanaInd("historial"); setModo("supervisar"); },
+        verVencenEnElPlano: () => abrirPlanoDesde("expiring", "Vence en 30 días"),
+        elegirQuienRecibe: () => useArmazon.getState().abrirAjustes("avisos"),
+        recargarMontaje: () => setVueltaDeMontajes((n) => n + 1),
+      },
+    };
+  }
+
   // Después de TODOS los hooks (un `return` antes de uno rompe la pantalla):
   // la cuenta ya viajó al armazón en su efecto; no hay nada que dibujar.
   if (soloLaCuenta) return null;
@@ -9330,6 +9527,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
 
       {fixtures.length === 0 ? (
         <EmptyDashboard sede={sede} isAdmin={isAdmin} onDisenarPlano={onDisenarPlano} />
+      ) : inicio && panel && isAdmin && lineasDelPanel ? (
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }} data-area-del-panel>
+          <Suspense fallback={<Bajando que="el Panel de ventas" />}>
+            <PanelDeVentas datos={datosDelPanel(lineasDelPanel)} />
+          </Suspense>
+        </div>
       ) : inicio ? (
         <Inicio
           esAdmin={isAdmin}

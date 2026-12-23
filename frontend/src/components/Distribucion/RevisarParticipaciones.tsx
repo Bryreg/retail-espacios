@@ -65,14 +65,15 @@ function useResumen(params: ParametrosDeResumen, activo: boolean): { r: ResumenO
  */
 export function useRevisionDeParticipaciones({ sede, activo, muebles }: {
   sede: string; activo: boolean; muebles: readonly MuebleDelPlano[];
-}): { secciones: SeccionDeRevision[]; total: number } {
+}): { secciones: SeccionDeRevision[]; total: number; resumen: ResumenOut | null } {
   const { r } = useResumen({ sede }, activo);
   const estado = useFixtureStore((s) => s.estadoComercial);
   const secciones = useMemo(
     () => (r ? paraRevisarDeResumen(r, muebles, huerfanosDelEstado(estado, r)) : []),
     [r, muebles, estado],
   );
-  return { secciones, total: cuantasParaRevisar(secciones) };
+  // El resumen mismo (el % de cada participación): lo lee el Panel de ventas (etapa 5 A).
+  return { secciones, total: cuantasParaRevisar(secciones), resumen: r ?? null };
 }
 
 /** Lo que dice el botón de cada renglón: es el mismo camino —abrir la cara en
