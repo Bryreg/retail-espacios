@@ -1415,3 +1415,16 @@ Abajo, una línea: «¿Es de algo que te tocaba armar? Ábrelo en «Hoy» y toca
 - Sugerencias: de `ventas_del_erp` por producto, con el ID del ERP de cada producto del planograma. No cambia la base.
 
 `tools/ronda17.js` saca los 17 PNG a 1440 (`png/ronda17/`) y revisa, además de lo de siempre: que quien monta no vea plata, que lo que no avisa traiga «Deshacer», las cuentas de la pastilla (3, 2 al descartar, 7 libres al sacar de venta), que sin ERP no salga lo que lo necesita, que la propuesta no compare ocupa contra vende y que la sugerencia no se repita. `tools/comparar17.js` y `comparar17.py` arman `png/comparar/r17.png`: la ronda 16 contra la 17.
+
+## 20. Ronda 18: «Hecho hoy» muestra las 5 últimas (23 dic 2026, **para aprobar**)
+
+Pedido del dueño: un día con mucho trabajo dejaba «Hecho hoy» muy largo. El código está en `src/vistas11.js`.
+
+- **Cerrado** (como se abre el panel): las **5 últimas acciones** de hoy, la más nueva arriba. Al pie: «Las 5 últimas de 9.» y el enlace **«Ver todo (9)»**. Con 5 o menos no hay pie: sale todo, como antes.
+- **Abierto** (`?hecho=todo`): todo lo de hoy, en el mismo bloque y en el mismo orden. Al pie: «Todo lo de hoy: 9 acciones.» y **«Ver menos»**, que vuelve a las 5. El foco se queda en ese enlace, que cambia de texto; la página no salta.
+- **Las reglas no cambian:** «Deshacer» solo en lo que no avisa y durante 10 minutos; «No se deshace» en lo que manda un correo o borra un archivo; «Ya no se puede deshacer» pasados los 10 minutos; una venta firmada no lleva nada; lo tuyo dice «Tú · hora» y lo de otra persona empieza por su nombre.
+- Vale igual en el Panel de planogramas (el mismo bloque); en EJEMPLO no se nota, porque tiene una sola acción.
+
+**Datos del prototipo:** EJEMPLO tiene hoy 9 acciones en el Panel de ventas: 1 que se deshace (hace 3 minutos), 3 que no se deshacen, 4 a las que ya se les pasaron los 10 minutos y 1 venta firmada; 5 de la Dueña (ejemplo) y 4 de Andrés (ejemplo).
+
+`tools/ronda18.js` saca 4 PNG a 1440 (`png/ronda18/`: cerrado, abierto, abierto visto por Andrés y «Ver menos») y revisa cuántas filas salen, el pie, que el foco quede en el enlace, que «Deshacer» salga una sola vez y que estén las tres frases y quién lo hizo. `tools/comparar18.js` y `comparar18.py` arman `png/comparar/r18.png`: la ronda 17 contra la 18.

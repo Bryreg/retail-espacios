@@ -10,4 +10,6 @@ if [ -f ronda16.js ]; then node ronda16.js | tee ronda16.out | tail -2; fi
 if [ -f comparar16.js ]; then node comparar16.js antes > comparar16.out && node comparar16.js despues >> comparar16.out && python3 comparar16.py >> comparar16.out; fi
 if [ -f ronda17.js ]; then node ronda17.js | tee ronda17.out | tail -2; fi
 if [ -f comparar17.js ]; then node comparar17.js antes > comparar17.out && node comparar17.js despues >> comparar17.out && python3 comparar17.py >> comparar17.out; fi
+if [ -f ronda18.js ]; then node ronda18.js | tee ronda18.out | tail -2; fi
+if [ -f comparar18.js ]; then node comparar18.js antes > comparar18.out && node comparar18.js despues >> comparar18.out && python3 comparar18.py >> comparar18.out; fi
 echo FIN
