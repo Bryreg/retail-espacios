@@ -1350,3 +1350,68 @@ El código está en `src/vistas9.js` y los datos en `src/datos.js`. Hay dos par�
 - que el correo del proveedor no nombre a otro y que el de quien monta no lleve plata.
 
 `tools/comparar16.js` y `comparar16.py` arman `png/comparar/r16.png`: la ronda 15, sacada de git, contra la 16.
+
+## 19. Ronda 17: lo que la etapa 5 dejó afuera (23 dic 2026, **para aprobar**)
+
+El plan de la etapa 5 (`../etapa5-plan.md`, A.3 «Diferencias conocidas») dejó fuera tres cosas que la app de hoy no tiene: la pastilla de avisos de quien monta, «Rinde más que su espacio» y «Sugerencias de reparto». Esta ronda las dibuja contra lo que sí hay hoy en `main`. El código está en `src/vistas10.js` (y unas reglas al final de `src/app.css`). `?erp=0` sigue sirviendo para ver la sede sin el ERP.
+
+### 19.1 Lo que hay hoy en la app
+
+| Qué | Hoy en `main` |
+|---|---|
+| Avisos de quien monta | **Solo los de una tarea.** Quien monta reporta un montaje como «montado» (con foto) o «no se pudo» con motivo (`sin_material`, `sin_producto`, `espacio_ocupado`, `otro`; en planogramas, `MOTIVOS_DE_NO_MONTAJE`). No hay avisos sueltos ni tabla para guardarlos. «No coincide con la tienda» (`utils/noCoincide.ts`) es de quien administra, desde la ficha: «Registrar el contrato», «Sacarlo de venta», «Registrar que no se pudo». |
+| «Rinde más que su espacio» | **No existe.** Lo más parecido es «Preparar propuesta» de Indicadores › Mapa de oportunidades y Análisis (`FichaDeNegociacion.tsx`): para un espacio con algo libre, la disponibilidad, el precio de referencia a 3, 6 y 12 meses, «Con quién negociar» (quien ya está en la cara, su % del ingreso, quien renueva en 90 días, quien está en la otra cara) y una recomendación. No usa ventas. El Mapa de decisión no tiene capa de ventas. |
+| Ventas del ERP | `ventas_del_erp`: por sede, día, NIT del proveedor y producto, en pesos y unidades. **No dice en qué mueble se vendió.** Un proveedor sin NIT no cruza sus ventas. |
+| «Sugerencias de reparto» | **No existe.** Lo que sí hay: los productos de un planograma pueden llevar el ID del ERP («Con este número RECABRA cruza el producto con las ventas que manda tu ERP»). Con eso alcanza para sugerir sin cambiar la base. Falta el costo (margen) y las medidas (frentes), como ya decía §4.2. |
+
+### 19.2 Avisos de quien monta
+
+**Qué manda quien monta** (Avisar, `#monta/aviso`): ya no son dos pestañas sino «¿Qué quieres avisar?» con tres opciones:
+
+| Opción | Ruta | Le llega a quien administra en |
+|---|---|---|
+| «Un proveedor quiere un espacio»: el espacio, quién y una nota | `#monta/aviso?tipo=quiere` | La pastilla del Panel de ventas |
+| **«Algo pasa en un espacio libre»** (nueva): el espacio, «¿Qué pasa?» (Tiene producto de un proveedor · Está dañado o no se puede usar · Lo está usando la tienda), de quién es el producto, la nota y la foto | `#monta/aviso?tipo=puesto` | La pastilla del Panel de ventas |
+| «El plano no coincide con la tienda» (§7.10, sin cambios) | `#monta/aviso?tipo=plano` | «Datos por corregir» (§3.7) |
+
+Abajo, una línea: «¿Es de algo que te tocaba armar? Ábrelo en «Hoy» y toca «No se pudo»». Cada formulario trae «← Otro aviso». Enviado: «Le llegó a quien administra, en su Panel de ventas. En «Enviadas» ves qué pasó con tu aviso», con «Volver a Hoy» y «Ver mis avisos».
+
+**«Enviadas» trae «Tus avisos»** (los últimos 30 días), cada uno con lo que hizo quien administra: Por ver · Lo vio quien administra · Se la apartaron al proveedor · Se vendió: te llegará el armado · La sacaron de venta · Se registró su contrato. Sin precios ni datos de otro proveedor.
+
+**Dónde los ve quien administra:** solo en la pastilla «N avisos de quien monta · Ver» del Panel de ventas (con «i»). No cuentan en las columnas ni en el Inicio. **El Panel de planogramas no tiene pastilla de avisos:** todo lo de planogramas es de una cara («No se pudo» → «Resolver» en su tarjeta). Se quita de §5.1 la línea «si hubiera un aviso que no es de una cara».
+
+**El diálogo** (§3.1a, rehecho): una tarjeta por aviso, con la clase, quién y cuándo, lo que dice, la nota entre comillas, la foto si la hay y cómo está el espacio en RECABRA (quien administra sí ve la tarifa). Los botones:
+
+| Aviso | Botones |
+|---|---|
+| Un proveedor quiere un espacio | «Venderla» (`venta/2?e=K&p=…`) · «Ver en el plano» · «Descartar» |
+| Tiene producto de un proveedor | «Registrar su contrato» (`venta/2?e=K&p=…`) · «Descartar». Si no hay acuerdo, se le pide al proveedor que lo retire: RECABRA no le escribe |
+| Está dañado (o lo usa la tienda) | «Sacarla de venta» · «Descartar» |
+
+«Descartar» y «Sacarla de venta» **se deshacen** durante 10 minutos (no le avisan a nadie, regla de la ronda 16) y quedan en «Hecho hoy». Lo sacado de venta deja de contar como libre: la pastilla de libres, «Valor contratado» y «A quién ofrecerle espacio» bajan. Al vender o registrar el contrato, el aviso se cierra solo.
+
+### 19.3 «Rinde más que su espacio» → una razón de «A quién ofrecerle espacio»
+
+**La propuesta:** la tarjeta de la columna derecha del Panel de ventas se llama **«A quién ofrecerle espacio»** y trae al panel la Ficha de negociación de hoy (que el plan de la etapa 5 daba por perdida). Arriba: «8 espacios con algo libre: $ 3.485.000 al mes, a tarifa». Una fila por espacio, con quién conviene hablar y por qué (la misma regla de hoy: quien ya está en el mueble, quien lo tuvo, quien renueva pronto, quien está al lado), lo que vale a tarifa y «Preparar propuesta». Al pie, «Ver los 8 en Vender».
+
+- **Con el ERP**, la fila del proveedor al que le rinde lleva la etiqueta **«Rinde más que su espacio»**: «Desde que tiene su espacio vende 25 % más al día en la sede: $ 180.000 → $ 225.000, según tu ERP».
+- **Sin el ERP**, las filas salen igual (sin la etiqueta) y una línea dice «Con tu ERP conectado verías también a quién le rinde su espacio», con «Conectar el ERP».
+
+**La propuesta** (§3.4, `vender/negociacion/P`, ahora para cada fila): «Por qué a [proveedor]» (las razones, su % de lo que cobra la sede y la recomendación), «Sus ventas en la sede» (con ERP: antes y durante; si al proveedor le falta el NIT, «Poner su NIT»; sin ERP, «Conectar el ERP») y «El espacio que se le puede ofrecer», con el precio de referencia a 3, 6 y 12 meses, «Precio que fijas tú» y «Venderle…». «Ver la lámina» sale solo con ventas.
+
+**Lo que se quita del dibujo aprobado:** «Ocupa 40 % · Vende 75 %» de la cara y «Ventas por metro de anaquel». El ERP no dice en qué mueble se vendió cada producto, así que esas cifras no se pueden sacar de verdad.
+
+### 19.4 «Sugerencias de reparto»
+
+- **Una tarjeta del Panel de planogramas** (columna derecha), fuera de las columnas porque es opcional. Por cara: «3 de 4 productos cambian de tamaño. El que más, Jugo de naranja 1 L (ejemplo): de 20 % a 14,4 %», el periodo de ventas, «Revisar» (§4.2) y en «⋯», **«Ahora no»** (la esconde hasta el mes que viene; se deshace). Al pie: «Los productos escritos a mano no tienen ventas del ERP: en la sugerencia quedan con lo que tienen hoy».
+- **Cuándo sale** («i»): cuando las ventas de 13 semanas piden que algún producto cambie 1 punto o más.
+- **Ya no se cuelga de la tarjeta de la cara** («y 1 más»): salía dos veces. El «⋯» de la cara sigue trayendo «Sugerir el reparto».
+- **Sin el ERP:** la tarjeta dice «Con tu ERP conectado, RECABRA te sugiere cuánto espacio darle a cada producto según lo que vende» y «Conectar el ERP». En Planogramas, «Sugerir el reparto» queda desactivado: «Necesita las ventas de tu ERP: conéctalo en Configuración › Conexiones».
+
+### 19.5 Para programarlo
+
+- Avisos de quien monta: **hace falta guardar los avisos** (una tabla nueva, `avisos_de_quien_monta`; nunca columnas nuevas), con las reglas de B.3 del plan. Las rutas: una para mandarlo (quien monta, también por enlace), una para listarlos (administración) y una para resolverlos.
+- «A quién ofrecerle espacio» sin ERP sale de lo que ya calcula `FichaDeNegociacion` / `mapaDeDecision`. Con ERP, la venta por día antes y durante, por NIT.
+- Sugerencias: de `ventas_del_erp` por producto, con el ID del ERP de cada producto del planograma. No cambia la base.
+
+`tools/ronda17.js` saca los 17 PNG a 1440 (`png/ronda17/`) y revisa, además de lo de siempre: que quien monta no vea plata, que lo que no avisa traiga «Deshacer», las cuentas de la pastilla (3, 2 al descartar, 7 libres al sacar de venta), que sin ERP no salga lo que lo necesita, que la propuesta no compare ocupa contra vende y que la sugerencia no se repita. `tools/comparar17.js` y `comparar17.py` arman `png/comparar/r17.png`: la ronda 16 contra la 17.

@@ -80,6 +80,10 @@ Decisiones del dueño:
   **«$ 0 · todavía sin corte»**. «Vigentes hoy» suma lo mismo. Pantallas 12 a 15.
 - **Un apartado de varios muebles se firma junto**, con «¿Uno ya no va? Suéltalo antes desde la ficha». Pantalla 11.
 
+## Ronda 17 (para aprobar)
+
+Lo que la etapa 5 dejó afuera (`../etapa5-plan.md`, A.3): los avisos de quien monta, «Rinde más que su espacio» y «Sugerencias de reparto», dibujados contra lo que hay hoy en `main`. Pantallas en `png/ronda17/`, comparación con la ronda 16 en `png/comparar/r17.png` y el detalle en MAPA.md §19. Cambia algo aprobado: «Rinde más» pasa a ser una razón de «A quién ofrecerle espacio», y la propuesta ya no dice «ocupa 40 % · vende 75 %» (el ERP no sabe en qué mueble se vendió).
+
 ## Ronda 16 (aprobada por el dueño, 23 dic 2026)
 
 Aprobada entera, incluida la lista de acciones que pasan a «No se deshace» porque mandan correo (MAPA §18).

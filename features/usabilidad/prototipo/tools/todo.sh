@@ -8,4 +8,6 @@ python3 construir.py
 node revisar.js | tee revisar.out | tail -3
 if [ -f ronda16.js ]; then node ronda16.js | tee ronda16.out | tail -2; fi
 if [ -f comparar16.js ]; then node comparar16.js antes > comparar16.out && node comparar16.js despues >> comparar16.out && python3 comparar16.py >> comparar16.out; fi
+if [ -f ronda17.js ]; then node ronda17.js | tee ronda17.out | tail -2; fi
+if [ -f comparar17.js ]; then node comparar17.js antes > comparar17.out && node comparar17.js despues >> comparar17.out && python3 comparar17.py >> comparar17.out; fi
 echo FIN

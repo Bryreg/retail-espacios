@@ -4615,6 +4615,8 @@ document.addEventListener('click', ev => {
     if (acc === 'fuera') { a.est = 'fuera'; FUERA17.add(SD.id + a.k); conDeshacer('v', `Sacaste de venta la ${n}: no se ofrece en Vender hasta que la devuelvas`, () => { a.est = antes; FUERA17.delete(SD.id + a.k); }, () => ruta()); }
     return; }
 });
+/* Lo sacado de venta deja de contar como libre: en la pastilla, en «Valor contratado» y en «A quién ofrecerle espacio» */
+plataHoy = (o => function () { const r = o.apply(this, arguments), fuera = vendibles().filter(e => !libreDeVerdad(e) && estado(e.k).e === 'libre').reduce((a, e) => a + tarifa(e.k), 0); r.libre -= fuera; r.total -= fuera; return r; })(plataHoy);
 
 </script>
 <script>
