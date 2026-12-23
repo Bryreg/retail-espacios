@@ -52,7 +52,8 @@ export interface DatosDeVenderNuevo {
   rango: DateRange;
   setRango: (r: DateRange) => void;
   isAdmin: boolean;
-  plano: ReactNode;
+  /** El plano de Vender, con los rótulos del dibujo. `sinRotulos`: la miniatura. */
+  plano: (o: { presentar: boolean; sinRotulos?: boolean }) => ReactNode;
   linea: ReactNode;
   escalera: ReactNode;
   lectura: ReactNode;

@@ -135,7 +135,13 @@ prueba("el Vender nuevo se monta sólo con el interruptor y para quien administr
 prueba("el mismo plano en la hoja de hoy y en el Vender nuevo", () => {
   assert.equal((dv.match(/<IsoMap\s/g) ?? []).length >= 1, true);
   assert.match(dv, /: isoDeVender\}/);
-  assert.match(dv, /plano: isoDeVender,/);
+  // El Vender nuevo le agrega al MISMO elemento sus rótulos y formas; la hoja
+  // de hoy no los recibe.
+  assert.match(dv, /plano: \(\{ presentar, sinRotulos \}[^)]*\) => isoDeVender && cloneElement\(isoDeVender, \{/);
+  const hoja = dv.slice(dv.indexOf("const panelPlano = mapRange && ("), dv.indexOf("const escaleraDe ="));
+  assert.doesNotMatch(hoja, /rotuloDeVenta|puntosDe|reservada=/);
+  const iso = dv.slice(dv.indexOf("const isoDeVender = mapRange && ("), dv.indexOf("const panelPlano = mapRange && ("));
+  assert.doesNotMatch(iso, /rotuloDeVenta|puntosDe|reservada=/);
 });
 
 console.log("\nvender nuevo · el mismo motor");
@@ -169,7 +175,7 @@ prueba("firmar: primero se revisan TODOS los pedidos, después se guardan uno tr
 
 prueba("el apartado: 7 días, a la vista y editable, nunca más allá del contrato", () => {
   assert.match(pc, /const siete = sumarDias\(hoy, 7\);\s*estado\.setCaduca\(siete > hastaMin \? hastaMin : siete\);/);
-  assert.match(pc, /<input type="date"[^>]*value=\{apartando\} min=\{hoy\} max=\{hastaMin\}/);
+  assert.match(pc, /<CampoFecha chica etiqueta="Apartado hasta" valor=\{apartando\} min=\{hoy\} max=\{hastaMin\}/);
 });
 
 prueba("sin «Deshacer» en esta etapa", () => {
@@ -198,6 +204,22 @@ prueba("el 3D de cada proveedor lleva sólo sus muebles", () => {
 prueba("lo que el proveedor ve no compara con la tarifa ni nombra plata interna", () => {
   const visible = todo.replace(/^import .*$/gm, "");
   assert.ok(!/bajo (la )?tarifa|bajo la referencia|% (bajo|sobre)|canon/i.test(visible), "Vender compara con la tarifa o nombra el canon");
+});
+
+console.log("\nvender nuevo · las fechas en español");
+
+const F = await cargar("components/VenderNuevo/fechas.ts");
+prueba("«29 dic 2026» y no el formato del navegador; lo que se guarda sigue en ISO", () => {
+  const todoVN = [vn, pc, p1].join("\n");
+  assert.doesNotMatch(todoVN, /<input[^>]*type="date"/, "queda una casilla de fecha del navegador a la vista");
+  const cf = sinComentarios(leer("src", "components", "VenderNuevo", "CampoFecha.tsx"));
+  assert.match(cf, /type="date" tabIndex=\{-1\} aria-hidden="true"/, "el selector del navegador queda escondido");
+  if (F) {
+    assert.equal(F.fechaEnTexto("2026-12-29"), "29 dic 2026");
+    for (const t of ["29 dic 2026", "29 de diciembre de 2026", "29/12/2026", "2026-12-29", "29 Dic. 2026"]) assert.equal(F.fechaDeTexto(t), "2026-12-29", t);
+    assert.equal(F.fechaDeTexto("31 feb 2027"), null);
+    assert.equal(F.fechaDeTexto("12/29/2026"), null, "el orden de EE. UU. no se acepta");
+  }
 });
 
 console.log("\nvender nuevo · el sistema de diseño");

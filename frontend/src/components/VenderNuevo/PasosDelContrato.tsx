@@ -26,6 +26,7 @@ import { alMes, choqueDe, conPrecio, dia, meses, plata, plural } from "./util";
 import { CampoProveedor } from "../Contrato/CamposDelContrato";
 import { Avisos, carasDelVisorDe, Fila, QuePasaAhora } from "../Contrato/ModoVender";
 import ConfirmarEdicion from "../Contrato/ConfirmarEdicion";
+import { CampoFecha } from "./CampoFecha";
 import TerminarLaVenta from "../Contrato/TerminarLaVenta";
 import NotifyPreview from "../NotifyPreview";
 import type { CaraDelVisor } from "../Contrato/VisorDeVenta";
@@ -243,7 +244,7 @@ export function PasosDelContrato({
     };
     cuerpo = (
       <>
-        <Inerte className="vn-previa">{datos.plano}</Inerte>
+        <Inerte className="vn-previa">{datos.plano({ presentar })}</Inerte>
         {grupos.length > 1 ? (
           <>
             <p className="vn-semi">Cada proveedor ve solo lo suyo:</p>
@@ -336,12 +337,11 @@ export function PasosDelContrato({
             <h2 className="vn-chico vn-semi">Qué pasa al cerrar</h2>
             <ul className="vn-puntos vn-chico">
               <li>
-                <label className="vn-caduca">
+                <span className="vn-caduca">
                   Si lo apartas y no se firma, queda apartado hasta el{" "}
-                  <input type="date" className="vn-entrada vn-entrada-chica" value={apartando} min={hoy} max={hastaMin}
-                    onChange={(e) => estado.setCaduca(e.target.value)} aria-label="Apartado hasta" />
+                  <CampoFecha chica etiqueta="Apartado hasta" valor={apartando} min={hoy} max={hastaMin} onCambio={estado.setCaduca} />
                   {" "}y después se libera solo.
-                </label>
+                </span>
                 {faltaReserva && <span className="vn-txt-error"> {faltaReserva}</span>}
               </li>
               <li>Queda en el plano y entra al Panel de ventas.</li>
@@ -454,7 +454,7 @@ export function PasosDelContrato({
         </section>
         <aside className="vn-tarjeta vn-mini" aria-labelledby="vn-mini-tit">
           <h2 id="vn-mini-tit" className="vn-chico vn-semi">Dónde quedan</h2>
-          {paso !== 3 && <Inerte className="vn-mini-plano">{datos.plano}</Inerte>}
+          {paso !== 3 && <Inerte className="vn-mini-plano">{datos.plano({ presentar, sinRotulos: true })}</Inerte>}
           <p className="vn-chico">{codigos.length ? `${plural(codigos.length, "mueble", "muebles")}: ${codigos.join(", ")}` : "Sin muebles todavía."}</p>
           {!edita && !presentar && paso !== 5 && (
             <button type="button" className="vn-enlace" onClick={() => onIrAPaso(1)}>Cambiar los muebles o las fechas</button>
@@ -499,14 +499,14 @@ function FechasComunes({ edita, arranco, desde, hasta, onFechas, onCambiar, vari
       </div>
       {edita && abiertas && (
         <div className="vn-rejilla-2">
-          <label className="vn-campo"><span className="vn-rot">Desde</span>
-            <input className="vn-entrada" type="date" value={desde} disabled={arranco}
-              onChange={(e) => e.target.value && onFechas(e.target.value, hasta)} aria-describedby={arranco ? "vn-arranco" : undefined} />
+          <div className="vn-campo"><span className="vn-rot" aria-hidden="true">Desde</span>
+            <CampoFecha etiqueta="Desde" valor={desde} disabled={arranco} onCambio={(d) => onFechas(d, hasta)}
+              describedBy={arranco ? "vn-arranco" : undefined} />
             {arranco && <span className="vn-chico" id="vn-arranco" data-desde-bloqueado>Ya arrancó: el «Desde» no se mueve.</span>}
-          </label>
-          <label className="vn-campo"><span className="vn-rot">Hasta</span>
-            <input className="vn-entrada" type="date" value={hasta} min={desde} onChange={(e) => e.target.value && onFechas(desde, e.target.value)} />
-          </label>
+          </div>
+          <div className="vn-campo"><span className="vn-rot" aria-hidden="true">Hasta</span>
+            <CampoFecha etiqueta="Hasta" valor={hasta} min={desde} onCambio={(h) => onFechas(desde, h)} />
+          </div>
         </div>
       )}
     </>
@@ -748,12 +748,12 @@ function FilaDeMueble({ f, estado, abierta, onAbrir, valor, datos, edita, sePued
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onAbrir(false); } }}>
           {!edita && (
             <div className="vn-rejilla-2">
-              <label className="vn-campo"><span className="vn-rot">Desde</span>
-                <input className="vn-entrada" type="date" value={b.desde} onChange={(e) => setB({ ...b, desde: e.target.value })}
-                  aria-describedby={ch ? `${idEd}-ch` : undefined} /></label>
-              <label className="vn-campo"><span className="vn-rot">Hasta</span>
-                <input className="vn-entrada" type="date" value={b.hasta} min={b.desde} onChange={(e) => setB({ ...b, hasta: e.target.value })}
-                  aria-describedby={ch ? `${idEd}-ch` : undefined} /></label>
+              <div className="vn-campo"><span className="vn-rot" aria-hidden="true">Desde</span>
+                <CampoFecha etiqueta="Desde" valor={b.desde} onCambio={(d) => setB((x) => ({ ...x, desde: d }))}
+                  describedBy={ch ? `${idEd}-ch` : undefined} /></div>
+              <div className="vn-campo"><span className="vn-rot" aria-hidden="true">Hasta</span>
+                <CampoFecha etiqueta="Hasta" valor={b.hasta} min={b.desde} onCambio={(h) => setB((x) => ({ ...x, hasta: h }))}
+                  describedBy={ch ? `${idEd}-ch` : undefined} /></div>
               <div className="vn-campo"><span className="vn-rot">Proveedor de este mueble</span>
                 <CampoProveedor valor={b.proveedor} onCambio={(v) => setB({ ...b, proveedor: v })} /></div>
               <label className="vn-campo"><span className="vn-rot">Marca (opcional)</span>

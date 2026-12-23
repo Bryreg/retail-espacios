@@ -106,7 +106,7 @@ test("tres muebles a dos proveedores, uno con fechas propias: un pedido por cada
   await ed.getByLabel("Proveedor", { exact: true }).fill("Galletas La Abuela (ejemplo)");
   await ed.getByLabel("Marca (opcional)").fill("Avena Real (ejemplo)");
   const hasta = isoDentroDe(45);
-  await ed.getByLabel("Hasta").fill(hasta);
+  await ed.getByRole("textbox", { name: "Hasta" }).fill(hasta);
   await ed.getByRole("button", { name: "Listo" }).click();
   await expect(page.locator(".vn-fm-lista")).toContainText("Galletas La Abuela (ejemplo)");
   await continuar(page);
@@ -133,9 +133,13 @@ test("apartar sin firmar: 7 días a la vista, se puede cambiar, y queda una rese
   await proveedor(page).fill("Café de Origen (ejemplo)");
   await precio(page, "450000");
   await page.getByRole("button", { name: "Cerrar sin mostrar" }).click();
-  const caduca = page.getByLabel("Apartado hasta");
-  await expect(caduca).toHaveValue(isoDentroDe(7));
-  await caduca.fill(isoDentroDe(5));
+  const caduca = page.getByRole("textbox", { name: "Apartado hasta" });
+  // En español («29 dic 2026»), no en el formato del navegador.
+  const enTexto = (iso: string) => { const [a, m, d] = iso.split("-").map(Number); return `${d} ${["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][m - 1]} ${a}`; };
+  await expect(caduca).toHaveValue(enTexto(isoDentroDe(7)));
+  await caduca.fill(enTexto(isoDentroDe(5)));
+  await caduca.press("Tab");
+  await expect(caduca).toHaveValue(enTexto(isoDentroDe(5)));
   await page.locator("[data-apartar]").click();
   await expect(page.locator("[data-guardado]")).toContainText("Listo: apartaste GON-02·B");
   await expect(page.locator("[data-reserva-sin-avisos]")).toBeVisible();

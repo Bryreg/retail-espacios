@@ -2317,13 +2317,33 @@ mercaderista), `/contratos` es la hoja de siempre: `ModoVender` no cambió de co
   en «Más» y en Ctrl K; las tarifas, en Configuración.
 - **Sin «Deshacer»** en esta etapa (el dibujo lo tiene; necesita el contrato de varios muebles).
 
+**El plano del paso 1 (arreglo antes del PR, 2026-12-23).** El MISMO `IsoMap` de la hoja recibe, sólo
+en el Vender nuevo (`cloneElement` de `isoDeVender`), tres propiedades opcionales: `reservada` (lo apartado
+en azul con borde de guiones, distinto de lo vendido), `puntosDe` (lo libre sólo una parte de las fechas,
+verde con puntos, no en el naranja de lo vendido en parte) y `rotuloDeVenta` (`rotulosDeVenta` en
+`DashboardView`): cada mueble del tipo elegido —y lo elegido— lleva su rótulo sobre una tarjeta blanca, con
+el estado en sus fechas, su signo y su color: «● Libre en tus fechas», «△ Libre hasta el 9 ene 2027» /
+«△ Libre desde el 20 dic 2026», «■ Se libera el 1 jul 2027», «◌ Apartado hasta el 17 dic 2026», «◐ 1 de 3
+puertas vendida», «✓ Elegido». Presentando no se rotula lo vendido ni lo apartado. La miniatura de «Dónde
+quedan» va sin rótulos. La clave dice Libre · Libre solo una parte · Vendido · Apartado · Vendido en parte ·
+Elegido (presentando, sólo Libre, Libre solo una parte y Elegido). Sin esas propiedades el plano es el de
+siempre: la hoja de hoy no las recibe (`probar-vender-nuevo` lo vigila). Los rótulos siguen el acomodo de
+siempre (no se enciman: el que no entra cede y vuelve al acercar) y el plano sigue girando y acercándose.
+
+**Las fechas en español.** Todas las casillas de fecha del Vender nuevo (el lápiz, «Otras fechas», el
+apartado y las fechas al editar) son `CampoFecha`: un texto «29 dic 2026» que acepta «29 dic 2026»,
+«29/12/2026» o «2026-12-29», sube o baja un día con las flechas y abre el calendario del navegador con su
+botón. Lo que se guarda sigue en ISO (`fechas.ts`, probado).
+
 **Lo que no es como en el dibujo:**
+- Los rótulos llevan el código del mueble («PUN-07»), no su nombre («Punta 7»): los muebles de la base se
+  llaman por su código. No llevan línea de guía ni borde; la tarjeta es blanca sobre el plano.
+- «Entrada» y «Cajas» no salen: no están en los datos del plano (no hay un mueble o una zona que diga dónde
+  está la entrada); no se inventan.
+- Al elegir un tipo, el resto del plano se atenúa (es el resaltado de hoy); el dibujo no lo atenúa.
 - El paso 3 muestra el plano de la sede (no una foto del 3D) encima de los botones «Mostrar a…».
-- El plano de Vender pinta lo apartado como vendido y su clave dice «Disponible en parte» y «En el
-  contrato» (la de hoy), no «Libre solo una parte», «Apartado» y «Elegido».
 - La fecha del apartado dice «queda apartado hasta el …», el último día que se sostiene (la regla del
   servidor), en vez de «se libera el …».
-- Las casillas de fecha las dibuja el navegador en su idioma.
 
 **Pruebas:** `npm run probar:vender-nuevo` (los pedidos, el texto del corte, cuándo se libera, que
 apagado no cambia nada, el mismo motor, lo que esconde presentar, el sistema de diseño) y

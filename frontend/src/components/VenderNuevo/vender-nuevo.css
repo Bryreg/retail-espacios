@@ -70,6 +70,18 @@
 }
 textarea.vn-entrada { min-height: 80px; resize: vertical; }
 .vn-entrada-chica { width: auto; min-height: 32px; padding: 4px 8px; display: inline-block; }
+/* La fecha en español (`CampoFecha`): el texto y el botón del calendario. */
+.vn-fecha { position: relative; display: flex; align-items: center; min-width: 0; }
+.vn-fecha .vn-entrada { padding-right: 44px; }
+.vn-fecha.chica { display: inline-flex; vertical-align: middle; width: 168px; }
+.vn-fecha.chica .vn-entrada { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+.vn-fecha-cal {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
+  width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--vn-c2); cursor: pointer;
+}
+.vn-fecha-cal:hover:not(:disabled) { background: var(--vn-sup-2); color: var(--vn-tinta); }
+.vn-fecha-nativo { position: absolute; right: 4px; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.vn-fecha-error { position: absolute; top: 100%; left: 0; font-size: 12px; line-height: 16px; color: var(--ocupado-txt, #B42318); white-space: nowrap; }
 .vn-unidad { display: flex; align-items: center; gap: 8px; }
 .vn-unidad > span { color: var(--vn-c2); }
 .vn .entrada.con-ico { min-height: 40px; }
@@ -155,9 +167,25 @@ textarea.vn-entrada { min-height: 80px; resize: vertical; }
 .vn-clave { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: flex-end; font-size: 13px; color: var(--vn-c2); }
 .vn-clave li { display: inline-flex; align-items: center; gap: 8px; }
 .vn-clave i { width: 12px; height: 12px; border-radius: 2px; flex: none; }
-.vn-clave i[data-estado="libre"] { background: var(--libre); }
+.vn-clave { justify-content: flex-start; }
+.vn-clave i { width: 16px; height: 12px; }
+.vn-clave i[data-estado="libre"] { background: var(--libre-suave); border: 1px solid var(--libre); }
+.vn-clave i[data-estado="fechas"] { background-color: var(--libre-suave); background-image: radial-gradient(var(--libre) 1px, transparent 1.4px); background-size: 4px 4px; border: 1px solid var(--libre); }
+.vn-clave i[data-estado="vendido"] { background: var(--ocupado); background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0 2px, transparent 2px 5px); }
+.vn-clave i[data-estado="apartado"] { background: var(--reservado-suave); border: 2px dashed var(--reservado); }
 .vn-clave i[data-estado="parte"] { background: linear-gradient(90deg, var(--entra) 50%, var(--entra-suave) 50%); border: 1px solid var(--entra); }
-.vn-clave i[data-estado="elegido"] { background: var(--vn-tinta); }
+.vn-clave i[data-estado="elegido"] { background: var(--surface); border: 2px solid var(--vn-tinta); }
+
+/* Los rótulos del plano (ronda 14): una tarjeta blanca con el nombre y, debajo,
+   el estado en sus fechas con su signo y su color. Sólo los lleva el plano del
+   Vender nuevo (`rotuloDeVenta`): los de la hoja de hoy no cambian. */
+.vn .p-cod[data-forma] { stroke: none; font-family: var(--f-text); font-weight: 600; fill: var(--vn-tinta); }
+.vn .p-cod[data-forma] .p-fec { font-weight: 500; }
+.vn .p-cod[data-forma="libre"] .p-fec, .vn .p-cod[data-forma="fechas"] .p-fec { fill: var(--libre-txt, #047857); }
+.vn .p-cod[data-forma="vendido"] .p-fec { fill: var(--ocupado-txt, #B42318); }
+.vn .p-cod[data-forma="apartado"] .p-fec { fill: var(--reservado, #1D6FD8); }
+.vn .p-cod[data-forma="parte"] .p-fec { fill: var(--entra-txt, #9A4A0F); }
+.vn .p-cod[data-forma="elegido"] .p-fec { fill: var(--vn-tinta); }
 .vn-alerta {
   display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 8px;
   background: var(--vn-sup-2); border: 1px solid var(--vn-borde);
@@ -320,12 +348,14 @@ html[data-presentando] [data-sede-sin-pagar] { display: none !important; }
   .vn-btn-chico, .vn-btn-solo { min-height: 48px; }
   .vn-btn-solo { width: 48px; }
   .vn-quitar { width: 48px; height: 48px; }
+  .vn-fecha-cal { width: 40px; height: 40px; right: 0; }
   .vn-enlace, .vn-paso-enlace { min-height: 44px; }
   .vn-solo-movil { display: inline-flex; }
   .vn-solo-ancho { display: none; }
   .vn-plano-herr { flex-wrap: wrap; }
   .vn-plano-herr .vn-chips { flex-basis: 100%; }
   .vn-plano-caja:not(.abierto), .vn-plano-pie:not(.abierto) { display: none; }
+  .vn-plano-caja { height: 380px; }
   .vn-codigos { grid-template-columns: minmax(0, 1fr); }
   .vn-franja { margin-bottom: 16px; }
   .vn-rejilla-2, .vn-valor-fila { grid-template-columns: minmax(0, 1fr); }
@@ -349,3 +379,10 @@ html[data-presentando] [data-sede-sin-pagar] { display: none !important; }
   .vn-gira { animation: none; }
   .vn-plegado > summary svg, .vn-conmutador i::after { transition: none; }
 }
+
+/* Al elegir un tipo el plano apaga lo demás, pero los rótulos del dibujo (los
+   de ese tipo y lo elegido) quedan a la vista. */
+.vn .iso-escena[data-foco="1"] .rotulos .p-cod[data-forma] { opacity: 1; }
+/* El dibujo no apaga la sala al elegir un tipo: lo atenúa, y lo elegido queda entero. */
+.vn .iso-escena[data-foco="1"] > * { opacity: 0.5; }
+.vn .iso-escena[data-foco="1"] > .mk, .vn .iso-escena[data-foco="1"] > .pz[data-sel="1"], .vn .iso-escena[data-foco="1"] > .rotulos { opacity: 1; }

@@ -18,6 +18,7 @@ import { meses as cuantosMeses, sumarDias, sumarMeses } from "../../utils/meses"
 import { codigoVisibleDe, divisionDe } from "../../utils/partes";
 import { isDoubleGondola } from "../../types/fixtures";
 import { hoyEnColombia } from "../../utils/canon";
+import { CampoFecha } from "./CampoFecha";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -173,17 +174,18 @@ export function PasoQueYCuando({
             <MapIcon {...ICONO} />{verPlano ? "Ocultar el plano" : "Ver el plano"}
           </button>
           <div className={`vn-plano-caja${verPlano ? " abierto" : ""}`}>
-            {vista === "linea" && !presentar ? datos.linea : datos.plano}
+            {vista === "linea" && !presentar ? datos.linea : datos.plano({ presentar })}
           </div>
           <div className={`vn-plano-pie${verPlano ? " abierto" : ""}`}>
-            {/* Presentando, la clave dice sólo lo que se ofrece (sin cuántos hay vendidos). */}
-            {presentar ? (
-              <ul className="vn-clave" aria-label="Clave del plano">
-                <li><i data-estado="libre" aria-hidden="true" />Libre</li>
-                <li><i data-estado="parte" aria-hidden="true" />Libre una parte</li>
-                <li><i data-estado="elegido" aria-hidden="true" />En tu venta</li>
-              </ul>
-            ) : datos.leyenda}
+            {/* La clave del dibujo (ronda 14). Presentando, sólo lo que se ofrece. */}
+            <ul className="vn-clave" aria-label="Clave del plano">
+              <li><i data-estado="libre" aria-hidden="true" />Libre</li>
+              <li><i data-estado="fechas" aria-hidden="true" />Libre solo una parte</li>
+              {!presentar && <li><i data-estado="vendido" aria-hidden="true" />Vendido</li>}
+              {!presentar && <li><i data-estado="apartado" aria-hidden="true" />Apartado</li>}
+              {!presentar && <li><i data-estado="parte" aria-hidden="true" />Vendido en parte</li>}
+              <li><i data-estado="elegido" aria-hidden="true" />Elegido</li>
+            </ul>
           </div>
         </section>
 
@@ -348,12 +350,12 @@ export function FranjaDeFechas({ desde, hasta, onFechas }: { desde: string; hast
       </button>
       {otras && (
         <div className="vn-ff-otras">
-          <label className="vn-campo"><span>Desde</span>
-            <input className="vn-entrada" type="date" value={desde} onChange={(e) => { if (e.target.value) onFechas(e.target.value, e.target.value > hasta ? e.target.value : hasta); }} />
-          </label>
-          <label className="vn-campo"><span>Hasta</span>
-            <input className="vn-entrada" type="date" value={hasta} min={desde} onChange={(e) => { if (e.target.value) onFechas(desde, e.target.value); }} />
-          </label>
+          <div className="vn-campo"><span className="vn-rot" aria-hidden="true">Desde</span>
+            <CampoFecha etiqueta="Desde" valor={desde} onCambio={(d) => onFechas(d, d > hasta ? d : hasta)} />
+          </div>
+          <div className="vn-campo"><span className="vn-rot" aria-hidden="true">Hasta</span>
+            <CampoFecha etiqueta="Hasta" valor={hasta} min={desde} onCambio={(h) => onFechas(desde, h)} />
+          </div>
         </div>
       )}
     </section>
