@@ -59,6 +59,27 @@ Los textos legales, los precios y los datos bancarios **no se inventaron**: dond
 - **«Presentar al proveedor»:** lo vendido a otros queda en el plano **apagado y sin nombres**, como está dibujado.
 - **Queda fuera:** C-10, metas por sede y «Quién paga».
 
+## Ronda 15 aprobada (23 dic 2026)
+
+Lo que faltaba dibujar para el contrato con varios muebles (la etapa 4). Las pantallas están en `png/ronda15/`
+(`antes-y-despues.png` compara cada cosa con la ronda 14) y MAPA.md §17 dice dónde quedó cada una.
+
+Decisiones del dueño:
+
+- **No hay «Deshacer»; hay «Terminar contrato».** El botón está en la barra de la ficha. Con varios muebles es un menú:
+  «Solo la …», «El contrato con [proveedor]» o «Toda la venta». El diálogo dice «No se deshace». Ni «Venta lista»
+  ni «Hecho hoy» ofrecen deshacer una venta ni un contrato terminado. Pantallas 01 a 04, 07 a 10.
+- **Los correos de una venta salen enseguida**, como hoy.
+- **Al terminar se avisa por correo:**
+  - al proveedor, siempre, solo con lo suyo y sin el motivo;
+  - a quien monta, sin precios: **«Retira la exhibición»** si ya estaba armado, «Ya no tienes que armarla» si se le
+    mandó y no lo armó, y nada si todavía no le había llegado el armado.
+
+  Pantallas 05 a 07.
+- **Un contrato por % de las ventas suma en «Valor contratado» lo del último corte**, y si todavía no tiene corte,
+  **«$ 0 · todavía sin corte»**. «Vigentes hoy» suma lo mismo. Pantallas 12 a 15.
+- **Un apartado de varios muebles se firma junto**, con «¿Uno ya no va? Suéltalo antes desde la ficha». Pantalla 11.
+
 ## Actual frente a nuevo
 
 Está en `../diagramas/`:

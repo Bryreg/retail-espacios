@@ -295,9 +295,8 @@ La lista completa (26 acciones y sus sinónimos) está en `src/vistas6.js › AC
 | `d=fecha` | Fija desde cuándo |
 | `parte=N` | Vende el N % de la cara |
 | `solo=1` | Solo lo libre |
-| `ap=ID` | Firma un apartado que ya existe |
+| `ap=ID` | Firma un apartado que ya existe; si el apartado tiene varios muebles del mismo proveedor, se firman juntos (ronda 15) |
 | `falta=1` | Muestra el error de proveedor |
-| `deshacer=1` | Deshace la venta recién hecha |
 | `demo=1\|4\|8` | Ejemplos del prototipo |
 
 #### Paso 1, `venta/1`: «Qué y cuándo»
@@ -407,7 +406,7 @@ La lista completa (26 acciones y sus sinónimos) está en `src/vistas6.js › AC
 **Qué se puede hacer:**
 
 - Leer «Listo: vendiste / apartaste …», con los datos.
-- **«Deshacer»** (durante 10 minutos) lleva a `venta/4?deshacer=1`. También queda en el aviso y en «Hecho hoy».
+- **Sin «Deshacer»** (decisión del dueño, ronda 15): una línea dice qué correo salió («Ya le enviamos el resumen a …»; en la sede de ejemplo, que no salió ninguno) y «Si algo quedó mal, ábrelo en su ficha: ahí lo editas o lo terminas».
 - Seguir con «Qué sigue»: «Subir el dibujo» del armado.
 
 **Lleva a:**
@@ -536,7 +535,7 @@ Puede salir de dos formas:
   | «Ubicarla en la cara» **[I-9]** | Una participación sin ubicar | La ficha, `/panel/contrato/ID?ver=cara` |
   | «Anotar las ventas» **[I-3]** | Un contrato por % sin el corte del mes | Diálogo §3.2b |
 
-  **Menú «⋯» de cada tarjeta [I-4, I-5]** (en las tres columnas): «Ver la ficha»; según el caso, «Darle 7 días más» y «Soltarlo ya» (apartado), «Renovar» y «Ofrecérsela a otro» (vence en 30 días), «Ver el armado», «Recordarle a Marta», «Anotar las ventas», «Ver los cortes», «Dónde va en la cara»; y «Editar el contrato», «Reenviar el contrato» y «Cancelar…».
+  **Menú «⋯» de cada tarjeta [I-4, I-5]** (en las tres columnas): «Ver la ficha»; según el caso, «Darle 7 días más» y «Soltarlo ya» (apartado), «Renovar» y «Ofrecérsela a otro» (vence en 30 días), «Ver el armado», «Recordarle a Marta», «Anotar las ventas», «Ver los cortes», «Dónde va en la cara»; y «Editar el contrato», «Reenviar el contrato» y «Terminar el contrato…» (ronda 15; en un apartado sigue «Cancelar el apartado…»).
 
   **«Esperando a otros»** (hasta 4; «Ver en la tabla»): «Marta manda otra foto», «Lo arma Marta», «Empieza el …». Algunas tarjetas traen «Recordarle a Marta (ejemplo)»: queda en «Hecho hoy», con aviso y «Deshacer».
 
@@ -559,7 +558,7 @@ Puede salir de dos formas:
     - cargando (`simular=cargando`): «Cargando contratos…»;
     - error (`simular=error`): «No se pudieron cargar los contratos», con «Reintentar»;
     - vacío: «Ningún contrato coincide», con «Quitar los filtros».
-- **«Hecho hoy»:** lo resuelto hoy, con «Deshacer» durante 10 minutos. Lo de antes dice «Ya no se puede deshacer».
+- **«Hecho hoy»:** lo resuelto hoy, con «Deshacer» durante 10 minutos. Lo de antes dice «Ya no se puede deshacer». Una venta firmada no trae «Deshacer», y un contrato terminado dice «No se deshace» (ronda 15).
 - **«Revisar el armado»** (columna derecha). Muestra el mueble de `?m=` o el primero pendiente.
   - **Foto por revisar:**
     - «Cómo debe quedar» contra «La foto de Marta»;
@@ -570,7 +569,7 @@ Puede salir de dos formas:
   - **Falta el dibujo:** «Subir la foto o el dibujo».
   - **Chips «También por revisar»:** llevan a `?m=ID#armado`.
   - **Vacío:** «Nada por revisar».
-- **«Valor contratado»:** solo lectura. La cifra al mes, la barra contratado / apartado / libre, la tabla «Si todo estuviera vendido» y lo vendido bajo la tarifa.
+- **«Valor contratado»:** solo lectura. La cifra al mes, la barra contratado / apartado / libre, la tabla «Si todo estuviera vendido» y lo vendido bajo la tarifa. **Ronda 15:** un contrato por % de las ventas suma **lo de su último corte** (no el mínimo), y debajo va «Por % de las ventas», uno por fila: «Lo del último corte, oct 2026 · $ 552.000» o «$ 0 · todavía sin corte». La «i» lo explica. «Vigentes hoy» de la tabla suma lo mismo.
 - **«Rinde más que su espacio»** («i» que dice que es interno): «Preparar propuesta» lleva a §3.4.
 - Sin muebles que se vendan, la pantalla queda vacía y ofrece «Diseñar el plano».
 
@@ -581,15 +580,15 @@ Puede salir de dos formas:
 **Cómo está hecha.** Es la ficha de **una venta**. Si la venta tiene varios proveedores, adentro hay **un contrato por proveedor** («2 contratos, uno por proveedor», con una «i»: cada uno firma y recibe solo el suyo). Cualquier `ID` de la venta abre la misma ficha.
 
 - **Arriba:** «← Panel de ventas»; el título con los muebles («Góndola 4 · lado A y Punta de góndola 8»), sus códigos y su estado.
-- **Una barra de acciones:** «Editar» y «Reenviar» (con un proveedor, botones; con varios, cada uno abre «El contrato con [proveedor]») y «⋯» «Más acciones de esta venta»: «Ver en el plano», «Ver el armado», «Soltarlo ya» y «Ofrecérsela a otro» (si aplica) y «Cancelar el contrato con [proveedor]…». Si es un apartado: «Firmar contrato» y «Darle 7 días más»; si vence en 30 días: «Renovar».
+- **Una barra de acciones:** «Editar» y «Reenviar» (con un proveedor, botones; con varios, cada uno abre «El contrato con [proveedor]») y «⋯» «Más acciones de esta venta»: «Ver en el plano», «Ver el armado», «Soltarlo ya» y «Ofrecérsela a otro» (si aplica) (ronda 15: ya no trae cancelar). **«Terminar contrato»** (ronda 15), a la vista: con un mueble, un botón; con varios, un menú: «Solo la [mueble]…» por cada uno, «El contrato con [proveedor]: N muebles…» (si ese proveedor tiene más de uno) y «Toda la venta: N muebles…» (si hay más de un proveedor). Todos abren §3.2a. Si es un apartado: «Firmar contrato» y «Darle 7 días más»; si vence en 30 días: «Renovar».
 - **El resumen, en una fila:** Qué se vendió · A quién · Cuánto al mes · Hasta cuándo.
 - **Si es un apartado [I-5]:** una línea «Apartado sin firmar hasta el …»; qué pasa si caduca va en la «i».
 - **Pestañas:**
 
   | Pestaña | Qué tiene |
   |---|---|
-  | «Muebles y fechas» | Un bloque por contrato, con el proveedor de título. Cada mueble: nombre, código, fechas, marca, quién lo monta, valor y estado; con varios, su «⋯» («Editar este mueble», «Cancelar solo este mueble…»). **[I-9]** En una participación, «Dónde va en la cara» (`?ver=cara`): los 10 tramos, «Falta ubicar a …», «Acomodar solas» y «Dibujar a mano» (`&mano=ID`). |
-  | «Cobro» | Por contrato: valor fijo, o el % de sus ventas con su corte. **[I-3]** Con %, la tabla de cortes, «Anotar las ventas de [mes]» (diálogo §3.2b) y el recuadro «[Decide el dueño: ¿el mínimo mensual o lo del último corte?]». `?ver=cortes` abre esta pestaña. |
+  | «Muebles y fechas» | Un bloque por contrato, con el proveedor de título. Cada mueble: nombre, código, fechas, marca, quién lo monta, valor y estado; con varios, su «⋯» («Editar este mueble», «Terminar solo este mueble…»). **[I-9]** En una participación, «Dónde va en la cara» (`?ver=cara`): los 10 tramos, «Falta ubicar a …», «Acomodar solas» y «Dibujar a mano» (`&mano=ID`). |
+  | «Cobro» | Por contrato: valor fijo, o el % de sus ventas con su corte. **[I-3]** Con %, la tabla de cortes, «Anotar las ventas de [mes]» (diálogo §3.2b) y «En «Valor contratado»»: «$ 552.000 al mes · lo del último corte, oct 2026» o «$ 0 · todavía sin corte» (ronda 15, decisión del dueño). `?ver=cortes` abre esta pestaña. |
   | «Correos» **[I-7]** | El correo de cada proveedor y la lista: «Contrato nuevo», «Tu contrato cambió», «Aviso de montaje, sin precios», cada uno con «Ver el correo». El del proveedor trae solo su contrato. En la sede de ejemplo no sale ningún correo (va en la «i»). |
   | «Historial» | Lo firmado, lo editado, lo cancelado y lo de quien monta. |
 
@@ -602,19 +601,24 @@ Puede salir de dos formas:
 | «Renovar» (si vence en 30 días) | `venta/2?e=K&p=…&d=…` |
 | «Editar» / «Editar este mueble» | `venta/2?editar=ID[&linea=K]` (§2.2, modo editar; «Volver a la ficha» vuelve aquí) |
 | «Reenviar» | Diálogo: a quién le llega de nuevo (el proveedor, solo lo suyo; montaje, sin precios) |
-| «Cancelar…» | Diálogo §3.2a |
+| «Terminar contrato» | Diálogo §3.2a |
 | «Abrir la tarea» (en el correo de montaje) | `#t/k3m9-ejemplo` |
 | «← Panel de ventas» o **Esc** | El panel como estaba (filtros y página), con el foco en la fila o tarjeta de donde se vino |
 
 **[C-8] Pestaña «Archivos»** (ronda 12, entre «Correos» e «Historial»): los archivos de los muebles de la venta (PDF, Excel o foto), con tipo, peso, mueble y fecha; «Bajar» y «Eliminar…» (diálogo: se quita de la ficha del mueble para todos; durante 10 minutos se deshace, después no se recupera; «Eliminar» → aviso con «Deshacer»). Abajo, «Subir un archivo» («PDF, Excel o una foto: la planometría, el contrato firmado, fotos viejas»). En la ficha de c5 (EJEMPLO) hay tres de ejemplo.
 
-#### 3.2a Diálogo «¿Cancelar el contrato…?» **[I-4]**
+#### 3.2a Diálogo «¿Terminar el contrato…?» **[I-4]** (ronda 15; antes «¿Cancelar el contrato…?»)
 
-- Con varios muebles: «Solo la [mueble]» o «El contrato entero con [proveedor]: N muebles».
-- «Motivo (queda en la bitácora)»: El proveedor desistió · Se cargó mal · La tienda necesita el espacio · Otro motivo.
-- Qué pasa (texto de la app de hoy): el espacio queda libre y deja de contar; el dibujo y la foto se quedan.
-- Correos: «hoy RECABRA no le manda correo a nadie al cancelar», con el recuadro «[Decide el dueño: ¿se le avisa al proveedor y a quien monta?]».
-- «Dejarlo así» o **Esc**; «Sí, cancelar» → aviso con «Deshacer» durante 10 minutos; queda en «Hecho hoy».
+- **Qué se termina** (solo si hay más de una opción): «Solo la [mueble]», «El contrato con [proveedor]: N muebles» y «Toda la venta: N muebles de M proveedores». Cambiar la opción cambia el título y la lista de a quién se avisa.
+- Qué pasa: «Termina hoy, 16 dic 2026»; el espacio queda libre en Vender y deja de contar; el dibujo y la foto se quedan.
+- «Motivo (queda en la bitácora; no va en ningún correo)»: El proveedor desistió · Se cargó mal · La tienda necesita el espacio · Otro motivo.
+- **«A quién le avisamos por correo»**, cada fila con «Ver el correo» (se abre ahí mismo):
+  - cada proveedor, «Tu contrato terminó», **solo con sus muebles y sin el motivo**; sin correo: «[Proveedor] no tiene correo: avísale tú»;
+  - quien monta, **sin precios**: «Retira la exhibición» de lo que ya estaba armado y «Ya no tienes que armarla» de lo que se le mandó y no se armó; si todavía no le había llegado el armado: «A Marta no le llega nada de la …»;
+  - en la sede de ejemplo: «En la sede de ejemplo no sale ningún correo: es para practicar».
+- «No se deshace. Si fue un error, vuelve a venderlo desde Vender.»
+- «Dejarlo así» o **Esc**; «Sí, terminar» («Sí, terminar toda la venta») → la ficha (si quedan muebles) o el panel, con el aviso «Terminaste … Les avisamos por correo a …» **sin «Deshacer»**; queda en «Hecho hoy» con «No se deshace».
+- Un apartado sigue con su diálogo «¿Cancelar el apartado…?»: al proveedor no le llega ningún correo.
 
 #### 3.2b Diálogo «Las ventas de [mes] en la [mueble]» **[I-3]**
 
@@ -625,7 +629,7 @@ Puede salir de dos formas:
 
 ### 3.3 Revisar el armado
 
-**[I-8]** Si quien monta avisó que no se pudo: «No se pudo armar: [motivo]», quién y cuándo, y su nota; «Volver a mandarlo a armar» (aviso con «Deshacer») o «Cancelar el contrato…» (§3.2a).
+**[I-8]** Si quien monta avisó que no se pudo: «No se pudo armar: [motivo]», quién y cuándo, y su nota; «Volver a mandarlo a armar» (aviso con «Deshacer») o «Terminar el contrato…» (§3.2a).
 
 Es el bloque de §3.1, enlazado con `?m=ID#armado`. Lo abren el buscador, el Inicio, las tarjetas y «Subir el dibujo».
 
@@ -1155,7 +1159,7 @@ En administración, el aviso aparece en el Panel de ventas, en la pastilla «1 a
 - `#mapa`, la ruta por defecto: «RECABRA, prototipo 3: 23 pantallas». Cada caja abre su pantalla. (Las pantallas de la ronda 10 no tienen caja propia en ese mapa: están en este documento.)
 - La barra gris «Prototipo 3 de RECABRA. Ver como: Dueña · Administración · Quien monta · Proveedor · Mapa».
 - `?chat=1` enciende el chat de servicio al cliente (ronda 12) y `?senal=0` le quita la señal a quien monta.
-- `?demo=…` en la venta, `?simular=…` en el panel, `?como=…` en cualquier ruta, `?cuenta=pendiente|lectura|suspendida|aldia` (el estado de la cuenta) y `?politica=datos|terminos` (el diálogo de aceptación).
+- `?demo=…` en la venta, `?simular=…` en el panel, `?como=…` en cualquier ruta, `?cuenta=pendiente|lectura|suspendida|aldia` (el estado de la cuenta), `?politica=datos|terminos` (el diálogo de aceptación) y `?sincorte=1` (ronda 15: el contrato por % de Bebidas, como recién vendido y sin cortes).
 
 ## 11. Lo que quedó sin botón en la ronda 9: resuelto en la ronda 10
 
@@ -1247,3 +1251,42 @@ Ninguna cuenta cambió: las columnas, las insignias y el Inicio dan lo mismo que
 | Solo con el teclado (un mueble, de Vender a firmar) | 43 teclas | 34 teclas |
 
 `tools/alturas.js` sigue: en Vender, «Tu venta» y «Dónde quedan» nunca son más altos que la columna principal, a 1440 y a 1280.
+
+## 17. Ronda 15: el contrato con varios muebles, lo que faltaba dibujar (23 dic 2026)
+
+Lo que el plan de la etapa 4 marcó «FALTA EN EL DIBUJO», con las decisiones del dueño:
+- **No hay «Deshacer»** de una venta: se termina el contrato y listo.
+- Al terminar se avisa por correo al proveedor (siempre, sin el motivo) y a quien monta («Retira la exhibición» si ya estaba armado).
+- Un % de las ventas sin corte suma «$ 0 · todavía sin corte».
+
+| Qué | Dónde quedó | PNG (`png/r15/`) |
+|---|---|---|
+| El botón «Terminar contrato» | Barra de la ficha (§3.2): con varios muebles, un menú con «Solo la …», «El contrato con …» y «Toda la venta». El «⋯» de las tarjetas, «Terminar el contrato…»; cada fila de «Muebles y fechas», «Terminar solo este mueble…» | 01, 09 |
+| Terminar un mueble de una venta de varios | §3.2a con «Solo la Punta de góndola 4»: a quien monta, «Ya no tienes que armarla» | 02 |
+| Terminar el contrato con un proveedor | §3.2a: los dos muebles de Bebidas; a quien monta, «Retira la exhibición» | 03 |
+| Terminar toda la venta | §3.2a: dos proveedores, cada uno con su correo; quien monta recibe uno solo | 04 |
+| El correo al proveedor, «Tu contrato terminó» | Dentro del diálogo, «Ver el correo»: solo lo suyo, sin el motivo ni plata | 05 |
+| El correo a quien monta | «Retira la exhibición» / «Ya no tienes que armarla», por mueble, sin precios | 06 |
+| Sin armado todavía | «A Marta no le llega nada de la …» | 07 |
+| Después de terminar | Aviso sin «Deshacer» con a quién se avisó; «Hecho hoy» dice «No se deshace» | 08 |
+| Venta lista sin «Deshacer» | §2.2 › Venta lista | 10 |
+| Firmar un apartado de varios muebles | `venta/4?ap=ID`: «Se firman juntos los 2 muebles del apartado … ¿Uno ya no va? Suéltalo antes desde la ficha» (Sede Centro, Café). Corrige además que el apartado chocara consigo mismo | 11 |
+| «Valor contratado» con el último corte | Panel (§3.1): «Por % de las ventas»; con `?sincorte=1`, «$ 0 · todavía sin corte» | 12, 13 |
+| Ficha › Cobro | «En «Valor contratado»»: lo del último corte, o «$ 0 · todavía sin corte» | 14, 15 |
+
+**Datos del prototipo que cambian:**
+- En la Sede Centro, d1, d8 y d9 son una venta de tres muebles a dos proveedores, cada uno con sus fechas.
+- d4 y d11 forman un apartado de dos muebles.
+- En EJEMPLO, el contrato por % de Bebidas suma $ 552.000 (6 % de $ 9.200.000, el corte de oct 2026) en lugar de $ 600.000: «Valor contratado» e Inicio dicen $ 4.907.000. «Si todo estuviera vendido» baja en lo mismo, porque suma lo contratado.
+
+**Lo que no cambió:**
+- «Deshacer» sigue donde no es una venta ni terminar un contrato: aprobar una foto, soltar o prorrogar un apartado, anotar un corte, el plano.
+- El historial (§3.8) sigue igual: no hay nada anulado que esconder.
+
+`tools/ronda15.js` saca los 15 PNG a 1440 y revisa en cada uno:
+- axe, medidas, contraste y desborde;
+- que no aparezca «Deshacer»;
+- que el correo del proveedor no nombre a otro ni lleve el motivo;
+- que el de quien monta no lleve plata.
+
+`tools/comparar15.js` y `comparar15.py` arman `png/comparar/r15.png`: antes (ronda 14) y después.
