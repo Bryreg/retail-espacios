@@ -80,7 +80,7 @@ Decisiones del dueño:
   **«$ 0 · todavía sin corte»**. «Vigentes hoy» suma lo mismo. Pantallas 12 a 15.
 - **Un apartado de varios muebles se firma junto**, con «¿Uno ya no va? Suéltalo antes desde la ficha». Pantalla 11.
 
-## Ronda 18 (para aprobar)
+## Ronda 18 (aprobada por el dueño, 24 dic 2026)
 
 «Hecho hoy» del Panel de ventas muestra las 5 últimas acciones y «Ver todo (N)»; abierto, todo lo de hoy y «Ver menos». Pantallas en `png/ronda18/`, comparación en `png/comparar/r18.png` y el detalle en MAPA.md §20.
 
