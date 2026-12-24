@@ -143,6 +143,8 @@ def test_el_token_no_abre_ningun_otro_endpoint(client, admin):
         "referencia": "RCB-0",
         # El chat de servicio al cliente (2026-11-25): un adjunto.
         "adjunto_id": "1",
+        # La ficha del contrato (etapa 5 B): una línea de la venta (`c<id>`).
+        "clave": "c1",
     }
     # Lo abierto a propósito, escrito acá para que agregar algo público sea una
     # decisión visible y no un test que se acomoda solo.
