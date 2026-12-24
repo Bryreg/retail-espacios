@@ -285,7 +285,7 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
           <div className="pv-fila fc-sub">
             <span className={`fc-ins fc-ins-${estadoDeLaVenta(contratos) === "Apartado" ? "apartado" : "vendido"}`}><i aria-hidden="true" />{estadoDeLaVenta(contratos)}</span>
             {!uno && <><span className="pv-ins">{contratos.length} contratos, uno por proveedor</span>
-              <Def titulo="Uno por proveedor">Cada proveedor firma su contrato y recibe solo el suyo: nunca ve los muebles, las fechas ni la plata del otro.</Def></>}
+              <Def titulo="Uno por proveedor">Cada proveedor firma su contrato y recibe solo el suyo: nunca ve los muebles, las fechas ni el dinero del otro.</Def></>}
           </div>
         </div>
         <div className="fc-barra" data-barra-de-acciones>

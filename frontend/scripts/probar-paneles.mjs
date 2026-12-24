@@ -38,6 +38,7 @@ async function cargar(entrada) {
 const V = await cargar("components/PanelDeVentas/ventas.ts");
 const H = await cargar("components/PanelDeVentas/hechoHoy.ts");
 const E = await cargar("estructura.ts");
+const F = await cargar("components/PanelDeVentas/ficha.ts");
 const R = await cargar("utils/resumenDeSede.ts");
 
 const prueba = (n, fn) => {
@@ -275,6 +276,92 @@ prueba("«Hecho hoy» (ronda 18): cerrado, las 5 últimas y «Ver todo (N)»; ab
     assert.equal(H.hechoALaVista(nueve.slice(0, n), true).pie, null);
   }
   assert.equal(H.hechoALaVista(nueve.slice(0, 6), false).pie.enlace, "Ver todo (6)");
+});
+
+console.log("\npaneles · la ficha del contrato (etapa 5 B)");
+
+const venta3 = () => {
+  const a = linea({ nombre: "GON-01·A", proveedor: "Bebidas del Norte (ejemplo)", armado: { estado: "aprobado" } });
+  const b = linea({ nombre: "PUN-06", proveedor: "Bebidas del Norte (ejemplo)", armado: { estado: "foto" } });
+  const c = linea({ nombre: "PUN-04", proveedor: "Dulces (ejemplo)", armado: { estado: "nosepudo" } });
+  const srv = [a, b, c].map((l, i) => ({ clave: `c${l.leaseId}`, lease_id: l.leaseId, reserva_id: null, proveedor_id: i < 2 ? 1 : 2,
+    proveedor: l.proveedor, correo_proveedor: null, vigente: true }));
+  return { a, b, c, srv };
+};
+
+prueba("la ficha: un contrato por proveedor, con las MISMAS líneas del panel; lo que ya no cuenta no sale", () => {
+  const { a, b, c, srv } = venta3();
+  const viejo = linea({ desde: "2025-01-01", hasta: "2025-06-30" });
+  const cs = F.armarLaFicha([...srv, { clave: `c${viejo.leaseId}`, lease_id: viejo.leaseId, reserva_id: null, proveedor_id: 2, proveedor: "Dulces (ejemplo)", correo_proveedor: null, vigente: false }], [a, b, c, viejo], HOY);
+  assert.deepEqual(cs.map((x) => [x.proveedor, x.muebles.map((m) => m.linea.nombre)]), [["Bebidas del Norte (ejemplo)", ["GON-01·A", "PUN-06"]], ["Dulces (ejemplo)", ["PUN-04"]]]);
+  assert.equal(F.tituloDeLaFicha(cs), "GON-01·A, PUN-06 y PUN-04");
+  assert.equal(F.estadoDeLaVenta(cs), "Vendido");
+  assert.deepEqual(F.muebles(cs).map((m) => F.estadoDelMueble(m)), ["Aprobado", "Foto por revisar", "No se pudo armar"]);
+  assert.deepEqual(F.armarLaFicha(srv, [], HOY), [], "sin líneas del panel, «Este contrato ya no está»");
+});
+
+prueba("«Terminar contrato»: el menú y «Qué se termina» del dibujo (ronda 15, 01 a 04)", () => {
+  const { a, b, c, srv } = venta3();
+  const cs = F.armarLaFicha(srv, [a, b, c], HOY);
+  assert.deepEqual(F.menuDeTerminar(cs).map((x) => x.texto), [
+    "Solo la GON-01·A…", "Solo la PUN-06…", "Solo la PUN-04…", "El contrato con Bebidas del Norte (ejemplo): 2 muebles…", "Toda la venta: 3 muebles…",
+  ]);
+  const ops = F.opcionesParaTerminar(cs, cs[0].muebles[0]);
+  assert.deepEqual(ops.map((o) => o.texto), ["Solo la GON-01·A", "El contrato con Bebidas del Norte (ejemplo): 2 muebles", "Toda la venta: 3 muebles de 2 proveedores"]);
+  assert.deepEqual(ops.map((o) => o.claves.length), [1, 2, 3]);
+  // Desde Dulces (un solo mueble): no hay «El contrato con Dulces».
+  assert.deepEqual(F.opcionesParaTerminar(cs, cs[1].muebles[0]).map((o) => o.alcance), ["linea", "venta"]);
+  assert.equal(F.tituloDeTerminar("venta", cs[0].muebles[0], "Bebidas"), "¿Terminar toda la venta?");
+  assert.equal(F.fraseDeTerminado("venta", 3, cs[0].muebles[0], "x"), "Terminaste toda la venta: 3 muebles quedaron libres.");
+  // Un solo mueble: un botón, sin menú; lo vencido o apartado no se termina.
+  const solo = F.armarLaFicha([srv[2]], [c], HOY);
+  assert.deepEqual(F.menuDeTerminar(solo).map((x) => x.texto), ["Terminar contrato"]);
+  const ap = linea({ apartado: true, leaseId: null, reservaId: 7, caduca: "2026-12-20" });
+  const conAp = F.armarLaFicha([{ clave: "r7", lease_id: null, reserva_id: 7, proveedor_id: 3, proveedor: "x", correo_proveedor: null, vigente: true }], [ap], HOY);
+  assert.deepEqual(F.menuDeTerminar(conAp), []);
+  assert.equal(F.estadoDeLaVenta(conAp), "Apartado");
+});
+
+prueba("a quién se avisó, en palabras; la sede de ejemplo no manda nada", () => {
+  const base = { sede_de_ejemplo: false, correo_listo: true, proveedores: [{ proveedor: "Bebidas", al_proveedor: {} }, { proveedor: "Dulces", al_proveedor: {} }], quien_monta: { a_quien_monta: {} } };
+  assert.equal(F.quienesAvisados(base, "jorge@x.co"), "Les avisamos por correo a Bebidas, Dulces y jorge@x.co.");
+  assert.equal(F.quienesAvisados({ ...base, sede_de_ejemplo: true }, "q"), "En la sede de ejemplo no salió ningún correo.");
+  assert.equal(F.pestanaDe("?tab=correos"), "correos");
+  assert.equal(F.pestanaDe("?tab=nada"), "muebles");
+});
+
+prueba("«Hecho hoy»: terminar varios es UNA fila («No se deshace»); sus bajas no salen aparte; «Reenviar» no se deshace", () => {
+  const at = "2026-12-16T15:00:00Z";
+  const ls = [
+    { id: 3, at, accion: "venta.terminada", titulo: "x", tuyo: true, detalle: "CENTRO-GON-01-A, CENTRO-PUN-06, CENTRO-PUN-04 · toda la venta · 3 muebles · avisados: Bebidas del Norte (ejemplo), Dulces (ejemplo), quien monta" },
+    { id: 2, at, accion: "contrato.baja", titulo: "x", detalle: "CENTRO-PUN-06 · — · motivo: El proveedor desistió" },
+    { id: 1, at, accion: "contrato.baja", titulo: "x", detalle: "CENTRO-GON-01-A · —" },
+    { id: 4, at, accion: "venta.reenviada", titulo: "x", tuyo: false, quien: "Andrés (ejemplo)", detalle: "CENTRO-PUN-04 · Dulces (ejemplo)" },
+  ];
+  const h = H.lineasDeHechoHoy(ls);
+  assert.deepEqual(h.map((l) => l.accion), ["venta.reenviada", "venta.terminada"]);
+  assert.equal(H.fraseDeLoHecho(ls[0]), "Terminaste toda la venta: 3 muebles quedaron libres. Les avisamos por correo a Bebidas del Norte (ejemplo), Dulces (ejemplo) y quien monta.");
+  assert.equal(H.fraseDeLoHecho(ls[3]), "Andrés (ejemplo) reenvió el contrato de CENTRO-PUN-04 a Dulces (ejemplo)");
+  const ahora = Date.parse(at) + 60_000;
+  assert.equal(H.estadoDeLoHecho(ls[0], ahora), "no-se-deshace");
+  assert.equal(H.estadoDeLoHecho(ls[3], ahora), "no-se-deshace");
+  const uno = { ...ls[0], detalle: "CENTRO-PUN-04 · el contrato con Dulces (ejemplo) · 1 mueble · sede de ejemplo: sin correo" };
+  assert.equal(H.fraseDeLoHecho(uno), "Terminaste el contrato con Dulces (ejemplo): quedó libre. En la sede de ejemplo no salió ningún correo.");
+});
+
+prueba("la ficha del contrato: sólo con el diseño nuevo; la dirección dice la línea (`c12`, `r7`)", () => {
+  assert.equal(E.fichaDeLaRuta("/ventas/panel/contrato/c12"), "c12");
+  assert.equal(E.fichaDeLaRuta("/ventas/panel/contrato/R7/"), "r7");
+  assert.equal(E.fichaDeLaRuta("/ventas/panel/contrato/x"), null);
+  assert.equal(E.fichaDelContratoCon("/ventas/panel/contrato/c12", false), null);
+  assert.equal(E.moduloDeRutaCon("/ventas/panel/contrato/c12", false), null);
+  assert.equal(E.moduloDeRutaCon("/ventas/panel/contrato/c12", true), "inicio");
+  assert.equal(E.esPanelDeVentas("/ventas/panel/contrato/c12", true), true);
+  assert.equal(E.rutaDeLaFicha("c12"), "/ventas/panel/contrato/c12");
+  const css = leer("src", "components", "PanelDeVentas", "ficha-del-contrato.css");
+  assert.ok(!/#(?:f59e0b|fbbf24|d97706|b45309|eab308|ca8a04|facc15|fcd34d|fde68a|fef3c7|ffbf00|ffc107|daa520|cc7722)/i.test(css), "ámbar u ocre");
+  assert.ok(!/font-size:\s*\d/.test(css), "las medidas de letra salen de los tokens");
+  assert.ok(!/fontSize/.test(leer("src", "components", "PanelDeVentas", "FichaDelContrato.tsx")), "sin letras en línea");
 });
 
 prueba("el panel se monta sólo con el diseño nuevo, en el Inicio y para quien administra; la plata no llega a quien monta", () => {

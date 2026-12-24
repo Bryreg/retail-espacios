@@ -258,7 +258,7 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
 
 test("C: «Hecho hoy» muestra las 5 últimas y «Ver todo (N)»; el foco se queda y la página no salta", async ({ page, request }) => {
   test.setTimeout(180_000);
-  const sede = sedeUnica("FCH");
+  const sede = CAPTURAS ? "EJEMPLO" : sedeUnica("FCH");
   const admin = await entrar(request, "admin");
   await plano(request, admin, sede, sala(sede));
   // Siete contratos hoy: siete filas en «Hecho hoy».
@@ -275,6 +275,7 @@ test("C: «Hecho hoy» muestra las 5 últimas y «Ver todo (N)»; el foco se que
   const hecho = page.locator("[data-hecho-hoy]");
   await expect(hecho.locator(".pv-hecho li")).toHaveCount(5);
   await expect(hecho.locator("[data-hecho-pie]")).toContainText("Las 5 últimas de 7.");
+  await capturar(page, "app-1440-hecho-hoy-cerrado", true);
   const mas = hecho.locator("#pv-hecho-mas");
   await expect(mas).toHaveText("Ver todo (7)");
   await mas.scrollIntoViewIfNeeded();
@@ -285,6 +286,8 @@ test("C: «Hecho hoy» muestra las 5 últimas y «Ver todo (N)»; el foco se que
   await expect(mas).toHaveText("Ver menos");
   await expect(mas).toBeFocused();
   expect(await page.evaluate(() => (document.querySelector("[data-area-del-panel]") as HTMLElement).scrollTop)).toBe(antes);
+  await capturar(page, "app-1440-hecho-hoy-abierto", true);
+  await mas.focus();
   await mas.click();
   await expect(hecho.locator(".pv-hecho li")).toHaveCount(5);
   await expect(mas).toHaveText("Ver todo (7)");
