@@ -124,6 +124,12 @@ ACCIONES.update({
     "ajustes.metas": "Metas de Indicadores cambiadas",
     # Rediseño, etapa 4 (B): la venta de varios muebles, firmada de una vez.
     "venta.alta": "Venta de varios muebles firmada",
+    # Rediseño, etapa 5 (A): el Panel de ventas. «Recordarle» avisa y no se
+    # deshace; «Subir la foto tú» y «Aprobar» se deshacen durante 10 minutos.
+    "montaje.recordado": "Armado recordado a quien monta",
+    "montaje.subido": "Foto del armado subida por administración",
+    "montaje.subida_deshecha": "Foto del armado subida por administración, deshecha",
+    "montaje.verificacion_deshecha": "Verificación de montaje deshecha",
 })
 
 # Auditoría P2-14 (2026-10-30): las escrituras de administración que no

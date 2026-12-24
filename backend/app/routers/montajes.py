@@ -13,7 +13,7 @@
 """
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
@@ -94,3 +94,74 @@ def avisar_los_listos(db: Session, background_tasks: BackgroundTasks, listos: li
     if not filas:
         return None
     return _avisar(db, background_tasks, sede or filas[0].sede, filas, cliente, roles=("montaje",))
+
+
+# ─── «Recordarle a …» (etapa 5 A, el Panel de ventas) ─────────────────────────
+
+#: La marca en ``notification_logs``: un recordatorio por contrato y por día.
+RECORDATORIO = "montaje_recordado"
+
+
+def quien_recibe_el_montaje(db, sede: Optional[str]) -> list[str]:
+    """Quién recibe los avisos de montaje de esa sede, según la libreta
+    (Configuración › Equipo). En la sede de ejemplo también: ahí se practica
+    «Recordarle», aunque no salga ningún correo."""
+    from app.services.contacts import get_contacts
+
+    return list(get_contacts(db)["by_sede"].get((sede or "").strip().upper(), {}).get("mercaderista", []))
+
+
+@router.post("/{lease_id}/recordar")
+def recordar(
+    lease_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    rol: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+    cliente: Cliente = Depends(cliente_del_pedido),
+):
+    """«Recordarle a …» del Panel de ventas: el armado de ese contrato, otra vez,
+    sólo a quien monta y sin precios (el mismo correo de montaje). Una vez al
+    día por contrato. Avisa: no se deshace. La sede de ejemplo no manda correo,
+    pero queda en la bitácora."""
+    from datetime import datetime, time, timezone
+
+    from app.fechas import ZONA_DEL_NEGOCIO, hoy
+    from app.models.models import NotificationLog
+    from app.services import sede_de_ejemplo
+    from app.services.bitacora import anotar
+    from app.services.montajes_pendientes import ids_pendientes
+
+    lease = db.get(SpaceLease, lease_id)
+    if lease is None or not lease.is_active or lease.end_date < hoy() or lease.space is None:
+        raise HTTPException(status_code=404, detail="Ese contrato ya no corre: no hay armado que recordar.")
+    sede = lease.space.sede
+    if ids_pendientes(db, [lease.id]):
+        raise HTTPException(status_code=409, detail={
+            "code": "sin_armado", "message": "A quien monta todavía no le llegó este armado: falta el dibujo o ubicarla en la cara."})
+    a_quien = quien_recibe_el_montaje(db, sede)
+    if not a_quien:
+        raise HTTPException(status_code=409, detail={
+            "code": "sin_a_quien",
+            "message": f"Nadie recibe los avisos de montaje de {sede}: elige quién los recibe en Configuración › Equipo."})
+    inicio_del_dia = datetime.combine(hoy(), time.min, tzinfo=ZONA_DEL_NEGOCIO).astimezone(timezone.utc)
+    ya = (db.query(NotificationLog)
+          .filter(NotificationLog.lease_id == lease.id, NotificationLog.kind == RECORDATORIO)
+          .order_by(NotificationLog.sent_at.desc()).first())
+    if ya is not None and ya.sent_at is not None:
+        enviado = ya.sent_at if ya.sent_at.tzinfo else ya.sent_at.replace(tzinfo=timezone.utc)
+        if enviado >= inicio_del_dia:
+            raise HTTPException(status_code=409, detail={
+                "code": "ya_recordado", "message": "Ya se le recordó hoy. Mañana puedes volver a recordarle."})
+    db.add(NotificationLog(lease_id=lease.id, kind=RECORDATORIO))
+    anotar(db, request, rol, "montaje.recordado", entidad="contrato", entidad_id=lease.id,
+           detalle=f"{lease.space.code} · a quien monta")
+    db.commit()
+    ejemplo = sede_de_ejemplo.es_de_ejemplo(db, sede)
+    avisos = None if ejemplo else _avisar(db, background_tasks, sede, [fila_para_montar(db, lease)], cliente, roles=("montaje",))
+    return {
+        "a": a_quien,
+        "sede_de_ejemplo": ejemplo,
+        "smtp_listo": bool(avisos.smtp_listo) if avisos is not None else False,
+        "enviado_a": list(avisos.montaje) if avisos is not None else [],
+    }

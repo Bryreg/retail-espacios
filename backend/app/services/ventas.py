@@ -222,6 +222,18 @@ def firmar(db: Session, *, reserva_id: Optional[int], participacion_id: Optional
     return hecho
 
 
+def lineas_de_la_sede(db: Session, sede: str) -> list[dict]:
+    """Cada línea de las ventas de la sede: a qué venta pertenece un contrato,
+    una reserva o un término (`GET /api/ventas?sede=`). Sólo ids."""
+    clave = normalizar(sede or "")
+    filas = (db.query(LineaDeVenta.venta_id, LineaDeVenta.lease_id, LineaDeVenta.reserva_id,
+                      LineaDeVenta.participacion_id)
+             .join(Venta, Venta.id == LineaDeVenta.venta_id)
+             .filter(Venta.sede == clave)
+             .order_by(LineaDeVenta.venta_id, LineaDeVenta.orden, LineaDeVenta.id).all())
+    return [{"venta_id": v, "lease_id": l, "reserva_id": r, "participacion_id": p} for v, l, r, p in filas]
+
+
 def lineas_vivas(db: Session, venta: Venta) -> list[dict]:
     """Las líneas de la venta, como las lee la pantalla (sin plata)."""
     fuera = []

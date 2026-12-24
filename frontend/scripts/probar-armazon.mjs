@@ -108,7 +108,8 @@ prueba("«Pendientes» lleva el mismo número en todos los módulos: la copia qu
   assert.match(v, /if \(soloLaCuenta \|\| !pedidoVender \|\| !isAdmin\) return;/);
   assert.match(v, /if \(soloLaCuenta \|\| !pedidoSupervisar \|\| !isAdmin\) return;/);
   // Con el aviso de la política puesto, la bandeja espera (2026-11-22).
-  assert.match(v, /if \(soloLaCuenta \|\| !inicio \|\| cuentasDeRevision\.hoy === 0 \|\| avisoLegalPuesto\) return;/);
+  // Y en el Panel de ventas (etapa 5 A) no se abre sola: lo de hoy está en sus columnas.
+  assert.match(v, /if \(soloLaCuenta \|\| !inicio \|\| panel \|\| cuentasDeRevision\.hoy === 0 \|\| avisoLegalPuesto\) return;/);
   // La cuenta es la de siempre (Supervisar), no otra.
   const dash = sinComentarios(leer("pages", "Dashboard.tsx"));
   assert.match(dash, /<DashboardView soloLaCuenta inicio modo="supervisar"/);
@@ -140,7 +141,8 @@ prueba("el Inicio no le muestra plata a quien no administra, ni la bitácora", (
   // El plano de la sede (organización por rol, 2026-11-24) es de quien
   // administra: el Inicio no lo dibuja sin el rol y la pantalla no se lo pasa.
   assert.match(ini, /\{plano && esAdmin \? \(/, "el Inicio dibuja el plano sin mirar el rol");
-  assert.match(v, /const inicioConPlano = inicio && isAdmin;/);
+  // El Panel de ventas (etapa 5 A, también sólo de administración) no lleva plano.
+  assert.match(v, /const inicioConPlano = inicio && isAdmin && !panel;/);
   assert.match(v, /plano=\{inicioConPlano \? \{/, "el plano llega al Inicio sin mirar el rol");
   assert.match(v, /const escaleraDelInicio = inicioConPlano \? /);
   // Un solo botón principal en el Inicio.

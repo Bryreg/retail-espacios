@@ -1,0 +1,132 @@
+/**
+ * «Hecho hoy» del Panel de ventas (ronda 16, decisión del dueño del 23 dic
+ * 2026): lo que hizo hoy la administración de la sede, con quién lo hizo.
+ *
+ * · Lo que manda un correo o borra un archivo dice «No se deshace».
+ * · Lo que no le avisa a nadie se deshace durante 10 minutos; pasado eso, «Ya
+ *   no se puede deshacer». En esta etapa (5 A) el botón «Deshacer» está en lo
+ *   que el panel hace sin avisar —«Aprobar» y «Subir la foto tú»—; el de las
+ *   demás acciones llega con sus rutas (5 C).
+ * · Una venta firmada no trae nada: se termina el contrato (ronda 15).
+ *
+ * Puro, sin React: lo corre `scripts/probar-paneles.mjs`.
+ */
+
+export interface LineaDeLaBitacora {
+  id: number;
+  at: string;
+  accion: string;
+  titulo: string;
+  entidad?: string | null;
+  entidad_id?: string | null;
+  detalle?: string | null;
+  texto?: string | null;
+  quien?: string | null;
+  tuyo?: boolean;
+}
+
+/** Lo que no le avisa a nadie se deshace durante estos minutos. */
+export const MINUTOS_PARA_DESHACER = 10;
+
+/** Lo que avisa por correo o borra: «No se deshace» (MAPA §18, la tabla). */
+const AVISA_O_BORRA = new Set([
+  "contrato.baja", "contrato.editado", "contrato.reemplazado", "montaje.recordado",
+  "archivo.baja", "planometria.baja", "arte.baja", "archivo.vencido",
+  "distribucion.confirmada", "planograma.publicado", "guia.enviada", "guia.aviso",
+  "contrato.importado", "reserva.baja",
+]);
+
+/** Una venta firmada (o apartada): no trae «Deshacer» ni la frase. */
+const ES_UNA_VENTA = new Set([
+  "contrato.alta", "venta.alta", "participacion.contrato", "participacion.reserva", "participacion.confirmada",
+  "participacion.renovada", "reserva_espacio.alta", "reserva_espacio.confirmada",
+]);
+
+/** Lo que no es trabajo de la sede: los ingresos y las descargas. */
+const NO_VA = (accion: string) => accion.startsWith("login.") || accion.endsWith(".descarga") || accion.startsWith("titular.");
+
+/** Lo que el panel sabe deshacer en esta etapa. */
+const CON_DESHACER = new Set(["montaje.verificado", "montaje.subido"]);
+
+export type EstadoDeLoHecho = "deshacer" | "no-se-deshace" | "ya-no" | "nada";
+
+/** ¿Dice «coincide»? («montaje.verificado» de «Aprobar»; «no coincide» es «Pedir otra foto»). */
+const aprobo = (l: Pick<LineaDeLaBitacora, "detalle">) => /·\s*coincide\b/.test(l.detalle ?? "") && !/no coincide/.test(l.detalle ?? "");
+
+export function estadoDeLoHecho(l: LineaDeLaBitacora, ahora: number): EstadoDeLoHecho {
+  if (ES_UNA_VENTA.has(l.accion) || l.accion.endsWith("_deshecha")) return "nada";
+  if (AVISA_O_BORRA.has(l.accion)) return "no-se-deshace";
+  if (l.accion === "montaje.verificado" && !aprobo(l)) return "no-se-deshace";
+  if (l.accion === "planograma.revision" && /corregir/i.test(l.detalle ?? "")) return "no-se-deshace";
+  const minutos = (ahora - Date.parse(l.at)) / 60_000;
+  if (minutos > MINUTOS_PARA_DESHACER) return "ya-no";
+  return l.tuyo && CON_DESHACER.has(l.accion) ? "deshacer" : "nada";
+}
+
+/** Lo que ya se deshizo (hay un «…_deshecha» después, del mismo espacio): no
+ *  vuelve a ofrecer «Deshacer». */
+export function yaDeshechas(ls: readonly LineaDeLaBitacora[]): Set<number> {
+  const DE: Record<string, string> = { "montaje.verificacion_deshecha": "montaje.verificado", "montaje.subida_deshecha": "montaje.subido" };
+  const fuera = new Set<number>();
+  for (const d of ls) {
+    const de = DE[d.accion];
+    if (!de) continue;
+    const antes = ls.filter((l) => l.accion === de && l.entidad_id === d.entidad_id && l.at <= d.at && !fuera.has(l.id))
+      .sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id)[0];
+    if (antes) fuera.add(antes.id);
+  }
+  return fuera;
+}
+
+/** El código del espacio de la línea, como se lee («PUN-08»): del texto, sin el correo. */
+export function sinElCorreo(t: string | null | undefined): string {
+  return (t ?? "").replace(/\s·\s[^\s·@]+@[^\s·@]+\.[^\s·@]+\s*$/, "").trim();
+}
+
+/** El primer pedazo del texto: el espacio. */
+const espacioDe = (l: LineaDeLaBitacora) => sinElCorreo(l.texto ?? l.detalle).split(" · ")[0];
+
+/** Lo que se lee: con lo tuyo, «Aprobaste la foto de PUN-08»; con lo de otra
+ *  persona, empieza por su nombre («Andrés aprobó…»). Lo demás, su título y su
+ *  detalle, como en la bitácora. */
+export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
+  const tuyo = !!l.tuyo;
+  // Sin cuenta detrás (la clave compartida de antes) no se sabe quién: administración.
+  const quien = l.quien || "Administración";
+  const e = espacioDe(l);
+  const de = (yo: string, otro: string) => (tuyo ? yo : `${quien} ${otro}`);
+  switch (l.accion) {
+    case "montaje.verificado":
+      return aprobo(l) ? de(`Aprobaste la foto de ${e}`, `aprobó la foto de ${e}`) : de(`Pediste otra foto de ${e}`, `pidió otra foto de ${e}`);
+    case "montaje.recordado": return de(`Le recordaste a quien monta el armado de ${e}`, `le recordó a quien monta el armado de ${e}`);
+    case "montaje.subido": return de(`Subiste la foto del armado de ${e}`, `subió la foto del armado de ${e}`);
+    case "montaje.subida_deshecha": return de(`Deshiciste la foto que subiste de ${e}`, `deshizo la foto que subió de ${e}`);
+    case "montaje.verificacion_deshecha": return de(`Deshiciste la aprobación de la foto de ${e}`, `deshizo la aprobación de la foto de ${e}`);
+  }
+  const t = sinElCorreo(l.texto ?? l.detalle);
+  const base = t ? `${l.titulo}: ${t}` : l.titulo;
+  return tuyo ? base : `${quien}: ${base.charAt(0).toLowerCase()}${base.slice(1)}`;
+}
+
+/** «8:05 a. m.», la hora de Colombia. */
+export function horaDe(iso: string): string {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  return new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" }).format(t);
+}
+
+/** El renglón de abajo: «Tú · 8:05 a. m.»; de otra persona, la hora sola (su nombre ya va en la frase). */
+export function cuandoYQuien(l: LineaDeLaBitacora): string {
+  return `${l.tuyo ? "Tú · " : ""}${horaDe(l.at)}`;
+}
+
+/** Las líneas de «Hecho hoy»: sin ingresos ni descargas, la más nueva arriba. */
+export function lineasDeHechoHoy<T extends LineaDeLaBitacora>(ls: readonly T[]): T[] {
+  return ls.filter((l) => !NO_VA(l.accion)).sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
+}
+
+/** El inicio del día de hoy en Colombia, como instante ISO (para `desde`). */
+export function inicioDelDia(ahora: number = Date.now()): string {
+  const dia = new Date(ahora - 5 * 3_600_000).toISOString().slice(0, 10);
+  return `${dia}T05:00:00Z`;
+}

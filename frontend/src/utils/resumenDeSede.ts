@@ -80,6 +80,17 @@ export interface CuentaDeSede {
   vencen30: number;
   /** Todo lo de Pendientes de esa sede, en el orden de la bandeja. */
   avisos: AvisoDeLaSede[];
+  /** Con el Panel de ventas (etapa 5 A, quien administra): «Te toca a ti» de
+   *  ventas cuenta lo mismo que la columna del panel —muebles, no avisos— y
+   *  dice sus tres primeros. Sin él (quien monta), la cuenta de Pendientes. */
+  panel?: PanelDeLaSede | null;
+}
+
+/** Lo que el Panel de ventas de una sede le cuenta a «Tus sedes» y a la insignia. */
+export interface PanelDeLaSede {
+  /** Los muebles de «Te toca a ti» (`components/PanelDeVentas/ventas.ts › tablero`). */
+  n: number;
+  primeros: { clave: string; nombre: string; frase: string }[];
 }
 
 const ORDEN_DEL_GRUPO: Record<GrupoDeRevision, number> = Object.fromEntries(GRUPOS.map((g, i) => [g.id, i])) as Record<GrupoDeRevision, number>;
@@ -101,9 +112,20 @@ export function esDePlanogramas(a: Pick<Aviso, "seccion">): boolean {
 
 /** «Te toca a ti» de una sede: cuántos en ventas y cuántos en planogramas, y
  *  los tres primeros. La suma es la insignia de Pendientes de esa sede. */
-export function teTocaATi(avisos: readonly AvisoDeLaSede[]): { ventas: number; planogramas: number; total: number; primeros: AvisoDeLaSede[] } {
+export function teTocaATi(avisos: readonly AvisoDeLaSede[], panel?: PanelDeLaSede | null): {
+  ventas: number; planogramas: number; total: number; primeros: AvisoDeLaSede[];
+  /** Con el Panel de ventas: sus primeros de «Te toca a ti» (van antes que los de planogramas). */
+  delPanel: PanelDeLaSede["primeros"];
+} {
   const planogramas = avisos.filter(esDePlanogramas).length;
-  return { ventas: avisos.length - planogramas, planogramas, total: avisos.length, primeros: avisos.slice(0, 3) };
+  if (!panel) return { ventas: avisos.length - planogramas, planogramas, total: avisos.length, primeros: avisos.slice(0, 3), delPanel: [] };
+  // Las columnas del panel cuentan muebles; planogramas sigue con sus avisos
+  // hasta que tenga su panel (etapa 5 E).
+  const delPanel = panel.primeros.slice(0, 3);
+  return {
+    ventas: panel.n, planogramas, total: panel.n + planogramas,
+    primeros: avisos.filter(esDePlanogramas).slice(0, 3 - delPanel.length), delPanel,
+  };
 }
 
 /** Qué dice un aviso: la sección, en minúscula después del panel

@@ -10,6 +10,11 @@ uno, cada proveedor uno con lo suyo, y el de montaje espera la planometría
 
 ``POST /api/ventas/firmar``: firma juntas las reservas vivas de una venta que
 son del mismo proveedor (dibujo 11 de la ronda 15).
+
+``GET /api/ventas?sede=`` (etapa 5 A, el Panel de ventas): a qué venta
+pertenece cada contrato, reserva o término de la sede. Sólo ids, sin plata ni
+proveedor: el panel ya tiene lo demás y cuenta «contratos» como venta ×
+proveedor. Lo que no sale acá es de antes de las ventas: una «venta de uno».
 """
 from datetime import date
 from typing import Literal, Optional
@@ -67,6 +72,16 @@ def _avisos_por_pedido(avisos: dict, hecho, correos_del_proveedor: set[str]) -> 
         "proveedor": [c for c in avisos.get("proveedor", []) if c in correos_del_proveedor],
         "montaje_pendiente": [i for i in avisos.get("montaje_pendiente", []) if i in ids],
     }
+
+
+@router.get("")
+def leer_ventas(
+    sede: str,
+    rol: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Las líneas de las ventas de una sede, sólo con sus ids (sólo lee)."""
+    return {"lineas": servicio.lineas_de_la_sede(db, sede)}
 
 
 @router.post("", dependencies=[Depends(exige_plan_pago_salvo_previa)])

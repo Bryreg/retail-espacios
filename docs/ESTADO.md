@@ -795,7 +795,8 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
 (2026-12-22)*, en «Qué está hecho».
 
 - **Lo que sigue** (spec › sección 7): la etapa 2 (el sistema de diseño en toda la app) y la etapa 3
-  (el Vender nuevo) ya están, detrás del mismo interruptor (*El rediseño, etapa 2* y *etapa 3*). Falta
+  (el Vender nuevo) ya están, detrás del mismo interruptor (*El rediseño, etapa 2* y *etapa 3*), y de la
+  etapa 5 el Panel de ventas (*El rediseño, etapa 5 (A)*); siguen 5B a 5F (`etapa5-plan.md` › F). Falta
   lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
   antes de programar.
 - **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
@@ -2300,6 +2301,146 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El rediseño, etapa 5 (A): el Panel de ventas (2026-12-23)
+
+El Panel de ventas del dibujo aprobado (rondas 9 a 16; rama `claude/que-esperamos-179747428832610`,
+`features/usabilidad/prototipo/`, MAPA §3.1 y §18, `png/ronda16/07` a `13`), según el plan
+`features/usabilidad/etapa5-plan.md` (PR 5A) y las decisiones del dueño del 23 dic 2026. **Sólo con
+«Probar el diseño nuevo» encendido y para quien administra.** La base no cambia.
+
+**Dónde vive.** `/ventas/panel` (`estructura.ts › RUTA_PANEL_DE_VENTAS`; en `RUTAS_DE_LA_APP` y
+`CERRADAS_EN_ROBOTS` como `ventas`). Es el mismo módulo «inicio» —la misma pantalla comercial,
+`DashboardView` con `panel`—, dibujado como el panel (`components/PanelDeVentas/`). Para quien
+administra, `/hoy` lleva al panel y la pestaña «Panel de ventas» tiene las vistas **Panel |
+Indicadores** (`vistasDe`); `ir("inicio")` va al panel. Quien monta sigue con Hoy | Indicadores y
+`/ventas/panel` lo lleva a `/hoy`. Apagado, `/ventas/panel` no es de nadie y va al Inicio.
+
+**Qué hay** (de arriba abajo, como el dibujo):
+- La frase que suma: «14 muebles vendidos en 13 contratos: 9 te tocan a ti, 2 esperan a otros, 2 van
+  bien y 1 ya terminó.», con «Cargar de una planilla» (el cajón de hoy), «Exportar CSV» y «Vender un
+  espacio» (el Vender nuevo).
+- Las pastillas: «N espacios libres · Vender» (la «i» dice enteros y con una parte libre; lleva a
+  Vender con «Sólo lo libre») y «N datos por corregir · Revisar» (Pendientes › Corregir, sin «Bajo
+  tarifa», que en el dibujo es un chip).
+- El tablero «¿Cómo van tus ventas?»: Te toca a ti (hasta 4, «Ver todos»), Esperando a otros (hasta
+  4, «Ver en la tabla») y Todo bien (hasta 3), y la línea «N mueble ya terminó».
+- La tabla «Contratos»: buscador, los siete chips (Todos, Vence en 7/30/90 días, Por armar, Bajo la
+  tarifa y **Por % de la cara**), orden por columna, la raya de fechas por mueble, de a 6 contratos,
+  «Vigentes hoy: N muebles, en N contratos · N no se suman» con su «i», «Quitar el filtro», «Ver en el
+  plano» (Indicadores › Plano con lo que vence) y «Terminados y cancelados» (Indicadores › Historial).
+- «Hecho hoy», «Revisar el armado» y «Valor contratado» (abajo).
+
+**La regla** (`components/PanelDeVentas/ventas.ts`, pura; la prueba es `probar-paneles`):
+- Se cuentan **muebles vendidos**: cada contrato vigente, por empezar o vencido en el último mes, y
+  cada apartado vivo. Cada uno cae en UNA columna; lo tuyo manda sobre lo de otros y lo demás es «y N
+  más».
+- **Te toca a ti**: llegó la foto («Revisar la foto»), apartado («Firmar contrato», «Firmarlo antes
+  del …»), vence en 30 días y no tiene el siguiente firmado («Renovar»; también si se está armando),
+  falta el dibujo («Subir el dibujo»), no se pudo armar («Resolver»), una participación sin ubicar
+  («Ubicarla en la cara»), un corte vencido sin anotar («Anotar las ventas»), y **un armado de 14 días
+  o más** («Lleva 15 días sin armar», «Recordarle a …»; ya recordado hoy, «· le recordaste hoy» y «Ver
+  el armado»).
+- **Esperando a otros**: lo arma quien monta (menos de 14 días), otra foto pedida, empieza el ….
+- **Todo bien**: «Vence el …». **Ya terminó**: «Terminó el …», del último mes.
+- **Un contrato es una venta × un proveedor** (`GET /api/ventas?sede=`); uno de antes, sin venta, es
+  uno solo.
+
+**De dónde sale cada cosa** (`DashboardView › lineasDelPanel`, nada se cuenta de otra manera): los
+contratos de la sede (`kpis.todas`), las reservas vivas, el montaje de cada contrato (`montajeDe`: sin
+verificar = foto por revisar, «no coincide» = otra foto pedida, «no se pudo»), lo que espera
+planometría o zona (`GET /montajes/pendientes`), «Contratado sin montar» de 30 días (el armado
+mandado), los cortes sin anotar, el último corte de lo que se cobra por ventas, el % y lo dibujado de
+cada participación (el resumen de la distribución) y, para «Ya terminó», el historial de la sede
+(`GET /spaces/historial?estado=terminado`: el plano ya no trae los vencidos).
+
+**«Valor contratado»** es `canonDelMes` (lo de la etapa 4 A: un % de las ventas suma su último
+corte). La barra y la tabla: contratado, apartado sin firmar (las reservas, al mes), libre sin vender
+(`sinAlquilar`, a tarifa) y «Si todo estuviera vendido»; debajo, «Por % de las ventas» (lo del último
+corte, o «$ 0 · todavía sin corte») y lo vendido bajo la tarifa. **«Vigentes hoy» de la tabla suma lo
+mismo** (lo prueba `e2e/panel-de-ventas`).
+
+**«Revisar el armado»** muestra el mueble elegido o el primero con foto, con «Cómo debe quedar» (la
+planometría) y la foto:
+- **Aprobar** (`POST /mounts/{id}/verificar`, coincide): aviso con «Deshacer» durante 10 minutos
+  (`DELETE /mounts/{id}/verificacion`, NUEVA).
+- **Pedir otra foto** (verificar «no coincide» con el motivo y el aviso otra vez): avisa, no se deshace.
+- **Recordarle a …** (`POST /montajes/{lease_id}/recordar`, NUEVA): el correo de montaje otra vez,
+  sólo a quien monta y sin precios; una vez al día (`notification_logs`, `montaje_recordado`); la sede
+  de ejemplo no manda correo. Sin nadie en la libreta (Configuración › Avisos), el botón queda
+  apagado y al tocarlo dice «Nadie recibe los avisos de montaje de [sede]: elige quién los recibe en
+  Configuración › Equipo», y una línea trae «Elegir quién los recibe».
+- **Subir la foto tú** (`POST /mounts/desde-la-oficina`, NUEVA): el diálogo con la foto y «Ya la
+  comparé con cómo debe quedar: está bien», marcada (aprobada) o no (queda «Foto por revisar»). A quien
+  monta se le quita la tarea, sin correo. Se deshace 10 minutos (`DELETE /mounts/{id}`: el reporte
+  queda archivado).
+- **Subir el dibujo** abre Pendientes en la carga de la planometría; **Resolver**, la ventana del
+  montaje de hoy.
+- Los chips «También por revisar».
+
+**«Hecho hoy»** (`components/PanelDeVentas/hechoHoy.ts`): `GET /bitacora/?desde=&sede=` (filtros NUEVOS,
+sólo leen: desde el inicio del día de Colombia y lo que nombra un espacio de la sede), con `quien` (el
+nombre de la cuenta o su correo) y `tuyo`. Lo tuyo dice «Tú · 8:05 a. m.»; lo de otra persona empieza
+por su nombre. Lo que avisa o borra dice **«No se deshace»**; lo que no, «Deshacer» durante 10
+minutos y después «Ya no se puede deshacer»; lo ya deshecho no lo vuelve a ofrecer; una venta firmada no trae nada. Con la clave compartida
+de antes (sin cuenta), lo de administración se lee como tuyo.
+
+**«Tus sedes» y las insignias** cuentan lo mismo que la columna: `CuentaDeSede.panel` (`n` y los tres
+primeros) y `teTocaATi(avisos, panel)`. Para quien administra con el diseño nuevo, «Te toca a ti» de
+ventas son **muebles del panel**, no avisos de Pendientes; los tres primeros llevan al panel.
+Planogramas sigue contando sus avisos hasta su panel (5E). Quien monta, como antes.
+
+**Lo nuevo del servidor** (`backend/tests/test_panel_de_ventas.py`, 11 pruebas): `GET /api/ventas?sede=`
+(sólo ids), los filtros y `quien`/`tuyo` de la bitácora, `POST /montajes/{id}/recordar`, `POST
+/mounts/desde-la-oficina`, `DELETE /mounts/{id}` y `DELETE /mounts/{id}/verificacion` (todas de
+administración, con su título en la bitácora: `montaje.recordado`, `montaje.subido`,
+`montaje.subida_deshecha`, `montaje.verificacion_deshecha`). Ninguna toca contratos ni reservas (sin
+compuerta del plan).
+
+**Con el interruptor apagado no cambia nada** en la pantalla: el panel no se monta y las direcciones
+son las de siempre (`e2e/panel-de-ventas` › A, `probar-estructura`, `probar-paneles`). Lo único que
+cambia para todos es lo que agrega el servidor y nadie de hoy lee (`quien`/`tuyo` en la bitácora).
+
+**Cómo se prueba.** `npm run probar:paneles` (15), `e2e/panel-de-ventas.e2e.ts` (A apagado; B–E las
+columnas, la insignia, «Vigentes hoy» = «Valor contratado», el chip, el CSV, Aprobar y Deshacer,
+Recordarle, Subir la foto tú, «Hecho hoy»; D sin a quién avisar; F quien monta y sin desborde a 1440 y
+390) y `backend/tests/test_panel_de_ventas.py`. Con `CAPTURAS=<carpeta>` deja las capturas; con
+`BD_DE_CAPTURA` (la base del servidor de la prueba) las altas de la siembra quedan de ayer, así «Hecho
+hoy» muestra sólo lo de hoy, y el supermercado se llama como diga `CLIENTE_POR_DEFECTO_NOMBRE`
+(«Supermercado Ejemplo (ejemplo)» en las del dueño). Se ajustaron `probar-armazon` (el Inicio con panel no
+abre la bandeja sola ni lleva plano) y `e2e/estructura` › B (al entrar, el panel: «Valor contratado» =
+el contratado de «Tus sedes» y «Te toca a ti» = la insignia).
+
+#### Lo que no es como en el dibujo
+
+- **Los muebles se nombran por su código** («GON-02·A», «PUN-05»), no «Góndola 2 · lado A»: es U2
+  (palabras de tienda), como en las etapas anteriores. En la tabla, debajo va el tipo.
+- **Quien monta se nombra por su correo** («Recordarle a marta@…»); con varios correos, «quien monta».
+- **El nombre de cada tarjeta abre la ficha del espacio de hoy** (su cajón), no la ficha del contrato
+  (5B). **No hay menú «⋯»** en las tarjetas (5C).
+- **Lo que el panel todavía no hace lo hace la pantalla de hoy**: «Firmar contrato» y «Anotar las
+  ventas» abren Pendientes en ese aviso; «Renovar», el Vender de hoy con la renovación; «Ubicarla en
+  la cara», Distribuir (vuelve a Indicadores); «Subir el dibujo», la carga de la planometría en
+  Pendientes; «Resolver», la ventana del montaje (sin «Volver a mandarlo a armar», 5C). «Datos por
+  corregir» es Pendientes › Corregir (la página es 5D) y «Terminados y cancelados», Indicadores ›
+  Historial (5D).
+- **«Deshacer» sólo en Aprobar y Subir la foto tú** (lo que el panel hace sin avisar). Lo demás que no
+  avisa (dar 7 días, soltar un apartado, anotar un corte…) dice «Ya no se puede deshacer» pasados 10
+  minutos y nada antes: sus rutas que compensan son 5C.
+- **«Hecho hoy» dice el título de la bitácora** («Contrato creado: PUN-08 · …») salvo en lo del armado
+  («Aprobaste la foto de…», «Le recordaste a quien monta…», «Subiste la foto…»).
+- **No salen**: la pastilla «aviso de quien monta» (llega con la app de quien monta),
+  «Rinde más que su espacio» (F8) ni los estados de prueba del prototipo (`simular=`).
+- **La barra de la sede conserva «Pendientes»** y las vistas «Panel | Indicadores» (Indicadores guarda
+  el Mapa de oportunidades, Análisis, el Mapa de decisión y el Diccionario, plan D-3).
+- **Los apartados de un % de la cara** (términos en reserva) no salen como mueble: sólo las reservas
+  de una cara o una parte. Un contrato **ya renovado** muestra el que corre (el siguiente no es otra
+  fila).
+- **«Subir la foto tú» con la foto**: el diálogo pide elegirla (el dibujo la muestra ya elegida).
+- **Las direcciones con parámetros** del dibujo (`?vista=`, `?m=`, `?pag=`) no existen: los filtros
+  viven en la pantalla.
+- **El «%» de una participación** sale del resumen de la distribución; si no llegó, la fila dice sólo
+  su código.
 
 ### El rediseño, etapa 4 (B): la venta de varios muebles (2026-12-23)
 

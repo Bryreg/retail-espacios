@@ -183,6 +183,104 @@ def verificar_montaje(
     return salida
 
 
+# ─── Etapa 5 A, el Panel de ventas: «Subir la foto tú» y «Deshacer» ──────────
+
+#: Lo que no le avisa a nadie se deshace durante 10 minutos (decisión del dueño,
+#: 23 dic 2026). Pasado eso, «Ya no se puede deshacer».
+MINUTOS_PARA_DESHACER = 10
+
+
+def _hace_menos_de_10(t: Optional[datetime]) -> bool:
+    from datetime import timedelta
+
+    if t is None:
+        return False
+    t = t if t.tzinfo is not None else t.replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc) - t <= timedelta(minutes=MINUTOS_PARA_DESHACER)
+
+
+@router.post("/desde-la-oficina", response_model=MountOut, status_code=201,
+             dependencies=[Depends(require_admin), Depends(cupo_de_archivos)])
+async def subir_desde_la_oficina(
+    request: Request,
+    space_code: str = Form(...),
+    sede: Optional[str] = Form(None),
+    aprobada: bool = Form(False),
+    foto: Optional[UploadFile] = File(None),
+    role: str = Depends(require_auth),
+    identidad: tuple = Depends(sub_y_email_de_la_sesion),
+    db: Session = Depends(get_db),
+):
+    """«Subir la foto tú» (ronda 16): quien administra tomó la foto en la tienda
+    o le llegó por otro lado. Queda como el reporte de «montado» de ese espacio
+    —a quien monta se le quita la tarea, sin correo— y, si dice que ya la
+    comparó, aprobada («coincide»). No avisa a nadie: se deshace durante 10
+    minutos (``DELETE /mounts/{id}``)."""
+    salida = await registrar_montaje(db, space_code=space_code, estado="montado", rol=role, sede=sede,
+                                     reportado_por=_quien_es(identidad), foto=foto)
+    if aprobada:
+        v = VerificacionDeMontaje(montaje_id=salida.id, resultado="coincide", nota=None,
+                                  verificada_por=_quien_es(identidad) or role)
+        db.add(v)
+        db.flush()
+        salida.verificacion = _verificacion_out(v)
+    anotar(db, request, role, "montaje.subido", entidad="espacio", entidad_id=salida.space_code,
+           detalle=f"{salida.space_code} · {'aprobada' if aprobada else 'por revisar'}")
+    db.commit()
+    return salida
+
+
+@router.delete("/{montaje_id}", dependencies=[Depends(require_admin)])
+def deshacer_subida(
+    montaje_id: int,
+    request: Request,
+    role: str = Depends(require_auth),
+    db: Session = Depends(get_db),
+):
+    """«Deshacer» de «Subir la foto tú»: el reporte sale (queda archivado, con
+    su foto, como cualquier reporte archivado) y la tarea vuelve a quien monta.
+    Sólo un reporte subido por administración y sólo durante 10 minutos."""
+    conf = (db.query(MountConfirmation)
+            .filter(MountConfirmation.id == montaje_id, MountConfirmation.archivado_en.is_(None)).first())
+    if conf is None:
+        raise HTTPException(status_code=404, detail="Ese reporte de montaje no existe")
+    if conf.rol not in ("admin", "owner"):
+        raise HTTPException(status_code=409, detail="Sólo se deshace una foto que subió administración")
+    if not _hace_menos_de_10(conf.confirmado_en):
+        raise HTTPException(status_code=409, detail="Ya no se puede deshacer: pasaron más de 10 minutos")
+    conf.archivado_en = datetime.now(timezone.utc)
+    anotar(db, request, role, "montaje.subida_deshecha", entidad="espacio", entidad_id=conf.space_code,
+           detalle=conf.space_code)
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/{montaje_id}/verificacion", dependencies=[Depends(require_admin)])
+def deshacer_verificacion(
+    montaje_id: int,
+    request: Request,
+    role: str = Depends(require_auth),
+    db: Session = Depends(get_db),
+):
+    """«Deshacer» de «Aprobar»: se borra la última verificación de ese reporte,
+    si dijo «coincide» y fue hace 10 minutos o menos. «Pedir otra foto» le
+    escribió a quien monta: ésa no se deshace."""
+    v = (db.query(VerificacionDeMontaje).filter(VerificacionDeMontaje.montaje_id == montaje_id)
+         .order_by(VerificacionDeMontaje.id.desc()).first())
+    if v is None:
+        raise HTTPException(status_code=404, detail="Ese montaje no tiene verificación")
+    if v.resultado != "coincide":
+        raise HTTPException(status_code=409, detail="«Pedir otra foto» le avisó a quien monta: no se deshace")
+    if not _hace_menos_de_10(v.verificada_en):
+        raise HTTPException(status_code=409, detail="Ya no se puede deshacer: pasaron más de 10 minutos")
+    conf = db.get(MountConfirmation, montaje_id)
+    db.delete(v)
+    anotar(db, request, role, "montaje.verificacion_deshecha", entidad="espacio",
+           entidad_id=conf.space_code if conf else None, detalle=conf.space_code if conf else None)
+    db.commit()
+    return {"ok": True}
+
+
 def _reenviar_aviso(db: Session, background_tasks: BackgroundTasks, conf: MountConfirmation,
                     cliente: Cliente) -> bool:
     """El correo de montaje del contrato que manda hoy (o el próximo) sobre ese
