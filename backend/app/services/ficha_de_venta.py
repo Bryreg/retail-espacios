@@ -336,7 +336,7 @@ def correos(db: Session, clave: str, supermercado: str) -> dict:
             if f.entidad != "contrato" or f.entidad_id not in ids:
                 continue
             lease = next(l for l in suyos if str(l.id) == f.entidad_id)
-            nombre, _ = _nombre(db, lease.space)
+            _, nombre = _nombre(db, lease.space)  # el código («PUN-04»): como se nombra en el panel
             if f.accion == "contrato.editado" and "sin reenvío" not in (f.detalle or ""):
                 filas.append({"tipo": "cambio", "que": "Tu contrato cambió", "nota": "Solo su contrato",
                               "a_quien": nombre_prov, "direccion": [correo_prov] if correo_prov else [],
@@ -365,7 +365,7 @@ def correos(db: Session, clave: str, supermercado: str) -> dict:
             subido = (db.query(LeaseFile.uploaded_at).filter(LeaseFile.lease_id == l.id)
                       .order_by(LeaseFile.id.desc()).first())
             cuando = max([t for t in (fl, _utc(subido[0] if subido else None)) if t is not None], default=None)
-            nombre, _ = _nombre(db, l.space)
+            _, nombre = _nombre(db, l.space)
             filas.append({"tipo": "montaje", "que": f"Aviso de montaje: {nombre}", "nota": "Sin precios",
                           "a_quien": "Quien monta", "direccion": list(quienes["montaje"]),
                           "cuando": cuando.isoformat() if cuando else None, "salio": bool(quienes["montaje"]),

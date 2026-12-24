@@ -95,7 +95,7 @@
   .fc-cab { align-items: flex-start; }
   .fc-barra { margin-left: 0; }
   .fc-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--dn-e-4); }
-  .fc-pestanas { padding: 0 var(--dn-e-4); gap: var(--dn-e-4); }
+  .fc-pestanas { padding: 0 var(--dn-e-4); gap: 0 var(--dn-e-4); flex-wrap: wrap; overflow-x: visible; }
   .fc-cuerpo { padding: var(--dn-e-4); }
   .fc-lineas li { flex-wrap: wrap; }
   .fc-valor, .fc-etapa { min-width: 0; text-align: left; }
