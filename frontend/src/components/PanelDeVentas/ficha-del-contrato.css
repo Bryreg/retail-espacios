@@ -87,7 +87,11 @@
 .fc-historial li { padding: var(--dn-e-3) 0; }
 .fc-historial li + li { border-top: 1px solid var(--dn-separador); }
 
+/* La «i» escondida no ocupa lugar (a 390 empujaba el ancho de la página). */
+.fc .pv-def:not(:hover):not(:focus-within) .pv-globo { display: none; }
+
 @media (max-width: 767px) {
+  .fc .pv-globo { left: auto; right: 0; transform: none; max-width: min(300px, 80vw); }
   .fc-cab { align-items: flex-start; }
   .fc-barra { margin-left: 0; }
   .fc-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--dn-e-4); }

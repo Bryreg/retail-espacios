@@ -215,12 +215,12 @@ def correos_de_varios(db: Session, leases: list[SpaceLease], supermercado: str) 
     if len(leases) == 1:
         av = correos_de(db, leases[0], supermercado)
         m = _mueble(db, leases[0])
-        pv = {"proveedor": av.proveedor, "proveedor_correo": av.proveedor_correo, "espacios": [m.nombre],
+        pv = {"proveedor": av.proveedor, "proveedor_correo": av.proveedor_correo, "espacios": [m.codigo],
               "al_proveedor": av.al_proveedor.para_la_pantalla() if av.al_proveedor else None}
         qm = {"correos": av.quien_monta_correos if av.quien_monta else [],
-              "retira": [m.nombre] if av.quien_monta and m.monta == "retira" else [],
-              "no_armar": [m.nombre] if av.quien_monta and m.monta == "no_armar" else [],
-              "nada": [m.nombre] if av.quien_monta_por_que_no == "sin_armado" else [],
+              "retira": [m.codigo] if av.quien_monta and m.monta == "retira" else [],
+              "no_armar": [m.codigo] if av.quien_monta and m.monta == "no_armar" else [],
+              "nada": [m.codigo] if av.quien_monta_por_que_no == "sin_armado" else [],
               "por_que_no": av.quien_monta_por_que_no,
               "a_quien_monta": av.a_quien_monta.para_la_pantalla() if av.a_quien_monta else None}
         correos = [c for c in (av.al_proveedor, av.a_quien_monta) if c is not None]
@@ -242,7 +242,7 @@ def correos_de_varios(db: Session, leases: list[SpaceLease], supermercado: str) 
         elif correo_prov:
             al_proveedor = Correo(
                 para=[correo_prov],
-                asunto=f"Tu contrato terminó: {_y([m.nombre for m in suyos])} en {sede or supermercado}",
+                asunto=f"Tu contrato terminó: {_y([m.espacio for m in suyos])} en {sede or supermercado}",
                 filas=[("Supermercado", supermercado), ("Proveedor", supplier.name)]
                 + [(m.espacio, f"firmado del {fecha_corta(m.lease.start_date)} al {fecha_corta(m.lease.end_date)}")
                    for m in suyos]
@@ -254,13 +254,13 @@ def correos_de_varios(db: Session, leases: list[SpaceLease], supermercado: str) 
             correos.append(al_proveedor)
         proveedores.append({
             "proveedor": supplier.name if supplier else None, "proveedor_correo": correo_prov or None,
-            "espacios": [m.nombre for m in suyos],
+            "espacios": [m.codigo for m in suyos],
             "al_proveedor": al_proveedor.para_la_pantalla() if al_proveedor else None,
         })
 
     a_montaje = recipients_for(db, sede)["montaje"]
     con_tarea = [m for m in muebles if m.monta]
-    nada = [m.nombre for m in muebles if not m.monta]
+    nada = [m.codigo for m in muebles if not m.monta]
     a_quien_monta = None
     if con_tarea and a_montaje:
         if len(con_tarea) == 1:
@@ -272,9 +272,9 @@ def correos_de_varios(db: Session, leases: list[SpaceLease], supermercado: str) 
                 asunto = (f"Retira {len(retira)} exhibici{'ón' if len(retira) == 1 else 'ones'} y ya no armes "
                           f"{len(no_armar)} espacio{'' if len(no_armar) == 1 else 's'}")
             elif retira:
-                asunto = f"Retira la exhibición: {_y([m.nombre for m in retira])}"
+                asunto = f"Retira la exhibición: {_y([m.espacio for m in retira])}"
             else:
-                asunto = f"Ya no tienes que armar: {_y([m.nombre for m in no_armar])}"
+                asunto = f"Ya no tienes que armar: {_y([m.espacio for m in no_armar])}"
             filas = []
             for m in retira + no_armar:
                 que = "Retira la exhibición desde hoy." if m.monta == "retira" else "Ya no tienes que armarla."
@@ -285,8 +285,8 @@ def correos_de_varios(db: Session, leases: list[SpaceLease], supermercado: str) 
     if a_quien_monta is not None:
         correos.append(a_quien_monta)
     qm = {"correos": list(a_montaje) if (con_tarea and a_montaje) else [],
-          "retira": [m.nombre for m in con_tarea if m.monta == "retira"] if a_montaje else [],
-          "no_armar": [m.nombre for m in con_tarea if m.monta == "no_armar"] if a_montaje else [],
+          "retira": [m.codigo for m in con_tarea if m.monta == "retira"] if a_montaje else [],
+          "no_armar": [m.codigo for m in con_tarea if m.monta == "no_armar"] if a_montaje else [],
           "nada": nada,
           "por_que_no": "sin_correos" if (con_tarea and not a_montaje) else (None if con_tarea else "sin_armado"),
           "a_quien_monta": a_quien_monta.para_la_pantalla() if a_quien_monta else None}
