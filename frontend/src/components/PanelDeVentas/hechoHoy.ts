@@ -130,3 +130,17 @@ export function inicioDelDia(ahora: number = Date.now()): string {
   const dia = new Date(ahora - 5 * 3_600_000).toISOString().slice(0, 10);
   return `${dia}T05:00:00Z`;
 }
+
+/** Cerrado, «Hecho hoy» muestra las últimas 5 (ronda 18, pedido del dueño). */
+export const HECHO_VISIBLES = 5;
+
+/**
+ * Lo que se ve de «Hecho hoy» (ronda 18, MAPA §20): cerrado, las 5 últimas y
+ * al pie «Las 5 últimas de 9.» con «Ver todo (9)»; abierto, todo lo de hoy,
+ * «Todo lo de hoy: 9 acciones.» con «Ver menos». Con 5 o menos no hay pie.
+ */
+export function hechoALaVista<T>(ls: readonly T[], todo: boolean): { filas: T[]; pie: { texto: string; enlace: string } | null } {
+  if (ls.length <= HECHO_VISIBLES) return { filas: [...ls], pie: null };
+  if (todo) return { filas: [...ls], pie: { texto: `Todo lo de hoy: ${ls.length} ${ls.length === 1 ? "acción" : "acciones"}.`, enlace: "Ver menos" } };
+  return { filas: ls.slice(0, HECHO_VISIBLES), pie: { texto: `Las ${HECHO_VISIBLES} últimas de ${ls.length}.`, enlace: `Ver todo (${ls.length})` } };
+}

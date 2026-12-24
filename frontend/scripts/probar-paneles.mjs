@@ -260,6 +260,23 @@ prueba("apagado, /ventas/panel no es de nadie; encendido es el Inicio, y para qu
   assert.deepEqual(E.vistasDe("panel-ventas", false).map((v) => v.texto), ["Hoy", "Indicadores"]);
 });
 
+prueba("«Hecho hoy» (ronda 18): cerrado, las 5 últimas y «Ver todo (N)»; abierto, todo y «Ver menos»; con 5 o menos, sin pie", () => {
+  const nueve = Array.from({ length: 9 }, (_, i) => ({ id: 9 - i }));
+  const c = H.hechoALaVista(nueve, false);
+  assert.deepEqual(c.filas.map((x) => x.id), [9, 8, 7, 6, 5]);
+  assert.deepEqual(c.pie, { texto: "Las 5 últimas de 9.", enlace: "Ver todo (9)" });
+  const a = H.hechoALaVista(nueve, true);
+  assert.equal(a.filas.length, 9);
+  assert.deepEqual(a.pie, { texto: "Todo lo de hoy: 9 acciones.", enlace: "Ver menos" });
+  for (const n of [0, 1, 5]) {
+    const x = H.hechoALaVista(nueve.slice(0, n), false);
+    assert.equal(x.filas.length, n);
+    assert.equal(x.pie, null);
+    assert.equal(H.hechoALaVista(nueve.slice(0, n), true).pie, null);
+  }
+  assert.equal(H.hechoALaVista(nueve.slice(0, 6), false).pie.enlace, "Ver todo (6)");
+});
+
 prueba("el panel se monta sólo con el diseño nuevo, en el Inicio y para quien administra; la plata no llega a quien monta", () => {
   const dv = leer("src", "pages", "DashboardView.tsx");
   assert.match(dv, /inicio && panel && isAdmin && lineasDelPanel \? \(/);
