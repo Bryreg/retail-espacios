@@ -87,10 +87,18 @@
 .fc-historial li { padding: var(--dn-e-3) 0; }
 .fc-historial li + li { border-top: 1px solid var(--dn-separador); }
 
+/* Los diálogos de la ficha: si no caben, ruedan por dentro y la barra de
+   botones («Dejarlo así», «Sí, terminar…») queda fija abajo, siempre a mano. */
+.fc-dialogo { display: flex; flex-direction: column; max-height: calc(100dvh - 2 * var(--dn-e-12)); }
+.fc-dialogo .pv-dialogo-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.fc-dialogo .pv-dialogo-cab, .fc-dialogo .pv-dialogo-pie { flex: none; }
+
 /* La «i» escondida no ocupa lugar (a 390 empujaba el ancho de la página). */
 .fc .pv-def:not(:hover):not(:focus-within) .pv-globo { display: none; }
 
 @media (max-width: 767px) {
+  .pv-velo:has(.fc-dialogo) { padding: var(--dn-e-4); }
+  .fc-dialogo { max-height: calc(100dvh - 2 * var(--dn-e-4)); }
   .fc .pv-globo { left: auto; right: 0; transform: none; max-width: min(300px, 80vw); }
   .fc-cab { align-items: flex-start; }
   .fc-barra { margin-left: 0; }

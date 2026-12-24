@@ -125,6 +125,16 @@ async function capturar(page: Page, nombre: string, completa = true) {
   if (completa) await page.setViewportSize(v);
 }
 
+/** Con `CAPTURAS`: un diálogo entero, con sus botones (la ventana, alta como la del dibujo). */
+async function capturarDialogo(page: Page, nombre: string) {
+  if (!CAPTURAS) return;
+  const v = page.viewportSize()!;
+  await page.setViewportSize({ width: v.width, height: 1240 });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `${CAPTURAS}/${nombre}.png` });
+  await page.setViewportSize(v);
+}
+
 test("A: con el interruptor apagado, la dirección de la ficha lleva al Inicio de siempre", async ({ page, request }) => {
   const admin = await entrar(request, "admin");
   const sede = sedeUnica("FCA");
@@ -177,7 +187,7 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
   await expect(dlg.locator("[data-aviso-proveedor]")).toContainText("trade@bebidasdelnorte.ejemplo");
   await expect(dlg.locator("[data-aviso-quien-monta]")).toContainText("«Retira la exhibición» de la GON-02·A");
   await expect(dlg).toContainText("No se deshace.");
-  await capturar(page, "app-1440-03-terminar-el-contrato-de-un-proveedor", false);
+  await capturarDialogo(page, "app-1440-03-terminar-el-contrato-de-un-proveedor");
   await dlg.getByLabel("Toda la venta: 3 muebles de 2 proveedores").check();
   await expect(dlg.locator("h2")).toHaveText("¿Terminar toda la venta?");
   await expect(dlg.locator("[data-aviso-proveedor]")).toHaveCount(2);
@@ -190,7 +200,7 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
   await expect(correo).not.toContainText("$");
   await expect(correo).not.toContainText("desistió");
   await dlg.locator("[data-aviso-proveedor]").first().locator("summary").click();
-  await capturar(page, "app-1440-04-terminar-toda-la-venta", false);
+  await capturarDialogo(page, "app-1440-04-terminar-toda-la-venta");
   await dlg.getByRole("button", { name: "Dejarlo así" }).click();
   await expect(dlg).toHaveCount(0);
 
@@ -262,6 +272,36 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
   // La ficha de lo terminado ya no está.
   await page.goto(`/ventas/panel/contrato/c${pun4}`);
   await expect(page.locator("[data-ficha-del-contrato] h1")).toHaveText("Este contrato ya no está");
+});
+
+test("E: el diálogo de terminar siempre deja a mano sus botones (1440×900, 1280×720 y 390)", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const sede = sedeUnica("FCE");
+  const { gon } = await sembrar(request, sede);
+  const admin = await entrar(request, "admin");
+  await sesionEnElNavegador(page, admin, sede);
+  await sinPendientesDelDia(page);
+  await conDisenoNuevo(page);
+  for (const [w, h] of [[1440, 900], [1280, 720], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`/ventas/panel/contrato/c${gon}`);
+    const ficha = page.locator("[data-ficha-del-contrato]");
+    await ficha.locator('[data-menu="terminar"] > button').click();
+    await ficha.locator('[data-menu="terminar"] [role="menuitem"]', { hasText: "Toda la venta" }).click();
+    const dlg = page.locator('[data-dialogo="terminar"]');
+    await expect(dlg.locator("[data-aviso-proveedor]")).toHaveCount(2);
+    // Con un correo abierto, el diálogo es todavía más alto: los botones siguen a la vista.
+    await dlg.locator("[data-aviso-proveedor]").first().locator("summary").click();
+    for (const b of ["Sí, terminar toda la venta", "Dejarlo así"]) {
+      await expect(dlg.getByRole("button", { name: b }), `${b} a ${w}×${h}`).toBeInViewport({ ratio: 1 });
+    }
+    // Y se llega con el teclado.
+    const si = dlg.getByRole("button", { name: "Sí, terminar toda la venta" });
+    for (let i = 0; i < 30 && !(await si.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+    await expect(si).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dlg).toHaveCount(0);
+  }
 });
 
 test("C: «Hecho hoy» muestra las 5 últimas y «Ver todo (N)»; el foco se queda y la página no salta", async ({ page, request }) => {

@@ -118,7 +118,7 @@ function Dialogo({ titulo, onCerrar, pie, children, data }: { titulo: string; on
   }, [onCerrar]);
   return (
     <div className="pv-velo" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
-      <div className="pv-dialogo" role="dialog" aria-modal="true" aria-labelledby="fc-dlg-tit" ref={ref} data-dialogo={data}>
+      <div className="pv-dialogo fc-dialogo" role="dialog" aria-modal="true" aria-labelledby="fc-dlg-tit" ref={ref} data-dialogo={data}>
         <div className="pv-dialogo-cab">
           <h2 id="fc-dlg-tit" className="crece">{titulo}</h2>
           <button type="button" className="pv-btn pv-btn-chico pv-btn-fantasma" aria-label="Cerrar" onClick={onCerrar}><X {...IC} /></button>
