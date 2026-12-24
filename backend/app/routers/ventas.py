@@ -19,7 +19,7 @@ proveedor. Lo que no sale acá es de antes de las ventas: una «venta de uno».
 from datetime import date
 from typing import Literal, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from sqlalchemy.orm import Session
@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_admin
 from app.clientes import Cliente, cliente_del_pedido
 from app.database import get_db
-from app.plan import exige_plan_pago, exige_plan_pago_salvo_previa
+from app.plan import exige_plan_pago, exige_plan_pago_salvo_previa, exige_plan_para_dar_de_baja
 from app.models.models import SpaceLease
 from app.routers.bulk_leases import _avisar
 from app.routers.participaciones import fila_de_participacion
@@ -37,6 +37,9 @@ from app.services.bitacora import anotar
 from app.services.ciclo_participaciones import actor_de
 
 router = APIRouter(prefix="/ventas", tags=["ventas"])
+
+#: Una venta lleva hasta 300 líneas (``bulk_leases.MAX_FILAS``).
+MAX_LINEAS_A_TERMINAR = 300
 
 
 class _Estricto(BaseModel):
@@ -165,3 +168,174 @@ def firmar(
     if filas:
         avisos = _avisar(db, background_tasks, filas[0].sede, filas, cliente).model_dump()
     return {"contratos": hecho.contratos, "avisos": avisos}
+
+
+# ─── La ficha del contrato (etapa 5 B, MAPA §3.2) ─────────────────────────────
+#
+# ``{clave}`` es cualquier línea de la venta: ``c<id>`` un contrato, ``r<id>``
+# un apartado. Todas abren la misma ficha. Sólo administración (lleva el correo
+# del proveedor y, en «Ver el correo», lo que se le cobra). Un id de otro
+# supermercado no existe en esta base: 404.
+
+
+@router.get("/{clave}")
+def ficha_de_la_venta(
+    clave: str,
+    rol: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    from app.services import ficha_de_venta
+
+    return ficha_de_venta.ficha(db, clave)
+
+
+@router.get("/{clave}/correos")
+def correos_de_la_venta(
+    clave: str,
+    rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    """«Correos» (ronda 16): qué salió, a quién y cuándo, sacado de la bitácora;
+    cada correo armado ahora, con los datos de hoy (no se guardan copias)."""
+    from app.services import ficha_de_venta
+
+    return ficha_de_venta.correos(db, clave, cliente.nombre)
+
+
+def _a_terminar(db: Session, clave: str, lineas: list[str]) -> list[SpaceLease]:
+    """Los contratos de ESTA venta que se terminan: todos vivos, o 409."""
+    from app.services import ficha_de_venta
+
+    _venta, todas = ficha_de_venta.lineas_de(db, clave)
+    por_clave = {x.clave: x for x in todas}
+    pedidas = list(dict.fromkeys(c.strip().lower() for c in lineas if c.strip()))
+    if not pedidas:
+        raise HTTPException(status_code=422, detail={"code": "sin_lineas", "message": "Di qué muebles se terminan."})
+    fuera = []
+    for c in pedidas:
+        x = por_clave.get(c)
+        if x is None or x.lease is None:
+            raise HTTPException(status_code=422, detail={
+                "code": "no_es_de_la_venta", "message": "Ese mueble no es un contrato de esta venta."})
+        if not x.lease.is_active:
+            raise HTTPException(status_code=409, detail={
+                "code": "ya_terminado", "message": "Uno de esos contratos ya estaba terminado: recarga la ficha."})
+        fuera.append(x.lease)
+    return fuera
+
+
+@router.get("/{clave}/terminar")
+def avisos_al_terminar_la_venta(
+    clave: str,
+    lineas: str = Query(..., max_length=2000),
+    rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    """«Terminar contrato» de la ficha (ronda 15, dibujos 01 a 04): a quién se
+    le avisaría y qué diría cada correo, antes de confirmar. No escribe nada.
+    Lo que se ve es lo que sale (``POST`` usa lo mismo)."""
+    from app.services import aviso_de_fin
+
+    leases = _a_terminar(db, clave, lineas.split(","))
+    armado = aviso_de_fin.correos_de_varios(db, leases, cliente.nombre)
+    armado.pop("_correos", None)
+    return armado
+
+
+class TerminarIn(_Estricto):
+    lineas: list[str] = Field(min_length=1, max_length=MAX_LINEAS_A_TERMINAR)
+    motivo: Optional[str] = Field(default=None, max_length=200)
+    #: Lo que se eligió en el diálogo, para que «Hecho hoy» lo diga como el dibujo.
+    alcance: Literal["linea", "contrato", "venta"] = "linea"
+
+
+_ALCANCE = {"linea": "un mueble", "contrato": "el contrato con un proveedor", "venta": "toda la venta"}
+
+
+def _avisados(armado: dict) -> str:
+    """A quién se le avisó, para la bitácora (nombres de proveedores; nunca correos)."""
+    if armado.get("sede_de_ejemplo"):
+        return "sede de ejemplo: sin correo"
+    if not armado.get("correo_listo"):
+        return "sin correo: el envío no está configurado"
+    quienes = [p["proveedor"] for p in armado.get("proveedores", []) if p.get("al_proveedor")]
+    if (armado.get("quien_monta") or {}).get("a_quien_monta"):
+        quienes.append("quien monta")
+    return ("avisados: " + ", ".join(quienes)) if quienes else "sin correo"
+
+
+@router.post("/{clave}/terminar", dependencies=[Depends(exige_plan_para_dar_de_baja)])
+def terminar_la_venta(
+    clave: str,
+    cuerpo: TerminarIn,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    """Termina juntos, todo o nada, los contratos elegidos de la venta (un
+    mueble, el contrato con un proveedor o toda la venta). Cada uno, como
+    «Terminar contrato» de siempre (``spaces.dar_de_baja``: la baja, su línea
+    ``contrato.baja`` con el motivo y el término de una participación). Los
+    correos —uno por proveedor, sólo con lo suyo y sin el motivo; uno solo a
+    quien monta, sin precios— se arman ANTES y salen DESPUÉS del commit. No se
+    deshace."""
+    from app.routers.spaces import dar_de_baja, send_mail_to_bg
+    from app.services import aviso_de_fin
+
+    leases = _a_terminar(db, clave, cuerpo.lineas)
+    armado = aviso_de_fin.correos_de_varios(db, leases, cliente.nombre)
+    try:
+        for lease in leases:
+            dar_de_baja(db, request, rol, lease, cuerpo.motivo)
+        n = len(leases)
+        codigos = ", ".join(l.space.code for l in leases if l.space is not None)
+        anotar(db, request, rol, "venta.terminada", entidad="contrato", entidad_id=leases[0].id,
+               detalle=f"{codigos} · {_ALCANCE[cuerpo.alcance]} · {n} mueble{'' if n == 1 else 's'} · {_avisados(armado)}")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    hecho = aviso_de_fin.avisar_varios(db, background_tasks, armado, send_mail_to_bg)
+    salida = {k: v for k, v in armado.items() if k != "_correos"}
+    return {"terminados": [l.id for l in leases], "avisos": salida, "enviado_a": hecho["para"]}
+
+
+class ReenviarIn(_Estricto):
+    proveedor_id: StrictInt
+
+
+@router.post("/{clave}/reenviar")
+def reenviar_el_contrato(
+    clave: str,
+    cuerpo: ReenviarIn,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    """«Reenviar» (MAPA §3.2): el contrato con ese proveedor, de nuevo, igual
+    que al firmarlo: comercial, el proveedor (sólo lo suyo) y montaje (sin
+    precios; lo que todavía espera su dibujo sigue esperando). No escribe
+    contratos; queda en la bitácora. Avisa: no se deshace."""
+    from app.services import ficha_de_venta
+    from app.services.ficha_de_venta import _filas_para_correo
+
+    _venta, todas = ficha_de_venta.lineas_de(db, clave)
+    suyos = [x.lease for x in todas if x.lease is not None and x.lease.is_active
+             and x.lease.supplier_id == cuerpo.proveedor_id]
+    if not suyos:
+        raise HTTPException(status_code=422, detail={
+            "code": "nada_que_reenviar", "message": "Ese proveedor no tiene un contrato vigente en esta venta."})
+    sede = (suyos[0].space.sede if suyos[0].space else "") or ""
+    codigos = ", ".join(l.space.code for l in suyos if l.space is not None)
+    prov = suyos[0].supplier.name if suyos[0].supplier else "—"
+    anotar(db, request, rol, "venta.reenviada", entidad="contrato", entidad_id=suyos[0].id,
+           detalle=f"{codigos} · {prov}")
+    db.commit()
+    avisos = _avisar(db, background_tasks, sede, _filas_para_correo(db, suyos), cliente).model_dump()
+    return {"avisos": avisos}

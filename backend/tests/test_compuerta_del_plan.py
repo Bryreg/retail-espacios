@@ -81,6 +81,9 @@ TAMBIEN_ESCRIBEN: set[tuple[str, str]] = {
 
 #: Detectadas y SIN compuerta, a propósito.
 SIN_COMPUERTA = {
+    # Etapa 5 B, la ficha del contrato: «Reenviar» manda otra vez el correo de
+    # un contrato que ya existe. No crea, cambia ni cancela ninguno.
+    ("POST", "/api/ventas/{clave}/reenviar"): "reenvía el correo de un contrato que ya existe; no escribe contratos",
     # El alta siembra la sede de ejemplo (`services/sede_de_ejemplo.py`):
     # contratos inventados, escritos por el servicio una sola vez al fundar. Es
     # la única escritura de contratos que existe en plan gratis.
@@ -295,6 +298,7 @@ def test_las_rutas_del_encargo_llevan_compuerta(client):
         ("DELETE", "/api/reservas/{reserva_id}"),
         ("POST", "/api/participaciones/{participacion_id}/cancelar"),
         ("POST", "/api/planogramas/retirar"),                            # retirar un planograma (2026-11-28)
+        ("POST", "/api/ventas/{clave}/terminar"),                        # terminar desde la ficha (etapa 5 B)
     }
     for ruta in sorted(bajas):
         assert con.get(ruta) == {exige_plan_para_dar_de_baja}, ruta
@@ -321,8 +325,9 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
     rutas = sorted(_con_compuerta(app))
     # 15 de contratos y reservas, más «Retirar el planograma publicado»
     # (2026-11-28), que lleva la de las bajas, y la venta de varios muebles
-    # con su «firmar» (etapa 4).
-    assert len(rutas) == 18, rutas
+    # con su «firmar» (etapa 4), y «Terminar contrato» de la ficha del
+    # contrato (etapa 5 B), que lleva la de las bajas.
+    assert len(rutas) == 19, rutas
 
     for metodo, path in rutas:
         r = gratis.request(metodo, _url(path), headers=duena)
