@@ -59,20 +59,28 @@ async function montado(api: APIRequestContext, s: Sesion, sede: string, codigo: 
   return (await r.json()).id as number;
 }
 
+/** Los proveedores de la prueba. Los proveedores y la libreta de avisos son del
+ *  supermercado, no de la sede: fuera de las capturas llevan el nombre de la
+ *  sede, para no pisar los de otro recorrido que corre al mismo tiempo. */
+const BEB = (sede: string) => CAPTURAS ? "Bebidas del Norte (ejemplo)" : `Bebidas ${sede} (ejemplo)`;
+const DUL = (sede: string) => CAPTURAS ? "Dulces (ejemplo)" : `Dulces ${sede} (ejemplo)`;
+
 /** La venta del dibujo: tres muebles a dos proveedores, cada uno con su armado. */
 async function sembrar(api: APIRequestContext, sede: string) {
   const admin = await entrar(api, "admin");
   const worker = await entrar(api, "worker");
   await plano(api, admin, sede, sala(sede));
+  // La libreta se completa con esta sede (sin borrar la de los demás recorridos).
+  const libreta = await (await api.get("/api/notifications/contacts", { headers: conSesion(admin) })).json();
   const k = await api.put("/api/notifications/contacts", { headers: conSesion(admin), data: {
-    gerente: [], by_sede: { [sede]: { admin: [`${sede.toLowerCase()}@supermercado.ejemplo`], mercaderista: ["jorge@supermercado.ejemplo"] } } } });
+    gerente: libreta.gerente ?? [], by_sede: { ...(libreta.by_sede ?? {}), [sede]: { admin: [`${sede.toLowerCase()}@supermercado.ejemplo`], mercaderista: ["jorge@supermercado.ejemplo"] } } } });
   expect(k.status(), await k.text()).toBe(200);
   const c = (d: number) => isoDentroDe(d);
   const r = await api.post("/api/ventas", { headers: conSesion(admin), data: {
     sede, tipo: "contrato", pedidos: [
-      { proveedor: "Bebidas del Norte (ejemplo)", correo: "trade@bebidasdelnorte.ejemplo", marca: null, desde: c(-259), hasta: c(105),
+      { proveedor: BEB(sede), correo: "trade@bebidasdelnorte.ejemplo", marca: null, desde: c(-259), hasta: c(105),
         lineas: [entera(`${sede}-GON-02`, 5_400_000), entera(`${sede}-PUN-06`, 7_200_000)] },
-      { proveedor: "Dulces (ejemplo)", correo: "ventas@dulces.ejemplo", marca: null, desde: c(-4), hasta: c(166),
+      { proveedor: DUL(sede), correo: "ventas@dulces.ejemplo", marca: null, desde: c(-4), hasta: c(166),
         lineas: [entera(`${sede}-PUN-04`, 3_400_000)] },
     ] } });
   expect(r.status(), await r.text()).toBe(200);
@@ -150,20 +158,20 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
   await expect(ficha.locator("h1")).toHaveText("GON-02·A, PUN-06 y PUN-04");
   await expect(ficha).toContainText("2 contratos, uno por proveedor");
   await expect(ficha.locator(".fc-resumen")).toContainText("3 muebles");
-  await expect(ficha.locator(".fc-resumen")).toContainText("Bebidas del Norte (ejemplo) y Dulces (ejemplo)");
+  await expect(ficha.locator(".fc-resumen")).toContainText(`${BEB(sede)} y ${DUL(sede)}`);
   await expect(ficha.locator(".fc-pestana")).toHaveText(["Muebles y fechas", "Cobro", "Correos", "Archivos", "Historial"]);
-  await expect(ficha.locator(".fc-bloque-tit")).toHaveText(["Contrato con Bebidas del Norte (ejemplo)", "Contrato con Dulces (ejemplo)"]);
+  await expect(ficha.locator(".fc-bloque-tit")).toHaveText([`Contrato con ${BEB(sede)}`, `Contrato con ${DUL(sede)}`]);
   await expect(page.locator("[data-panel-de-ventas]")).toBeHidden();
 
   // «Terminar contrato»: el menú del dibujo 01.
   await ficha.locator('[data-menu="terminar"] > button').click();
   await expect(ficha.locator('[data-menu="terminar"] [role="menuitem"]')).toHaveText([
-    "Solo la GON-02·A…", "Solo la PUN-06…", "Solo la PUN-04…", "El contrato con Bebidas del Norte (ejemplo): 2 muebles…", "Toda la venta: 3 muebles…",
+    "Solo la GON-02·A…", "Solo la PUN-06…", "Solo la PUN-04…", `El contrato con ${BEB(sede)}: 2 muebles…`, "Toda la venta: 3 muebles…",
   ]);
   await capturar(page, "app-1440-01-ficha-boton-terminar", false);
-  await ficha.locator('[data-menu="terminar"] [role="menuitem"]', { hasText: "El contrato con Bebidas" }).click();
+  await ficha.locator('[data-menu="terminar"] [role="menuitem"]', { hasText: `El contrato con ${BEB(sede)}` }).click();
   const dlg = page.locator('[data-dialogo="terminar"]');
-  await expect(dlg.locator("h2")).toHaveText("¿Terminar el contrato con Bebidas del Norte (ejemplo)?");
+  await expect(dlg.locator("h2")).toHaveText(`¿Terminar el contrato con ${BEB(sede)}?`);
   await expect(dlg.locator('input[type="radio"]')).toHaveCount(3);
   await expect(dlg.locator("[data-aviso-proveedor]")).toHaveCount(1);
   await expect(dlg.locator("[data-aviso-proveedor]")).toContainText("trade@bebidasdelnorte.ejemplo");
@@ -178,7 +186,7 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
   await dlg.locator("[data-aviso-proveedor]").first().locator("summary").click();
   const correo = dlg.locator("[data-aviso-proveedor]").first().locator("[data-correo]");
   await expect(correo).toContainText("Tu contrato terminó");
-  await expect(correo).not.toContainText("Dulces");
+  await expect(correo).not.toContainText(DUL(sede));
   await expect(correo).not.toContainText("$");
   await expect(correo).not.toContainText("desistió");
   await dlg.locator("[data-aviso-proveedor]").first().locator("summary").click();
@@ -189,11 +197,11 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
   // «Correos» (ronda 16): qué salió, a quién y cuándo.
   await ficha.locator('[data-pestana="correos"]').click();
   await expect(page).toHaveURL(/tab=correos/);
-  const bebidas = ficha.locator('[data-correos-de="Bebidas del Norte (ejemplo)"]');
+  const bebidas = ficha.locator(`[data-correos-de="${BEB(sede)}"]`);
   await expect(bebidas.locator("[data-fila-correo]").first()).toContainText("Contrato nuevo");
   await expect(bebidas).toContainText("Resumen de la venta");
   await expect(bebidas.locator('[data-fila-correo="montaje"]')).toHaveCount(2);
-  await expect(ficha.locator('[data-correos-de="Dulces (ejemplo)"]')).not.toContainText("Resumen de la venta");
+  await expect(ficha.locator(`[data-correos-de="${DUL(sede)}"]`)).not.toContainText("Resumen de la venta");
   await capturar(page, "app-1440-17-ficha-correos", true);
   await bebidas.getByRole("button", { name: "Ver el correo «Contrato nuevo»" }).click();
   const ver = page.locator('[data-dialogo="ver-correo"]');
@@ -212,13 +220,13 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
 
   // «Reenviar»: el contrato con Dulces; avisa, no se deshace.
   await ficha.locator('[data-menu="reenviar"] > button').click();
-  await ficha.locator('[data-menu="reenviar"] [role="menuitem"]', { hasText: "Dulces" }).click();
+  await ficha.locator('[data-menu="reenviar"] [role="menuitem"]', { hasText: DUL(sede) }).click();
   const re = page.locator('[data-dialogo="reenviar"]');
-  await expect(re.locator("h2")).toHaveText("¿Reenviar el contrato con Dulces (ejemplo)?");
+  await expect(re.locator("h2")).toHaveText(`¿Reenviar el contrato con ${DUL(sede)}?`);
   await re.getByRole("button", { name: "Reenviar" }).click();
-  await expect(page.locator(".pv-aviso").last()).toContainText("Reenviaste el contrato con Dulces (ejemplo).");
+  await expect(page.locator(".pv-aviso").last()).toContainText(`Reenviaste el contrato con ${DUL(sede)}.`);
   await expect(page.locator(".pv-aviso").last().getByRole("button", { name: "Deshacer" })).toHaveCount(0);
-  await expect(ficha.locator('[data-correos-de="Dulces (ejemplo)"]')).toContainText("Contrato reenviado");
+  await expect(ficha.locator(`[data-correos-de="${DUL(sede)}"]`)).toContainText("Contrato reenviado");
 
   // Las otras pestañas.
   await ficha.locator('[data-pestana="cobro"]').click();
@@ -264,7 +272,7 @@ test("C: «Hecho hoy» muestra las 5 últimas y «Ver todo (N)»; el foco se que
   // Siete contratos hoy: siete filas en «Hecho hoy».
   for (const k of ["PUN-01", "PUN-02", "PUN-03", "PUN-05", "PUN-07", "PUN-08", "GON-03"]) {
     const r = await request.post("/api/contratos/vender", { headers: conSesion(admin), data: {
-      sede, proveedor: "Snacks (ejemplo)", correo: "compras@snacks.ejemplo", tipo: "contrato", desde: isoDentroDe(-10), hasta: isoDentroDe(120),
+      sede, proveedor: CAPTURAS ? "Snacks (ejemplo)" : `Snacks ${sede} (ejemplo)`, correo: "compras@snacks.ejemplo", tipo: "contrato", desde: isoDentroDe(-10), hasta: isoDentroDe(120),
       lineas: [entera(`${sede}-${k}`, 2_400_000)] } });
     expect(r.status(), await r.text()).toBe(200);
   }
@@ -278,6 +286,7 @@ test("C: «Hecho hoy» muestra las 5 últimas y «Ver todo (N)»; el foco se que
   await capturar(page, "app-1440-hecho-hoy-cerrado", true);
   const mas = hecho.locator("#pv-hecho-mas");
   await expect(mas).toHaveText("Ver todo (7)");
+  await page.waitForLoadState("networkidle");
   await mas.scrollIntoViewIfNeeded();
   const antes = await page.evaluate(() => (document.querySelector("[data-area-del-panel]") as HTMLElement).scrollTop);
   await mas.click();
