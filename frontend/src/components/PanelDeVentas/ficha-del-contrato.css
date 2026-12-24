@@ -1,0 +1,100 @@
+/* =========================================================================
+   La ficha del contrato (etapa 5 B del rediseño; MAPA §3.2, rondas 15 y 16).
+   Una página dentro del Panel de ventas: cuelga de `.pv` (los tokens del
+   diseño nuevo, `.dn-raiz`). Sin ámbar, oro ni ocre.
+   ========================================================================= */
+.fc { max-width: 1440px; }
+.fc-volver { color: var(--dn-texto-2); font-weight: 500; text-decoration: none; }
+.fc-volver:hover { text-decoration: underline; }
+.fc-cab { display: flex; align-items: flex-end; gap: var(--dn-e-4); flex-wrap: wrap; margin-bottom: var(--dn-e-6); }
+.fc-titulo { font-size: var(--dn-t-titulo); line-height: var(--dn-l-titulo); font-weight: 600; margin-top: var(--dn-e-3) !important; }
+.fc-titulo:focus { outline: none; }
+.fc-sub { margin-top: var(--dn-e-2); }
+.fc-ins { display: inline-flex; align-items: center; gap: var(--dn-e-1); height: 22px; padding: 0 var(--dn-e-2); border-radius: 999px; font-size: var(--dn-t-rotulo); line-height: var(--dn-l-rotulo); font-weight: 500; }
+.fc-ins i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.fc-ins-vendido { background: var(--dn-vendido-tinte); color: var(--dn-vendido); }
+.fc-ins-vendido i { background: var(--dn-vendido); }
+.fc-ins-apartado { background: var(--dn-apartado-tinte); color: var(--dn-texto); }
+.fc-ins-apartado i { background: var(--dn-apartado); }
+.fc-barra { display: flex; gap: var(--dn-e-2); flex-wrap: wrap; align-items: center; margin-left: auto; }
+.fc-solo-icono { width: var(--dn-boton-chico); padding: 0 !important; justify-content: center; }
+
+/* Los menús («Editar ⌄», «Terminar contrato ⌄», «⋯») */
+.fc-menu { position: relative; display: inline-flex; }
+.fc-menu-lista {
+  position: absolute; right: 0; top: calc(100% + var(--dn-e-1)); z-index: 40; min-width: 280px; max-width: min(420px, 90vw);
+  background: var(--dn-superficie); border: 1px solid var(--dn-separador); border-radius: var(--dn-r-control);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); padding: var(--dn-e-1);
+}
+.fc-menu-op {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: var(--dn-boton-chico);
+  padding: var(--dn-e-2) var(--dn-e-3); border: 0; border-radius: var(--dn-r-chico); background: none; color: var(--dn-texto);
+  font: inherit; font-size: var(--dn-t-chico); line-height: var(--dn-l-chico); text-align: left; cursor: pointer;
+}
+.fc-menu-op:hover:not([aria-disabled="true"]) { background: var(--dn-hover); }
+.fc-menu-op[aria-disabled="true"] { cursor: not-allowed; color: var(--dn-texto-2); }
+.fc-peligro { color: var(--dn-vendido); }
+.fc-por-que { white-space: normal; }
+
+/* La tarjeta de la ficha: el resumen, las pestañas y el cuerpo */
+.fc-ficha { overflow: visible; }
+.fc-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dn-e-4); padding: var(--dn-e-4) var(--dn-e-6); border-bottom: 1px solid var(--dn-separador); }
+.fc-resumen dt { font-size: var(--dn-t-rotulo); line-height: var(--dn-l-rotulo); color: var(--dn-texto-2); }
+.fc-resumen dd { font-weight: 600; margin-top: var(--dn-e-1) !important; }
+.fc-apartado { padding: var(--dn-e-3) var(--dn-e-6) 0; }
+.fc-pestanas { display: flex; gap: var(--dn-e-6); padding: 0 var(--dn-e-6); border-bottom: 1px solid var(--dn-separador); overflow-x: auto; }
+.fc-pestana {
+  height: var(--dn-boton-grande); padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dn-texto-2);
+  font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.fc-pestana[aria-current="page"] { color: var(--dn-texto); font-weight: 600; border-bottom-color: var(--dn-accion); }
+.fc-pestana:hover { color: var(--dn-texto); }
+.fc-cuerpo { padding: var(--dn-e-6); max-width: 854px; display: flex; flex-direction: column; gap: var(--dn-e-6); }
+.fc-bloque { display: flex; flex-direction: column; gap: var(--dn-e-3); }
+.fc-bloque + .fc-bloque { border-top: 1px solid var(--dn-separador); padding-top: var(--dn-e-6); }
+.fc-bloque-tit { font-size: var(--dn-t-tarjeta); line-height: var(--dn-l-tarjeta); font-weight: 600; }
+.fc-lineas li { display: flex; align-items: center; gap: var(--dn-e-4); padding: var(--dn-e-3) 0; }
+.fc-lineas li + li { border-top: 1px solid var(--dn-separador); }
+.fc-valor { min-width: 96px; text-align: right; }
+.fc-etapa { min-width: 128px; }
+.fc-cara { margin-top: var(--dn-e-1); align-items: center; }
+.fc-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--dn-e-2) var(--dn-e-4); }
+.fc-kv dt { color: var(--dn-texto-2); }
+.fc-kv dd { text-align: right; font-weight: 500; }
+.fc-cortes-cab { margin-top: var(--dn-e-2); }
+.fc-tabla-correos td { vertical-align: top; padding-top: var(--dn-e-3); padding-bottom: var(--dn-e-3); }
+.fc-correo { display: flex; flex-direction: column; gap: var(--dn-e-2); padding: var(--dn-e-4); border: 1px solid var(--dn-separador); border-radius: var(--dn-r-control); background: var(--dn-superficie-2); }
+.fc-correo-tabla td { background: transparent !important; }
+.fc-ver-correo summary { list-style: none; display: inline-flex; margin-top: var(--dn-e-1); }
+.fc-ver-correo summary::-webkit-details-marker { display: none; }
+.fc-ver-correo[open] > p { margin-top: var(--dn-e-2); }
+.fc-ver-correo[open] .fc-correo { margin-top: var(--dn-e-2); }
+.fc-avisos-fin li { display: flex; gap: var(--dn-e-3); padding: var(--dn-e-3) 0; align-items: flex-start; }
+.fc-avisos-fin li + li { border-top: 1px solid var(--dn-separador); }
+.fc-avisos-fin li > svg { flex: none; margin-top: 3px; color: var(--dn-texto-2); }
+.fc .pv-alerta p b, .pv-dialogo .pv-alerta p b { display: inline; }
+.fc-alcance { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--dn-e-2); }
+.fc-alcance legend { padding: 0; margin-bottom: var(--dn-e-2); }
+.fc-radio { align-items: center; }
+.fc-btn-peligro { color: var(--dn-vendido); border-color: var(--dn-vendido); }
+.fc-btn-peligro:hover:not(:disabled) { background: var(--dn-vendido-tinte) !important; }
+.fc-puntos { padding-left: var(--dn-e-4) !important; list-style: disc !important; display: flex; flex-direction: column; gap: var(--dn-e-1); }
+.fc-archivos li { display: flex; align-items: center; gap: var(--dn-e-3); padding: var(--dn-e-3) 0; }
+.fc-archivos li + li { border-top: 1px solid var(--dn-separador); }
+.fc-archivo-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--dn-r-control); background: var(--dn-superficie-2); flex: none; }
+.fc-subir { flex-wrap: wrap; }
+.fc-destino select { height: var(--dn-boton-chico); }
+.fc-historial li { padding: var(--dn-e-3) 0; }
+.fc-historial li + li { border-top: 1px solid var(--dn-separador); }
+
+@media (max-width: 767px) {
+  .fc-cab { align-items: flex-start; }
+  .fc-barra { margin-left: 0; }
+  .fc-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--dn-e-4); }
+  .fc-pestanas { padding: 0 var(--dn-e-4); gap: var(--dn-e-4); }
+  .fc-cuerpo { padding: var(--dn-e-4); }
+  .fc-lineas li { flex-wrap: wrap; }
+  .fc-valor, .fc-etapa { min-width: 0; text-align: left; }
+  .fc-menu-lista { right: auto; left: 0; }
+  .fc-archivos li { flex-wrap: wrap; }
+}

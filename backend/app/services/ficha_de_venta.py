@@ -137,8 +137,8 @@ def ficha(db: Session, clave: str) -> dict:
             l = x.lease
             salida.append({
                 "clave": x.clave, "lease_id": l.id, "reserva_id": None,
-                "espacio": x.space.code if x.space else None, "codigo": codigo, "nombre": nombre,
-                "proveedor_id": l.supplier_id, "proveedor": s.name if s else None,
+                "espacio": x.space.code if x.space else None, "space_id": x.space.id if x.space else None,
+                "codigo": codigo, "nombre": nombre, "proveedor_id": l.supplier_id, "proveedor": s.name if s else None,
                 "correo_proveedor": (s.email or None) if s else None, "marca": l.marca,
                 "desde": l.start_date.isoformat(), "hasta": l.end_date.isoformat(), "vigente": bool(l.is_active),
             })
@@ -146,8 +146,8 @@ def ficha(db: Session, clave: str) -> dict:
             r = x.reserva
             salida.append({
                 "clave": x.clave, "lease_id": None, "reserva_id": r.id,
-                "espacio": x.space.code if x.space else None, "codigo": codigo, "nombre": nombre,
-                "proveedor_id": r.supplier_id, "proveedor": s.name if s else None,
+                "espacio": x.space.code if x.space else None, "space_id": x.space.id if x.space else None,
+                "codigo": codigo, "nombre": nombre, "proveedor_id": r.supplier_id, "proveedor": s.name if s else None,
                 "correo_proveedor": (s.email or r.correo or None) if s else r.correo, "marca": r.marca,
                 "desde": r.desde.isoformat(), "hasta": r.hasta.isoformat(),
                 "vigente": bool(servicio_reservas.es_viva(r)), "caduca": r.caduca.isoformat(),

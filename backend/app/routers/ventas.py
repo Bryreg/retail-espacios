@@ -251,7 +251,11 @@ class TerminarIn(_Estricto):
     alcance: Literal["linea", "contrato", "venta"] = "linea"
 
 
-_ALCANCE = {"linea": "un mueble", "contrato": "el contrato con un proveedor", "venta": "toda la venta"}
+def _alcance(alcance: str, leases: list[SpaceLease]) -> str:
+    """Lo que se eligió, como lo lee «Hecho hoy»."""
+    if alcance == "contrato" and leases and leases[0].supplier is not None:
+        return f"el contrato con {leases[0].supplier.name}"
+    return {"linea": "un mueble", "contrato": "el contrato con un proveedor", "venta": "toda la venta"}[alcance]
 
 
 def _avisados(armado: dict) -> str:
@@ -294,7 +298,7 @@ def terminar_la_venta(
         n = len(leases)
         codigos = ", ".join(l.space.code for l in leases if l.space is not None)
         anotar(db, request, rol, "venta.terminada", entidad="contrato", entidad_id=leases[0].id,
-               detalle=f"{codigos} · {_ALCANCE[cuerpo.alcance]} · {n} mueble{'' if n == 1 else 's'} · {_avisados(armado)}")
+               detalle=f"{codigos} · {_alcance(cuerpo.alcance, leases)} · {n} mueble{'' if n == 1 else 's'} · {_avisados(armado)}")
         db.commit()
     except Exception:
         db.rollback()

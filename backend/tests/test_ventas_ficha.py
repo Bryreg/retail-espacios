@@ -108,7 +108,7 @@ def test_terminar_el_contrato_de_un_proveedor_lo_que_se_ve_es_lo_que_sale(client
     bit = client.get("/api/bitacora/", headers=admin).json()
     assert {b["accion"] for b in bit} >= {"contrato.baja", "venta.terminada"}
     (t,) = [b for b in bit if b["accion"] == "venta.terminada"]
-    assert t["titulo"] == "Contratos de una venta terminados" and "el contrato con un proveedor" in t["detalle"]
+    assert t["titulo"] == "Contratos de una venta terminados" and "el contrato con Bebidas del Norte (ejemplo)" in t["detalle"]
     assert sum(1 for b in bit if b["accion"] == "contrato.baja" and "motivo: El proveedor desistió" in (b["detalle"] or "")) == 2
 
 

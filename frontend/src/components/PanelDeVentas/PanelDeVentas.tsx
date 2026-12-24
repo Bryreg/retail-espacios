@@ -40,7 +40,11 @@ export interface DatosDelPanel {
     porVentas: { proveedor: string; nombre: string; corte: { mes: string; monto: number } | null }[];
     bajo: { nombre: string; alMes: number; tarifa: number }[];
   };
+  /** Al volver de la ficha del contrato (etapa 5 B): el aviso de lo que se
+   *  hizo allá y, con «Ver el armado», el mueble que hay que mostrar. */
+  alVolver?: { n: number; aviso?: string; armado?: string };
   acciones: {
+    /** Abre la ficha del contrato (etapa 5 B) de ese mueble. */
     abrirFicha: (l: LineaDelPanel) => void;
     firmar: (l: LineaDelPanel) => void;
     renovar: (l: LineaDelPanel) => void;
@@ -120,9 +124,12 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const [hechoTodo, setHechoTodo] = useState(false);
   const alVerTodo = useRef<number | null>(null);
   const hechoVisto = useMemo(() => hechoALaVista(hecho ?? [], hechoTodo), [hecho, hechoTodo]);
+  const hechoMasRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     if (alVerTodo.current === null) return;
-    window.scrollTo({ top: alVerTodo.current, behavior: "instant" as ScrollBehavior });
+    // El panel rueda dentro de su área (`data-area-del-panel`), no la ventana.
+    const area = hechoMasRef.current?.closest<HTMLElement>("[data-area-del-panel]") ?? document.scrollingElement;
+    if (area) area.scrollTop = alVerTodo.current;
     alVerTodo.current = null;
   }, [hechoTodo]);
   const [ahora, setAhora] = useState(() => Date.now());
@@ -156,6 +163,19 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     window.setTimeout(() => armadoRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 0);
     window.setTimeout(() => armadoRef.current?.focus(), 0);
   };
+
+  // ── Al volver de la ficha del contrato ──
+  const alVolver = datos.alVolver;
+  useEffect(() => {
+    if (!alVolver || !alVolver.n) return;
+    releer();
+    if (alVolver.aviso) avisar(alVolver.aviso);
+    if (alVolver.armado) {
+      const l = lineas.find((x) => x.clave === alVolver.armado);
+      if (l) verArmado(l);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alVolver?.n]);
 
   // ── Recordarle ──
   const [recordando, setRecordando] = useState<number | null>(null);
@@ -543,8 +563,12 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
             {hechoVisto.pie && (
               <div className="pv-tarjeta-pie pv-hecho-pie" data-hecho-pie>
                 <span className="pv-chico pv-c2">{hechoVisto.pie.texto}</span>
-                <button type="button" className="pv-enlace" id="pv-hecho-mas" aria-expanded={hechoTodo}
-                  onClick={() => { alVerTodo.current = window.scrollY; setHechoTodo((x) => !x); }}>
+                <button type="button" className="pv-enlace" id="pv-hecho-mas" aria-expanded={hechoTodo} ref={hechoMasRef}
+                  onClick={(e) => {
+                    const area = e.currentTarget.closest<HTMLElement>("[data-area-del-panel]") ?? document.scrollingElement;
+                    alVerTodo.current = area ? area.scrollTop : 0;
+                    setHechoTodo((x) => !x);
+                  }}>
                   {hechoVisto.pie.enlace}
                 </button>
               </div>

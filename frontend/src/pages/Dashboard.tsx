@@ -24,7 +24,7 @@ import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";
 // El diseño nuevo (etapa 1 del rediseño), detrás de «Probar el diseño nuevo»
 // del menú de la cuenta (`estructura.ts`). Apagado no se dibuja nada de esto.
 import { useDisenoNuevo } from "../store/disenoNuevo";
-import { RUTA_HOY, RUTA_PANEL_DE_VENTAS, esPanelDeVentas, esTusSedes, llaveUltimaSede, moduloDeRutaCon, pestanaDe, rutaDeCon } from "../estructura";
+import { RUTA_HOY, RUTA_PANEL_DE_VENTAS, esPanelDeVentas, esTusSedes, fichaDeLaRuta, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, pestanaDe, rutaDeCon, rutaDeLaFicha } from "../estructura";
 import BarraDeLaSede from "../components/Estructura/BarraDeLaSede";
 import type { Entrar } from "../components/Estructura/TusSedes";
 const TusSedes = lazy(() => import("../components/Estructura/TusSedes"));
@@ -1942,10 +1942,12 @@ export default function Dashboard() {
    *  el panel en lugar del Inicio de antes; `/hoy` lleva ahí (un enlace
    *  guardado, «Volver», lo que pide `ir("inicio")`). Quien monta sigue en `/hoy`. */
   const panelDeVentas = isAdmin && esPanelDeVentas(location.pathname, nuevo);
+  /** La ficha del contrato (etapa 5 B): una página dentro del panel. */
+  const fichaDelContrato = panelDeVentas ? fichaDelContratoCon(location.pathname, nuevo) : null;
   useEffect(() => {
     const p = location.pathname.replace(/\/+$/, "") || "/";
     if (nuevo && isAdmin && p === RUTA_HOY) navigate(RUTA_PANEL_DE_VENTAS + location.search, { replace: true });
-    else if (nuevo && !isAdmin && p === RUTA_PANEL_DE_VENTAS) navigate(RUTA_HOY, { replace: true });
+    else if (nuevo && !isAdmin && (p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null)) navigate(RUTA_HOY, { replace: true });
   }, [nuevo, isAdmin, location.pathname, location.search, navigate]);
   // El enlace del correo de montaje abre Montajes, sobre ese espacio.
   useEffect(() => {
@@ -2303,6 +2305,9 @@ export default function Dashboard() {
               <DashboardView
                 inicio={efectivo === "inicio"}
                 panel={panelDeVentas}
+                fichaDelContrato={fichaDelContrato}
+                onAbrirFicha={(clave) => navigate(rutaDeLaFicha(clave))}
+                onVolverAlPanel={() => navigate(RUTA_PANEL_DE_VENTAS)}
                 onIrAMontajes={(codigo) => {
                   // Desde una fila de Pendientes («Ir a Montajes»): esa fila,
                   // marcada (`resaltar`), como al volver de Pendientes.

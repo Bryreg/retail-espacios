@@ -39,6 +39,12 @@ export const RUTA_HOY = "/hoy";
  *  como el panel del dibujo. Quien monta sigue con Hoy e Indicadores. */
 export const RUTA_PANEL_DE_VENTAS = "/ventas/panel";
 
+/** La ficha del contrato (etapa 5 B, MAPA §3.2): una página dentro del panel,
+ *  `/ventas/panel/contrato/c12` (un contrato) o `…/r7` (un apartado). Cualquier
+ *  línea de una venta abre la misma ficha. */
+export const RUTA_FICHA_DEL_CONTRATO = "/ventas/panel/contrato";
+export const rutaDeLaFicha = (clave: string) => `${RUTA_FICHA_DEL_CONTRATO}/${encodeURIComponent(clave)}`;
+
 const normal = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 
 /** ¿La dirección es «Tus sedes»? Sólo con el diseño nuevo. */
@@ -56,13 +62,24 @@ export function esTusSedes(pathname: string, nuevo: boolean): boolean {
  */
 export function moduloDeRutaCon(pathname: string, nuevo: boolean): Modulo | null {
   const p = normal(pathname);
-  if (p === RUTA_HOY || p === RUTA_PANEL_DE_VENTAS) return nuevo ? "inicio" : null;
+  if (p === RUTA_HOY || p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null) return nuevo ? "inicio" : null;
   return moduloDeRuta(pathname);
 }
 
-/** ¿La dirección es el Panel de ventas? Sólo con el diseño nuevo. */
+/** La clave de la ficha del contrato de esa dirección (`c12`, `r7`), o null. */
+export function fichaDeLaRuta(pathname: string): string | null {
+  const m = /^\/ventas\/panel\/contrato\/([cr]\d{1,12})$/i.exec(normal(pathname));
+  return m ? m[1].toLowerCase() : null;
+}
+
+/** ¿La dirección es el Panel de ventas (o su ficha del contrato)? Sólo con el diseño nuevo. */
 export function esPanelDeVentas(pathname: string, nuevo: boolean): boolean {
-  return nuevo && normal(pathname) === RUTA_PANEL_DE_VENTAS;
+  return nuevo && (normal(pathname) === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(pathname) !== null);
+}
+
+/** La ficha del contrato que pide la dirección, sólo con el diseño nuevo. */
+export function fichaDelContratoCon(pathname: string, nuevo: boolean): string | null {
+  return nuevo ? fichaDeLaRuta(pathname) : null;
 }
 
 /** La dirección de un módulo, con el interruptor: encendido, el Inicio de

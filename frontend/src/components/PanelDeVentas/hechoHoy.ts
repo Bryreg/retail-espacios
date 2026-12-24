@@ -34,6 +34,8 @@ const AVISA_O_BORRA = new Set([
   "archivo.baja", "planometria.baja", "arte.baja", "archivo.vencido",
   "distribucion.confirmada", "planograma.publicado", "guia.enviada", "guia.aviso",
   "contrato.importado", "reserva.baja",
+  // La ficha del contrato (etapa 5 B): terminar varios y «Reenviar» avisan.
+  "venta.terminada", "venta.reenviada",
 ]);
 
 /** Una venta firmada (o apartada): no trae «Deshacer» ni la frase. */
@@ -102,10 +104,44 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
     case "montaje.subido": return de(`Subiste la foto del armado de ${e}`, `subió la foto del armado de ${e}`);
     case "montaje.subida_deshecha": return de(`Deshiciste la foto que subiste de ${e}`, `deshizo la foto que subió de ${e}`);
     case "montaje.verificacion_deshecha": return de(`Deshiciste la aprobación de la foto de ${e}`, `deshizo la aprobación de la foto de ${e}`);
+    case "venta.terminada": return fraseDeTerminar(l, quien);
+    case "venta.reenviada": {
+      const [esp, prov] = sinElCorreo(l.texto ?? l.detalle).split(" · ");
+      return de(`Reenviaste el contrato de ${esp} a ${prov ?? "su proveedor"}`, `reenvió el contrato de ${esp} a ${prov ?? "su proveedor"}`);
+    }
   }
   const t = sinElCorreo(l.texto ?? l.detalle);
   const base = t ? `${l.titulo}: ${t}` : l.titulo;
   return tuyo ? base : `${quien}: ${base.charAt(0).toLowerCase()}${base.slice(1)}`;
+}
+
+/** «Terminaste toda la venta: 3 muebles quedaron libres. Les avisamos por
+ *  correo a …» (ronda 15, dibujo 08), del detalle de `venta.terminada`:
+ *  «códigos · alcance · N muebles · avisados: …». */
+function fraseDeTerminar(l: LineaDeLaBitacora, quien: string): string {
+  const [esp = "", alcance = "", n = "", avisados = ""] = sinElCorreo(l.texto ?? l.detalle).split(" · ");
+  const cuantos = Number.parseInt(n, 10) || 1;
+  const libres = cuantos === 1 ? "quedó libre" : `${cuantos} muebles quedaron libres`;
+  const que = alcance === "toda la venta" ? `toda la venta: ${libres}` : alcance.startsWith("el contrato con ")
+    ? `${alcance}: ${libres}` : `el contrato de ${esp}: ${libres}`;
+  const a = avisados.startsWith("avisados: ") ? ` Les avisamos por correo a ${avisados.slice(10).replace(/, ([^,]*)$/, " y $1")}.`
+    : avisados.startsWith("sede de ejemplo") ? " En la sede de ejemplo no salió ningún correo." : avisados ? " No salió ningún correo." : "";
+  return l.tuyo ? `Terminaste ${que}.${a}` : `${quien} terminó ${que}.${a}`;
+}
+
+/** Terminar varios muebles de una venta anota su `venta.terminada` y una
+ *  `contrato.baja` por mueble: «Hecho hoy» muestra una sola fila, como el
+ *  dibujo. Las bajas de esa misma acción (mismos espacios, mismo momento) no
+ *  salen aparte. */
+export function sinLasBajasDeUnaVenta<T extends LineaDeLaBitacora>(ls: readonly T[]): T[] {
+  const ventas = ls.filter((l) => l.accion === "venta.terminada");
+  if (!ventas.length) return [...ls];
+  return ls.filter((l) => {
+    if (l.accion !== "contrato.baja") return true;
+    const esp = (l.detalle ?? "").split(" · ")[0].trim();
+    return !ventas.some((v) => Math.abs(Date.parse(v.at) - Date.parse(l.at)) < 10_000
+      && (v.detalle ?? "").split(" · ")[0].split(",").map((x) => x.trim()).includes(esp));
+  });
 }
 
 /** «8:05 a. m.», la hora de Colombia. */
@@ -122,7 +158,7 @@ export function cuandoYQuien(l: LineaDeLaBitacora): string {
 
 /** Las líneas de «Hecho hoy»: sin ingresos ni descargas, la más nueva arriba. */
 export function lineasDeHechoHoy<T extends LineaDeLaBitacora>(ls: readonly T[]): T[] {
-  return ls.filter((l) => !NO_VA(l.accion)).sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
+  return sinLasBajasDeUnaVenta(ls).filter((l) => !NO_VA(l.accion)).sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
 }
 
 /** El inicio del día de hoy en Colombia, como instante ISO (para `desde`). */
