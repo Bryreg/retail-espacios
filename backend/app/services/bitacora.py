@@ -93,7 +93,12 @@ ACCIONES = {
     "reserva_espacio.alta": "Reserva de espacio creada",
     "reserva_espacio.confirmada": "Reserva de espacio confirmada como contrato",
     "reserva_espacio.baja": "Reserva de espacio cancelada",
+    # El Panel de ventas (etapa 5 C): lo que no avisa y se deshace 10 minutos.
+    "reserva_espacio.prorrogada": "Apartado con más días",
+    "reserva_espacio.soltada": "Apartado soltado",
+    "reserva_espacio.deshecha": "Cambio de un apartado, deshecho",
     "cobro.corte": "Corte de ventas cargado",
+    "cobro.corte_deshecho": "Corte de ventas cargado, deshecho",
     # «Editar contrato» (Supervisar → Vender con el contrato cargado,
     # `services/editar_contrato.py`): corregido en su lugar, con el antes y el
     # después; o reemplazado por otra forma de venderlo (el viejo se cierra,
@@ -127,6 +132,7 @@ ACCIONES.update({
     # Rediseño, etapa 5 (A): el Panel de ventas. «Recordarle» avisa y no se
     # deshace; «Subir la foto tú» y «Aprobar» se deshacen durante 10 minutos.
     "montaje.recordado": "Armado recordado a quien monta",
+    "montaje.rearmado": "Armado mandado otra vez a quien monta",
     "montaje.subido": "Foto del armado subida por administración",
     "montaje.subida_deshecha": "Foto del armado subida por administración, deshecha",
     "montaje.verificacion_deshecha": "Verificación de montaje deshecha",

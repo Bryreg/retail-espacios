@@ -59,4 +59,22 @@ def cargar_corte(
     anotar(db, request, rol, "cobro.corte", entidad="contrato", entidad_id=lease_id,
            detalle=f"{corte.periodo_desde}→{corte.periodo_hasta} · {format_cop(corte.monto)}")
     db.commit()
-    return {"monto": corte.monto}
+    return {"monto": corte.monto, "id": corte.id}
+
+
+@router.delete("/{lease_id}/cortes/{corte_id}")
+def deshacer_corte(
+    lease_id: int,
+    corte_id: int,
+    request: Request,
+    rol: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """«Deshacer» de «Anotar las ventas» (Panel de ventas, etapa 5 C): el corte
+    sale si se anotó hace 10 minutos o menos. No le avisa a nadie: anotar un
+    corte no manda correos."""
+    corte = servicio.deshacer_corte(db, lease_id, corte_id)
+    anotar(db, request, rol, "cobro.corte_deshecho", entidad="contrato", entidad_id=lease_id,
+           detalle=f"{corte.periodo_desde}→{corte.periodo_hasta} · {format_cop(corte.monto)}")
+    db.commit()
+    return {"ok": True}
