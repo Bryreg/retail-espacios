@@ -935,7 +935,7 @@ const RevisarElArmado = forwardRef<HTMLElement, PropsDelArmado>(function Revisar
     };
     detalle = (
       <>
-        <div className="pv-alerta pv-alerta-error"><AlertCircle {...IC} /><div className="crece"><b>No se pudo armar{l.armado.motivo ? `: ${l.armado.motivo.toLowerCase()}` : ""}</b>{l.armado.por ? `Lo avisó ${l.armado.por}` : `Lo avisó ${p.quienMonta}`}{l.armado.en ? `, ${l.armado.en}` : ""}.</div></div>
+        <div className="pv-alerta pv-alerta-error"><AlertCircle {...IC} /><div className="crece"><b>No se pudo armar{l.armado.motivo ? `: ${l.armado.motivo.toLowerCase()}` : ""}</b>{`${l.armado.por ? `Lo avisó ${l.armado.por}` : `Lo avisó ${p.quienMonta}`}${l.armado.en ? `, ${l.armado.en}` : ""}`.replace(/\.?$/, ".")}</div></div>
         <div className="pv-fila">
           <button type="button" className="pv-btn pv-btn-pri pv-btn-chico" disabled={guardando} aria-disabled={p.sinAQuien || undefined} title={p.sinAQuien ? p.motivoSinAQuien : undefined}
             onClick={() => (p.sinAQuien ? p.onError(p.motivoSinAQuien) : void rearmar())} data-volver-a-mandarlo>Volver a mandarlo a armar</button>
