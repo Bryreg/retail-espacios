@@ -28,6 +28,8 @@ export function Menu({ texto, icono, items, etiqueta, soloIcono, dataMenu }: {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!abierto) return;
+    // La lista entera a la vista (en el celular, el «⋯» de una tarjeta queda abajo).
+    ref.current?.querySelector(".fc-menu-lista")?.scrollIntoView({ block: "nearest" });
     const fuera = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setAbierto(false); ref.current?.querySelector<HTMLButtonElement>("button")?.focus(); } };
     document.addEventListener("mousedown", fuera);

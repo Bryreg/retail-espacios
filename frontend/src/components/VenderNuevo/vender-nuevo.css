@@ -386,3 +386,8 @@ html[data-presentando] [data-sede-sin-pagar] { display: none !important; }
 /* El dibujo no apaga la sala al elegir un tipo: lo atenúa, y lo elegido queda entero. */
 .vn .iso-escena[data-foco="1"] > * { opacity: 0.5; }
 .vn .iso-escena[data-foco="1"] > .mk, .vn .iso-escena[data-foco="1"] > .pz[data-sel="1"], .vn .iso-escena[data-foco="1"] > .rotulos { opacity: 1; }
+
+/* Etapa 5 C (ronda 16, dibujo 11): «¿Otro mueble?» al editar un contrato firmado. */
+.vn-otro-mueble { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.vn-otro-mueble p { color: var(--vn-tinta); }
+.vn-otro-mueble svg { vertical-align: -2px; color: var(--vn-c2); }

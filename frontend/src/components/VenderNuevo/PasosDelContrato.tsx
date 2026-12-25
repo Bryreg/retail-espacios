@@ -195,6 +195,13 @@ export function PasosDelContrato({
         </section>
         <CorreoYNota estado={estado} edita={!!edita} proveedores={nombresProv} sede={comunM?.c.sede ?? datos.sede}
           correoEdicion={edita && comunM ? { valor: comunM.c.correo, cambiar: (v) => { comunM.c.setCorreo(v); estado.setComun({ correo: v }); } } : null} />
+        {edita && (
+          // Ronda 16, dibujo 11 (etapa 5 C): a un contrato firmado no se le agregan muebles.
+          <div className="vn-otro-mueble" data-otro-mueble>
+            <p className="vn-chico"><Info size={14} aria-hidden /> <b className="vn-semi">¿Otro mueble?</b> A un contrato firmado no se le agregan muebles: véndelo aparte desde Vender y queda en su propio contrato, con su correo.</p>
+            <button type="button" className="vn-enlace" onClick={onTerminar} data-vender-otro-espacio>Vender otro espacio</button>
+          </div>
+        )}
         {varios && chocan.length > 0 && (
           <div className="vn-alerta vn-alerta-error" role="alert">
             <CircleAlert {...ICONO} />
