@@ -292,10 +292,11 @@ test("B a E: el panel cuenta muebles, sus botones hacen lo suyo y «Hecho hoy» 
   await expect.poll(() => n(page, "tu")).toBe(8);
   await capturar(page, `app-1440-hecho-hoy`);
 
-  // Lo que el panel no tiene todavía lleva a la pantalla de hoy: «Firmar contrato» abre Pendientes en ese apartado.
+  // Etapa 5 C: «Firmar contrato» ya no abre Pendientes: abre «Cerrar la venta» con los muebles del
+  // apartado (ronda 15, dibujo 11; lo recorre `acciones-de-las-tarjetas.e2e.ts`).
   await page.locator(`[data-columna="tu"] [data-accion="firmar"]`).first().click();
-  await expect(page.locator(".bandeja")).toBeVisible();
-  await expect(page.locator(".bandeja [data-aviso^='res:']").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/ventas\/panel\/firmar\/r\d+$/);
+  await expect(page.locator("[data-firmar-el-apartado] h1")).toHaveText("Cerrar la venta");
 });
 
 test("D: sin nadie que reciba los avisos de montaje, «Recordarle» queda apagado y dice dónde se arregla", async ({ page, request }) => {
