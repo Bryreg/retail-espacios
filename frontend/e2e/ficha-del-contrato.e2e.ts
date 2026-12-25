@@ -21,7 +21,7 @@
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { conSesion, entrar, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, type Mueble, type Sesion } from "./sembrar";
+import { conSesion, entrar, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, type Mueble, type Sesion, libretaDeLaSede } from "./sembrar";
 
 const CAPTURAS = process.env.CAPTURAS || "";
 const FOTO = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
@@ -71,10 +71,7 @@ async function sembrar(api: APIRequestContext, sede: string) {
   const worker = await entrar(api, "worker");
   await plano(api, admin, sede, sala(sede));
   // La libreta se completa con esta sede (sin borrar la de los demás recorridos).
-  const libreta = await (await api.get("/api/notifications/contacts", { headers: conSesion(admin) })).json();
-  const k = await api.put("/api/notifications/contacts", { headers: conSesion(admin), data: {
-    gerente: libreta.gerente ?? [], by_sede: { ...(libreta.by_sede ?? {}), [sede]: { admin: [`${sede.toLowerCase()}@supermercado.ejemplo`], mercaderista: ["jorge@supermercado.ejemplo"] } } } });
-  expect(k.status(), await k.text()).toBe(200);
+  await libretaDeLaSede(api, admin, sede, { admin: [`${sede.toLowerCase()}@supermercado.ejemplo`], mercaderista: ["jorge@supermercado.ejemplo"] });
   const c = (d: number) => isoDentroDe(d);
   const r = await api.post("/api/ventas", { headers: conSesion(admin), data: {
     sede, tipo: "contrato", pedidos: [
@@ -153,6 +150,8 @@ test("B: la ficha de la venta, «Terminar contrato» de varios, «Correos» y «
   const { gon, pun4 } = await sembrar(request, sede);
   loSembradoFueAyer(sede);
   const admin = await entrar(request, "admin");
+  // Por si otro recorrido la pisó mientras se sembraba.
+  await libretaDeLaSede(request, admin, sede, { admin: [`${sede.toLowerCase()}@supermercado.ejemplo`], mercaderista: ["jorge@supermercado.ejemplo"] });
   await sesionEnElNavegador(page, admin, sede);
   await sinPendientesDelDia(page);
   await conDisenoNuevo(page);

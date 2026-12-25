@@ -165,3 +165,67 @@ def recordar(
         "smtp_listo": bool(avisos.smtp_listo) if avisos is not None else False,
         "enviado_a": list(avisos.montaje) if avisos is not None else [],
     }
+
+
+@router.post("/{lease_id}/rearmar")
+def volver_a_mandarlo(
+    lease_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    rol: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+    cliente: Cliente = Depends(cliente_del_pedido),
+):
+    """«Volver a mandarlo a armar» (Panel de ventas, «Revisar el armado», MAPA
+    §3.3): quien monta avisó que no se pudo; quien administra lo resolvió. El
+    aviso de «no se pudo» queda archivado (con su nota y su foto, como cualquier
+    reporte archivado) y a quien monta le llega el armado otra vez, sin precios.
+    Avisa: no se deshace. La sede de ejemplo no manda correo."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.fechas import hoy
+    from app.models.models import MountConfirmation
+    from app.services import sede_de_ejemplo
+    from app.services.bitacora import anotar
+    from app.services.montajes_pendientes import ids_pendientes
+
+    lease = db.get(SpaceLease, lease_id)
+    if lease is None or not lease.is_active or lease.end_date < hoy() or lease.space is None:
+        raise HTTPException(status_code=404, detail="Ese contrato ya no corre: no hay armado que mandar.")
+    sede = lease.space.sede
+    if ids_pendientes(db, [lease.id]):
+        raise HTTPException(status_code=409, detail={
+            "code": "sin_armado", "message": "A quien monta todavía no le llegó este armado: falta el dibujo o ubicarla en la cara."})
+    a_quien = quien_recibe_el_montaje(db, sede)
+    if not a_quien:
+        raise HTTPException(status_code=409, detail={
+            "code": "sin_a_quien",
+            "message": f"Nadie recibe los avisos de montaje de {sede}: elige quién los recibe en Configuración › Equipo."})
+    # Los avisos de «no se pudo» que cuentan para este contrato (desde la
+    # víspera del arranque, la regla de `routers/montaje.py`).
+    desde = datetime.combine(lease.start_date - timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+    codigo = (lease.space.code or "").strip().upper()
+    def _utc(t):
+        return t if t is None or t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+    no_se_pudo = [c for c in db.query(MountConfirmation)
+                  .filter(MountConfirmation.archivado_en.is_(None), MountConfirmation.estado == "no_montado").all()
+                  if (c.space_code or "").strip().upper() == codigo
+                  and c.confirmado_en is not None and _utc(c.confirmado_en) >= desde]
+    if not no_se_pudo:
+        raise HTTPException(status_code=409, detail={
+            "code": "sin_no_se_pudo", "message": "Ese armado ya no dice «No se pudo»: recarga y mira cómo quedó."})
+    ahora = datetime.now(timezone.utc)
+    for c in no_se_pudo:
+        c.archivado_en = ahora
+    anotar(db, request, rol, "montaje.rearmado", entidad="contrato", entidad_id=lease.id,
+           detalle=f"{lease.space.code} · a quien monta")
+    db.commit()
+    ejemplo = sede_de_ejemplo.es_de_ejemplo(db, sede)
+    avisos = None if ejemplo else _avisar(db, background_tasks, sede, [fila_para_montar(db, lease)], cliente, roles=("montaje",))
+    return {
+        "a": a_quien,
+        "sede_de_ejemplo": ejemplo,
+        "smtp_listo": bool(avisos.smtp_listo) if avisos is not None else False,
+        "enviado_a": list(avisos.montaje) if avisos is not None else [],
+    }

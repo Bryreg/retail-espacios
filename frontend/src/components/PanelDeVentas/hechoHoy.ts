@@ -4,9 +4,9 @@
  *
  * · Lo que manda un correo o borra un archivo dice «No se deshace».
  * · Lo que no le avisa a nadie se deshace durante 10 minutos; pasado eso, «Ya
- *   no se puede deshacer». En esta etapa (5 A) el botón «Deshacer» está en lo
- *   que el panel hace sin avisar —«Aprobar» y «Subir la foto tú»—; el de las
- *   demás acciones llega con sus rutas (5 C).
+ *   no se puede deshacer». El botón «Deshacer» está en lo que el panel hace
+ *   sin avisar: «Aprobar» y «Subir la foto tú» (5 A); darle días, soltar o
+ *   cancelar un apartado y anotar las ventas (5 C).
  * · Una venta firmada no trae nada: se termina el contrato (ronda 15).
  *
  * Puro, sin React: lo corre `scripts/probar-paneles.mjs`.
@@ -36,6 +36,8 @@ const AVISA_O_BORRA = new Set([
   "contrato.importado", "reserva.baja",
   // La ficha del contrato (etapa 5 B): terminar varios y «Reenviar» avisan.
   "venta.terminada", "venta.reenviada",
+  // Etapa 5 C: «Volver a mandarlo a armar» le escribe a quien monta.
+  "montaje.rearmado",
 ]);
 
 /** Una venta firmada (o apartada): no trae «Deshacer» ni la frase. */
@@ -47,8 +49,14 @@ const ES_UNA_VENTA = new Set([
 /** Lo que no es trabajo de la sede: los ingresos y las descargas. */
 const NO_VA = (accion: string) => accion.startsWith("login.") || accion.endsWith(".descarga") || accion.startsWith("titular.");
 
-/** Lo que el panel sabe deshacer en esta etapa. */
-const CON_DESHACER = new Set(["montaje.verificado", "montaje.subido"]);
+/** Lo que el panel sabe deshacer: lo que no le avisa a nadie (5 A: aprobar y
+ *  subir la foto; 5 C: los apartados y anotar las ventas). */
+const CON_DESHACER = new Set([
+  "montaje.verificado", "montaje.subido",
+  "reserva_espacio.prorrogada", "reserva_espacio.soltada", "reserva_espacio.baja", "cobro.corte",
+]);
+/** Lo que deshace otra cosa: no trae nada. */
+const DESHACE = new Set(["reserva_espacio.deshecha", "cobro.corte_deshecho"]);
 
 export type EstadoDeLoHecho = "deshacer" | "no-se-deshace" | "ya-no" | "nada";
 
@@ -56,7 +64,7 @@ export type EstadoDeLoHecho = "deshacer" | "no-se-deshace" | "ya-no" | "nada";
 const aprobo = (l: Pick<LineaDeLaBitacora, "detalle">) => /·\s*coincide\b/.test(l.detalle ?? "") && !/no coincide/.test(l.detalle ?? "");
 
 export function estadoDeLoHecho(l: LineaDeLaBitacora, ahora: number): EstadoDeLoHecho {
-  if (ES_UNA_VENTA.has(l.accion) || l.accion.endsWith("_deshecha")) return "nada";
+  if (ES_UNA_VENTA.has(l.accion) || l.accion.endsWith("_deshecha") || DESHACE.has(l.accion)) return "nada";
   if (AVISA_O_BORRA.has(l.accion)) return "no-se-deshace";
   if (l.accion === "montaje.verificado" && !aprobo(l)) return "no-se-deshace";
   if (l.accion === "planograma.revision" && /corregir/i.test(l.detalle ?? "")) return "no-se-deshace";
@@ -68,12 +76,19 @@ export function estadoDeLoHecho(l: LineaDeLaBitacora, ahora: number): EstadoDeLo
 /** Lo que ya se deshizo (hay un «…_deshecha» después, del mismo espacio): no
  *  vuelve a ofrecer «Deshacer». */
 export function yaDeshechas(ls: readonly LineaDeLaBitacora[]): Set<number> {
-  const DE: Record<string, string> = { "montaje.verificacion_deshecha": "montaje.verificado", "montaje.subida_deshecha": "montaje.subido" };
+  const DE: Record<string, string[]> = {
+    "montaje.verificacion_deshecha": ["montaje.verificado"], "montaje.subida_deshecha": ["montaje.subido"],
+    // Etapa 5 C: lo último que se le hizo a ese apartado, o ese corte.
+    "reserva_espacio.deshecha": ["reserva_espacio.prorrogada", "reserva_espacio.soltada", "reserva_espacio.baja"],
+    "cobro.corte_deshecho": ["cobro.corte"],
+  };
+  const periodo = (l: LineaDeLaBitacora) => /\d{4}-\d{2}-\d{2}→/.exec(l.detalle ?? "")?.[0] ?? "";
   const fuera = new Set<number>();
   for (const d of ls) {
     const de = DE[d.accion];
     if (!de) continue;
-    const antes = ls.filter((l) => l.accion === de && l.entidad_id === d.entidad_id && l.at <= d.at && !fuera.has(l.id))
+    const antes = ls.filter((l) => de.includes(l.accion) && l.entidad_id === d.entidad_id && l.at <= d.at && !fuera.has(l.id)
+      && (d.accion !== "cobro.corte_deshecho" || periodo(l) === periodo(d)))
       .sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id)[0];
     if (antes) fuera.add(antes.id);
   }
@@ -105,6 +120,27 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
     case "montaje.subida_deshecha": return de(`Deshiciste la foto que subiste de ${e}`, `deshizo la foto que subió de ${e}`);
     case "montaje.verificacion_deshecha": return de(`Deshiciste la aprobación de la foto de ${e}`, `deshizo la aprobación de la foto de ${e}`);
     case "venta.terminada": return fraseDeTerminar(l, quien);
+    // Etapa 5 C: los apartados, el corte y volver a mandar el armado.
+    case "reserva_espacio.prorrogada": {
+      const f = fechasDe(l);
+      const n = f ? Math.round((Date.parse(f[1]) - Date.parse(f[0])) / 86_400_000) : 7;
+      const suelta = f ? ` se suelta el ${fechaCorta(new Date(Date.parse(f[1]) + 86_400_000).toISOString().slice(0, 10))}` : "";
+      return de(`Le diste ${n} días más al apartado de ${e}:${suelta}`, `le dio ${n} días más al apartado de ${e}:${suelta}`).replace(/:$/, "");
+    }
+    case "reserva_espacio.soltada": return de(`Soltaste el apartado de ${e}: quedó libre`, `soltó el apartado de ${e}: quedó libre`);
+    case "reserva_espacio.baja": return de(`Cancelaste el apartado de ${e}: quedó libre`, `canceló el apartado de ${e}: quedó libre`);
+    case "reserva_espacio.deshecha": return de(`Deshiciste el cambio del apartado de ${e}`, `deshizo el cambio del apartado de ${e}`);
+    case "cobro.corte": {
+      const f = fechasDe(l);
+      const mes = f ? mesDe(f[0]) : "un mes";
+      const monto = /\$\s?[\d.]+/.exec(l.detalle ?? "")?.[0];
+      return de(`Anotaste las ventas de ${mes} de ${e}${monto ? `: se cobran ${monto}` : ""}`, `anotó las ventas de ${mes} de ${e}${monto ? `: se cobran ${monto}` : ""}`);
+    }
+    case "cobro.corte_deshecho": {
+      const f = fechasDe(l);
+      return de(`Deshiciste las ventas de ${f ? mesDe(f[0]) : "un mes"} de ${e}`, `deshizo las ventas de ${f ? mesDe(f[0]) : "un mes"} de ${e}`);
+    }
+    case "montaje.rearmado": return de(`Le volviste a mandar a quien monta el armado de ${e}`, `le volvió a mandar a quien monta el armado de ${e}`);
     case "venta.reenviada": {
       const [esp, prov] = sinElCorreo(l.texto ?? l.detalle).split(" · ");
       return de(`Reenviaste el contrato de ${esp} a ${prov ?? "su proveedor"}`, `reenvió el contrato de ${esp} a ${prov ?? "su proveedor"}`);
@@ -114,6 +150,16 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
   const base = t ? `${l.titulo}: ${t}` : l.titulo;
   return tuyo ? base : `${quien}: ${base.charAt(0).toLowerCase()}${base.slice(1)}`;
 }
+
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+/** Las fechas «antes→después» del detalle. */
+function fechasDe(l: LineaDeLaBitacora): [string, string] | null {
+  const m = /(\d{4}-\d{2}-\d{2})→(\d{4}-\d{2}-\d{2})/.exec(l.detalle ?? "");
+  return m ? [m[1], m[2]] : null;
+}
+const fechaCorta = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES_CORTOS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const mesDe = (iso: string) => MESES_LARGOS[Number(iso.slice(5, 7)) - 1];
 
 /** «Terminaste toda la venta: 3 muebles quedaron libres. Les avisamos por
  *  correo a …» (ronda 15, dibujo 08), del detalle de `venta.terminada`:
