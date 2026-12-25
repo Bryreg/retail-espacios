@@ -81,7 +81,7 @@ async function sembrar(api: APIRequestContext, sede: string) {
   // La foto por revisar (GON-02·A, Café) y lo que no se pudo armar (PUN-02, Aseo).
   const foto = await venta({ tipo: "contrato", pedidos: [{ proveedor: P("Café", sede), correo: "ventas@cafe.ejemplo", desde: c(-30), hasta: c(150), lineas: [entera(`${sede}-GON-02`, 3_600_000)] }] });
   const gon2 = foto.pedidos[0].contratos[0].lease_id;
-  const ns = await venta({ tipo: "contrato", pedidos: [{ proveedor: P("Aseo", sede), correo: "compras@aseo.ejemplo", desde: c(-10), hasta: c(120), lineas: [entera(`${sede}-PUN-02`, 2_400_000)] }] });
+  const ns = await venta({ tipo: "contrato", pedidos: [{ proveedor: P("Aseo", sede), correo: "compras@aseo.ejemplo", desde: c(-20), hasta: c(120), lineas: [entera(`${sede}-PUN-02`, 2_400_000)] }] });
   const pun2 = ns.pedidos[0].contratos[0].lease_id;
   // Vence en 13 días (PUN-03, Aseo).
   const vence = await venta({ tipo: "contrato", pedidos: [{ proveedor: P("Aseo", sede), correo: "compras@aseo.ejemplo", desde: c(-170), hasta: c(13), lineas: [entera(`${sede}-PUN-03`, 3_600_000)] }] });
@@ -283,6 +283,8 @@ test("B: el «⋯» de las tarjetas y lo que hace cada opción", async ({ page, 
   await expect(ultimoAviso(page)).toContainText("Le volviste a mandar a marta@supermercado.ejemplo el armado de PUN-02.");
   await expect(ultimoAviso(page).getByRole("button", { name: "Deshacer" })).toHaveCount(0);
   await expect(hecho.locator('[data-hecho="montaje.rearmado"]').first().locator("[data-no-se-deshace]")).toBeVisible();
+  // El atraso se cuenta desde hoy: arrancó hace 20 días, pero espera a quien monta, no te toca a ti.
+  await expect(page.locator('[data-columna="otros"] [data-tarjeta]', { hasText: "PUN-02" })).toContainText("Lo arma marta@supermercado.ejemplo");
 
   // «Anotar las ventas» (§3.2b): se deshace.
   await tarjeta(page, "PUN-08").getByRole("button", { name: "Anotar las ventas" }).click();

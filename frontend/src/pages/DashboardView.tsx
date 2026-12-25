@@ -77,7 +77,7 @@ import type { DatosDeFirmar } from "../components/PanelDeVentas/FirmarElApartado
 import type { DatosDeLaFicha } from "../components/PanelDeVentas/FichaDelContrato";
 import type { DatosDelPanel } from "../components/PanelDeVentas/PanelDeVentas";
 import { tablero as tableroDelPanel, type LineaDelPanel } from "../components/PanelDeVentas/ventas";
-import { ventasDeLaSede } from "../api/panelDeVentas";
+import { rearmadosDeLaSede, ventasDeLaSede } from "../api/panelDeVentas";
 import { getHistorialDeLaSede, type ContratoCerrado } from "../api/spaces";
 import { getContacts } from "../api/auth";
 import { nombreDelMes } from "../utils/cobroPorSede";
@@ -7438,6 +7438,24 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     }).catch(() => { if (vivo) setVentasIds(new Map()); });
     return () => { vivo = false; };
   }, [panel, isAdmin, soloLaCuenta, sede, estadoComercial]);
+  /** «Volver a mandarlo a armar» (etapa 5 C): desde cuándo espera de nuevo
+   *  cada contrato (el día en que se volvió a mandar), por su id. */
+  const [rearmados, setRearmados] = useState<Map<number, string>>(() => new Map());
+  useEffect(() => {
+    if (!panel || !isAdmin || soloLaCuenta) return;
+    let vivo = true;
+    rearmadosDeLaSede(sede).then((ls) => {
+      if (!vivo) return;
+      const m = new Map<number, string>();
+      for (const l of ls) {
+        const id = Number(l.entidad_id);
+        const dia = new Date(Date.parse(String(l.at)) - 5 * 3_600_000).toISOString().slice(0, 10);
+        if (Number.isFinite(id) && !(m.get(id)! >= dia)) m.set(id, dia);
+      }
+      setRearmados(m);
+    }).catch(() => { if (vivo) setRearmados(new Map()); });
+    return () => { vivo = false; };
+  }, [panel, isAdmin, soloLaCuenta, sede, vueltaDeMontajes]);
   /** Quién recibe los avisos de montaje de la sede (la libreta de Configuración). */
   const [quienMonta, setQuienMonta] = useState<string[] | null>(null);
   useEffect(() => {
@@ -7531,7 +7549,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           const en = rep.verificacion.en ? new Date(Date.parse(rep.verificacion.en) - 5 * 3_600_000).toISOString().slice(0, 10) : e.startDate;
           armado = { estado: "otra", montajeId: rep.id, desde: en, motivo: rep.verificacion.nota ?? null };
         } else if (rep) armado = { estado: "aprobado", montajeId: rep.id };
-        else if (!p && fase === "vigente" && porArmar.has(clave)) armado = { estado: "armar", desde: e.startDate };
+        else if (!p && fase === "vigente" && porArmar.has(clave)) {
+          // Vuelto a mandar (5 C): el atraso se cuenta desde ese día.
+          const otraVez = leaseId !== null ? rearmados.get(leaseId) : undefined;
+          armado = { estado: "armar", desde: otraVez && otraVez > e.startDate ? otraVez : e.startDate };
+        }
       }
       const f = e.fixture;
       const dePc = e.parte && esParticipacion(e.parte) ? pctDeParticipacion.get(codigoCompleto) ?? null : null;
@@ -7574,7 +7596,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     }
     return { lineasDelPanel: lineas, entradaDelPanel: entradas };
   }, [isAdmin, kpis, montaje.sinMontar, faltaPlanometria.filas, cortesSinCargar.pendientes, cortesSinCargar.cargados, cortesSinCargar.cobros,
-    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios, terminados, fichasPropias]);
+    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios, terminados, fichasPropias, rearmados]);
   /** «Te toca a ti» de ventas, con la regla del panel: la insignia y «Tus sedes». */
   const panelDeLaSede = useMemo(() => {
     if (!lineasDelPanel) return null;

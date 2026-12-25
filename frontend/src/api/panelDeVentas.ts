@@ -84,3 +84,8 @@ export const volverAMandarloAArmar = (leaseId: number): Promise<{ a: string[]; s
  *  del mismo proveedor (`POST /api/ventas/firmar`). Avisa: no se deshace. */
 export const firmarElApartado = (reservaId: number): Promise<{ contratos: { lease_id: number; espacio?: string }[]; avisos: unknown }> =>
   client.post("/ventas/firmar", { reserva_id: reservaId }).then((r) => r.data);
+
+/** Cuándo se volvió a mandar el armado de cada contrato de la sede (la
+ *  bitácora, `montaje.rearmado`): el atraso se cuenta desde ahí (etapa 5 C). */
+export const rearmadosDeLaSede = (sede: string): Promise<LineaDeHechoHoy[]> =>
+  client.get<LineaDeHechoHoy[]>("/bitacora/", { params: { sede, accion: "montaje.rearmado", limite: 200 } }).then((r) => r.data);
