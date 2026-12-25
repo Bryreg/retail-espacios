@@ -201,7 +201,7 @@ export default function FirmarElApartado({ datos }: { datos: DatosDeFirmar }) {
           <div className="vn-contrato-pie">
             <div className="vn-total arriba" style={{ flexBasis: "100%", display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span className="vn-chico">Contrato completo</span>
-              <b className="vn-num" style={{ fontSize: 16 }}>{pesos(total)} al mes</b>
+              <b className="vn-num vn-semi">{pesos(total)} al mes</b>
             </div>
             <button type="button" className="vn-btn" onClick={() => acciones.volver()} disabled={firmando}><ArrowLeft {...ICONO} />Atrás</button>
             <button type="button" className="vn-btn vn-btn-fantasma" onClick={() => acciones.volver()} disabled={firmando}>Cancelar</button>

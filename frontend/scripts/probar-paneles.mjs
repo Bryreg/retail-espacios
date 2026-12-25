@@ -383,3 +383,87 @@ prueba("el panel no trae ámbar, oro ni ocre, ni letra fuera de la escala, y cue
   const tsx = leer("src", "components", "PanelDeVentas", "PanelDeVentas.tsx");
   assert.ok(!/fontSize/.test(tsx), "sin letras en línea");
 });
+
+console.log("\npaneles · las acciones de las tarjetas (etapa 5 C)");
+
+prueba("el «⋯» de cada tarjeta trae lo del dibujo, en su orden (ronda 15, dibujo 09; MAPA §3.1)", () => {
+  const t = (o) => V.tarjetaDe(linea(o), HOY, "marta@ejemplo");
+  const textos = (x, sinAQuien = null) => V.menuDeLaTarjeta(x, HOY, "marta@ejemplo", sinAQuien).map((i) => i.texto);
+  // Foto por revisar: como el dibujo 09.
+  assert.deepEqual(textos(t({ armado: { estado: "foto", montajeId: 1 } })),
+    ["Ver la ficha", "Ver el armado", "Editar el contrato", "Reenviar el contrato", "Terminar el contrato…"]);
+  // Un apartado: «Darle 7 días más», «Soltarlo ya» y «Cancelar el apartado…» (I-5).
+  assert.deepEqual(textos(t({ apartado: true, reservaId: 9, leaseId: null, caduca: "2026-12-17", desde: "2026-12-20" })),
+    ["Ver la ficha", "Darle 7 días más", "Soltarlo ya", "Cancelar el apartado…"]);
+  // Vence en 30 días: «Renovar» y «Ofrecérsela a otro».
+  assert.deepEqual(textos(t({ hasta: "2026-12-29" })),
+    ["Ver la ficha", "Renovar", "Ofrecérsela a otro", "Editar el contrato", "Reenviar el contrato", "Terminar el contrato…"]);
+  // Lo arma quien monta: «Recordarle a …»; sin a quién avisar, apagado y dice por qué.
+  const armar = t({ armado: { estado: "armar", desde: "2026-12-10" } });
+  assert.ok(textos(armar).includes("Recordarle a marta@ejemplo"));
+  const ap = V.menuDeLaTarjeta(armar, HOY, "quien monta", "Nadie recibe los avisos de montaje de EJEMPLO: elige quién los recibe en Configuración › Equipo.").find((i) => i.id === "recordar");
+  assert.match(ap.deshabilitado, /Configuración › Equipo/);
+  // Ya recordado hoy: no vuelve a ofrecerlo.
+  assert.ok(!textos(t({ armado: { estado: "armar", desde: "2026-12-01" }, recordadoHoy: true })).some((x) => x.startsWith("Recordarle")));
+  // Por % de las ventas con el corte sin anotar; una participación.
+  const pv = textos(t({ porVentas: true, corte: { mes: "noviembre", aviso: "corte:1|2026-11-01", desde: "2026-11-01", hasta: "2026-11-30", porcentaje: 6 } }));
+  assert.ok(pv.includes("Anotar las ventas") && pv.includes("Ver los cortes"));
+  assert.ok(textos(t({ esParticipacion: true, pct: 40 })).includes("Dónde va en la cara"));
+  // Lo terminado: sólo la ficha.
+  assert.deepEqual(textos(t({ desde: "2026-06-01", hasta: "2026-11-30" })), ["Ver la ficha"]);
+  // Lo peligroso, en rojo.
+  assert.equal(V.menuDeLaTarjeta(armar, HOY, "x", null).at(-1).peligro, true);
+});
+
+prueba("«Hecho hoy» (5 C): los apartados y anotar las ventas se deshacen 10 minutos; volver a mandar el armado, no", () => {
+  const at = "2026-12-16T15:00:00Z";
+  const ahora = Date.parse(at) + 60_000;
+  const yo = (o) => ({ id: ++k, at, titulo: "x", tuyo: true, entidad: "reserva", entidad_id: "7", ...o });
+  const dias = yo({ accion: "reserva_espacio.prorrogada", detalle: "EJEMPLO-PUN-04 · Café (ejemplo) · 2026-12-17→2026-12-24" });
+  const soltada = yo({ accion: "reserva_espacio.soltada", detalle: "EJEMPLO-PUN-04 · Café (ejemplo) · 2026-12-24→2026-12-15" });
+  const baja = yo({ accion: "reserva_espacio.baja", detalle: "EJEMPLO-PUN-04 · Café (ejemplo) · motivo: El proveedor desistió" });
+  const corte = yo({ accion: "cobro.corte", entidad: "contrato", entidad_id: "12", detalle: "EJEMPLO-PUN-08 · 2026-11-01→2026-11-30 · $ 552.000" });
+  const rearmado = yo({ accion: "montaje.rearmado", entidad: "contrato", entidad_id: "12", detalle: "EJEMPLO-PUN-02 · a quien monta" });
+  assert.equal(H.fraseDeLoHecho(dias), "Le diste 7 días más al apartado de EJEMPLO-PUN-04: se suelta el 25 dic 2026");
+  assert.equal(H.fraseDeLoHecho(soltada), "Soltaste el apartado de EJEMPLO-PUN-04: quedó libre");
+  assert.equal(H.fraseDeLoHecho(baja), "Cancelaste el apartado de EJEMPLO-PUN-04: quedó libre");
+  assert.equal(H.fraseDeLoHecho(corte), "Anotaste las ventas de noviembre 2026 de EJEMPLO-PUN-08: se cobran $ 552.000");
+  assert.equal(H.fraseDeLoHecho({ ...rearmado, tuyo: false, quien: "Andrés (ejemplo)" }), "Andrés (ejemplo) le volvió a mandar a quien monta el armado de EJEMPLO-PUN-02");
+  for (const l of [dias, soltada, baja, corte]) assert.equal(H.estadoDeLoHecho(l, ahora), "deshacer", l.accion);
+  assert.equal(H.estadoDeLoHecho(rearmado, ahora), "no-se-deshace");
+  assert.equal(H.estadoDeLoHecho(dias, ahora + 11 * 60_000), "ya-no");
+  // Lo de otra persona no se deshace desde acá (sólo lo tuyo).
+  assert.equal(H.estadoDeLoHecho({ ...dias, tuyo: false }, ahora), "nada");
+  // Deshecho: no lo vuelve a ofrecer; el deshacer mismo no trae nada.
+  const des = yo({ accion: "reserva_espacio.deshecha", at: "2026-12-16T15:02:00Z", detalle: "EJEMPLO-PUN-04 · Café (ejemplo) · 2026-12-15→2026-12-24 · soltado" });
+  assert.ok(H.yaDeshechas([dias, soltada, des]).has(soltada.id));
+  assert.ok(!H.yaDeshechas([dias, soltada, des]).has(dias.id));
+  assert.equal(H.estadoDeLoHecho(des, ahora), "nada");
+  const cdes = yo({ accion: "cobro.corte_deshecho", entidad: "contrato", entidad_id: "12", at: "2026-12-16T15:03:00Z", detalle: "EJEMPLO-PUN-08 · 2026-11-01→2026-11-30 · $ 552.000" });
+  assert.ok(H.yaDeshechas([corte, cdes]).has(corte.id));
+});
+
+prueba("«Firmar contrato» de un apartado: `/ventas/panel/firmar/r7`, sólo con el diseño nuevo; «Ver los cortes» abre la pestaña", () => {
+  assert.equal(E.fichaDeLaRuta("/ventas/panel/firmar/r7"), "firmar-r7");
+  assert.equal(E.fichaDeLaRuta("/ventas/panel/firmar/c7"), null);
+  assert.equal(E.rutaDeLaFicha("firmar-r7"), "/ventas/panel/firmar/r7");
+  assert.equal(E.rutaDeLaFicha("c12?tab=cobro"), "/ventas/panel/contrato/c12?tab=cobro");
+  assert.equal(E.fichaDelContratoCon("/ventas/panel/firmar/r7", false), null);
+  assert.equal(E.moduloDeRutaCon("/ventas/panel/firmar/r7", false), null);
+  assert.equal(E.esPanelDeVentas("/ventas/panel/firmar/r7", true), true);
+});
+
+prueba("los diálogos y la página de firmar no traen ámbar ni letras en línea; «Deshacer» sólo donde no se avisa", () => {
+  for (const f of ["dialogos.tsx", "FirmarElApartado.tsx", "comunes.tsx"]) {
+    const t = leer("src", "components", "PanelDeVentas", f);
+    assert.ok(!/fontSize/.test(t), `${f}: sin letras en línea`);
+    assert.ok(!/#(?:f59e0b|fbbf24|d97706|b45309|eab308|ca8a04|facc15)/i.test(t), `${f}: ámbar`);
+  }
+  const d = leer("src", "components", "PanelDeVentas", "dialogos.tsx");
+  assert.match(d, /Al proveedor no le llega ningún correo\. Puedes deshacerlo durante 10 minutos\./);
+  assert.match(d, /al proveedor no le llega ningún correo: el aviso sale al firmar\./);
+  assert.match(d, /Solo sus ventas: nunca las de otro proveedor\./);
+  const p = leer("src", "components", "PanelDeVentas", "PanelDeVentas.tsx");
+  assert.match(p, /«Volver a mandarlo a armar» le escribe a \{p\.quienMonta\}: no se deshace\./);
+  assert.ok(!/volverAMandarloAArmar\([^)]*\)[^;]*deshacer/.test(p), "volver a mandar el armado no trae «Deshacer»");
+});
