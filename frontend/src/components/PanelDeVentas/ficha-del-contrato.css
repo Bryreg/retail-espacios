@@ -110,3 +110,8 @@
   .fc-menu-lista { right: auto; left: 0; }
   .fc-archivos li { flex-wrap: wrap; }
 }
+
+/* Etapa 5 C: «Lo vendido» con su unidad ($), en «Anotar las ventas». */
+.fc-unidad { display: flex; align-items: center; gap: var(--dn-e-2); }
+.fc-unidad input { flex: 1; min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.fc-unidad > span { color: var(--dn-texto-2); }

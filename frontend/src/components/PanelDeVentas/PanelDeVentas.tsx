@@ -1,19 +1,25 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, Camera, Check, CircleCheck, Clock, Download, History, Info, MapPin,
-  Plus, RotateCcw, Search, Upload, User, X,
+  MoreHorizontal, Plus, RotateCcw, Search, Send, Trash2, Upload, User, X,
 } from "lucide-react";
 import { describeError } from "../../api/client";
 import { fileUrl } from "../../api/files";
 import { verificarMontaje } from "../../api/mounts";
 import { planometriaDelEspacio, planometriaUrl } from "../../api/planograms";
 import {
-  deshacerLaAprobacion, deshacerLaSubida, hechoHoyDeLaSede, recordarElArmado, subirLaFotoTu, type LineaDeHechoHoy,
+  darleMasDias, deshacerElApartado, deshacerElCorte, deshacerLaAprobacion, deshacerLaSubida, hechoHoyDeLaSede,
+  recordarElArmado, subirLaFotoTu, volverAMandarloAArmar, type LineaDeHechoHoy,
 } from "../../api/panelDeVentas";
+import { fichaDeLaVenta } from "../../api/fichaDelContrato";
+import { Menu } from "./comunes";
+import { AnotarLasVentasDialogo, CancelarApartadoDialogo, SoltarDialogo } from "./dialogos";
+import { ReenviarDialogo, TerminarDialogo } from "./FichaDelContrato";
+import { armarLaFicha, type Alcance, type ContratoDeLaFicha, type MuebleDeLaFicha } from "./ficha";
 import {
   POR_PAGINA, VISTAS, agrupar, csvDeLasLineas, dias, fecha, filasDeLaTabla, fraseDelPanel, pesos, plural, tablero,
-  textoDeLoQueNoSeSuma, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO,
-  type Accion, type Grupo, type LineaDelPanel, type Orden, type Tarjeta, type Vista,
+  textoDeLoQueNoSeSuma, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO, SIN_EDITAR_ENTERO, masDias, menuDeLaTarjeta,
+  type Accion, type Grupo, type LineaDelPanel, type OpcionDelMenu, type Orden, type Tarjeta, type Vista,
 } from "./ventas";
 import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, hechoALaVista, inicioDelDia, lineasDeHechoHoy, yaDeshechas } from "./hechoHoy";
 import "./panel-de-ventas.css";
@@ -42,16 +48,24 @@ export interface DatosDelPanel {
   };
   /** Al volver de la ficha del contrato (etapa 5 B): el aviso de lo que se
    *  hizo allá y, con «Ver el armado», el mueble que hay que mostrar. */
-  alVolver?: { n: number; aviso?: string; armado?: string };
+  alVolver?: { n: number; aviso?: string; armado?: string; deshacer?: () => Promise<void> };
   acciones: {
-    /** Abre la ficha del contrato (etapa 5 B) de ese mueble. */
-    abrirFicha: (l: LineaDelPanel) => void;
+    /** Abre la ficha del contrato (etapa 5 B) de ese mueble; con `tab`, en esa pestaña. */
+    abrirFicha: (l: LineaDelPanel, tab?: "cobro") => void;
+    /** «Firmar contrato» de un apartado (etapa 5 C): el paso «Cerrar» con sus muebles. */
     firmar: (l: LineaDelPanel) => void;
     renovar: (l: LineaDelPanel) => void;
+    /** «Ofrecérsela a otro» (etapa 5 C): Vender desde el día siguiente, sin proveedor. */
+    ofrecer: (l: LineaDelPanel) => void;
+    /** «Editar el contrato» (etapa 5 C): el contrato con ese proveedor, entero. */
+    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[]) => void;
+    /** Algo cambió un contrato o un apartado: se releen los de la sede. */
+    recargar: () => void;
+    /** Se anotó un corte (o se deshizo): se releen los cortes y los cobros. */
+    recargarCortes: (l: LineaDelPanel, monto: number | null) => void;
     subirDibujo: (l: LineaDelPanel) => void;
     resolver: (l: LineaDelPanel) => void;
     ubicar: (l: LineaDelPanel) => void;
-    anotar: (l: LineaDelPanel) => void;
     venderUnEspacio: () => void;
     cargarPlanilla: () => void;
     verLibres: () => void;
@@ -169,7 +183,10 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   useEffect(() => {
     if (!alVolver || !alVolver.n) return;
     releer();
-    if (alVolver.aviso) avisar(alVolver.aviso);
+    if (alVolver.aviso) {
+      const d = alVolver.deshacer;
+      avisar(alVolver.aviso, d ? async () => { await d(); acciones.recargar(); releer(); } : undefined);
+    }
     if (alVolver.armado) {
       const l = lineas.find((x) => x.clave === alVolver.armado);
       if (l) verArmado(l);
@@ -197,13 +214,76 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     }
   };
 
+  // ── Las acciones del «⋯» (etapa 5 C) ──
+  type Dlg =
+    | { tipo: "soltar" | "cancelar" | "anotar"; l: LineaDelPanel }
+    | { tipo: "terminar"; clave: string; contratos: ContratoDeLaFicha[]; desde: MuebleDeLaFicha; alcance: Alcance }
+    | { tipo: "reenviar"; clave: string; c: ContratoDeLaFicha; ejemplo: boolean };
+  const [dlg, setDlg] = useState<Dlg | null>(null);
+  /** Lo hecho que no avisa: el aviso con «Deshacer» (10 minutos). */
+  const listo = (texto: string, deshacer?: () => Promise<void>, despues?: () => void) => {
+    acciones.recargar(); releer();
+    avisar(texto, deshacer ? async () => { await deshacer(); acciones.recargar(); despues?.(); releer(); } : undefined);
+  };
+  /** La venta de ese mueble, para «Terminar el contrato…» y «Reenviar el contrato». */
+  const conLaVenta = async (l: LineaDelPanel, luego: (clave: string, cs: ContratoDeLaFicha[], m: MuebleDeLaFicha, ejemplo: boolean) => void) => {
+    const clave = l.leaseId !== null ? `c${l.leaseId}` : `r${l.reservaId}`;
+    try {
+      const f = await fichaDeLaVenta(clave);
+      const cs = armarLaFicha(f.lineas, lineas, hoy);
+      const m = cs.flatMap((c) => c.muebles).find((x) => x.clave === clave);
+      if (!m) { avisar("Este contrato ya no está: recarga y mira cómo quedó."); return; }
+      luego(clave, cs, m, f.sede_de_ejemplo);
+    } catch (e) { avisar(describeError(e, "No se pudo leer el contrato.")); }
+  };
+  const delMismoContrato = (l: LineaDelPanel) => todasT.map((x) => x.linea).filter((y) => agrupar([y, l]).length === 1 && y.leaseId !== null && !y.apartado);
+  const [dandoDias, setDandoDias] = useState<number | null>(null);
+  const opcion = (id: OpcionDelMenu, l: LineaDelPanel) => {
+    if (id === "ficha") return acciones.abrirFicha(l);
+    if (id === "dias") {
+      if (l.reservaId === null || dandoDias !== null) return;
+      const rid = l.reservaId;
+      setDandoDias(rid);
+      darleMasDias(rid, 7).then((r) => {
+        listo(`Le diste 7 días más al apartado de la ${l.nombre}: se suelta el ${fecha(masDias(r.caduca, 1))}.`, async () => { await deshacerElApartado(rid); });
+      }).catch((e) => avisar(describeError(e, "No se le pudieron dar más días."))).finally(() => setDandoDias(null));
+      return;
+    }
+    if (id === "soltar" || id === "cancelar" || id === "anotar") return setDlg({ tipo: id, l });
+    if (id === "renovar") return acciones.renovar(l);
+    if (id === "ofrecer") return acciones.ofrecer(l);
+    if (id === "armado") return verArmado(l);
+    if (id === "recordar") return void recordar(l);
+    if (id === "cortes") return acciones.abrirFicha(l, "cobro");
+    if (id === "cara") return acciones.ubicar(l);
+    if (id === "editar") return acciones.editar(l, delMismoContrato(l));
+    if (id === "reenviar") return void conLaVenta(l, (clave, cs, m, ejemplo) => {
+      const c = cs.find((x) => x.muebles.includes(m));
+      if (c) setDlg({ tipo: "reenviar", clave, c, ejemplo });
+    });
+    if (id === "terminar") return void conLaVenta(l, (clave, cs, m) => {
+      const c = cs.find((x) => x.muebles.includes(m));
+      setDlg({ tipo: "terminar", clave, contratos: cs, desde: m, alcance: c && c.muebles.length > 1 ? "contrato" : "linea" });
+    });
+  };
+  const menuDe = (x: Tarjeta) => {
+    const items = menuDeLaTarjeta(x, hoy, quienMonta, sinAQuien ? motivoSinAQuien : null);
+    return (
+      <Menu texto="" icono={<MoreHorizontal {...IC} />} soloIcono etiqueta={`Más acciones: ${nombreDe(x.linea)}`} dataMenu="tarjeta"
+        items={items.map((it) => ({
+          texto: it.texto, peligro: it.peligro, data: it.id, onClick: () => opcion(it.id, x.linea),
+          deshabilitado: it.id === "editar" && delMismoContrato(x.linea).length > 1 ? SIN_EDITAR_ENTERO : it.deshabilitado,
+        }))} />
+    );
+  };
+
   const hacer = (a: Accion, l: LineaDelPanel) => {
     if (a === "revisar-foto" || a === "resolver" || a === "subir-dibujo" || a === "ver-armado") return verArmado(l);
     if (a === "recordar") return void recordar(l);
     if (a === "firmar") return acciones.firmar(l);
     if (a === "renovar") return acciones.renovar(l);
     if (a === "ubicar") return acciones.ubicar(l);
-    if (a === "anotar") return acciones.anotar(l);
+    if (a === "anotar") return setDlg({ tipo: "anotar", l });
   };
   const TEXTO: Record<Accion, (l: LineaDelPanel) => string> = {
     "revisar-foto": () => "Revisar la foto", firmar: () => "Firmar contrato", renovar: () => "Renovar", "subir-dibujo": () => "Subir el dibujo",
@@ -236,7 +316,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
           {frase && <span className="pv-chico pv-c2">{frase}</span>}
           {x.mas > 0 && <span className="pv-rotulo pv-c2">y {x.mas} más</span>}
         </div>
-        {b}
+        <span className="pv-tarjeta-acc">{b}{menuDe(x)}</span>
       </li>
     );
   };
@@ -590,7 +670,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
             onElegir={(l) => setElegido(l.clave)}
             onRecordar={(l) => void recordar(l)}
             onSubirDibujo={acciones.subirDibujo}
-            onResolver={acciones.resolver}
+            onTerminar={(l) => opcion("terminar", l)}
             onElegirQuienRecibe={acciones.elegirQuienRecibe}
             onHecho={(texto, deshacer) => { acciones.recargarMontaje(); releer(); avisar(texto, deshacer ? async () => { await deshacer(); acciones.recargarMontaje(); releer(); } : undefined); }}
             onError={(texto) => avisar(texto)}
@@ -651,6 +731,24 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
         </div>
       </div>
 
+      {dlg?.tipo === "soltar" && <SoltarDialogo l={dlg.l} onCerrar={() => setDlg(null)} onListo={(t, d) => { setDlg(null); listo(t, d); }} />}
+      {dlg?.tipo === "cancelar" && <CancelarApartadoDialogo l={dlg.l} onCerrar={() => setDlg(null)} onListo={(t, d) => { setDlg(null); listo(t, d); }} />}
+      {dlg?.tipo === "anotar" && (
+        <AnotarLasVentasDialogo l={dlg.l} onCerrar={() => setDlg(null)} onListo={(t, monto, d) => {
+          const l = dlg.l;
+          setDlg(null); acciones.recargarCortes(l, monto); releer();
+          avisar(t, async () => { await d(); acciones.recargarCortes(l, null); releer(); });
+        }} />
+      )}
+      {dlg?.tipo === "terminar" && (
+        <TerminarDialogo clave={dlg.clave} contratos={dlg.contratos} desde={dlg.desde} alcanceInicial={dlg.alcance} quienMonta={quienMonta}
+          onCerrar={() => setDlg(null)} onTerminado={(texto) => { setDlg(null); acciones.recargar(); acciones.recargarMontaje(); releer(); avisar(texto); }} />
+      )}
+      {dlg?.tipo === "reenviar" && (
+        <ReenviarDialogo clave={dlg.clave} c={dlg.c} sede={sede} ejemplo={dlg.ejemplo} quienMonta={quienMonta}
+          onCerrar={() => setDlg(null)} onListo={(texto) => { setDlg(null); releer(); avisar(texto); }} />
+      )}
+
       <div className="pv-avisos" aria-live="polite">
         {avisos.map((a) => (
           <div key={a.id} className="pv-aviso" role="status">
@@ -671,6 +769,28 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
 
   /** «Deshacer» desde «Hecho hoy»: la aprobación o la foto subida de ese espacio. */
   async function deshacerDeLaBitacora(l: LineaDeHechoHoy) {
+    // Etapa 5 C: los apartados y «Anotar las ventas».
+    if (l.accion.startsWith("reserva_espacio.") || l.accion === "cobro.corte") {
+      try {
+        if (l.accion === "cobro.corte") {
+          const desde = /(\d{4}-\d{2}-\d{2})→/.exec(l.detalle ?? "")?.[1];
+          const lease = Number(l.entidad_id);
+          if (!desde || !Number.isFinite(lease)) throw new Error("sin periodo");
+          await deshacerElCorte(lease, desde);
+          const linea = lineas.find((x) => x.leaseId === lease);
+          if (linea) acciones.recargarCortes(linea, null);
+        } else {
+          await deshacerElApartado(Number(l.entidad_id));
+          acciones.recargar();
+        }
+        releer();
+        avisar("Listo: se deshizo.");
+      } catch (e) {
+        avisar(describeError(e, "No se pudo deshacer."));
+        releer();
+      }
+      return;
+    }
     const codigo = (l.entidad_id ?? "").toUpperCase();
     const linea = lineas.find((x) => x.codigoCompleto.toUpperCase() === codigo);
     const id = linea?.armado.montajeId ?? null;
@@ -702,7 +822,8 @@ interface PropsDelArmado {
   onElegir: (l: LineaDelPanel) => void;
   onRecordar: (l: LineaDelPanel) => void;
   onSubirDibujo: (l: LineaDelPanel) => void;
-  onResolver: (l: LineaDelPanel) => void;
+  /** «Terminar el contrato…» de lo que no se pudo armar (MAPA §3.3). */
+  onTerminar: (l: LineaDelPanel) => void;
   onElegirQuienRecibe: () => void;
   onHecho: (texto: string, deshacer?: () => Promise<void>) => void;
   onError: (texto: string) => void;
@@ -800,10 +921,28 @@ const RevisarElArmado = forwardRef<HTMLElement, PropsDelArmado>(function Revisar
       </>
     );
   } else if (e === "nosepudo") {
+    // MAPA §3.3 (I-8): «Volver a mandarlo a armar» le escribe a quien monta (no
+    // se deshace); «Terminar el contrato…» abre el diálogo de siempre.
+    const rearmar = async () => {
+      if (l.leaseId === null || p.sinAQuien) return;
+      setGuardando(true);
+      try {
+        const r = await volverAMandarloAArmar(l.leaseId);
+        const a = r.a.length === 1 ? r.a[0] : "quien monta";
+        p.onHecho(`Le volviste a mandar a ${a} el armado de ${l.nombre}.${r.sede_de_ejemplo ? " En la sede de ejemplo no sale ningún correo." : !r.smtp_listo ? " El correo no está configurado: no salió." : ""}`);
+      } catch (err) { p.onError(describeError(err, "No se pudo volver a mandar el armado. Prueba de nuevo.")); }
+      finally { setGuardando(false); }
+    };
     detalle = (
       <>
         <div className="pv-alerta pv-alerta-error"><AlertCircle {...IC} /><div className="crece"><b>No se pudo armar{l.armado.motivo ? `: ${l.armado.motivo.toLowerCase()}` : ""}</b>{l.armado.por ? `Lo avisó ${l.armado.por}` : `Lo avisó ${p.quienMonta}`}{l.armado.en ? `, ${l.armado.en}` : ""}.</div></div>
-        <div className="pv-fila"><button type="button" className="pv-btn pv-btn-pri pv-btn-chico" onClick={() => p.onResolver(l)} data-resolver>Resolver</button></div>
+        <div className="pv-fila">
+          <button type="button" className="pv-btn pv-btn-pri pv-btn-chico" disabled={guardando} aria-disabled={p.sinAQuien || undefined} title={p.sinAQuien ? p.motivoSinAQuien : undefined}
+            onClick={() => (p.sinAQuien ? p.onError(p.motivoSinAQuien) : void rearmar())} data-volver-a-mandarlo><Send {...IC} /> Volver a mandarlo a armar</button>
+          <button type="button" className="pv-btn pv-btn-chico" aria-haspopup="dialog" onClick={() => p.onTerminar(l)} data-terminar-desde-el-armado><Trash2 {...IC} /> Terminar el contrato…</button>
+        </div>
+        {sinAQuienLinea}
+        <p className="pv-rotulo pv-c2">«Volver a mandarlo a armar» le escribe a {p.quienMonta}: no se deshace.</p>
       </>
     );
   } else if (e === "dibujo") {

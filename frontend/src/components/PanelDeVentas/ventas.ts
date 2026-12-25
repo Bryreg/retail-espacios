@@ -78,8 +78,9 @@ export interface LineaDelPanel {
   };
   /** Una participación sin ubicar en la cara (su aviso de montaje espera la zona). */
   sinUbicar: boolean;
-  /** El corte vencido sin anotar, con su mes («octubre») y su clave de aviso. */
-  corte: { mes: string; aviso: string } | null;
+  /** El corte vencido sin anotar, con su mes («octubre») y su clave de aviso;
+   *  su periodo y el % para «Anotar las ventas» (etapa 5 C). */
+  corte: { mes: string; aviso: string; desde?: string; hasta?: string; porcentaje?: number } | null;
   siguienteFirmado: boolean;
   /** Ya se le recordó hoy a quien monta («Hecho hoy»). */
   recordadoHoy: boolean;
@@ -378,4 +379,46 @@ export function csvDeLasLineas(ls: readonly LineaDelPanel[], sede: string): stri
     l.porVentas ? "Por % de las ventas" : l.esParticipacion && l.pct !== null ? `${l.pct} % de la cara` : "",
   ]);
   return [COLUMNAS_DEL_CSV.join(";"), ...filas.map((f) => f.map(celda).join(";"))].join("\r\n") + "\r\n";
+}
+
+// ─── El menú «⋯» de cada tarjeta (etapa 5 C; MAPA §3.1, ronda 15 dibujo 09) ──
+
+/** Editar el contrato entero de un proveedor con varios muebles no está todavía (ver ESTADO, 5 C). */
+export const SIN_EDITAR_ENTERO = "Editar el contrato entero todavía no está: edita cada mueble desde su «⋯» en la ficha.";
+
+export type OpcionDelMenu =
+  | "ficha" | "dias" | "soltar" | "renovar" | "ofrecer" | "armado" | "recordar" | "anotar" | "cortes" | "cara"
+  | "editar" | "reenviar" | "terminar" | "cancelar";
+
+export interface ItemDelMenu { id: OpcionDelMenu; texto: string; peligro?: boolean; deshabilitado?: string }
+
+/** ¿Vence en 30 días y no tiene el siguiente firmado? (lo de «Renovar»). */
+export function porRenovar(l: LineaDelPanel, hoy: string): boolean {
+  return !l.apartado && l.desde <= hoy && l.hasta >= hoy && !l.siguienteFirmado && dias(hoy, l.hasta) <= 30;
+}
+
+/**
+ * Lo que trae el «⋯» de una tarjeta, en el orden del dibujo: «Ver la ficha»;
+ * según el caso, «Darle 7 días más» y «Soltarlo ya» (apartado), «Renovar» y
+ * «Ofrecérsela a otro» (vence en 30 días), «Ver el armado», «Recordarle a …»,
+ * «Anotar las ventas», «Ver los cortes», «Dónde va en la cara»; y «Editar el
+ * contrato», «Reenviar el contrato» y «Terminar el contrato…» (en un apartado,
+ * «Cancelar el apartado…»).
+ */
+export function menuDeLaTarjeta(t: Tarjeta, hoy: string, quienMonta: string, sinAQuien: string | null): ItemDelMenu[] {
+  const l = t.linea, e = t.etapa, a = l.armado.estado;
+  const L: ItemDelMenu[] = [{ id: "ficha", texto: "Ver la ficha" }];
+  if (e === "apartado") L.push({ id: "dias", texto: "Darle 7 días más" }, { id: "soltar", texto: "Soltarlo ya" });
+  if (porRenovar(l, hoy)) L.push({ id: "renovar", texto: "Renovar" }, { id: "ofrecer", texto: "Ofrecérsela a otro" });
+  if (e !== "vencido" && e !== "apartado" && ["armar", "otra", "dibujo", "nosepudo", "foto"].includes(a)) L.push({ id: "armado", texto: "Ver el armado" });
+  if (e !== "vencido" && (a === "armar" || a === "otra") && !l.recordadoHoy && l.leaseId !== null) {
+    L.push({ id: "recordar", texto: `Recordarle a ${quienMonta}`, deshabilitado: sinAQuien ?? undefined });
+  }
+  if (l.corte && e !== "vencido") L.push({ id: "anotar", texto: "Anotar las ventas" });
+  if (l.porVentas && l.leaseId !== null) L.push({ id: "cortes", texto: "Ver los cortes" });
+  if (l.esParticipacion && l.fixtureId) L.push({ id: "cara", texto: "Dónde va en la cara" });
+  if (e !== "vencido" && e !== "apartado" && l.leaseId !== null) L.push({ id: "editar", texto: "Editar el contrato" }, { id: "reenviar", texto: "Reenviar el contrato" });
+  if (e === "apartado") L.push({ id: "cancelar", texto: "Cancelar el apartado…", peligro: true });
+  else if (e !== "vencido" && l.leaseId !== null) L.push({ id: "terminar", texto: "Terminar el contrato…", peligro: true });
+  return L;
 }
