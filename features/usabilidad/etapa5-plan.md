@@ -306,3 +306,6 @@ Cada PR va detrás del interruptor, actualiza `docs/ESTADO.md` y trae su lado a 
 2. **Los 7 casos de Pendientes y los 2 del Panel de planogramas se dibujan primero** en «Datos por corregir» (ronda 16), y se aprueban antes de programarlos.
 3. **Un armado con 14 días o más** pasa a «Te toca a ti», con «Recordarle a …».
 4. **La pestaña «Correos»** muestra qué salió, a quién y cuándo. «Ver el correo» se arma en el momento y no se guardan copias: no cambia la base.
+
+## Decisión del dueño (25 dic 2026)
+- Editar de una vez el contrato entero de un proveedor con varios muebles (lo dibujado): **se programa después, en un PR aparte y chico**, con su plan y sus pruebas (cambia cómo guarda una edición el servidor, sin tocar la base). Mientras, se edita mueble por mueble desde el «⋯» de la ficha.
