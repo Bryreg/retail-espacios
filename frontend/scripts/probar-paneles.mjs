@@ -427,7 +427,7 @@ prueba("«Hecho hoy» (5 C): los apartados y anotar las ventas se deshacen 10 mi
   assert.equal(H.fraseDeLoHecho(dias), "Le diste 7 días más al apartado de EJEMPLO-PUN-04: se suelta el 25 dic 2026");
   assert.equal(H.fraseDeLoHecho(soltada), "Soltaste el apartado de EJEMPLO-PUN-04: quedó libre");
   assert.equal(H.fraseDeLoHecho(baja), "Cancelaste el apartado de EJEMPLO-PUN-04: quedó libre");
-  assert.equal(H.fraseDeLoHecho(corte), "Anotaste las ventas de noviembre 2026 de EJEMPLO-PUN-08: se cobran $ 552.000");
+  assert.equal(H.fraseDeLoHecho(corte), "Anotaste las ventas de noviembre de EJEMPLO-PUN-08: se cobran $ 552.000");
   assert.equal(H.fraseDeLoHecho({ ...rearmado, tuyo: false, quien: "Andrés (ejemplo)" }), "Andrés (ejemplo) le volvió a mandar a quien monta el armado de EJEMPLO-PUN-02");
   for (const l of [dias, soltada, baja, corte]) assert.equal(H.estadoDeLoHecho(l, ahora), "deshacer", l.accion);
   assert.equal(H.estadoDeLoHecho(rearmado, ahora), "no-se-deshace");
@@ -464,6 +464,6 @@ prueba("los diálogos y la página de firmar no traen ámbar ni letras en línea
   assert.match(d, /al proveedor no le llega ningún correo: el aviso sale al firmar\./);
   assert.match(d, /Solo sus ventas: nunca las de otro proveedor\./);
   const p = leer("src", "components", "PanelDeVentas", "PanelDeVentas.tsx");
-  assert.match(p, /«Volver a mandarlo a armar» le escribe a \{p\.quienMonta\}: no se deshace\./);
+  assert.match(p, /data-volver-a-mandarlo>Volver a mandarlo a armar</);
   assert.ok(!/volverAMandarloAArmar\([^)]*\)[^;]*deshacer/.test(p), "volver a mandar el armado no trae «Deshacer»");
 });

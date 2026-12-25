@@ -796,7 +796,9 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
 
 - **Lo que sigue** (spec › sección 7): la etapa 2 (el sistema de diseño en toda la app) y la etapa 3
   (el Vender nuevo) ya están, detrás del mismo interruptor (*El rediseño, etapa 2* y *etapa 3*), y de la
-  etapa 5 el Panel de ventas (*El rediseño, etapa 5 (A)*); siguen 5B a 5F (`etapa5-plan.md` › F). Falta
+  etapa 5 el Panel de ventas, la ficha del contrato y las acciones de las tarjetas (*El rediseño, etapa 5
+  (A)*, *(B)* y *(C)*); siguen 5D a 5F (`etapa5-plan.md` › F) y, de la 5C, editar el contrato entero de
+  un proveedor con varios muebles (ver *etapa 5 (C)* › *Lo que no es como en el dibujo*). Falta
   lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
   antes de programar.
 - **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
@@ -2301,6 +2303,104 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El rediseño, etapa 5 (C): las acciones de las tarjetas (2026-12-25)
+
+Lo que hacen las tarjetas del Panel de ventas y la ficha del contrato, según el dibujo aprobado (rama
+`claude/que-esperamos-179747428832610`, `features/usabilidad/prototipo/`, MAPA §3.1 a §3.3; ronda 15,
+dibujos 09 y 11; ronda 16, dibujo 11 y la tabla de «Deshacer») y el plan `features/usabilidad/etapa5-plan.md`
+(PR 5C, decisión 1 del dueño). **Sólo con «Probar el diseño nuevo» y para quien administra.** La base no
+cambia: se escribe en tablas que ya existían.
+
+**El «⋯» de cada tarjeta** (las tres columnas; `ventas.ts › menuDeLaTarjeta`, pura; `comunes.tsx › Menu`):
+«Ver la ficha»; según el caso, «Darle 7 días más» y «Soltarlo ya» (apartado), «Renovar» y «Ofrecérsela a
+otro» (vence en 30 días y no tiene el siguiente firmado), «Ver el armado», «Recordarle a …» (apagado y con
+el porqué sin nadie en la libreta), «Anotar las ventas», «Ver los cortes» (la ficha en «Cobro»), «Dónde va
+en la cara»; y «Editar el contrato», «Reenviar el contrato» y «Terminar el contrato…» (en un apartado,
+«Cancelar el apartado…»). La lista se abre debajo del botón, hacia la izquierda, y rueda a la vista (a 390
+también). Al elegir, el foco vuelve al «⋯» y el diálogo lo devuelve ahí al cerrarse.
+
+**Qué hace cada una:**
+- **«Darle 7 días más»** (`PATCH /api/reservas/{id}/caduca`, `{dias: 7}`): sin pasar del último día de lo
+  apartado (409 `sin_mas_dias`). Aviso «Le diste 7 días más al apartado de la …: se suelta el …» con
+  «Deshacer». También en la barra de la ficha de un apartado, junto a «Firmar contrato».
+- **«Soltarlo ya»** (`POST /api/reservas/{id}/soltar`): el diálogo del dibujo; el apartado deja de
+  sostenerse hoy (caduca ayer: no toma nada). Se deshace. En la ficha, en el «⋯»: vuelve al panel con el
+  aviso y su «Deshacer».
+- **«Cancelar el apartado…»** (`DELETE /api/reservas/{id}?motivo=`, la ruta de siempre con el motivo,
+  sólo a la bitácora): el diálogo con el motivo, «Correos: al proveedor no le llega ningún correo». Se
+  deshace.
+- **El «Deshacer» de los apartados** (`POST /api/reservas/{id}/deshacer`): lo último que se le hizo a ese
+  apartado, si fue hace 10 minutos o menos; lee el «antes» de la bitácora (`antes→después`). Volver a
+  apartar revisa, como la planilla, que nadie haya vendido el espacio entretanto (409 `choca`).
+- **«Firmar contrato»** de un apartado: abre `/ventas/panel/firmar/r7` (`FirmarElApartado.tsx`), el paso
+  «Cerrar la venta» del dibujo 11: «Vendes 2 muebles en un contrato.», «Está apartado desde el … Si no se
+  firma, se libera solo el …», «Se firman juntos los 2 muebles del apartado: … ¿Uno ya no va? Suéltalo
+  antes desde la ficha», «Qué pasa al cerrar», «El contrato, mueble por mueble» y «Dónde quedan» (el plano
+  de Vender con esos muebles marcados). «Firmar contrato» es `POST /api/ventas/firmar` (todo o nada, de la
+  etapa 4 B): vuelve al panel con «Firmaste el contrato con …: 2 muebles. Les avisamos…», **sin
+  «Deshacer»**. «Atrás», «Cancelar» o Esc vuelven a donde se vino.
+- **«Renovar»** es el de siempre; **«Ofrecérsela a otro»** abre Vender con el mismo espacio, desde el día
+  después de que vence y por el mismo largo, sin proveedor ni precio (`DashboardView › ofrecer`; una
+  participación, como participación).
+- **«Resolver»** lleva a «Revisar el armado», que con «No se pudo» trae, como §3.3, **«Volver a mandarlo a
+  armar»** (`POST /api/montajes/{lease_id}/rearmar`: el aviso de «no se pudo» queda archivado y a quien
+  monta le llega el armado otra vez, sin precios; avisa, **no se deshace**; sin nadie en la libreta, apagado
+  y dice por qué) y **«Terminar el contrato…»**. Desde ese día se cuenta otra vez el atraso de 14 días
+  (`DashboardView › rearmados`, de la bitácora).
+- **«Anotar las ventas»** (§3.2b, `dialogos.tsx`): el diálogo «Las ventas de noviembre en la …», con «Según
+  tu ERP: $ …» y «Ponerlo» si la integración trae la propuesta, «Lo vendido» y «Se cobra el 6 %: $ …» en
+  vivo. Guarda con `POST /api/cobros/{id}/cortes` de siempre; **se deshace** (`DELETE
+  /api/cobros/{lease_id}/cortes/{periodo_desde}`, 10 minutos). También desde la pestaña «Cobro» de la ficha.
+- **«Terminar el contrato…» y «Reenviar el contrato»** abren, sobre el panel, los diálogos de la ficha (5 B),
+  con la venta leída en ese momento. Terminar desde un mueble de un proveedor con varios propone «El
+  contrato con …», como el dibujo.
+- **«Editar el contrato»** de un contrato de un mueble abre el Vender en modo editar, que ahora trae, como
+  el dibujo 11 de la ronda 16, «¿Otro mueble? A un contrato firmado no se le agregan muebles: véndelo aparte
+  desde Vender…» con «Vender otro espacio», y «Volver a la ficha» (vuelve a la ficha de ese contrato).
+
+**«Hecho hoy» y «Deshacer»** (decisión 1; `hechoHoy.ts`): se deshacen 10 minutos «Darle días», «Soltar»,
+«Cancelar el apartado» y «Anotar las ventas» (además de «Aprobar» y «Subir la foto tú» de 5 A); «Volver a
+mandarlo a armar» dice «No se deshace». Lo deshecho no vuelve a ofrecer «Deshacer». Cada una con su frase
+(«Le diste 7 días más al apartado de …», «Soltaste…», «Cancelaste…», «Anotaste las ventas de noviembre de
+…: se cobran $ …», «Le volviste a mandar a quien monta…»).
+
+**Lo nuevo del servidor** (todo de administración, con su título en la bitácora):
+`reserva_espacio.prorrogada`, `.soltada` y `.deshecha`, `cobro.corte_deshecho` y `montaje.rearmado`. La
+compuerta del plan: darle días y deshacer llevan la del plan pago; soltar, la de las bajas
+(`test_compuerta_del_plan`: 22 rutas). Ninguna manda nada al proveedor. **Cambia para todos** (con el
+interruptor apagado también): el detalle de `cobro.corte` empieza por el código del espacio (así lo lee
+«Hecho hoy» de la sede) y `DELETE /api/reservas/{id}` acepta `?motivo=` (sin él, lo de siempre).
+
+**Con el interruptor apagado no cambia nada en la pantalla:** `/ventas/panel/firmar/…` no es de nadie y va
+al Inicio; las acciones de Pendientes y Supervisar (confirmar o cancelar una reserva, cargar un corte,
+«Resolver» en Montajes) siguen iguales.
+
+**Cómo se prueba.** `backend/tests/test_acciones_de_las_tarjetas.py` (13: darle días y deshacerlo sin
+correos; no pasa del último día; soltar y deshacer; cancelar con motivo y deshacer; no se vuelve a apartar
+si se vendió; pasados 10 minutos, no; anotar y deshacer; volver a mandar el armado archiva y avisa sin
+precios; las rutas son de administración), `probar-paneles` (el «⋯» del dibujo, «Hecho hoy» de 5 C, la
+dirección de firmar) y `e2e/acciones-de-las-tarjetas.e2e.ts` (A apagado; B cada opción del «⋯», firmar el
+apartado, volver a mandar el armado, anotar y deshacer, ofrecer, editar con «¿Otro mueble?» y «Volver a la
+ficha»; C a 390 y los diálogos con sus botones a la vista a 1440×900, 1280×720 y 390).
+
+#### Lo que no es como en el dibujo
+
+- **«Editar el contrato» de un proveedor con varios muebles no está.** El dibujo (ronda 16, 11) lo muestra
+  en el Vender en modo editar, con los dos muebles y «Siguiente: revisar y avisar», todo o nada (`POST
+  /api/ventas/{id}/editar` del plan). El Vender edita UN contrato por vez (su motor guarda la huella de un
+  contrato y valida contra ella); hacerlo para varios a la vez es cambiar ese motor y su ruta, y no cerró
+  en este PR. Queda apagado, en el «⋯» de la tarjeta y en la ficha, con «Editar el contrato entero todavía
+  no está: edita cada mueble desde su «⋯» en la ficha». Pendiente para decidir con el dueño.
+- **«Cerrar la venta» de un apartado vive dentro del Panel de ventas** (`/ventas/panel/firmar/r7`), no en
+  Vender (`venta/4?ap=`): la pestaña marcada es «Panel de ventas». Los pasos 1 a 3 se ven hechos pero no son
+  enlaces, y no trae «Cambiar los muebles o las fechas» (un apartado no se cambia: se suelta y se vende de
+  nuevo). «Dónde quedan» es el plano de Vender, con sus colores, en sus fechas.
+- **Después de firmar el apartado** se vuelve al panel con el aviso (el dibujo no muestra qué sigue).
+- **«Dónde va en la cara»** abre Distribuir (como en 5 B), no el bloque de la ficha.
+- **Los muebles se nombran por su código** y quien monta por su correo, como en 5 A y 5 B.
+- **«Volver a la ficha»** vuelve a la ficha del contrato que se abrió; si al guardar el contrato se
+  reemplazó por otro, la ficha dice «Este contrato ya no está».
 
 ### El rediseño, etapa 5 (B): la ficha del contrato y «Hecho hoy» de a 5 (2026-12-24)
 

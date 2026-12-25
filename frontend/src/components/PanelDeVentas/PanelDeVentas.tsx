@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, Camera, Check, CircleCheck, Clock, Download, History, Info, MapPin,
-  MoreHorizontal, Plus, RotateCcw, Search, Send, Trash2, Upload, User, X,
+  MoreHorizontal, Plus, RotateCcw, Search, Upload, User, X,
 } from "lucide-react";
 import { describeError } from "../../api/client";
 import { fileUrl } from "../../api/files";
@@ -938,11 +938,10 @@ const RevisarElArmado = forwardRef<HTMLElement, PropsDelArmado>(function Revisar
         <div className="pv-alerta pv-alerta-error"><AlertCircle {...IC} /><div className="crece"><b>No se pudo armar{l.armado.motivo ? `: ${l.armado.motivo.toLowerCase()}` : ""}</b>{l.armado.por ? `Lo avisó ${l.armado.por}` : `Lo avisó ${p.quienMonta}`}{l.armado.en ? `, ${l.armado.en}` : ""}.</div></div>
         <div className="pv-fila">
           <button type="button" className="pv-btn pv-btn-pri pv-btn-chico" disabled={guardando} aria-disabled={p.sinAQuien || undefined} title={p.sinAQuien ? p.motivoSinAQuien : undefined}
-            onClick={() => (p.sinAQuien ? p.onError(p.motivoSinAQuien) : void rearmar())} data-volver-a-mandarlo><Send {...IC} /> Volver a mandarlo a armar</button>
-          <button type="button" className="pv-btn pv-btn-chico" aria-haspopup="dialog" onClick={() => p.onTerminar(l)} data-terminar-desde-el-armado><Trash2 {...IC} /> Terminar el contrato…</button>
+            onClick={() => (p.sinAQuien ? p.onError(p.motivoSinAQuien) : void rearmar())} data-volver-a-mandarlo>Volver a mandarlo a armar</button>
+          <button type="button" className="pv-btn pv-btn-chico" aria-haspopup="dialog" onClick={() => p.onTerminar(l)} data-terminar-desde-el-armado>Terminar el contrato…</button>
         </div>
         {sinAQuienLinea}
-        <p className="pv-rotulo pv-c2">«Volver a mandarlo a armar» le escribe a {p.quienMonta}: no se deshace.</p>
       </>
     );
   } else if (e === "dibujo") {

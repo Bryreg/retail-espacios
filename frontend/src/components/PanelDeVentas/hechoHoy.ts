@@ -159,7 +159,7 @@ function fechasDe(l: LineaDeLaBitacora): [string, string] | null {
   return m ? [m[1], m[2]] : null;
 }
 const fechaCorta = (iso: string) => `${Number(iso.slice(8, 10))} ${MESES_CORTOS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
-const mesDe = (iso: string) => `${MESES_LARGOS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const mesDe = (iso: string) => MESES_LARGOS[Number(iso.slice(5, 7)) - 1];
 
 /** «Terminaste toda la venta: 3 muebles quedaron libres. Les avisamos por
  *  correo a …» (ronda 15, dibujo 08), del detalle de `venta.terminada`:

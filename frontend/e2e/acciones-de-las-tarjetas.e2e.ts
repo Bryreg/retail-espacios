@@ -278,7 +278,7 @@ test("B: el «⋯» de las tarjetas y lo que hace cada opción", async ({ page, 
   const armado = page.locator("[data-revisar-el-armado]");
   await expect(armado).toContainText("No se pudo armar");
   await expect(armado.locator("[data-terminar-desde-el-armado]")).toBeVisible();
-  await capturar(page, "app-1440-resolver-volver-a-mandarlo", false);
+  if (CAPTURAS) await armado.screenshot({ path: `${CAPTURAS}/app-1440-resolver-volver-a-mandarlo.png` });
   await armado.locator("[data-volver-a-mandarlo]").click();
   await expect(ultimoAviso(page)).toContainText("Le volviste a mandar a marta@supermercado.ejemplo el armado de PUN-02.");
   await expect(ultimoAviso(page).getByRole("button", { name: "Deshacer" })).toHaveCount(0);

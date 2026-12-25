@@ -87,8 +87,8 @@ export function CancelarApartadoDialogo({ l, onCerrar, onListo }: { l: LineaDelP
 }
 
 const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-/** «noviembre 2026». */
-export const mesLargo = (iso: string) => `${MESES_LARGOS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+/** «noviembre», como el dibujo. */
+export const mesLargo = (iso: string) => MESES_LARGOS[Number(iso.slice(5, 7)) - 1];
 
 /** «Las ventas de [mes] en la [mueble]» (MAPA §3.2b, I-3): lo vendido por ese
  *  proveedor en ese mueble ese mes; nunca ventas de otro. Con el ERP conectado,
