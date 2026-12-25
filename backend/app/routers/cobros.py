@@ -56,16 +56,25 @@ def cargar_corte(
     """Carga lo vendido en un período y devuelve lo que se cobra."""
     corte = servicio.cargar_corte(db, lease_id, cuerpo.periodo_desde, cuerpo.periodo_hasta, cuerpo.ventas,
                                   actor_de(request, rol))
+    # El espacio va primero: «Hecho hoy» del Panel de ventas lee lo que nombra
+    # un espacio de la sede (etapa 5 C).
     anotar(db, request, rol, "cobro.corte", entidad="contrato", entidad_id=lease_id,
-           detalle=f"{corte.periodo_desde}→{corte.periodo_hasta} · {format_cop(corte.monto)}")
+           detalle=f"{_codigo(db, lease_id)}{corte.periodo_desde}→{corte.periodo_hasta} · {format_cop(corte.monto)}")
     db.commit()
-    return {"monto": corte.monto, "id": corte.id}
+    return {"monto": corte.monto}
 
 
-@router.delete("/{lease_id}/cortes/{corte_id}")
+def _codigo(db: Session, lease_id: int) -> str:
+    from app.models.models import SpaceLease
+
+    lease = db.get(SpaceLease, lease_id)
+    return f"{lease.space.code} · " if lease is not None and lease.space is not None else ""
+
+
+@router.delete("/{lease_id}/cortes/{periodo_desde}")
 def deshacer_corte(
     lease_id: int,
-    corte_id: int,
+    periodo_desde: date,
     request: Request,
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
@@ -73,8 +82,8 @@ def deshacer_corte(
     """«Deshacer» de «Anotar las ventas» (Panel de ventas, etapa 5 C): el corte
     sale si se anotó hace 10 minutos o menos. No le avisa a nadie: anotar un
     corte no manda correos."""
-    corte = servicio.deshacer_corte(db, lease_id, corte_id)
+    corte = servicio.deshacer_corte(db, lease_id, periodo_desde)
     anotar(db, request, rol, "cobro.corte_deshecho", entidad="contrato", entidad_id=lease_id,
-           detalle=f"{corte.periodo_desde}→{corte.periodo_hasta} · {format_cop(corte.monto)}")
+           detalle=f"{_codigo(db, lease_id)}{corte.periodo_desde}→{corte.periodo_hasta} · {format_cop(corte.monto)}")
     db.commit()
     return {"ok": True}

@@ -77,6 +77,7 @@ TAMBIEN_ESCRIBEN: set[tuple[str, str]] = {
     ("PUT", "/api/spaces/{space_id}/nota"),
     ("POST", "/api/layout/papelera/{papelera_id}/restaurar"),
     ("POST", "/api/cobros/{lease_id}/cortes"),
+    ("DELETE", "/api/cobros/{lease_id}/cortes/{periodo_desde}"),
 }
 
 #: Detectadas y SIN compuerta, a propósito.
@@ -110,6 +111,8 @@ SIN_COMPUERTA = {
     # Los cortes de un contrato que se cobra por ventas: la operación de un
     # contrato que ya existe.
     ("POST", "/api/cobros/{lease_id}/cortes"): "carga lo vendido de un contrato que ya existe",
+    # Etapa 5 C: el «Deshacer» de «Anotar las ventas» (10 minutos).
+    ("DELETE", "/api/cobros/{lease_id}/cortes/{periodo_desde}"): "saca un corte recién cargado de un contrato que ya existe",
 }
 
 
@@ -326,8 +329,10 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
     # 15 de contratos y reservas, más «Retirar el planograma publicado»
     # (2026-11-28), que lleva la de las bajas, y la venta de varios muebles
     # con su «firmar» (etapa 4), y «Terminar contrato» de la ficha del
-    # contrato (etapa 5 B), que lleva la de las bajas.
-    assert len(rutas) == 19, rutas
+    # contrato (etapa 5 B), que lleva la de las bajas. Etapa 5 C: «Darle 7
+    # días más» y su «Deshacer» (la del plan pago) y «Soltarlo ya» (la de las
+    # bajas), de los apartados del Panel de ventas.
+    assert len(rutas) == 22, rutas
 
     for metodo, path in rutas:
         r = gratis.request(metodo, _url(path), headers=duena)
