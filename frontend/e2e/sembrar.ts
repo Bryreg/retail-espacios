@@ -50,9 +50,28 @@ export async function sesionEnElNavegador(page: Page, s: Sesion, sede?: string) 
   }, [s, sede ?? ""] as const);
 }
 
-/** Un nombre de sede propio de cada recorrido (mayúsculas, sin espacios). */
+/** Un nombre de sede propio de cada recorrido (mayúsculas, sin espacios).
+ *  Lleva la marca `0` antes de su sufijo: así `plano()` sabe cuáles son de
+ *  prueba (las fijas, «EJEMPLO», «CENTRO», «NAVE»…, no tienen dígitos). */
 export function sedeUnica(prefijo: string): string {
-  return `${prefijo}${Date.now().toString(36).slice(-4).toUpperCase()}`;
+  return `${prefijo}0${Date.now().toString(36).slice(-4).toUpperCase()}`;
+}
+
+/** Las sedes de `sedeUnica`. */
+export const esSedeDePrueba = (sede: string) => /^[A-Z]+0[0-9A-Z]{4}$/.test(sede);
+
+/** La lista de sedes admite hasta 100 (`schemas/layout.py`). Cada recorrido
+ *  agrega la suya y nadie la saca: con todos los recorridos de una corrida la
+ *  lista pasaba de 100 y el guardado contestaba 422. Al pasar de este tope se
+ *  sacan las de prueba MÁS VIEJAS (las del principio de la lista: se agregan
+ *  al final), nunca las fijas ni la que se está agregando. Las que quedan son
+ *  las más nuevas, que son las de los recorridos que están corriendo. */
+export const TOPE_DE_SEDES_EN_LOS_RECORRIDOS = 60;
+
+export function sedesConLaNueva(actuales: readonly string[], sede: string, tope = TOPE_DE_SEDES_EN_LOS_RECORRIDOS): string[] {
+  const sedes = [...new Set([...actuales, sede])];
+  let sobran = sedes.length - tope;
+  return sobran <= 0 ? sedes : sedes.filter((x) => !(sobran > 0 && x !== sede && esSedeDePrueba(x) && sobran-- > 0));
 }
 
 export interface Mueble {
@@ -79,11 +98,11 @@ export async function plano(api: APIRequestContext, s: Sesion, sede: string, mue
   });
   expect(r.status(), await r.text()).toBe(200);
   const actual = await (await api.get("/api/layout/settings", { headers: con(s) })).json();
-  const sedes = [...new Set([...(actual.sedes ?? []), sede])];
+  const sedes = sedesConLaNueva(actual.sedes ?? [], sede);
   const r2 = await api.put("/api/layout/settings", {
     headers: con(s), data: { sedes, catalog_labels: actual.catalog_labels ?? {}, base_updated_at: actual.updated_at ?? null },
   });
-  expect([200, 409]).toContain(r2.status());
+  expect([200, 409], await r2.text()).toContain(r2.status());
 }
 
 /** El día de hoy en Colombia, que es el que usa el servidor. Con la fecha UTC

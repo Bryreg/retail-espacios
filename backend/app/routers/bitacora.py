@@ -102,11 +102,20 @@ def listar(
     # un espacio de esa sede. Sólo leen; sin ellos, lo de siempre.
     desde: Optional[datetime] = Query(default=None),
     sede: Optional[str] = Query(default=None, max_length=120),
+    # Etapa 5 B (la pestaña «Historial» de la ficha del contrato): sólo lo que
+    # tocó esas cosas («contrato» con sus ids, «venta», «espacio» con sus
+    # códigos). Sólo leen.
+    entidad: Optional[str] = Query(default=None, max_length=40),
+    ids: Optional[str] = Query(default=None, max_length=4000),
     db: Session = Depends(get_db),
 ):
     q = db.query(AuditEntry)
     if accion:
         q = q.filter(AuditEntry.accion == accion)
+    if entidad:
+        q = q.filter(AuditEntry.entidad == entidad)
+        if ids is not None:
+            q = q.filter(AuditEntry.entidad_id.in_([x.strip() for x in ids.split(",") if x.strip()][:200]))
     if desde is not None:
         # En UTC: SQLite guarda la hora sin huso (y compara como texto); Postgres, con él.
         utc = desde.replace(tzinfo=timezone.utc) if desde.tzinfo is None else desde.astimezone(timezone.utc)

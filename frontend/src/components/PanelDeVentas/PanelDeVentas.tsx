@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, Camera, Check, CircleCheck, Clock, Download, History, Info, MapPin,
   Plus, RotateCcw, Search, Upload, User, X,
@@ -15,7 +15,7 @@ import {
   textoDeLoQueNoSeSuma, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO,
   type Accion, type Grupo, type LineaDelPanel, type Orden, type Tarjeta, type Vista,
 } from "./ventas";
-import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, inicioDelDia, lineasDeHechoHoy, yaDeshechas } from "./hechoHoy";
+import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, hechoALaVista, inicioDelDia, lineasDeHechoHoy, yaDeshechas } from "./hechoHoy";
 import "./panel-de-ventas.css";
 
 const IC = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -40,7 +40,11 @@ export interface DatosDelPanel {
     porVentas: { proveedor: string; nombre: string; corte: { mes: string; monto: number } | null }[];
     bajo: { nombre: string; alMes: number; tarifa: number }[];
   };
+  /** Al volver de la ficha del contrato (etapa 5 B): el aviso de lo que se
+   *  hizo allá y, con «Ver el armado», el mueble que hay que mostrar. */
+  alVolver?: { n: number; aviso?: string; armado?: string };
   acciones: {
+    /** Abre la ficha del contrato (etapa 5 B) de ese mueble. */
     abrirFicha: (l: LineaDelPanel) => void;
     firmar: (l: LineaDelPanel) => void;
     renovar: (l: LineaDelPanel) => void;
@@ -115,6 +119,19 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   }, [sede, vueltaHecho]);
   /** Lo ya deshecho no vuelve a ofrecer «Deshacer». */
   const deshechas = useMemo(() => yaDeshechas(hecho ?? []), [hecho]);
+  /** Ronda 18: cerrado, las 5 últimas; «Ver todo (N)» abre el resto y «Ver menos» lo cierra.
+   *  El foco se queda en el enlace y la página no salta (se guarda dónde estaba). */
+  const [hechoTodo, setHechoTodo] = useState(false);
+  const alVerTodo = useRef<number | null>(null);
+  const hechoVisto = useMemo(() => hechoALaVista(hecho ?? [], hechoTodo), [hecho, hechoTodo]);
+  const hechoMasRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (alVerTodo.current === null) return;
+    // El panel rueda dentro de su área (`data-area-del-panel`), no la ventana.
+    const area = hechoMasRef.current?.closest<HTMLElement>("[data-area-del-panel]") ?? document.scrollingElement;
+    if (area) area.scrollTop = alVerTodo.current;
+    alVerTodo.current = null;
+  }, [hechoTodo]);
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => { const i = window.setInterval(() => setAhora(Date.now()), 30_000); return () => window.clearInterval(i); }, []);
   /** Lo recordado hoy (de la bitácora y de lo que se acaba de tocar). */
@@ -146,6 +163,19 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     window.setTimeout(() => armadoRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 0);
     window.setTimeout(() => armadoRef.current?.focus(), 0);
   };
+
+  // ── Al volver de la ficha del contrato ──
+  const alVolver = datos.alVolver;
+  useEffect(() => {
+    if (!alVolver || !alVolver.n) return;
+    releer();
+    if (alVolver.aviso) avisar(alVolver.aviso);
+    if (alVolver.armado) {
+      const l = lineas.find((x) => x.clave === alVolver.armado);
+      if (l) verArmado(l);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alVolver?.n]);
 
   // ── Recordarle ──
   const [recordando, setRecordando] = useState<number | null>(null);
@@ -509,7 +539,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
                 <p className="pv-chico pv-c2">Todavía nada. Lo que se resuelva hoy en {sede} queda aquí, con quién lo hizo.</p>
               ) : (
                 <ul className="pv-hecho">
-                  {hecho.map((l) => {
+                  {hechoVisto.filas.map((l) => {
                     const e = deshechas.has(l.id) ? "nada" : estadoDeLoHecho(l, ahora);
                     return (
                       <li key={l.id} data-hecho={l.accion}>
@@ -530,6 +560,19 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
                 </ul>
               )}
             </div>
+            {hechoVisto.pie && (
+              <div className="pv-tarjeta-pie pv-hecho-pie" data-hecho-pie>
+                <span className="pv-chico pv-c2">{hechoVisto.pie.texto}</span>
+                <button type="button" className="pv-enlace" id="pv-hecho-mas" aria-expanded={hechoTodo} ref={hechoMasRef}
+                  onClick={(e) => {
+                    const area = e.currentTarget.closest<HTMLElement>("[data-area-del-panel]") ?? document.scrollingElement;
+                    alVerTodo.current = area ? area.scrollTop : 0;
+                    setHechoTodo((x) => !x);
+                  }}>
+                  {hechoVisto.pie.enlace}
+                </button>
+              </div>
+            )}
           </section>
         </div>
 

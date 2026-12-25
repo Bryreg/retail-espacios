@@ -918,6 +918,44 @@ def create_lease(
     return lease
 
 
+def dar_de_baja(db: Session, request: Request, rol: str, lease: SpaceLease, motivo: Optional[str]) -> None:
+    """La baja de UN contrato, sin commit: lo de siempre de «Terminar
+    contrato» (``DELETE /spaces/{id}/leases/{id}``), y lo mismo para cada
+    contrato de ``POST /api/ventas/{id}/terminar`` (etapa 5 B), que los
+    termina juntos en una sola transacción."""
+    space_id, lease_id = lease.space_id, lease.id
+    lease.is_active = False
+    # El día de la baja (auditoría P2-13): la serie lo devenga hasta el día
+    # anterior, en vez de sacarlo de todos los meses.
+    from app.services.historial import anotar_baja
+    anotar_baja(db, lease, hoy(), "cancelado", actor_de(request, rol))
+
+    # Only mark the space free when no other active lease remains
+    remaining = (
+        db.query(SpaceLease)
+        .filter(
+            SpaceLease.space_id == space_id,
+            SpaceLease.is_active == True,  # noqa: E712
+            SpaceLease.id != lease_id,
+        )
+        .count()
+    )
+    space = db.query(Space).filter(Space.id == space_id).first()
+    if space and remaining == 0:
+        space.status = SpaceStatus.free
+
+    anotar(
+        db, request, rol, "contrato.baja",
+        entidad="contrato", entidad_id=lease.id,
+        detalle=f"{space.code if space else space_id} · {lease.marca or '—'}"
+        + (f" · motivo: {motivo.strip()}" if motivo and motivo.strip() else ""),
+    )
+    # Si es el contrato de una participación de cara, su término queda
+    # «cancelado» (`baja_en`) con su historia; si ya había vencido por fecha,
+    # «vencido». Nada para cualquier otro contrato. Misma transacción.
+    al_cancelar_contrato(db, lease, actor_de(request, rol))
+
+
 def _contrato_para_terminar(db: Session, space_id: int, lease_id: int) -> SpaceLease:
     lease = db.query(SpaceLease).filter(
         SpaceLease.id == lease_id,
@@ -967,36 +1005,6 @@ def cancel_lease(
     lease = _contrato_para_terminar(db, space_id, lease_id)
     # Lo que se avisa se decide ANTES de escribir la baja: es lo que se mostró.
     avisos = aviso_de_fin.correos_de(db, lease, cliente.nombre)
-
-    lease.is_active = False
-    # El día de la baja (auditoría P2-13): la serie lo devenga hasta el día
-    # anterior, en vez de sacarlo de todos los meses.
-    from app.services.historial import anotar_baja
-    anotar_baja(db, lease, hoy(), "cancelado", actor_de(request, rol))
-
-    # Only mark the space free when no other active lease remains
-    remaining = (
-        db.query(SpaceLease)
-        .filter(
-            SpaceLease.space_id == space_id,
-            SpaceLease.is_active == True,  # noqa: E712
-            SpaceLease.id != lease_id,
-        )
-        .count()
-    )
-    space = db.query(Space).filter(Space.id == space_id).first()
-    if space and remaining == 0:
-        space.status = SpaceStatus.free
-
-    anotar(
-        db, request, rol, "contrato.baja",
-        entidad="contrato", entidad_id=lease.id,
-        detalle=f"{space.code if space else space_id} · {lease.marca or '—'}"
-        + (f" · motivo: {motivo.strip()}" if motivo and motivo.strip() else ""),
-    )
-    # Si es el contrato de una participación de cara, su término queda
-    # «cancelado» (`baja_en`) con su historia; si ya había vencido por fecha,
-    # «vencido». Nada para cualquier otro contrato. Misma transacción.
-    al_cancelar_contrato(db, lease, actor_de(request, rol))
+    dar_de_baja(db, request, rol, lease, motivo)
     db.commit()
     aviso_de_fin.avisar(db, background_tasks, avisos, send_mail_to_bg)

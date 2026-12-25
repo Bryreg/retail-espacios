@@ -2302,6 +2302,110 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El rediseño, etapa 5 (B): la ficha del contrato y «Hecho hoy» de a 5 (2026-12-24)
+
+La ficha del contrato del dibujo aprobado (rama `claude/que-esperamos-179747428832610`,
+`features/usabilidad/prototipo/`, MAPA §3.2; ronda 15, dibujos 01 a 08; ronda 16, dibujos 15 y 17 a
+19) y «Hecho hoy» con las 5 últimas (ronda 18, MAPA §20), según el plan
+`features/usabilidad/etapa5-plan.md` (PR 5B). **Sólo con «Probar el diseño nuevo» y para quien
+administra.** La base no cambia (usa `ventas` y `lineas_de_venta`, de la etapa 4 B).
+
+**Dónde vive.** `/ventas/panel/contrato/c12` (un contrato) o `…/r7` (un apartado)
+(`estructura.ts › RUTA_FICHA_DEL_CONTRATO`, `fichaDeLaRuta`; `ventas` ya está en `RUTAS_DE_LA_APP` y
+`CERRADAS_EN_ROBOTS`). Es una página dentro del panel: `DashboardView` la dibuja en lugar del panel,
+que queda montado detrás (`hidden`), así que «← Panel de ventas» o **Esc** vuelven al panel como
+estaba (filtros, página, «Ver todo»), donde había rodado y con el foco en el nombre de donde se vino.
+**El nombre de cada tarjeta y de cada fila del panel abre la ficha** (antes, la ficha del espacio).
+Cualquier línea de la venta abre la misma ficha. Quien monta va a `/hoy`; apagado, la dirección no es
+de nadie y va al Inicio.
+
+**Qué hay** (`components/PanelDeVentas/FichaDelContrato.tsx`, la regla en `ficha.ts`, pura):
+- El título con los muebles, la insignia (Vendido / En parte / Apartado), «2 contratos, uno por
+  proveedor» con su «i», y el resumen: Qué se vendió · A quién · Cuánto al mes · Hasta cuándo.
+- La barra: «Renovar» (si vence en 30 días), «Editar», «Reenviar» y «Terminar contrato» (con un
+  proveedor, botones; con varios, menús «El contrato con …»), y «⋯» con «Ver en el plano» y «Ver el
+  armado». Un apartado trae «Firmar contrato».
+- **Las cinco pestañas** (`?tab=`): «Muebles y fechas» (un bloque por contrato; cada mueble con sus
+  fechas, marca, quién lo monta, lo que suma y en qué va; con varios, su «⋯» con «Editar este mueble»
+  y «Terminar solo este mueble…»), «Cobro» (valor fijo, o el % con «En «Valor contratado»» y los
+  cortes, y «Anotar las ventas de …»), «Correos», «Archivos» (los de los muebles: Bajar, «Eliminar…»
+  que **no se deshace**, y «Subir un archivo») e «Historial» (lo anotado en la bitácora).
+- **Lo que suma cada mueble y su armado son las MISMAS líneas del panel** (`armarLaFicha`): la ficha
+  no cuenta nada de otra manera. Del servidor sale qué líneas son de la venta y el correo de cada
+  proveedor. Sale lo que cuenta en el panel (vigente, por empezar, apartado, vencido en el último
+  mes); si no queda nada, «Este contrato ya no está».
+
+**«Terminar contrato» de varios** (ronda 15, 01 a 04): el menú «Solo la …» por cada mueble, «El
+contrato con …: N muebles» (si ese proveedor tiene más de uno) y «Toda la venta: N muebles» (si hay
+más de un proveedor). El diálogo trae «Qué se termina» (cambiar la opción cambia el título y a quién
+se avisa), «Termina hoy…», el motivo (sólo a la bitácora) y «A quién le avisamos por correo», con
+«Ver el correo», todo de `GET /api/ventas/{clave}/terminar?lineas=`. «No se deshace.» Después, el
+aviso sin «Deshacer» dice a quién se avisó, y en «Hecho hoy» queda **una** fila («Terminaste toda la
+venta: 3 muebles quedaron libres. Les avisamos por correo a …») con «No se deshace».
+
+**Lo nuevo del servidor** (`routers/ventas.py`, `services/ficha_de_venta.py`; todo de
+administración; `{clave}` es `c<id>` o `r<id>`; el id de otro supermercado no existe en su base: 404):
+- `GET /api/ventas/{clave}`: las líneas de la venta, con su proveedor y su correo. **Sin plata.**
+- `GET /api/ventas/{clave}/correos`: por contrato (venta × proveedor), qué correo salió, a quién y
+  cuándo, **sacado de la bitácora** (la firma, «Tu contrato cambió», el reenvío, el recordatorio y
+  «Tu contrato terminó») y del montaje (el aviso de cada mueble, cuando dejó de esperar su dibujo).
+  «Ver el correo» se arma **ahora**, con las mismas palabras que usa `bulk_leases._avisar`: no se
+  guardan copias. El de «Tu contrato cambió» y el de «Tu contrato terminó» no se pueden volver a armar
+  (decían lo de ese día): dicen «Sin copia».
+- `GET`/`POST /api/ventas/{clave}/terminar`: los contratos elegidos de la venta, **todo o nada**, cada
+  uno con la baja de siempre (`spaces.dar_de_baja`, que es también lo de `DELETE
+  /spaces/{id}/leases/{id}`: la baja, su `contrato.baja` con el motivo y el término de una
+  participación) y una línea `venta.terminada`. Los correos (`aviso_de_fin.correos_de_varios`): **uno
+  por proveedor**, sólo con lo suyo, sin el motivo ni precios, y **uno solo a quien monta**, sin
+  precios, con cada mueble y «Retira la exhibición» o «Ya no tienes que armarla». **Con un mueble, son
+  exactamente los de siempre** (`correos_de`). Compuerta `exige_plan_para_dar_de_baja`.
+- `POST /api/ventas/{clave}/reenviar`: el contrato con ese proveedor, de nuevo, igual que al firmarlo
+  (`_avisar`: comercial, el proveedor sólo lo suyo, montaje sin precios; lo que espera su dibujo
+  sigue esperando). Línea `venta.reenviada`. Sin compuerta (no escribe contratos;
+  `test_compuerta_del_plan › SIN_COMPUERTA`).
+- `GET /bitacora/?entidad=&ids=`: el filtro de la pestaña «Historial» (sólo lee).
+
+**«Hecho hoy» de a 5** (ronda 18): cerrado, las 5 últimas y al pie «Las 5 últimas de 9.» con «Ver todo
+(9)»; abierto, todo y «Todo lo de hoy: 9 acciones.» con «Ver menos». El foco se queda en el enlace y
+el panel no salta (se guarda cuánto había rodado el área del panel). Con 5 o menos, sin pie
+(`hechoHoy.ts › hechoALaVista`).
+
+**Con el interruptor apagado no cambia nada en la pantalla.** Lo que cambia para todos es del
+servidor: las rutas nuevas (que nadie de hoy llama), los filtros `entidad`/`ids` de la bitácora, y
+que `DELETE /spaces/{id}/leases/{id}` hace su baja por `dar_de_baja` (lo mismo, movido a una función).
+
+**Cómo se prueba.** `backend/tests/test_ventas_ficha.py` (11: cualquier línea abre la misma venta y sin
+plata; terminar el contrato de un proveedor, lo que se ve es lo que sale; toda la venta, todo o nada,
+un correo por proveedor; los correos de la ficha y «Ver el correo» igual a lo que salió; reenviar;
+quien monta 403; las rutas son de administración; el id de otro supermercado no se ve),
+`probar-paneles` (la ficha, el menú y «Qué se termina», «Hecho hoy» de a 5 y su fila única) y
+`e2e/ficha-del-contrato.e2e.ts` (A apagado; B la ficha, terminar, correos, reenviar, Esc y terminar
+toda la venta; C «Hecho hoy» de a 5; D quien monta y 390). Se ajustó `test_compuerta_del_plan` (una
+ruta de bajas más y «Reenviar» en `SIN_COMPUERTA`).
+
+#### Lo que no es como en el dibujo
+
+- **Los muebles se nombran por su código** («GON-02·A, PUN-06 y PUN-04»), como en el panel (U2), y
+  debajo va el tipo; quien monta, por su correo. «Hecho hoy» dice «quien monta».
+- **«Editar» del contrato entero con varios muebles no está** (es 5C, `POST /api/ventas/{id}/editar`):
+  la opción queda apagada y dice «edita cada mueble desde su «⋯»». Con un mueble, abre el «Editar
+  contrato» de hoy.
+- **El «⋯» de la ficha no trae «Soltarlo ya», «Ofrecérsela a otro» ni «Cancelar el apartado…», y un
+  apartado no trae «Darle 7 días más»** (5C). «Firmar contrato» y «Anotar las ventas» abren
+  Pendientes en ese aviso, como en el panel. «Ver en el plano» abre la ficha del espacio de hoy.
+- **«Dónde va en la cara»** de una participación no se dibuja en la ficha: una línea dice si falta
+  ubicarla y «Ubicarla en la cara» abre Distribuir.
+- **«Ver el correo» muestra el correo de verdad** (el que arma el servidor: «Confirmación de 2
+  espacios» con el valor del contrato), no el texto del dibujo («Confirmación de espacio: …»). El de
+  montaje va sin el enlace (es personal).
+- **«Cuándo» del aviso de montaje** es el momento en que se subió el dibujo (o la firma, si ya lo
+  tenía): es cuando sale ese correo. Lo de antes de la bitácora (un año) dice «Sin fecha en la
+  bitácora».
+- **Los cortes** dicen «Anotado» (no «Cobrado» / «Por cobrar»: la base no guarda si se cobró) y el mes
+  que falta anotar se ve en el botón, no como fila.
+- **«Eliminar un archivo»** borra el archivo del mueble (el de la ficha del espacio): no se deshace,
+  como decidió la ronda 16.
+
 ### El rediseño, etapa 5 (A): el Panel de ventas (2026-12-23)
 
 El Panel de ventas del dibujo aprobado (rondas 9 a 16; rama `claude/que-esperamos-179747428832610`,
@@ -2416,8 +2520,8 @@ el contratado de «Tus sedes» y «Te toca a ti» = la insignia).
 - **Los muebles se nombran por su código** («GON-02·A», «PUN-05»), no «Góndola 2 · lado A»: es U2
   (palabras de tienda), como en las etapas anteriores. En la tabla, debajo va el tipo.
 - **Quien monta se nombra por su correo** («Recordarle a marta@…»); con varios correos, «quien monta».
-- **El nombre de cada tarjeta abre la ficha del espacio de hoy** (su cajón), no la ficha del contrato
-  (5B). **No hay menú «⋯»** en las tarjetas (5C).
+- **El nombre de cada tarjeta abre la ficha del contrato** desde la etapa 5 B (antes, la ficha del
+  espacio). **No hay menú «⋯»** en las tarjetas (5C).
 - **Lo que el panel todavía no hace lo hace la pantalla de hoy**: «Firmar contrato» y «Anotar las
   ventas» abren Pendientes en ese aviso; «Renovar», el Vender de hoy con la renovación; «Ubicarla en
   la cara», Distribuir (vuelve a Indicadores); «Subir el dibujo», la carga de la planometría en

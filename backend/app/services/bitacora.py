@@ -130,6 +130,10 @@ ACCIONES.update({
     "montaje.subido": "Foto del armado subida por administración",
     "montaje.subida_deshecha": "Foto del armado subida por administración, deshecha",
     "montaje.verificacion_deshecha": "Verificación de montaje deshecha",
+    # Rediseño, etapa 5 (B): la ficha del contrato. Las dos avisan por correo:
+    # no se deshacen. Cada contrato terminado anota además su `contrato.baja`.
+    "venta.terminada": "Contratos de una venta terminados",
+    "venta.reenviada": "Contrato reenviado al proveedor",
 })
 
 # Auditoría P2-14 (2026-10-30): las escrituras de administración que no
