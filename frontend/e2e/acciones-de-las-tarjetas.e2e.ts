@@ -324,6 +324,11 @@ test("B: el «⋯» de las tarjetas y lo que hace cada opción", async ({ page, 
   await expect(otro).toContainText("¿Otro mueble? A un contrato firmado no se le agregan muebles: véndelo aparte desde Vender y queda en su propio contrato, con su correo.");
   await expect(otro.getByRole("button", { name: "Vender otro espacio" })).toBeVisible();
   await capturar(page, "app-1440-r16-11-editar-otro-mueble-se-vende-aparte", false);
+  // «Volver a la ficha» (ronda 16, dibujo 11): vuelve a la ficha de ese contrato.
+  await expect(page.locator("[data-salir-de-la-edicion]")).toHaveText("Volver a la ficha");
+  await page.locator("[data-salir-de-la-edicion]").click();
+  await expect(page).toHaveURL(new RegExp(`/ventas/panel/contrato/c${s.pun3}$`));
+  await expect(page.locator("[data-ficha-del-contrato] h1")).toHaveText("PUN-03");
 });
 
 test("C: a 390 la tarjeta con su menú no se desborda; los diálogos dejan a mano sus botones", async ({ page, request }) => {

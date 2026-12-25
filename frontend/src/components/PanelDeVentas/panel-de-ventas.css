@@ -286,3 +286,7 @@
 .pv-g-items .fc-menu { flex: none; }
 .pv-g-items .fc-menu-lista { right: 0; left: auto; min-width: 240px; }
 .pv-g-items > li .pv-tarjeta-acc { display: flex; align-items: center; gap: var(--dn-e-2); flex: none; margin-left: auto; }
+
+/* Etapa 5 C: «Cerrar la venta» de un apartado, dentro del panel, con los márgenes de la página. */
+.vn[data-firmar-el-apartado] { padding: 0 var(--dn-e-6, 24px) var(--dn-e-12, 48px); }
+@media (max-width: 767px) { .vn[data-firmar-el-apartado] { padding: 0 var(--dn-e-4, 16px) var(--dn-e-12, 48px); } }

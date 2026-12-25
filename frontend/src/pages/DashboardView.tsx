@@ -6206,6 +6206,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  vuelve a buscar el contrato por código («el que manda» puede ser otro si
    *  el de la fila se canceló entretanto). */
   const [abriendoEdicion, setAbriendoEdicion] = useState<number | null>(null);
+  /** La ficha del contrato a la que vuelve la edición abierta desde el Panel de ventas (etapa 5 C). */
+  const edicionDesdeLaFicha = useRef<string | null>(null);
   const [avisoDeEdicion, setAvisoDeEdicion] = useState<string | null>(null);
   /** De dónde se abrió la edición: al salir sin cambios o al volver a
    *  Supervisar, el foco vuelve a ESE botón «Editar contrato» (o, si ya no
@@ -6289,6 +6291,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  parte): lo que la fila MUESTRA es lo que se espera encontrar. */
   const editarFila = useCallback((entry: FaceEntry, origen: { enFicha: boolean; seccion?: string | null }) => {
     if (typeof entry.leaseId !== "number") return;
+    edicionDesdeLaFicha.current = null;
     void editarContrato(entry.fixture, entry.face, entry.leaseId, {
       valor: entry.negotiatedValue, desde: entry.startDate, hasta: entry.endDate,
       proveedor: entry.supplierName, marca: entry.brandCategory || null,
@@ -6349,6 +6352,16 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  Supervisar, con la base releída, y el foco al botón que la abrió. */
   const [enfocarAlVolver, setEnfocarAlVolver] = useState(0);
   const volverDeLaEdicion = () => {
+    // Etapa 5 C: abierta desde el Panel de ventas o la ficha del contrato, vuelve a la ficha.
+    const ficha = edicionDesdeLaFicha.current;
+    if (ficha && onAbrirFicha) {
+      edicionDesdeLaFicha.current = null;
+      setCerrado(null);
+      closeDetail();
+      void refrescarComercial();
+      onAbrirFicha(ficha);
+      return;
+    }
     const o = origenDeEdicion.current;
     setCerrado(null);
     closeDetail();
@@ -9415,6 +9428,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         },
         retomada: cerrado,
         onSalirDeEdicion: volverDeLaEdicion,
+        rotuloDeSalir: edicionDesdeLaFicha.current ? "Volver a la ficha" : undefined,
         onCancelar: () => { setVueltaDeRenovar(null); closeDetail(); },
         onVolver: vueltaDeRenovar ? volverDeLaRenovacion : semilla?.edita ? volverDeLaEdicion : undefined,
         rotuloDeVolver: ROTULO_DE_VOLVER[(vueltaDeRenovar?.a ?? origenDeEdicion.current?.vuelta) ?? "indicadores"],
@@ -9475,7 +9489,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         ofrecer: (l) => { const e = entradaDelPanel.get(l.clave); if (e) ofrecer(e); },
         editar: (l) => {
           const f = fixtureDe(l);
-          if (f && l.leaseId !== null) void editarContrato(f, l.cara, l.leaseId, null, { enFicha: false });
+          if (!f || l.leaseId === null) return;
+          edicionDesdeLaFicha.current = `c${l.leaseId}`;
+          void editarContrato(f, l.cara, l.leaseId, null, { enFicha: false });
         },
         recargar: () => { void refrescarComercial(); reservasSinConfirmar.recargar(); },
         recargarCortes: (l, monto) => {

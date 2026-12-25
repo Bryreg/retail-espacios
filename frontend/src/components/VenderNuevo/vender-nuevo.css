@@ -389,5 +389,5 @@ html[data-presentando] [data-sede-sin-pagar] { display: none !important; }
 
 /* Etapa 5 C (ronda 16, dibujo 11): «¿Otro mueble?» al editar un contrato firmado. */
 .vn-otro-mueble { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.vn-otro-mueble p { color: var(--vn-tinta); }
-.vn-otro-mueble svg { vertical-align: -2px; color: var(--vn-c2); }
+.vn-otro-mueble p { display: flex; align-items: flex-start; gap: 8px; color: var(--vn-tinta); }
+.vn-otro-mueble svg { flex: none; margin-top: 3px; color: var(--vn-c2); }

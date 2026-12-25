@@ -198,7 +198,7 @@ export function PasosDelContrato({
         {edita && (
           // Ronda 16, dibujo 11 (etapa 5 C): a un contrato firmado no se le agregan muebles.
           <div className="vn-otro-mueble" data-otro-mueble>
-            <p className="vn-chico"><Info size={14} aria-hidden /> <b className="vn-semi">¿Otro mueble?</b> A un contrato firmado no se le agregan muebles: véndelo aparte desde Vender y queda en su propio contrato, con su correo.</p>
+            <p className="vn-chico"><Info size={14} aria-hidden /><span><b className="vn-semi">¿Otro mueble?</b> A un contrato firmado no se le agregan muebles: véndelo aparte desde Vender y queda en su propio contrato, con su correo.</span></p>
             <button type="button" className="vn-enlace" onClick={onTerminar} data-vender-otro-espacio>Vender otro espacio</button>
           </div>
         )}
@@ -225,7 +225,9 @@ export function PasosDelContrato({
     );
     pie = edita ? (
       <>
-        <button type="button" className="vn-btn" onClick={k.onSalirDeEdicion}><X {...ICONO} />Salir sin cambios</button>
+        <button type="button" className="vn-btn" onClick={k.onSalirDeEdicion} data-salir-de-la-edicion>
+          {k.rotuloDeSalir ? <><ArrowLeft {...ICONO} />{k.rotuloDeSalir}</> : <><X {...ICONO} />Salir sin cambios</>}
+        </button>
         {total()}
         <button type="button" className="vn-btn vn-btn-pri" data-vn-siguiente aria-keyshortcuts="Control+Enter" onClick={() => onIrAPaso(4)}>
           Siguiente: revisar y avisar
