@@ -6417,14 +6417,16 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // ninguna pantalla mostraba. Se pide una sola vez, para todas las sedes —
   // son unas pocas filas y el enlace del correo puede apuntar a cualquiera.
   const [montajes, setMontajes] = useState<MountConfirmation[]>([]);
+  /** Ya llegó la primera lectura de los reportes (el Panel de ventas la espera). */
+  const [montajesLeidos, setMontajesLeidos] = useState(false);
   /** Los reportes no se pudieron leer (P2-15): sin ellos todo sale «sin montar». */
   const [montajesSinLeer, setMontajesSinLeer] = useState(false);
   const [vueltaDeMontajes, setVueltaDeMontajes] = useState(0);
   useEffect(() => {
     let vivo = true;
     fetchMounts()
-      .then((m) => { if (vivo) { setMontajes(m); setMontajesSinLeer(false); } })
-      .catch((e) => { if (vivo) { setMontajes([]); setMontajesSinLeer(esFallaDeLectura(e)); } });
+      .then((m) => { if (vivo) { setMontajes(m); setMontajesSinLeer(false); setMontajesLeidos(true); } })
+      .catch((e) => { if (vivo) { setMontajes([]); setMontajesSinLeer(esFallaDeLectura(e)); setMontajesLeidos(true); } });
     return () => { vivo = false; };
   }, [vueltaDeMontajes]);
   /** Las lecturas de «Para revisar» que fallaron (P2-15), en palabras. */
@@ -7424,6 +7426,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // cuenta nada de otra manera: el panel cambia la forma (`PanelDeVentas/ventas.ts`).
   /** A qué venta pertenece cada contrato o reserva (`GET /api/ventas?sede=`). */
   const [ventasIds, setVentasIds] = useState<Map<string, number>>(() => new Map());
+  /** De qué sede ya llegó cada lectura propia del panel: hasta tenerlas todas,
+   *  las columnas no se dibujan (si no, las tarjetas saltan de columna al llegar
+   *  los datos y un «⋯» abierto se cierra solo). */
+  const [leidoDelPanel, setLeidoDelPanel] = useState<Record<"ventas" | "rearmados" | "terminados", string | null>>({ ventas: null, rearmados: null, terminados: null });
+  const marcarLeido = useCallback((k: "ventas" | "rearmados" | "terminados", s: string) => setLeidoDelPanel((x) => (x[k] === s ? x : { ...x, [k]: s })), []);
   useEffect(() => {
     if (!panel || !isAdmin || soloLaCuenta) return;
     let vivo = true;
@@ -7435,7 +7442,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         if (l.reserva_id !== null) m.set(`r${l.reserva_id}`, l.venta_id);
       }
       setVentasIds(m);
-    }).catch(() => { if (vivo) setVentasIds(new Map()); });
+      marcarLeido("ventas", sede);
+    }).catch(() => { if (vivo) { setVentasIds(new Map()); marcarLeido("ventas", sede); } });
     return () => { vivo = false; };
   }, [panel, isAdmin, soloLaCuenta, sede, estadoComercial]);
   /** «Volver a mandarlo a armar» (etapa 5 C): desde cuándo espera de nuevo
@@ -7453,7 +7461,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         if (Number.isFinite(id) && !(m.get(id)! >= dia)) m.set(id, dia);
       }
       setRearmados(m);
-    }).catch(() => { if (vivo) setRearmados(new Map()); });
+      marcarLeido("rearmados", sede);
+    }).catch(() => { if (vivo) { setRearmados(new Map()); marcarLeido("rearmados", sede); } });
     return () => { vivo = false; };
   }, [panel, isAdmin, soloLaCuenta, sede, vueltaDeMontajes]);
   /** Quién recibe los avisos de montaje de la sede (la libreta de Configuración). */
@@ -7501,8 +7510,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     if (!panel || !isAdmin || soloLaCuenta) return;
     let vivo = true;
     getHistorialDeLaSede(sede, { estado: "terminado" })
-      .then((h) => { if (vivo) setTerminados(h.filas); })
-      .catch(() => { if (vivo) setTerminados([]); });
+      .then((h) => { if (vivo) { setTerminados(h.filas); marcarLeido("terminados", sede); } })
+      .catch(() => { if (vivo) { setTerminados([]); marcarLeido("terminados", sede); } });
     return () => { vivo = false; };
   }, [panel, isAdmin, soloLaCuenta, sede, estadoComercial]);
   const { lineasDelPanel, entradaDelPanel } = useMemo(() => {
@@ -9473,7 +9482,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const porVentasHoy = cortesSinCargar.cobros.filter((c) => c.desde <= hoyIso && hoyIso <= c.hasta);
     return {
       sede, hoy: hoyIso, lineas,
-      cargando: !estadoComercial,
+      // Hasta que llegue todo lo que decide la columna de cada mueble.
+      cargando: !estadoComercial || !montajesLeidos || !faltaPlanometria.leido || !cortesSinCargar.leido
+        || !reservasSinConfirmar.leido || Object.values(leidoDelPanel).some((x) => x !== sede),
       sinLeer: revisionSinLeer,
       onReintentar: reintentarRevision,
       quienMonta,

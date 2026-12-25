@@ -20,7 +20,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { conSesion, entrar, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, type Mueble, type Sesion } from "./sembrar";
+import { conSesion, entrar, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, type Mueble, type Sesion, libretaDeLaSede } from "./sembrar";
 
 const CAPTURAS = process.env.CAPTURAS || "";
 const FOTO = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
@@ -74,9 +74,9 @@ async function montado(api: APIRequestContext, s: Sesion, sede: string, codigo: 
   expect(r.status(), await r.text()).toBe(201);
   return (await r.json()).id as number;
 }
+/** Sólo la libreta de ESTA sede, sin borrar la de los recorridos que corren a la vez (`sembrar.ts`). */
 async function contactos(api: APIRequestContext, s: Sesion, sede: string, mercaderista: string[]) {
-  const r = await api.put("/api/notifications/contacts", { headers: conSesion(s), data: { gerente: ["gerencia@ejemplo.co"], by_sede: { [sede]: { admin: [], mercaderista } } } });
-  expect(r.status(), await r.text()).toBe(200);
+  await libretaDeLaSede(api, s, sede, { admin: [], mercaderista }, ["gerencia@ejemplo.co"]);
 }
 
 /**

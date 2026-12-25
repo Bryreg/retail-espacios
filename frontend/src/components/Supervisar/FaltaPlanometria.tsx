@@ -38,16 +38,18 @@ export function useFaltaPlanometria({ sede, activo }: { sede: string; activo: bo
   const [filas, setFilas] = useState<MontajePendiente[]>([]);
   const [sinLeer, setSinLeer] = useState(false);
   const [vuelta, setVuelta] = useState(0);
+  /** De qué sede ya llegó la primera respuesta (el Panel de ventas espera a tenerla). */
+  const [leidaDe, setLeidaDe] = useState<string | null>(null);
   useEffect(() => {
     if (!activo || !sede) { setFilas([]); setSinLeer(false); return; }
     let vivo = true;
     montajesPendientes(sede)
-      .then((r) => { if (vivo) { setFilas((Array.isArray(r) ? r : []).filter((x) => x.falta_planometria)); setSinLeer(false); } })
-      .catch((e) => { if (vivo) { setFilas([]); setSinLeer(esFallaDeLectura(e)); } });
+      .then((r) => { if (vivo) { setFilas((Array.isArray(r) ? r : []).filter((x) => x.falta_planometria)); setSinLeer(false); setLeidaDe(sede); } })
+      .catch((e) => { if (vivo) { setFilas([]); setSinLeer(esFallaDeLectura(e)); setLeidaDe(sede); } });
     return () => { vivo = false; };
   }, [sede, activo, vuelta]);
   const recargar = useCallback(() => setVuelta((n) => n + 1), []);
-  return { filas, recargar, sinLeer };
+  return { filas, recargar, sinLeer, leido: !activo || leidaDe === sede };
 }
 
 /** «hoy», «6d», «corre»: cuánto falta para que empiece. */

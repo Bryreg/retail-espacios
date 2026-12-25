@@ -32,7 +32,9 @@ export interface DatosDelPanel {
   sede: string;
   hoy: string;
   lineas: LineaDelPanel[];
-  /** Todavía no llegó lo que se pide (contratos, reservas, montaje). */
+  /** Todavía no llegó lo que decide la columna de cada mueble (contratos,
+   *  reservas, montaje, cortes, ventas): el tablero, la tabla y «Revisar el
+   *  armado» esperan, para que nada salte de columna ni cierre un «⋯» abierto. */
   cargando: boolean;
   /** Algo no se pudo leer: con qué. */
   sinLeer: string[];
@@ -398,7 +400,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
       <header className="pv-cab">
         <div className="pv-cab-txt">
           <h1>Panel de ventas</h1>
-          <p data-frase-del-panel>{datos.cargando && !lineas.length ? "Contando lo vendido…" : fraseDelPanel(tt, contratos)}</p>
+          <p data-frase-del-panel aria-busy={datos.cargando || undefined}>{datos.cargando ? "Contando lo vendido…" : fraseDelPanel(tt, contratos)}</p>
         </div>
         <div className="pv-cab-acc">
           <button type="button" className="pv-btn" onClick={acciones.cargarPlanilla}><Upload {...IC} /> Cargar de una planilla</button>
@@ -443,8 +445,8 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
         </div>
         <div className="pv-tablero-cols">
           {(["tu", "otros", "bien"] as const).map((g) => {
-            const xs = g === "tu" ? tu : g === "otros" ? tt.otros.slice(0, EN_LA_COLUMNA.otros) : tt.bien.slice(0, EN_LA_COLUMNA.bien);
-            const N = tt[g].length;
+            const xs = datos.cargando ? [] : g === "tu" ? tu : g === "otros" ? tt.otros.slice(0, EN_LA_COLUMNA.otros) : tt.bien.slice(0, EN_LA_COLUMNA.bien);
+            const N = datos.cargando ? 0 : tt[g].length;
             return (
               <section key={g} className={`pv-col-g g-${g}`} aria-labelledby={`pv-g-${g}`} data-columna={g}>
                 <div className="pv-col-g-cab">
@@ -455,7 +457,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
                   </div>
                 </div>
                 <ul className="pv-g-items">
-                  {xs.length ? xs.map(tarjeta) : (
+                  {datos.cargando ? <li><span className="pv-chico pv-c2" role="status">Contando…</span></li> : xs.length ? xs.map(tarjeta) : (
                     <li><span className="pv-chico pv-c2">{g === "tu" ? "Nada por hacer hoy." : g === "otros" ? "Nadie tiene nada pendiente." : "Todavía ninguno."}</span></li>
                   )}
                 </ul>
@@ -470,7 +472,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
             );
           })}
         </div>
-        {tt.fin.length > 0 && (
+        {!datos.cargando && tt.fin.length > 0 && (
           <p className="pv-tablero-fin pv-chico" data-fin={tt.fin.length}>
             <InsG g="fin">{tt.fin.length === 1 ? "1 mueble ya terminó" : `${tt.fin.length} muebles ya terminaron`}</InsG>
             <span>el último mes: {tt.fin.map((x) => `${x.linea.nombre}, el ${fecha(x.linea.hasta)}`).join("; ")}.</span>
@@ -508,7 +510,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
               </div>
               <span className="pv-empuja"><button type="button" className="pv-enlace" onClick={acciones.verTerminados}><History {...IC} /> Terminados y cancelados</button></span>
             </div>
-            {datos.cargando && !lineas.length ? (
+            {datos.cargando ? (
               <div className="pv-vacio" role="status">Cargando contratos…</div>
             ) : !filas.length ? (
               <div className="pv-vacio">
@@ -659,8 +661,9 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
         <div className="pv-col">
           <RevisarElArmado
             ref={armadoRef}
-            x={armado}
-            otros={porRevisar.filter((y) => y !== armado)}
+            x={datos.cargando ? null : armado}
+            cargando={datos.cargando}
+            otros={datos.cargando ? [] : porRevisar.filter((y) => y !== armado)}
             sede={sede}
             hoy={hoy}
             quienMonta={quienMonta}
@@ -812,6 +815,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
 
 interface PropsDelArmado {
   x: Tarjeta | null;
+  cargando?: boolean;
   otros: Tarjeta[];
   sede: string;
   hoy: string;
@@ -851,7 +855,8 @@ const RevisarElArmado = forwardRef<HTMLElement, PropsDelArmado>(function Revisar
     return (
       <section className="pv-tarjeta" id="armado" ref={ref} tabIndex={-1} aria-labelledby="pv-armado-tit" data-revisar-el-armado>
         <div className="pv-tarjeta-cab"><h2 id="pv-armado-tit">Revisar el armado</h2></div>
-        <div className="pv-vacio"><CircleCheck {...IC} size={24} /><b>Nada por revisar</b><span>No hay fotos por revisar ni armados atrasados.</span></div>
+        {p.cargando ? <div className="pv-vacio" role="status">Buscando lo que hay por revisar…</div>
+          : <div className="pv-vacio"><CircleCheck {...IC} size={24} /><b>Nada por revisar</b><span>No hay fotos por revisar ni armados atrasados.</span></div>}
       </section>
     );
   }

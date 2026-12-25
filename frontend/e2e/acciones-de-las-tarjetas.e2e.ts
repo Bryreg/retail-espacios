@@ -19,7 +19,7 @@
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { conSesion, entrar, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, type Mueble, type Sesion } from "./sembrar";
+import { conSesion, entrar, isoDentroDe, plano, sedeUnica, sesionEnElNavegador, type Mueble, type Sesion, libretaDeLaSede } from "./sembrar";
 
 const CAPTURAS = process.env.CAPTURAS || "";
 const FOTO = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
@@ -64,14 +64,15 @@ const P = (nombre: string, sede: string) => (CAPTURAS ? `${nombre} (ejemplo)` : 
 /** Lo del dibujo: una foto por revisar, un apartado de dos muebles, uno que
  *  vence en 30 días, uno que no se pudo armar, uno por % de las ventas con el
  *  corte de noviembre sin anotar y una venta de dos muebles a un proveedor. */
-async function sembrar(api: APIRequestContext, sede: string) {
+async function asegurarLibreta(api: APIRequestContext, admin: Sesion, sede: string) {
+  await libretaDeLaSede(api, admin, sede, { admin: [`${sede.toLowerCase()}@supermercado.ejemplo`], mercaderista: ["marta@supermercado.ejemplo"] });
+}
+
+async function sembrar(api: APIRequestContext, sede: string, conLibreta = true) {
   const admin = await entrar(api, "admin");
   const worker = await entrar(api, "worker");
   await plano(api, admin, sede, sala(sede));
-  const libreta = await (await api.get("/api/notifications/contacts", { headers: conSesion(admin) })).json();
-  const k = await api.put("/api/notifications/contacts", { headers: conSesion(admin), data: {
-    gerente: libreta.gerente ?? [], by_sede: { ...(libreta.by_sede ?? {}), [sede]: { admin: [`${sede.toLowerCase()}@supermercado.ejemplo`], mercaderista: ["marta@supermercado.ejemplo"] } } } });
-  expect(k.status(), await k.text()).toBe(200);
+  if (conLibreta) await asegurarLibreta(api, admin, sede);
   const c = (d: number) => isoDentroDe(d);
   const venta = async (cuerpo: Record<string, unknown>) => {
     const r = await api.post("/api/ventas", { headers: conSesion(admin), data: { sede, ...cuerpo } });
@@ -157,8 +158,13 @@ async function abrirMenu(page: Page, texto: string) {
   return t.locator('[data-menu="tarjeta"] [role="menuitem"]');
 }
 const ultimoAviso = (page: Page) => page.locator(".pv-aviso").last();
+/** El panel ya leyó todo lo que decide la columna de cada mueble (la frase deja de decir «Contando…»). */
+async function panelListo(page: Page) {
+  await expect(page.locator("[data-frase-del-panel]")).toHaveText(/muebles vendidos/);
+}
 /** «Te toca a ti» muestra 4: «Ver todos» abre el resto. */
 async function verTodos(page: Page) {
+  await panelListo(page);
   const b = page.locator('[data-columna="tu"]').getByRole("button", { name: /^Ver todos/ });
   if (await b.count()) await b.click();
 }
@@ -182,12 +188,14 @@ test("B: el «⋯» de las tarjetas y lo que hace cada opción", async ({ page, 
   const s = await sembrar(request, sede);
   loSembradoFueAyer(sede);
   const admin = await entrar(request, "admin");
+  await asegurarLibreta(request, admin, sede); // por si otro recorrido la pisó mientras se sembraba
   await sesionEnElNavegador(page, admin, sede);
   await sinPendientesDelDia(page);
   await conDisenoNuevo(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/ventas/panel");
   await expect(page.locator("[data-panel-de-ventas]")).toBeVisible();
+  await panelListo(page);
   await expect(tarjeta(page, "GON-02")).toHaveCount(1);
   await verTodos(page);
   await expect(tarjeta(page, "PUN-08")).toHaveCount(1);
@@ -336,7 +344,8 @@ test("B: el «⋯» de las tarjetas y lo que hace cada opción", async ({ page, 
 test("C: a 390 la tarjeta con su menú no se desborda; los diálogos dejan a mano sus botones", async ({ page, request }) => {
   test.setTimeout(240_000);
   const sede = CAPTURAS ? "NORTE" : sedeUnica("ACC");
-  await sembrar(request, sede);
+  // Sin libreta: este recorrido no le avisa a nadie (y así no la escribe a la vez que B).
+  await sembrar(request, sede, false);
   loSembradoFueAyer(sede);
   const admin = await entrar(request, "admin");
   await sesionEnElNavegador(page, admin, sede);
@@ -344,11 +353,23 @@ test("C: a 390 la tarjeta con su menú no se desborda; los diálogos dejan a man
   await conDisenoNuevo(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
+  // Con el servidor lento (como en el CI con varios recorridos a la vez): hasta
+  // tener los reportes de montaje y los cortes, el tablero no dibuja tarjetas.
+  // Si las dibujara, saltarían de columna al llegar los datos y el «⋯» abierto
+  // se cerraría solo (PR 167, la primera corrida del CI).
+  const lento = async (r: import("@playwright/test").Route) => { await new Promise((x) => setTimeout(x, 1500)); await r.continue(); };
+  await page.route(/\/api\/(mounts\/|cobros\/pendientes)/, lento);
   await page.goto("/ventas/panel");
+  await expect(page.locator("[data-frase-del-panel]")).toHaveText("Contando lo vendido…");
+  await expect(page.locator("[data-tablero] [data-tarjeta]")).toHaveCount(0);
+  await panelListo(page);
+  await page.unroute(/\/api\/(mounts\/|cobros\/pendientes)/, lento);
+  await expect(page.locator("[data-frase-del-panel]")).toContainText("6 te tocan a ti, 0 esperan a otros y 2 van bien.");
   await expect(tarjeta(page, "GON-02")).toHaveCount(1);
+  await expect(tarjeta(page, "GON-02").getByRole("button", { name: "Revisar la foto" })).toBeVisible();
   await verTodos(page);
   const items = await abrirMenu(page, "GON-02");
-  await expect(items.first()).toBeVisible();
+  await expect(items).toHaveCount(5);
   for (const it of await items.all()) await expect(it).toBeInViewport({ ratio: 1 });
   const fuera = await page.evaluate(() => {
     const r = document.querySelector("[data-panel-de-ventas]") as HTMLElement;

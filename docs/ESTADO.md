@@ -2372,6 +2372,16 @@ compuerta del plan: darle días y deshacer llevan la del plan pago; soltar, la d
 interruptor apagado también): el detalle de `cobro.corte` empieza por el código del espacio (así lo lee
 «Hecho hoy» de la sede) y `DELETE /api/reservas/{id}` acepta `?motivo=` (sin él, lo de siempre).
 
+**El panel espera a tener todo antes de dibujar las columnas** (arreglo del CI del PR 167): los reportes de
+montaje, lo que espera planometría, los cortes y los cobros, las reservas, las ventas, lo vuelto a mandar y lo
+terminado llegan por separado; antes, el tablero dibujaba con lo que había y, al llegar lo demás, las tarjetas
+saltaban de columna (y un «⋯» abierto se cerraba solo, o cambiaba de opciones). Ahora la frase dice «Contando lo
+vendido…», las columnas «Contando…», la tabla «Cargando contratos…» y «Revisar el armado» «Buscando lo que hay
+por revisar…» hasta que llega todo (`datosDelPanel › cargando`; los ganchos de Supervisar devuelven `leido`). Lo
+prueba `e2e/acciones-de-las-tarjetas` › C con el servidor lento. Los recorridos escriben la libreta de avisos
+sólo de su sede y comprueban que quedó (`sembrar.ts › libretaDeLaSede`): la libreta es del supermercado y dos
+recorridos a la vez se la borraban uno al otro.
+
 **Con el interruptor apagado no cambia nada en la pantalla:** `/ventas/panel/firmar/…` no es de nadie y va
 al Inicio; las acciones de Pendientes y Supervisar (confirmar o cancelar una reserva, cargar un corte,
 «Resolver» en Montajes) siguen iguales.
