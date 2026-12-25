@@ -4,9 +4,9 @@
  *
  * · Lo que manda un correo o borra un archivo dice «No se deshace».
  * · Lo que no le avisa a nadie se deshace durante 10 minutos; pasado eso, «Ya
- *   no se puede deshacer». En esta etapa (5 A) el botón «Deshacer» está en lo
- *   que el panel hace sin avisar —«Aprobar» y «Subir la foto tú»—; el de las
- *   demás acciones llega con sus rutas (5 C).
+ *   no se puede deshacer». El botón «Deshacer» está en lo que el panel hace
+ *   sin avisar: «Aprobar» y «Subir la foto tú» (5 A); darle días, soltar o
+ *   cancelar un apartado y anotar las ventas (5 C).
  * · Una venta firmada no trae nada: se termina el contrato (ronda 15).
  *
  * Puro, sin React: lo corre `scripts/probar-paneles.mjs`.
