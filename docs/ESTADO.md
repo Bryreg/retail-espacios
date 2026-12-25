@@ -2490,9 +2490,9 @@ ruta de bajas más y «Reenviar» en `SIN_COMPUERTA`).
 - **«Editar» del contrato entero con varios muebles no está** (es 5C, `POST /api/ventas/{id}/editar`):
   la opción queda apagada y dice «edita cada mueble desde su «⋯»». Con un mueble, abre el «Editar
   contrato» de hoy.
-- **El «⋯» de la ficha no trae «Soltarlo ya», «Ofrecérsela a otro» ni «Cancelar el apartado…», y un
-  apartado no trae «Darle 7 días más»** (5C). «Firmar contrato» y «Anotar las ventas» abren
-  Pendientes en ese aviso, como en el panel. «Ver en el plano» abre la ficha del espacio de hoy.
+- ~~El «⋯» de la ficha no trae «Soltarlo ya», «Ofrecérsela a otro» ni «Cancelar el apartado…», y un
+  apartado no trae «Darle 7 días más»; «Firmar contrato» y «Anotar las ventas» abren Pendientes~~: los
+  trae la etapa 5 C (arriba). «Ver en el plano» abre la ficha del espacio de hoy.
 - **«Dónde va en la cara»** de una participación no se dibuja en la ficha: una línea dice si falta
   ubicarla y «Ubicarla en la cara» abre Distribuir.
 - **«Ver el correo» muestra el correo de verdad** (el que arma el servidor: «Confirmación de 2
@@ -2621,16 +2621,15 @@ el contratado de «Tus sedes» y «Te toca a ti» = la insignia).
   (palabras de tienda), como en las etapas anteriores. En la tabla, debajo va el tipo.
 - **Quien monta se nombra por su correo** («Recordarle a marta@…»); con varios correos, «quien monta».
 - **El nombre de cada tarjeta abre la ficha del contrato** desde la etapa 5 B (antes, la ficha del
-  espacio). **No hay menú «⋯»** en las tarjetas (5C).
-- **Lo que el panel todavía no hace lo hace la pantalla de hoy**: «Firmar contrato» y «Anotar las
-  ventas» abren Pendientes en ese aviso; «Renovar», el Vender de hoy con la renovación; «Ubicarla en
-  la cara», Distribuir (vuelve a Indicadores); «Subir el dibujo», la carga de la planometría en
-  Pendientes; «Resolver», la ventana del montaje (sin «Volver a mandarlo a armar», 5C). «Datos por
+  espacio). El menú «⋯» de las tarjetas llegó con la etapa 5 C.
+- **Lo que el panel todavía no hace lo hace la pantalla de hoy**: «Renovar», el Vender de hoy con la
+  renovación; «Ubicarla en la cara», Distribuir (vuelve a Indicadores); «Subir el dibujo», la carga de la
+  planometría en Pendientes. (Desde la etapa 5 C, «Firmar contrato», «Anotar las ventas» y «Resolver» hacen
+  lo del dibujo.) «Datos por
   corregir» es Pendientes › Corregir (la página es 5D) y «Terminados y cancelados», Indicadores ›
   Historial (5D).
-- **«Deshacer» sólo en Aprobar y Subir la foto tú** (lo que el panel hace sin avisar). Lo demás que no
-  avisa (dar 7 días, soltar un apartado, anotar un corte…) dice «Ya no se puede deshacer» pasados 10
-  minutos y nada antes: sus rutas que compensan son 5C.
+- **«Deshacer» sólo en Aprobar y Subir la foto tú** (lo que el panel hace sin avisar). Desde la etapa 5 C
+  también en darle días, soltar o cancelar un apartado y anotar las ventas.
 - **«Hecho hoy» dice el título de la bitácora** («Contrato creado: PUN-08 · …») salvo en lo del armado
   («Aprobaste la foto de…», «Le recordaste a quien monta…», «Subiste la foto…»).
 - **No salen**: la pastilla «aviso de quien monta» (llega con la app de quien monta),
