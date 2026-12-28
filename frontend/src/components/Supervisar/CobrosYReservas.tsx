@@ -142,13 +142,15 @@ export function useCobrosPorVentas({ sede, activo }: { sede: string; activo: boo
   /** Qué lectura falló (auditoría P2-15): los cortes pendientes o los cobros. */
   const [sinLeerCortes, setSinLeerCortes] = useState(false);
   const [sinLeerCobros, setSinLeerCobros] = useState(false);
+  /** De qué sede ya llegaron los cortes y los cobros (el Panel de ventas espera a tenerlos). */
+  const [leidosDe, setLeidosDe] = useState<{ cortes: string | null; cobros: string | null }>({ cortes: null, cobros: null });
   useEffect(() => {
     setCargados({});
     if (!activo || !sede) { setPendientes([]); setSinLeerCortes(false); return; }
     let vivo = true;
     cortesPendientes(sede)
-      .then((r) => { if (vivo) { setPendientes(Array.isArray(r) ? r : []); setSinLeerCortes(false); } })
-      .catch((e) => { if (vivo) { setPendientes([]); setSinLeerCortes(esFallaDeLectura(e)); } });
+      .then((r) => { if (vivo) { setPendientes(Array.isArray(r) ? r : []); setSinLeerCortes(false); setLeidosDe((x) => ({ ...x, cortes: sede })); } })
+      .catch((e) => { if (vivo) { setPendientes([]); setSinLeerCortes(esFallaDeLectura(e)); setLeidosDe((x) => ({ ...x, cortes: sede })); } });
     return () => { vivo = false; };
   }, [sede, activo, vuelta]);
   useEffect(() => {
@@ -162,8 +164,9 @@ export function useCobrosPorVentas({ sede, activo }: { sede: string; activo: boo
         setCobros(todos);
         setVigentes(todos.filter((c) => c.desde <= hoy && hoy <= c.hasta).length);
         setSinLeerCobros(false);
+        setLeidosDe((x) => ({ ...x, cobros: sede }));
       })
-      .catch((e) => { if (vivo) { setVigentes(0); setCobros([]); setSinLeerCobros(esFallaDeLectura(e)); } });
+      .catch((e) => { if (vivo) { setVigentes(0); setCobros([]); setSinLeerCobros(esFallaDeLectura(e)); setLeidosDe((x) => ({ ...x, cobros: sede })); } });
     return () => { vivo = false; };
   }, [sede, activo, vuelta, vueltaDeCobros]);
   const marcarCargado = useCallback((c: CortePendiente, monto: number) => {
@@ -176,7 +179,8 @@ export function useCobrosPorVentas({ sede, activo }: { sede: string; activo: boo
   // Los cortes y los cobros se leen juntos (`recargar` relee los dos): con
   // que falle uno, la lista de «Ventas por cargar» o el canon pueden mentir.
   const sinLeer = sinLeerCortes || sinLeerCobros;
-  return { pendientes, cargados, marcarCargado, porCargar, vigentes, cobros, recargar, sinLeer };
+  return { pendientes, cargados, marcarCargado, porCargar, vigentes, cobros, recargar, sinLeer,
+    leido: !activo || (leidosDe.cortes === sede && leidosDe.cobros === sede) };
 }
 
 /** «Ventas por cargar»: cada corte con su campo «vendido» y «Guardar». */
@@ -369,16 +373,17 @@ export function useReservasDeEspacio({ sede, activo }: { sede: string; activo: b
   const [vivas, setVivas] = useState<ReservaDeEspacio[]>([]);
   const [sinLeer, setSinLeer] = useState(false);
   const [vuelta, setVuelta] = useState(0);
+  const [leidasDe, setLeidasDe] = useState<string | null>(null);
   useEffect(() => {
     if (!activo || !sede) { setVivas([]); setSinLeer(false); return; }
     let vivo = true;
     reservasDeEspacio(sede)
-      .then((r) => { if (vivo) { setVivas(Array.isArray(r) ? r : []); setSinLeer(false); } })
-      .catch((e) => { if (vivo) { setVivas([]); setSinLeer(esFallaDeLectura(e)); } });
+      .then((r) => { if (vivo) { setVivas(Array.isArray(r) ? r : []); setSinLeer(false); setLeidasDe(sede); } })
+      .catch((e) => { if (vivo) { setVivas([]); setSinLeer(esFallaDeLectura(e)); setLeidasDe(sede); } });
     return () => { vivo = false; };
   }, [sede, activo, vuelta]);
   const recargar = useCallback(() => setVuelta((n) => n + 1), []);
-  return { vivas, recargar, sinLeer };
+  return { vivas, recargar, sinLeer, leido: !activo || leidasDe === sede };
 }
 
 /** «Reservas»: cada una con Confirmar (con el precio que se guardó al

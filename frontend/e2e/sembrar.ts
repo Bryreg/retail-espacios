@@ -278,3 +278,29 @@ export async function sesionDeCuenta(page: Page, s: SesionDeCuenta, sede?: strin
 
 /** La cabecera de una sesión, para los pedidos directos a la API. */
 export const cabecera = (s: Sesion) => con(s);
+
+/**
+ * La libreta de avisos (Configuración › Equipo) de UNA sede. La libreta es del
+ * supermercado y `PUT /api/notifications/contacts` la reemplaza entera: dos
+ * recorridos que la escriben a la vez se pisan, y el último borra la sede del
+ * otro (PR 167: «Volver a mandarlo a armar» quedaba apagado porque otro
+ * recorrido había borrado a quien monta). Se escribe sólo la sede pedida, sobre
+ * lo que hay, y se comprueba que quedó; si otro la pisó, se vuelve a escribir.
+ */
+export async function libretaDeLaSede(api: APIRequestContext, s: Sesion, sede: string,
+  quien: { admin?: string[]; mercaderista: string[] }, gerente?: string[]) {
+  const igual = (a: string[] = [], b: string[] = []) => a.length === b.length && a.every((x) => b.includes(x));
+  for (let i = 0; i < 30; i++) {
+    const r = await api.get("/api/notifications/contacts", { headers: con(s) });
+    const libreta = await r.json();
+    // Una sede sin nadie no se guarda: falta en la libreta, y eso es «vacía».
+    const suya = libreta.by_sede?.[sede] ?? { admin: [], mercaderista: [] };
+    if (igual(suya.mercaderista, quien.mercaderista) && igual(suya.admin, quien.admin ?? [])
+      && (!gerente || gerente.every((g) => (libreta.gerente ?? []).includes(g)))) return;
+    await api.put("/api/notifications/contacts", { headers: con(s), data: {
+      gerente: [...new Set([...(libreta.gerente ?? []), ...(gerente ?? [])])],
+      by_sede: { ...(libreta.by_sede ?? {}), [sede]: { admin: quien.admin ?? [], mercaderista: quien.mercaderista } } } });
+    await new Promise((x) => setTimeout(x, 50 + Math.random() * 250));
+  }
+  throw new Error(`La libreta de ${sede} no quedó escrita`);
+}

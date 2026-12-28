@@ -174,3 +174,24 @@ def cargar_corte(db: Session, lease_id: int, periodo_desde: date, periodo_hasta:
     db.add(corte)
     db.flush()
     return corte
+
+
+#: «Anotar las ventas» se deshace durante estos minutos (decisión del dueño, 23 dic 2026).
+MINUTOS_PARA_DESHACER = 10
+
+
+def deshacer_corte(db: Session, lease_id: int, periodo_desde: date) -> CorteDeVenta:
+    """Saca un corte recién anotado (10 minutos o menos). Devuelve el corte, ya
+    marcado para borrar, para la bitácora."""
+    from datetime import datetime, timedelta, timezone
+
+    corte = (db.query(CorteDeVenta)
+             .filter(CorteDeVenta.lease_id == lease_id, CorteDeVenta.periodo_desde == periodo_desde).first())
+    if corte is None:
+        raise _error(404, "sin_corte", "Ese corte no existe.")
+    t = corte.cargado_en if corte.cargado_en.tzinfo is not None else corte.cargado_en.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) - t > timedelta(minutes=MINUTOS_PARA_DESHACER):
+        raise _error(409, "ya_no", "Ya no se puede deshacer: pasaron más de 10 minutos.")
+    db.delete(corte)
+    db.flush()
+    return corte

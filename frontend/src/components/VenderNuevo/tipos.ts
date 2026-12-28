@@ -88,6 +88,8 @@ export interface DatosDeVenderNuevo {
     /** Lo firmado, al volver de «Distribuir la cara». */
     retomada: ResumenContrato | null;
     onSalirDeEdicion: () => void;
+    /** El botón de salir al editar: «Volver a la ficha» si se abrió desde la ficha o el panel (etapa 5 C). */
+    rotuloDeSalir?: string;
     /** Vaciar la venta (lo de «Empezar de nuevo»). */
     onCancelar: () => void;
     /** Renovar o editar desde una ficha: volver a ella. */

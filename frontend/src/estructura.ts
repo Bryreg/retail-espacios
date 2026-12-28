@@ -43,7 +43,15 @@ export const RUTA_PANEL_DE_VENTAS = "/ventas/panel";
  *  `/ventas/panel/contrato/c12` (un contrato) o `…/r7` (un apartado). Cualquier
  *  línea de una venta abre la misma ficha. */
 export const RUTA_FICHA_DEL_CONTRATO = "/ventas/panel/contrato";
-export const rutaDeLaFicha = (clave: string) => `${RUTA_FICHA_DEL_CONTRATO}/${encodeURIComponent(clave)}`;
+/** La dirección de la ficha (`c12`, con su pestaña: `c12?tab=cobro`) o, con
+ *  `firmar-r7`, la de «Firmar contrato» de un apartado (etapa 5 C, ronda 15
+ *  dibujo 11): `/ventas/panel/firmar/r7`. */
+export const RUTA_FIRMAR_EL_APARTADO = "/ventas/panel/firmar";
+export const rutaDeLaFicha = (clave: string) => {
+  const [c, q] = clave.split("?");
+  if (c.startsWith("firmar-")) return `${RUTA_FIRMAR_EL_APARTADO}/${encodeURIComponent(c.slice(7))}`;
+  return `${RUTA_FICHA_DEL_CONTRATO}/${encodeURIComponent(c)}${q ? `?${q}` : ""}`;
+};
 
 const normal = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 
@@ -66,10 +74,13 @@ export function moduloDeRutaCon(pathname: string, nuevo: boolean): Modulo | null
   return moduloDeRuta(pathname);
 }
 
-/** La clave de la ficha del contrato de esa dirección (`c12`, `r7`), o null. */
+/** La clave de la ficha del contrato de esa dirección (`c12`, `r7`, o `firmar-r7`), o null. */
 export function fichaDeLaRuta(pathname: string): string | null {
   const m = /^\/ventas\/panel\/contrato\/([cr]\d{1,12})$/i.exec(normal(pathname));
-  return m ? m[1].toLowerCase() : null;
+  if (m) return m[1].toLowerCase();
+  // «Firmar contrato» de un apartado (etapa 5 C): `firmar-r7`.
+  const f = /^\/ventas\/panel\/firmar\/(r\d{1,12})$/i.exec(normal(pathname));
+  return f ? `firmar-${f[1].toLowerCase()}` : null;
 }
 
 /** ¿La dirección es el Panel de ventas (o su ficha del contrato)? Sólo con el diseño nuevo. */

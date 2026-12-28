@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  AlertTriangle, ArrowLeft, ChevronDown, CircleCheck, Clock, Download, FileText, Image as ImagenIcono, Info, Mail,
-  MoreHorizontal, Pencil, Send, Sheet, Trash2, Upload, User, X,
+  AlertTriangle, ArrowLeft, CircleCheck, Clock, Download, FileText, Image as ImagenIcono, Info, Mail,
+  MoreHorizontal, Pencil, RotateCcw, Send, Sheet, Trash2, Upload, User,
 } from "lucide-react";
 import { describeError } from "../../api/client";
 import { deleteSpaceFile, fileUrl, listSpaceFiles, uploadSpaceFile, type SpaceFileMeta } from "../../api/files";
+import { darleMasDias, deshacerElApartado } from "../../api/panelDeVentas";
 import {
   avisosAlTerminarVarios, bitacoraDe, correosDeLaVenta, fichaDeLaVenta, reenviarElContrato, terminarVarios,
   type AvisosAlTerminarVarios, type CorreosDeLaVenta, type FichaDeLaVenta, type FilaDeCorreos, type VistaDelCorreo,
@@ -18,8 +19,10 @@ import {
   muebles as mueblesDe, nombreDelMueble, opcionesParaTerminar, pestanaDe, quienesAvisados, seTermina, tituloDeLaFicha,
   tituloDeTerminar, type Alcance, type ContratoDeLaFicha, type MuebleDeLaFicha, type Pestana,
 } from "./ficha";
-import { fecha, plural, pesos, type LineaDelPanel } from "./ventas";
+import { SIN_EDITAR_ENTERO, fecha, masDias, plural, pesos, porRenovar, type LineaDelPanel } from "./ventas";
 import { horaDe, sinElCorreo } from "./hechoHoy";
+import { Def, Dialogo, Menu } from "./comunes";
+import { AnotarLasVentasDialogo, CancelarApartadoDialogo, SoltarDialogo } from "./dialogos";
 import "./panel-de-ventas.css";
 import "./ficha-del-contrato.css";
 
@@ -45,89 +48,22 @@ export interface DatosDeLaFicha {
   quienMonta: string[] | null;
   cobroDe: (leaseId: number) => CobroPorVentas | null;
   acciones: {
-    volver: (aviso?: string) => void;
-    editar: (l: LineaDelPanel) => void;
+    /** Vuelve al panel con el aviso de lo hecho (y su «Deshacer», si no avisó a nadie). */
+    volver: (aviso?: string, deshacer?: () => Promise<void>) => void;
+    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[]) => void;
     renovar: (l: LineaDelPanel) => void;
+    /** «Ofrecérsela a otro» (etapa 5 C). */
+    ofrecer: (l: LineaDelPanel) => void;
+    /** «Firmar contrato» de un apartado (etapa 5 C): el paso «Cerrar» con sus muebles. */
     firmar: (l: LineaDelPanel) => void;
-    anotar: (l: LineaDelPanel) => void;
     ubicar: (l: LineaDelPanel) => void;
+    /** Se anotó un corte (o se deshizo). */
+    recargarCortes: (l: LineaDelPanel, monto: number | null) => void;
     verEnElPlano: (l: LineaDelPanel) => void;
     verElArmado: (l: LineaDelPanel) => void;
     /** Se terminó algo: se releen los contratos de la sede. */
     recargar: () => void;
   };
-}
-
-function Def({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <span className="pv-def">
-      <button type="button" aria-label={`Qué es «${titulo}»`}><Info {...IC} /></button>
-      <span className="pv-globo" role="tooltip">{children}</span>
-    </span>
-  );
-}
-
-/** Un menú de botón («Editar ⌄», «Terminar contrato ⌄», «⋯»). Esc lo cierra. */
-function Menu({ texto, icono, items, etiqueta, soloIcono, dataMenu }: {
-  texto: string; icono: ReactNode; etiqueta?: string; soloIcono?: boolean; dataMenu?: string;
-  items: { texto: string; onClick?: () => void; deshabilitado?: string; peligro?: boolean; data?: string }[];
-}) {
-  const [abierto, setAbierto] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setAbierto(false); ref.current?.querySelector<HTMLButtonElement>("button")?.focus(); } };
-    document.addEventListener("mousedown", fuera);
-    window.addEventListener("keydown", esc, true);
-    return () => { document.removeEventListener("mousedown", fuera); window.removeEventListener("keydown", esc, true); };
-  }, [abierto]);
-  return (
-    <div className="fc-menu" ref={ref} data-menu={dataMenu}>
-      <button type="button" className={`pv-btn pv-btn-chico${soloIcono ? " pv-btn-fantasma fc-solo-icono" : ""}`} aria-haspopup="menu" aria-expanded={abierto}
-        aria-label={etiqueta} onClick={() => setAbierto((x) => !x)}>
-        {icono}{!soloIcono && <>{texto}<ChevronDown {...IC} /></>}
-      </button>
-      {abierto && (
-        <ul className="fc-menu-lista" role="menu">
-          {items.map((it) => (
-            <li key={it.texto} role="none">
-              <button type="button" role="menuitem" className={`fc-menu-op${it.peligro ? " fc-peligro" : ""}`} data-op={it.data}
-                aria-disabled={it.deshabilitado ? true : undefined} title={it.deshabilitado}
-                onClick={() => { if (it.deshabilitado) return; setAbierto(false); it.onClick?.(); }}>
-                {it.texto}
-                {it.deshabilitado && <span className="pv-rotulo pv-c2 fc-por-que">{it.deshabilitado}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/** Un diálogo centrado, con Esc y el foco adentro. */
-function Dialogo({ titulo, onCerrar, pie, children, data }: { titulo: string; onCerrar: () => void; pie: ReactNode; children: ReactNode; data?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const antes = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>("input, select, button:not([aria-label='Cerrar'])")?.focus();
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCerrar(); } };
-    window.addEventListener("keydown", k, true);
-    return () => { window.removeEventListener("keydown", k, true); antes?.focus?.(); };
-  }, [onCerrar]);
-  return (
-    <div className="pv-velo" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
-      <div className="pv-dialogo fc-dialogo" role="dialog" aria-modal="true" aria-labelledby="fc-dlg-tit" ref={ref} data-dialogo={data}>
-        <div className="pv-dialogo-cab">
-          <h2 id="fc-dlg-tit" className="crece">{titulo}</h2>
-          <button type="button" className="pv-btn pv-btn-chico pv-btn-fantasma" aria-label="Cerrar" onClick={onCerrar}><X {...IC} /></button>
-        </div>
-        <div className="pv-dialogo-cuerpo">{children}</div>
-        <div className="pv-dialogo-pie">{pie}</div>
-      </div>
-    </div>
-  );
 }
 
 /** Un correo, como se lee: asunto, renglones y pie. */
@@ -159,7 +95,7 @@ function cuandoSalio(iso: string | null): string {
   return `${fecha(new Date(Date.parse(iso) - 5 * 3_600_000).toISOString().slice(0, 10))}, ${horaDe(iso)}`;
 }
 
-interface Aviso { id: number; texto: string }
+interface Aviso { id: number; texto: string; deshacer?: () => Promise<void> }
 
 export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
   const { clave, sede, hoy, acciones } = datos;
@@ -178,27 +114,43 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
   const todos = useMemo(() => mueblesDe(contratos), [contratos]);
   const [tab, setTab] = useState<Pestana>(() => pestanaDe(window.location.search));
 
-  // ── Avisos de abajo (lo de la ficha avisa por correo: sin «Deshacer») ──
+  // ── Avisos de abajo (lo que avisa por correo va sin «Deshacer»; lo que no,
+  //    con «Deshacer» 10 minutos: los apartados y anotar las ventas, 5 C) ──
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const n = useRef(0);
-  const avisar = useCallback((texto: string) => {
+  const avisar = useCallback((texto: string, deshacer?: () => Promise<void>) => {
     const id = ++n.current;
-    setAvisos((a) => [...a.slice(-2), { id, texto }]);
-    window.setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), 8_000);
+    setAvisos((a) => [...a.slice(-2), { id, texto, deshacer }]);
+    window.setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), deshacer ? 12_000 : 8_000);
   }, []);
+  const [dlg, setDlg] = useState<{ tipo: "soltar" | "cancelar" | "anotar"; l: LineaDelPanel } | null>(null);
+  const [dandoDias, setDandoDias] = useState(false);
+  /** Lo que no avisa: se relee todo y el aviso trae «Deshacer». */
+  const listo = (texto: string, deshacer?: () => Promise<void>) => {
+    acciones.recargar(); setVuelta((x) => x + 1);
+    avisar(texto, deshacer ? async () => { await deshacer(); acciones.recargar(); setVuelta((x) => x + 1); } : undefined);
+  };
+  const darDias = (l: LineaDelPanel) => {
+    if (l.reservaId === null || dandoDias) return;
+    const rid = l.reservaId;
+    setDandoDias(true);
+    darleMasDias(rid, 7).then((r) => listo(`Le diste 7 días más al apartado de la ${l.nombre}: se suelta el ${fecha(masDias(r.caduca, 1))}.`,
+      async () => { await deshacerElApartado(rid); }))
+      .catch((e) => avisar(describeError(e, "No se le pudieron dar más días."))).finally(() => setDandoDias(false));
+  };
 
   // Esc vuelve al panel, como «←» (si no hay un diálogo abierto encima).
   const [terminar, setTerminar] = useState<{ desde: MuebleDeLaFicha; alcance: Alcance } | null>(null);
   const [reenviar, setReenviar] = useState<ContratoDeLaFicha | null>(null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || terminar || reenviar) return;
+      if (e.key !== "Escape" || e.defaultPrevented || terminar || reenviar || dlg) return;
       if (document.querySelector(".pv-velo")) return;
       acciones.volver();
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [acciones, terminar, reenviar]);
+  }, [acciones, terminar, reenviar, dlg]);
   const titulo = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (ficha) titulo.current?.focus(); }, [ficha]);
 
@@ -221,21 +173,23 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
 
   const uno = contratos.length === 1;
   const apartado = todos.every((m) => m.linea.apartado);
-  const porVencer = todos.find((m) => m.etapa === "porvencer" && !m.linea.siguienteFirmado);
+  const porVencer = todos.find((m) => m.etapa === "porvencer" && !m.linea.siguienteFirmado) ?? todos.find((m) => porRenovar(m.linea, hoy));
   const editarItems = contratos.map((c) => {
     const vivos = c.muebles.filter((m) => !m.linea.apartado && m.linea.leaseId !== null);
     return {
       texto: `El contrato con ${c.proveedor}`,
-      onClick: vivos.length === 1 ? () => acciones.editar(vivos[0].linea) : undefined,
-      deshabilitado: vivos.length === 1 ? undefined : vivos.length === 0 ? "No tiene un contrato firmado."
-        : "Editar el contrato entero todavía no está: edita cada mueble desde su «⋯» en «Muebles y fechas».",
+      onClick: vivos.length === 1 ? () => acciones.editar(vivos[0].linea, [vivos[0].linea]) : undefined,
+      deshabilitado: vivos.length === 1 ? undefined : vivos.length === 0 ? "No tiene un contrato firmado." : SIN_EDITAR_ENTERO.replace("en la ficha", "en «Muebles y fechas»"),
     };
   });
   const terminarItems = menuDeTerminar(contratos);
   const reenviables = contratos.filter((c) => c.muebles.some(seTermina));
 
   const barra = apartado ? (
-    <button type="button" className="pv-btn pv-btn-chico pv-btn-pri" onClick={() => acciones.firmar(todos[0].linea)} data-accion="firmar">Firmar contrato</button>
+    <>
+      <button type="button" className="pv-btn pv-btn-chico pv-btn-pri" onClick={() => acciones.firmar(todos[0].linea)} data-accion="firmar">Firmar contrato</button>
+      <button type="button" className="pv-btn pv-btn-chico" disabled={dandoDias} onClick={() => darDias(todos[0].linea)} data-accion="dias">Darle 7 días más</button>
+    </>
   ) : (
     <>
       {porVencer && <button type="button" className="pv-btn pv-btn-chico pv-btn-pri" onClick={() => acciones.renovar(porVencer.linea)} data-accion="renovar">Renovar</button>}
@@ -257,10 +211,16 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
       ) : null}
     </>
   );
+  // «⋯ Más acciones de esta venta» (MAPA §3.2): «Soltarlo ya» y «Ofrecérsela a
+  // otro» si aplica, «Ver en el plano», «Ver el armado» y, en un apartado,
+  // «Cancelar el apartado…».
   const mas = [
+    ...(apartado ? [{ texto: "Soltarlo ya", data: "soltar", onClick: () => setDlg({ tipo: "soltar", l: todos[0].linea }) }] : []),
+    ...(!apartado && porVencer ? [{ texto: "Ofrecérsela a otro", data: "ofrecer", onClick: () => acciones.ofrecer(porVencer.linea) }] : []),
     { texto: "Ver en el plano", onClick: () => acciones.verEnElPlano(todos[0].linea) },
     ...todos.filter((m) => !["sin", "aprobado"].includes(m.linea.armado.estado) && m.linea.leaseId !== null)
       .map((m) => ({ texto: `Ver el armado${todos.length > 1 ? ` de ${m.linea.nombre}` : ""}`, onClick: () => acciones.verElArmado(m.linea) })),
+    ...(apartado ? [{ texto: "Cancelar el apartado…", data: "cancelar", peligro: true, onClick: () => setDlg({ tipo: "cancelar", l: todos[0].linea }) }] : []),
   ];
 
   const provs = contratos.map((c) => c.proveedor);
@@ -338,7 +298,7 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
                     <span className="pv-chico pv-c2 fc-etapa">{estadoDelMueble(m)}</span>
                     {todos.length > 1 && (
                       <Menu texto="" icono={<MoreHorizontal {...IC} />} soloIcono etiqueta={`Más acciones: ${l.nombre}`} dataMenu="fila" items={[
-                        { texto: "Editar este mueble", onClick: () => acciones.editar(l), deshabilitado: l.apartado || l.leaseId === null ? "Un apartado se edita al firmarlo." : undefined },
+                        { texto: "Editar este mueble", onClick: () => acciones.editar(l, [l]), deshabilitado: l.apartado || l.leaseId === null ? "Un apartado se edita al firmarlo." : undefined },
                         ...(seTermina(m) ? [{ texto: "Terminar solo este mueble…", peligro: true, data: "terminar-solo", onClick: () => setTerminar({ desde: m, alcance: "linea" as const }) }] : []),
                       ]} />
                     )}
@@ -347,7 +307,7 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
               })}
             </ul>
           )))}
-          {tab === "cobro" && contratos.map((c, i) => conBloque(c, i, <Cobro c={c} cobroDe={datos.cobroDe} onAnotar={acciones.anotar} />))}
+          {tab === "cobro" && contratos.map((c, i) => conBloque(c, i, <Cobro c={c} cobroDe={datos.cobroDe} onAnotar={(l) => setDlg({ tipo: "anotar", l })} />))}
           {tab === "correos" && <Correos clave={clave} contratos={contratos} vuelta={vuelta} />}
           {tab === "archivos" && <Archivos ficha={ficha} contratos={contratos} avisar={avisar} />}
           {tab === "historial" && <Historial ficha={ficha} contratos={contratos} />}
@@ -369,9 +329,28 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
           onListo={(texto) => { setReenviar(null); setVuelta((x) => x + 1); avisar(texto); }} />
       )}
 
+      {/* Soltar o cancelar el apartado entero: la ficha ya no tiene nada; vuelve al panel con «Deshacer». */}
+      {dlg?.tipo === "soltar" && <SoltarDialogo l={dlg.l} onCerrar={() => setDlg(null)} onListo={(t, d) => { setDlg(null); acciones.recargar(); acciones.volver(t, d); }} />}
+      {dlg?.tipo === "cancelar" && <CancelarApartadoDialogo l={dlg.l} onCerrar={() => setDlg(null)} onListo={(t, d) => { setDlg(null); acciones.recargar(); acciones.volver(t, d); }} />}
+      {dlg?.tipo === "anotar" && (
+        <AnotarLasVentasDialogo l={dlg.l} onCerrar={() => setDlg(null)} onListo={(t, monto, d) => {
+          const l = dlg.l;
+          setDlg(null); acciones.recargarCortes(l, monto); setVuelta((x) => x + 1);
+          avisar(t, async () => { await d(); acciones.recargarCortes(l, null); setVuelta((x) => x + 1); });
+        }} />
+      )}
+
       <div className="pv-avisos" aria-live="polite">
         {avisos.map((a) => (
-          <div key={a.id} className="pv-aviso" role="status"><CircleCheck {...IC} /><span className="crece">{a.texto}</span></div>
+          <div key={a.id} className="pv-aviso" role="status"><CircleCheck {...IC} /><span className="crece">{a.texto}</span>
+            {a.deshacer && (
+              <button type="button" className="pv-btn" onClick={() => {
+                const f = a.deshacer!;
+                setAvisos((xs) => xs.filter((x) => x.id !== a.id));
+                f().then(() => avisar("Listo: se deshizo.")).catch((e) => avisar(describeError(e, "No se pudo deshacer.")));
+              }}><RotateCcw {...IC} /> Deshacer</button>
+            )}
+          </div>
         ))}
       </div>
     </div>
@@ -622,7 +601,7 @@ function Historial({ ficha, contratos }: { ficha: FichaDeLaVenta; contratos: Con
 }
 
 // ── «¿Terminar…?» (ronda 15, dibujos 02 a 07) ────────────────────────────
-function TerminarDialogo({ clave, contratos, desde, alcanceInicial, quienMonta, onCerrar, onTerminado }: {
+export function TerminarDialogo({ clave, contratos, desde, alcanceInicial, quienMonta, onCerrar, onTerminado }: {
   clave: string; contratos: ContratoDeLaFicha[]; desde: MuebleDeLaFicha; alcanceInicial: Alcance; quienMonta: string;
   onCerrar: () => void; onTerminado: (texto: string, quedan: boolean) => void;
 }) {
@@ -733,7 +712,7 @@ function TerminarDialogo({ clave, contratos, desde, alcanceInicial, quienMonta, 
 }
 
 // ── «Reenviar» ───────────────────────────────────────────────────────────
-function ReenviarDialogo({ clave, c, sede, ejemplo, quienMonta, onCerrar, onListo }: {
+export function ReenviarDialogo({ clave, c, sede, ejemplo, quienMonta, onCerrar, onListo }: {
   clave: string; c: ContratoDeLaFicha; sede: string; ejemplo: boolean; quienMonta: string;
   onCerrar: () => void; onListo: (texto: string) => void;
 }) {

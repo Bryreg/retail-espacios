@@ -72,10 +72,12 @@ const VenderNuevo = lazy(() => import("../components/VenderNuevo/VenderNuevo"));
 const PanelDeVentas = lazy(() => import("../components/PanelDeVentas/PanelDeVentas"));
 // La ficha del contrato (etapa 5 B): una página dentro del Panel de ventas.
 const FichaDelContrato = lazy(() => import("../components/PanelDeVentas/FichaDelContrato"));
+const FirmarElApartado = lazy(() => import("../components/PanelDeVentas/FirmarElApartado"));
+import type { DatosDeFirmar } from "../components/PanelDeVentas/FirmarElApartado";
 import type { DatosDeLaFicha } from "../components/PanelDeVentas/FichaDelContrato";
 import type { DatosDelPanel } from "../components/PanelDeVentas/PanelDeVentas";
 import { tablero as tableroDelPanel, type LineaDelPanel } from "../components/PanelDeVentas/ventas";
-import { ventasDeLaSede } from "../api/panelDeVentas";
+import { rearmadosDeLaSede, ventasDeLaSede } from "../api/panelDeVentas";
 import { getHistorialDeLaSede, type ContratoCerrado } from "../api/spaces";
 import { getContacts } from "../api/auth";
 import { nombreDelMes } from "../utils/cobroPorSede";
@@ -6173,6 +6175,25 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     setVueltaDeRenovar(desde ? { a: desde, fixtureId: entry.fixture.id, face: entry.face } : null);
     setModo("vender");
   }, [sede, renovarParticipacion]);
+  /** «Ofrecérsela a otro» (etapa 5 C; MAPA §3.1): Vender con el mismo espacio,
+   *  desde el día siguiente a que venza y por el mismo largo, SIN proveedor ni
+   *  precio (es para otro). Lo demás, como «Renovar». */
+  const ofrecer = useCallback((entry: FaceEntry) => {
+    const fechas = entry.startDate && entry.endDate ? renovacionDe(entry.startDate, entry.endDate) : null;
+    const codigo = fullSpaceCode(entry.fixture.sede || sede, entry.code);
+    setSemilla({ id: `ofrecer|${codigo}|${entry.endDate}`, proveedor: "", correo: "", marca: "", desde: fechas?.desde ?? "", hasta: fechas?.hasta ?? "", valores: {} });
+    setSelected(entry.fixture);
+    setDetailFace(entry.face);
+    setDetailFull(false);
+    setAnchor(null);
+    setCerrado(null);
+    setEnContrato([entry.parte && esParticipacion(entry.parte) ? { id: entry.fixture.id, face: entry.face, pc: true }
+      : entry.parte ? { id: entry.fixture.id, face: entry.face, parte: sufijoDeParte(entry.parte) }
+      : { id: entry.fixture.id, face: entry.face }]);
+    const desde = dondeEstoy.current;
+    setVueltaDeRenovar(desde ? { a: desde, fixtureId: entry.fixture.id, face: entry.face } : null);
+    setModo("vender");
+  }, [sede]);
   /** «Editar contrato» (2026-10-22): Vender con un contrato YA guardado,
    *  cargado entero —cómo se vende, proveedor, correo, marca, fechas, precio
    *  con su «Total | Al mes», precio fijo o % de las ventas con su corte, el %
@@ -6185,6 +6206,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  vuelve a buscar el contrato por código («el que manda» puede ser otro si
    *  el de la fila se canceló entretanto). */
   const [abriendoEdicion, setAbriendoEdicion] = useState<number | null>(null);
+  /** La ficha del contrato a la que vuelve la edición abierta desde el Panel de ventas (etapa 5 C). */
+  const edicionDesdeLaFicha = useRef<string | null>(null);
   const [avisoDeEdicion, setAvisoDeEdicion] = useState<string | null>(null);
   /** De dónde se abrió la edición: al salir sin cambios o al volver a
    *  Supervisar, el foco vuelve a ESE botón «Editar contrato» (o, si ya no
@@ -6268,6 +6291,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  parte): lo que la fila MUESTRA es lo que se espera encontrar. */
   const editarFila = useCallback((entry: FaceEntry, origen: { enFicha: boolean; seccion?: string | null }) => {
     if (typeof entry.leaseId !== "number") return;
+    edicionDesdeLaFicha.current = null;
     void editarContrato(entry.fixture, entry.face, entry.leaseId, {
       valor: entry.negotiatedValue, desde: entry.startDate, hasta: entry.endDate,
       proveedor: entry.supplierName, marca: entry.brandCategory || null,
@@ -6328,6 +6352,16 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  Supervisar, con la base releída, y el foco al botón que la abrió. */
   const [enfocarAlVolver, setEnfocarAlVolver] = useState(0);
   const volverDeLaEdicion = () => {
+    // Etapa 5 C: abierta desde el Panel de ventas o la ficha del contrato, vuelve a la ficha.
+    const ficha = edicionDesdeLaFicha.current;
+    if (ficha && onAbrirFicha) {
+      edicionDesdeLaFicha.current = null;
+      setCerrado(null);
+      closeDetail();
+      void refrescarComercial();
+      onAbrirFicha(ficha);
+      return;
+    }
     const o = origenDeEdicion.current;
     setCerrado(null);
     closeDetail();
@@ -6383,14 +6417,16 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // ninguna pantalla mostraba. Se pide una sola vez, para todas las sedes —
   // son unas pocas filas y el enlace del correo puede apuntar a cualquiera.
   const [montajes, setMontajes] = useState<MountConfirmation[]>([]);
+  /** Ya llegó la primera lectura de los reportes (el Panel de ventas la espera). */
+  const [montajesLeidos, setMontajesLeidos] = useState(false);
   /** Los reportes no se pudieron leer (P2-15): sin ellos todo sale «sin montar». */
   const [montajesSinLeer, setMontajesSinLeer] = useState(false);
   const [vueltaDeMontajes, setVueltaDeMontajes] = useState(0);
   useEffect(() => {
     let vivo = true;
     fetchMounts()
-      .then((m) => { if (vivo) { setMontajes(m); setMontajesSinLeer(false); } })
-      .catch((e) => { if (vivo) { setMontajes([]); setMontajesSinLeer(esFallaDeLectura(e)); } });
+      .then((m) => { if (vivo) { setMontajes(m); setMontajesSinLeer(false); setMontajesLeidos(true); } })
+      .catch((e) => { if (vivo) { setMontajes([]); setMontajesSinLeer(esFallaDeLectura(e)); setMontajesLeidos(true); } });
     return () => { vivo = false; };
   }, [vueltaDeMontajes]);
   /** Las lecturas de «Para revisar» que fallaron (P2-15), en palabras. */
@@ -7390,6 +7426,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // cuenta nada de otra manera: el panel cambia la forma (`PanelDeVentas/ventas.ts`).
   /** A qué venta pertenece cada contrato o reserva (`GET /api/ventas?sede=`). */
   const [ventasIds, setVentasIds] = useState<Map<string, number>>(() => new Map());
+  /** De qué sede ya llegó cada lectura propia del panel: hasta tenerlas todas,
+   *  las columnas no se dibujan (si no, las tarjetas saltan de columna al llegar
+   *  los datos y un «⋯» abierto se cierra solo). */
+  const [leidoDelPanel, setLeidoDelPanel] = useState<Record<"ventas" | "rearmados" | "terminados", string | null>>({ ventas: null, rearmados: null, terminados: null });
+  const marcarLeido = useCallback((k: "ventas" | "rearmados" | "terminados", s: string) => setLeidoDelPanel((x) => (x[k] === s ? x : { ...x, [k]: s })), []);
   useEffect(() => {
     if (!panel || !isAdmin || soloLaCuenta) return;
     let vivo = true;
@@ -7401,9 +7442,29 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         if (l.reserva_id !== null) m.set(`r${l.reserva_id}`, l.venta_id);
       }
       setVentasIds(m);
-    }).catch(() => { if (vivo) setVentasIds(new Map()); });
+      marcarLeido("ventas", sede);
+    }).catch(() => { if (vivo) { setVentasIds(new Map()); marcarLeido("ventas", sede); } });
     return () => { vivo = false; };
   }, [panel, isAdmin, soloLaCuenta, sede, estadoComercial]);
+  /** «Volver a mandarlo a armar» (etapa 5 C): desde cuándo espera de nuevo
+   *  cada contrato (el día en que se volvió a mandar), por su id. */
+  const [rearmados, setRearmados] = useState<Map<number, string>>(() => new Map());
+  useEffect(() => {
+    if (!panel || !isAdmin || soloLaCuenta) return;
+    let vivo = true;
+    rearmadosDeLaSede(sede).then((ls) => {
+      if (!vivo) return;
+      const m = new Map<number, string>();
+      for (const l of ls) {
+        const id = Number(l.entidad_id);
+        const dia = new Date(Date.parse(String(l.at)) - 5 * 3_600_000).toISOString().slice(0, 10);
+        if (Number.isFinite(id) && !(m.get(id)! >= dia)) m.set(id, dia);
+      }
+      setRearmados(m);
+      marcarLeido("rearmados", sede);
+    }).catch(() => { if (vivo) { setRearmados(new Map()); marcarLeido("rearmados", sede); } });
+    return () => { vivo = false; };
+  }, [panel, isAdmin, soloLaCuenta, sede, vueltaDeMontajes]);
   /** Quién recibe los avisos de montaje de la sede (la libreta de Configuración). */
   const [quienMonta, setQuienMonta] = useState<string[] | null>(null);
   useEffect(() => {
@@ -7431,7 +7492,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  había rodado el panel) y lo que el panel dice al volver. */
   const areaDelPanel = useRef<HTMLDivElement>(null);
   const origenDeLaFicha = useRef<{ el: HTMLElement | null; top: number } | null>(null);
-  const [alVolverAlPanel, setAlVolverAlPanel] = useState<{ n: number; aviso?: string; armado?: string } | undefined>(undefined);
+  const [alVolverAlPanel, setAlVolverAlPanel] = useState<{ n: number; aviso?: string; armado?: string; deshacer?: () => Promise<void> } | undefined>(undefined);
   useLayoutEffect(() => {
     const area = areaDelPanel.current;
     if (!area) return;
@@ -7449,8 +7510,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     if (!panel || !isAdmin || soloLaCuenta) return;
     let vivo = true;
     getHistorialDeLaSede(sede, { estado: "terminado" })
-      .then((h) => { if (vivo) setTerminados(h.filas); })
-      .catch(() => { if (vivo) setTerminados([]); });
+      .then((h) => { if (vivo) { setTerminados(h.filas); marcarLeido("terminados", sede); } })
+      .catch(() => { if (vivo) { setTerminados([]); marcarLeido("terminados", sede); } });
     return () => { vivo = false; };
   }, [panel, isAdmin, soloLaCuenta, sede, estadoComercial]);
   const { lineasDelPanel, entradaDelPanel } = useMemo(() => {
@@ -7459,11 +7520,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const hoyIso = hoyEnColombia();
     const espera = new Map(faltaPlanometria.filas.map((f) => [f.lease_id, f]));
     const porArmar = new Set(montaje.sinMontar.map((e) => claveDeFila(e)));
-    const corte = new Map<number, { mes: string; aviso: string }>();
+    const corte = new Map<number, { mes: string; aviso: string; desde: string; hasta: string; porcentaje: number }>();
     for (const c of cortesSinCargar.pendientes) {
       const k = `${c.lease_id}|${c.periodo_desde}`;
       if (k in cortesSinCargar.cargados || corte.has(c.lease_id)) continue;
-      corte.set(c.lease_id, { mes: nombreDelMes(c.periodo_desde), aviso: `corte:${k}` });
+      corte.set(c.lease_id, { mes: nombreDelMes(c.periodo_desde), aviso: `corte:${k}`, desde: c.periodo_desde, hasta: c.periodo_hasta, porcentaje: c.porcentaje });
     }
     const cobro = new Map(cortesSinCargar.cobros.map((c) => [c.lease_id, c]));
     const bajo = new Set(kpis.belowReference.map((e) => claveDeFila(e)));
@@ -7497,7 +7558,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           const en = rep.verificacion.en ? new Date(Date.parse(rep.verificacion.en) - 5 * 3_600_000).toISOString().slice(0, 10) : e.startDate;
           armado = { estado: "otra", montajeId: rep.id, desde: en, motivo: rep.verificacion.nota ?? null };
         } else if (rep) armado = { estado: "aprobado", montajeId: rep.id };
-        else if (!p && fase === "vigente" && porArmar.has(clave)) armado = { estado: "armar", desde: e.startDate };
+        else if (!p && fase === "vigente" && porArmar.has(clave)) {
+          // Vuelto a mandar (5 C): el atraso se cuenta desde ese día.
+          const otraVez = leaseId !== null ? rearmados.get(leaseId) : undefined;
+          armado = { estado: "armar", desde: otraVez && otraVez > e.startDate ? otraVez : e.startDate };
+        }
       }
       const f = e.fixture;
       const dePc = e.parte && esParticipacion(e.parte) ? pctDeParticipacion.get(codigoCompleto) ?? null : null;
@@ -7540,7 +7605,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     }
     return { lineasDelPanel: lineas, entradaDelPanel: entradas };
   }, [isAdmin, kpis, montaje.sinMontar, faltaPlanometria.filas, cortesSinCargar.pendientes, cortesSinCargar.cargados, cortesSinCargar.cobros,
-    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios, terminados, fichasPropias]);
+    reservasSinConfirmar.vivas, montajeDe, muebleDelEspacio, codigoDelEspacio, sede, ventasIds, pctDeParticipacion, nombresPropios, terminados, fichasPropias, rearmados]);
   /** «Te toca a ti» de ventas, con la regla del panel: la insignia y «Tus sedes». */
   const panelDeLaSede = useMemo(() => {
     if (!lineasDelPanel) return null;
@@ -9394,6 +9459,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         },
         retomada: cerrado,
         onSalirDeEdicion: volverDeLaEdicion,
+        rotuloDeSalir: edicionDesdeLaFicha.current ? "Volver a la ficha" : undefined,
         onCancelar: () => { setVueltaDeRenovar(null); closeDetail(); },
         onVolver: vueltaDeRenovar ? volverDeLaRenovacion : semilla?.edita ? volverDeLaEdicion : undefined,
         rotuloDeVolver: ROTULO_DE_VOLVER[(vueltaDeRenovar?.a ?? origenDeEdicion.current?.vuelta) ?? "indicadores"],
@@ -9416,7 +9482,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const porVentasHoy = cortesSinCargar.cobros.filter((c) => c.desde <= hoyIso && hoyIso <= c.hasta);
     return {
       sede, hoy: hoyIso, lineas,
-      cargando: !estadoComercial,
+      // Hasta que llegue todo lo que decide la columna de cada mueble.
+      cargando: !estadoComercial || !montajesLeidos || !faltaPlanometria.leido || !cortesSinCargar.leido
+        || !reservasSinConfirmar.leido || Object.values(leidoDelPanel).some((x) => x !== sede),
       sinLeer: revisionSinLeer,
       onReintentar: reintentarRevision,
       quienMonta,
@@ -9435,14 +9503,35 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       alVolver: alVolverAlPanel,
       acciones: {
         // Etapa 5 B: el nombre abre la ficha del contrato (antes, la del espacio).
-        abrirFicha: (l) => {
+        abrirFicha: (l, tab) => {
           const area = areaDelPanel.current;
           origenDeLaFicha.current = { el: document.activeElement as HTMLElement | null, top: area?.scrollTop ?? 0 };
-          if (onAbrirFicha && (l.leaseId !== null || l.reservaId !== null)) onAbrirFicha(l.leaseId !== null ? `c${l.leaseId}` : `r${l.reservaId}`);
+          if (onAbrirFicha && (l.leaseId !== null || l.reservaId !== null)) onAbrirFicha(`${l.leaseId !== null ? `c${l.leaseId}` : `r${l.reservaId}`}${tab ? `?tab=${tab}` : ""}`);
           else { const f = fixtureDe(l); if (f) revisar(f, l.cara); }
         },
-        firmar: (l) => { if (l.reservaId !== null) abrirAviso(`res:${l.reservaId}`, grupoDelAviso("reservas", l.caduca ? daysUntil(l.caduca) : null)); },
+        // Etapa 5 C: «Firmar contrato» abre el paso «Cerrar» con los muebles del
+        // apartado (ronda 15, dibujo 11); antes, Pendientes en ese aviso.
+        firmar: (l) => {
+          if (l.reservaId === null) return;
+          const area = areaDelPanel.current;
+          if (!fichaDelContrato) origenDeLaFicha.current = { el: document.activeElement as HTMLElement | null, top: area?.scrollTop ?? 0 };
+          if (onAbrirFicha) onAbrirFicha(`firmar-r${l.reservaId}`);
+          else abrirAviso(`res:${l.reservaId}`, grupoDelAviso("reservas", l.caduca ? daysUntil(l.caduca) : null));
+        },
         renovar: (l) => { const e = entradaDelPanel.get(l.clave); if (e) renovar(e); },
+        ofrecer: (l) => { const e = entradaDelPanel.get(l.clave); if (e) ofrecer(e); },
+        editar: (l) => {
+          const f = fixtureDe(l);
+          if (!f || l.leaseId === null) return;
+          edicionDesdeLaFicha.current = `c${l.leaseId}`;
+          void editarContrato(f, l.cara, l.leaseId, null, { enFicha: false });
+        },
+        recargar: () => { void refrescarComercial(); reservasSinConfirmar.recargar(); },
+        recargarCortes: (l, monto) => {
+          const c = cortesSinCargar.pendientes.find((x) => x.lease_id === l.leaseId && x.periodo_desde === l.corte?.desde);
+          if (monto !== null && c) cortesSinCargar.marcarCargado(c, monto);
+          else cortesSinCargar.recargar();
+        },
         subirDibujo: (l) => {
           if (l.leaseId === null) return;
           setPlanometriaAbierta(l.leaseId);
@@ -9451,7 +9540,6 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         },
         resolver: (l) => abrirMontaje(l.codigoCompleto, false),
         ubicar: (l) => { if (l.fixtureId) abrirEnDistribucion(l.fixtureId, l.cara); },
-        anotar: (l) => { if (l.corte) abrirAviso(l.corte.aviso, "hoy"); },
         venderUnEspacio: () => setModo("vender"),
         cargarPlanilla: () => setCargaAbierta(true),
         verLibres: () => { setMapFilter("free"); setModo("vender"); },
@@ -9470,23 +9558,45 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   function datosDeLaFicha(clave: string, lineas: LineaDelPanel[]): DatosDeLaFicha {
     const delPanel = datosDelPanel(lineas);
     const fixtureDe = (l: LineaDelPanel) => (l.fixtureId ? fixtures.find((x) => x.id === l.fixtureId) ?? null : null);
-    const volver = (aviso?: string, armado?: string) => {
-      setAlVolverAlPanel((v) => ({ n: (v?.n ?? 0) + 1, aviso, armado }));
+    const volver = (aviso?: string, armado?: string, deshacer?: () => Promise<void>) => {
+      setAlVolverAlPanel((v) => ({ n: (v?.n ?? 0) + 1, aviso, armado, deshacer }));
       onVolverAlPanel?.();
     };
     return {
       clave, sede, hoy: delPanel.hoy, lineas, quienMonta,
       cobroDe: (id) => cortesSinCargar.cobros.find((c) => c.lease_id === id) ?? null,
       acciones: {
-        volver: (aviso) => volver(aviso),
-        editar: (l) => { const f = fixtureDe(l); if (f && l.leaseId !== null) void editarContrato(f, l.cara, l.leaseId, null, { enFicha: false }); },
+        volver: (aviso, deshacer) => volver(aviso, undefined, deshacer),
+        editar: delPanel.acciones.editar,
         renovar: delPanel.acciones.renovar,
+        ofrecer: delPanel.acciones.ofrecer,
         firmar: delPanel.acciones.firmar,
-        anotar: delPanel.acciones.anotar,
         ubicar: delPanel.acciones.ubicar,
         verEnElPlano: (l) => { const f = fixtureDe(l); if (f) revisar(f, l.cara); },
         verElArmado: (l) => volver(undefined, l.clave),
-        recargar: () => { void refrescarComercial(); setVueltaDeMontajes((n) => n + 1); },
+        recargar: () => { void refrescarComercial(); reservasSinConfirmar.recargar(); setVueltaDeMontajes((n) => n + 1); },
+        recargarCortes: delPanel.acciones.recargarCortes,
+      },
+    };
+  }
+
+  /** «Firmar contrato» de un apartado (etapa 5 C, ronda 15 dibujo 11): el paso
+   *  «Cerrar» con los muebles del apartado, dentro del panel. */
+  function datosDeFirmar(clave: string, lineas: LineaDelPanel[]): DatosDeFirmar {
+    const delPanel = datosDelPanel(lineas);
+    return {
+      clave, sede, hoy: delPanel.hoy, lineas, quienMonta,
+      plano: (caras) => isoDeVender && cloneElement(isoDeVender, { selectedKeys: caras, onSelect: () => {}, rotuloDeVenta: rotulosDeVenta.ninguno }),
+      acciones: {
+        volver: (aviso) => {
+          // Sin aviso, «Atrás» vuelve a donde se vino (el panel o la ficha).
+          const st = window.history.state as { idx?: number } | null;
+          if (!aviso && st && typeof st.idx === "number" && st.idx > 0) { window.history.back(); return; }
+          setAlVolverAlPanel((v) => ({ n: (v?.n ?? 0) + 1, aviso }));
+          onVolverAlPanel?.();
+        },
+        abrirFicha: (c) => onAbrirFicha?.(c),
+        recargar: delPanel.acciones.recargar,
       },
     };
   }
@@ -9613,7 +9723,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       ) : inicio && panel && isAdmin && lineasDelPanel ? (
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }} data-area-del-panel ref={areaDelPanel}>
           <Suspense fallback={<Bajando que="el Panel de ventas" />}>
-            {fichaDelContrato && <FichaDelContrato key={fichaDelContrato} datos={datosDeLaFicha(fichaDelContrato, lineasDelPanel)} />}
+            {fichaDelContrato && (fichaDelContrato.startsWith("firmar-")
+              ? <FirmarElApartado key={fichaDelContrato} datos={datosDeFirmar(fichaDelContrato.slice(7), lineasDelPanel)} />
+              : <FichaDelContrato key={fichaDelContrato} datos={datosDeLaFicha(fichaDelContrato, lineasDelPanel)} />)}
             {/* El panel queda montado detrás de la ficha: al volver está como estaba
                 (filtros, página, «Ver todo»), con el foco donde se vino. */}
             <div hidden={!!fichaDelContrato}>

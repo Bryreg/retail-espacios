@@ -217,7 +217,7 @@
 .pv-sin-foto { flex: 1; display: grid; place-items: center; color: var(--dn-texto-2); min-height: 112px; padding: var(--dn-e-4); text-align: center; background: var(--dn-superficie-2); }
 .pv-campo { display: flex; flex-direction: column; gap: var(--dn-e-1); }
 .pv-campo > span { font-size: var(--dn-t-chico); line-height: var(--dn-l-chico); font-weight: 500; }
-.pv-campo select {
+.pv-campo select, .pv-campo input {
   height: var(--dn-boton); padding: 0 var(--dn-e-3); border-radius: var(--dn-r-control);
   border: 1px solid var(--dn-borde-control); background: var(--dn-superficie); color: var(--dn-texto); font: inherit;
 }
@@ -280,3 +280,13 @@
 /* «Hecho hoy», ronda 18: el pie con «Ver todo (N)» / «Ver menos». */
 .pv-tarjeta-pie { display: flex; align-items: center; gap: var(--dn-e-3); padding: var(--dn-e-3) var(--pv-relleno); border-top: 1px solid var(--dn-separador); flex-wrap: wrap; }
 .pv-hecho { overflow-anchor: none; }
+
+/* Etapa 5 C: el «⋯» de cada tarjeta (ronda 15, dibujo 09). La lista se abre
+   hacia la izquierda, debajo del botón, también a 390. */
+.pv-g-items .fc-menu { flex: none; }
+.pv-g-items .fc-menu-lista { right: 0; left: auto; min-width: 240px; }
+.pv-g-items > li .pv-tarjeta-acc { display: flex; align-items: center; gap: var(--dn-e-2); flex: none; margin-left: auto; }
+
+/* Etapa 5 C: «Cerrar la venta» de un apartado, dentro del panel, con los márgenes de la página. */
+.vn[data-firmar-el-apartado] { padding: 0 var(--dn-e-6, 24px) var(--dn-e-12, 48px); }
+@media (max-width: 767px) { .vn[data-firmar-el-apartado] { padding: 0 var(--dn-e-4, 16px) var(--dn-e-12, 48px); } }
