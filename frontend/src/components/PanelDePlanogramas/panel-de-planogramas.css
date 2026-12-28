@@ -36,3 +36,7 @@
   .pv[data-panel-de-planogramas] .pp-tipo { display: none; }
   .pv[data-panel-de-planogramas] .pv-tabla .pv-nombre { white-space: nowrap; }
 }
+/* «Historial»: una línea de tiempo, la versión de hoy arriba (el dibujo). */
+.pv-dialogo .pp-historial > li { position: relative; padding: var(--dn-e-2) 0 var(--dn-e-2) var(--dn-e-6); }
+.pv-dialogo .pp-historial > li::before { content: ""; position: absolute; left: 4px; top: 14px; width: 10px; height: 10px; border-radius: 999px; background: var(--dn-accion); }
+.pv-dialogo .pp-historial > li + li::after { content: ""; position: absolute; left: 8px; top: -14px; height: 28px; border-left: 2px solid var(--dn-separador); }
