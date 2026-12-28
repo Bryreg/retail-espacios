@@ -129,7 +129,7 @@ export function filasDelExcel(filas: ContratoCerrado[], esAdmin: boolean, sede =
   })];
 }
 
-async function bajarExcel(nombre: string, filas: (string | number | Date | null)[][]) {
+export async function bajarExcel(nombre: string, filas: (string | number | Date | null)[][]) {
   const XLSX = await import("xlsx");
   const hoja = XLSX.utils.aoa_to_sheet(filas, { cellDates: true, dateNF: "dd/mm/yyyy" });
   hoja["!cols"] = filas[0].map((_, i) => ({ wch: [18, 24, 18, 12, 12, 8, 22, 26, 14, 18][i] ?? 14 }));

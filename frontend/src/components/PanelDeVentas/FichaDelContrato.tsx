@@ -486,6 +486,15 @@ function Archivos({ ficha, contratos, avisar }: { ficha: FichaDeLaVenta; contrat
     }
     return L;
   }, [ficha, contratos]);
+  return <ArchivosDeEspacios espacios={espacios} avisar={avisar} />;
+}
+
+/** Los archivos de uno o más espacios (la pestaña «Archivos» de la ficha del
+ *  contrato y el bloque «Archivos» de la ficha del espacio, etapa 5 D): Bajar,
+ *  «Eliminar…» (no se deshace) y «Subir un archivo». */
+export function ArchivosDeEspacios({ espacios, avisar, vacio = "Todavía no hay archivos de estos muebles." }: {
+  espacios: { spaceId: number; nombre: string }[]; avisar: (t: string) => void; vacio?: string;
+}) {
   const [archivos, setArchivos] = useState<(SpaceFileMeta & { mueble: string })[] | null>(null);
   const [vuelta, setVuelta] = useState(0);
   const [borrar, setBorrar] = useState<(SpaceFileMeta & { mueble: string }) | null>(null);
@@ -509,9 +518,9 @@ function Archivos({ ficha, contratos, avisar }: { ficha: FichaDeLaVenta; contrat
     finally { setSubiendo(false); if (input.current) input.current.value = ""; }
   };
   return (
-    <section className="fc-bloque" data-archivos>
+    <section className="fc-bloque pd-archivos" data-archivos>
       {archivos === null ? <p className="pv-chico pv-c2" role="status">Leyendo los archivos…</p> : archivos.length === 0 ? (
-        <p className="pv-chico pv-c2">Todavía no hay archivos de estos muebles.</p>
+        <p className="pv-chico pv-c2">{vacio}</p>
       ) : (
         <ul className="fc-archivos">
           {archivos.map((a) => { const t = tipoDeArchivo(a); return (

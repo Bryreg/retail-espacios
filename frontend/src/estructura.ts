@@ -73,6 +73,35 @@ export function esPanelDePlanogramas(pathname: string, nuevo: boolean): boolean 
   return nuevo && paginaDePlanogramas(pathname) !== null;
 }
 
+/** Las páginas del panel (etapa 5 D, MAPA §3.6 a §3.8): «Cargar de una
+ *  planilla», «Datos por corregir» y el historial de contratos («Terminados y
+ *  cancelados»). Como la ficha del contrato, viven dentro del panel: «← Panel
+ *  de ventas» o Esc vuelven a él como estaba. */
+export type PaginaDelPanel = "planilla" | "corregir" | "historial";
+export const RUTA_DE_LA_PAGINA: Record<PaginaDelPanel, string> = {
+  planilla: "/ventas/panel/planilla",
+  corregir: "/ventas/panel/corregir",
+  historial: "/ventas/panel/historial",
+};
+
+/** La página del panel de esa dirección, o null. */
+export function paginaDeLaRuta(pathname: string): PaginaDelPanel | null {
+  const m = /^\/ventas\/panel\/(planilla|corregir|historial)$/i.exec(normal(pathname));
+  return m ? (m[1].toLowerCase() as PaginaDelPanel) : null;
+}
+
+/** La ficha del espacio (etapa 5 D, MAPA §2.5): una página de Vender,
+ *  `/vender/espacio/SEDE-PUN-03`. «← Vender» o Esc vuelven a Vender. */
+export const RUTA_FICHA_DEL_ESPACIO = "/vender/espacio";
+export const rutaDeLaFichaDelEspacio = (codigo: string) => `${RUTA_FICHA_DEL_ESPACIO}/${encodeURIComponent(codigo.trim().toUpperCase())}`;
+
+/** El código del espacio de la ficha de esa dirección, o null. */
+export function espacioDeLaRuta(pathname: string): string | null {
+  const m = /^\/vender\/espacio\/([^/]{1,120})$/i.exec(normal(pathname));
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]).trim().toUpperCase() || null; } catch { return null; }
+}
+
 /** ¿La dirección es «Tus sedes»? Sólo con el diseño nuevo. */
 export function esTusSedes(pathname: string, nuevo: boolean): boolean {
   const p = normal(pathname);
@@ -88,7 +117,9 @@ export function esTusSedes(pathname: string, nuevo: boolean): boolean {
  */
 export function moduloDeRutaCon(pathname: string, nuevo: boolean): Modulo | null {
   const p = normal(pathname);
-  if (p === RUTA_HOY || p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null) return nuevo ? "inicio" : null;
+  if (p === RUTA_HOY || p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null || paginaDeLaRuta(p) !== null) return nuevo ? "inicio" : null;
+  // La ficha del espacio es de Vender (la pestaña marcada es «Vender»).
+  if (espacioDeLaRuta(p) !== null) return nuevo ? "contratos" : null;
   // El Panel de planogramas (etapa 5 E): apagado no es de nadie (va al Inicio).
   if (paginaDePlanogramas(p) !== null) return nuevo ? "montajes" : null;
   return moduloDeRuta(pathname);
@@ -103,9 +134,10 @@ export function fichaDeLaRuta(pathname: string): string | null {
   return f ? `firmar-${f[1].toLowerCase()}` : null;
 }
 
-/** ¿La dirección es el Panel de ventas (o su ficha del contrato)? Sólo con el diseño nuevo. */
+/** ¿La dirección es el Panel de ventas (o su ficha del contrato, o una de sus
+ *  páginas)? Sólo con el diseño nuevo. */
 export function esPanelDeVentas(pathname: string, nuevo: boolean): boolean {
-  return nuevo && (normal(pathname) === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(pathname) !== null);
+  return nuevo && (normal(pathname) === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(pathname) !== null || paginaDeLaRuta(pathname) !== null);
 }
 
 /** La ficha del contrato que pide la dirección, sólo con el diseño nuevo. */

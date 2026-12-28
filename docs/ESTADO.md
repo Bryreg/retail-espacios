@@ -796,8 +796,10 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
 
 - **Lo que sigue** (spec › sección 7): la etapa 2 (el sistema de diseño en toda la app) y la etapa 3
   (el Vender nuevo) ya están, detrás del mismo interruptor (*El rediseño, etapa 2* y *etapa 3*), y de la
-  etapa 5 el Panel de ventas, la ficha del contrato y las acciones de las tarjetas (*El rediseño, etapa 5
-  (A)*, *(B)* y *(C)*) y el Panel de planogramas (*etapa 5 (E)*); siguen 5D y 5F (`etapa5-plan.md` › F) y, de la 5C, editar el contrato entero de
+  etapa 5 el Panel de ventas, la ficha del contrato, las acciones de las tarjetas, las páginas del panel
+  y el Panel de planogramas (*El rediseño, etapa 5 (A)*, *(B)*, *(C)*, *(D)* y *(E)*); sigue 5F
+  (`etapa5-plan.md` › F), lo que la 5D y la 5E dejaron para decidir con el dueño (*etapa 5 (D)* y
+  *etapa 5 (E)* › *Lo que no es como en el dibujo*) y, de la 5C, editar el contrato entero de
   un proveedor con varios muebles (ver *etapa 5 (C)* › *Lo que no es como en el dibujo*). Falta
   lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
   antes de programar.
@@ -2412,6 +2414,121 @@ panel en sus listas).
   páginas `planogramas/K` del dibujo (§4, fuera de la etapa 5). «Ver dónde queda» abre el 3D.
 - La guía de «Revisar el armado» tiene la proporción del mueble (una góndola de 7 m sale baja y ancha).
 
+### El rediseño, etapa 5 (D): las páginas del panel (2026-12-28)
+
+Las páginas del Panel de ventas del dibujo aprobado (rama `claude/que-esperamos-179747428832610`,
+`features/usabilidad/prototipo/`, MAPA §2.5, §3.6 a §3.8; ronda 16, dibujos 01 a 04 y la tabla de
+«Deshacer») según el plan `features/usabilidad/etapa5-plan.md` (PR 5D). **Sólo con «Probar el diseño nuevo»
+y para quien administra.** La base no cambia: se escribe en tablas que ya existían.
+
+**Dónde viven** (`estructura.ts › paginaDeLaRuta`, `espacioDeLaRuta`): `/ventas/panel/corregir`,
+`/ventas/panel/planilla` y `/ventas/panel/historial` son páginas dentro del panel, como la ficha del contrato
+(`DashboardView` las dibuja en lugar del panel, que queda montado detrás: «← Panel de ventas» o Esc vuelven a
+él como estaba, con el foco en lo que las abrió). La ficha del espacio es una página de **Vender**:
+`/vender/espacio/SEDE-PUN-03` (la pestaña marcada es «Vender»; «← Vender» o Esc van a Vender). `vender` entró a
+`RUTAS_DE_LA_APP` y `CERRADAS_EN_ROBOTS` (`scripts/sitio/rutas.mjs`). Quien monta va a `/hoy`; apagado, las
+cuatro direcciones no son de nadie y van al Inicio.
+
+**Lo que antes abría la pantalla de hoy y ahora abre la página:** la pastilla «N datos por corregir · Revisar»
+(antes Pendientes › Corregir), «Terminados y cancelados» de la tabla (antes Indicadores › Historial), «Cargar
+de una planilla» (antes el cajón) y «Ver en el plano» del «⋯» de la ficha del contrato (antes la ficha del
+espacio de hoy; de una participación, la de su cara).
+
+**«Datos por corregir»** (`DatosPorCorregir.tsx`, **genérica**: título, subtítulo con su «i», un caso por fila
+con su línea y sus botones, «Nada por corregir» y los avisos; el Panel de planogramas de la 5E la puede usar con
+sus casos. Los del Panel de ventas los arma `corregir.ts › casosDeVentas`, puro, y los resuelve
+`CorregirVentas.tsx`). Los casos son **los mismos de Pendientes › Corregir**, calculados como siempre
+(`utils/auditoriaDesfase.ts`, la importación del plano, `usePrecioSinForma`, el resumen de las participaciones,
+los montajes): la página cuenta lo mismo que la pastilla, una fila por aviso del grupo «Corregir» salvo «Bajo
+tarifa» (que es un chip). Espera a tener todo antes de dibujar («Buscando lo que no cuadra…»). Los botones:
+- **Contrato sin mueble en el plano**: «Ubicarlo en el plano» (Diseñar el plano) y «Cancelar el contrato de la
+  base» (el diálogo «Terminar contrato» de siempre: avisa, **no se deshace**).
+- **Contrato que solo vive en el plano**: «Pasarlo a la base», **sólo ese** (`POST /api/corregir/plano/{espacio}`,
+  la importación de siempre con `solo=`); **se deshace** (`…/deshacer`: el contrato sale de la base si nada se le
+  colgó —un armado, un corte, un archivo—, y vuelve a ser «sólo en el plano»). Lo que el plano no deja pasar
+  (sin proveedor o fechas, «Ocupado» a mano) dice por qué y trae «Corregirlo en el plano».
+- **¿Al mes o el total?**: «Es al mes» / «Es el total» para todos (la corrección de siempre); **se deshace**.
+- **Contrato de participación sin término**: «Ponerle su %…» (el diálogo del dibujo 02) y «Es la cara entera»
+  (`POST /api/corregir/sin-termino/{lease_id}`: le pone el término que le faltaba, con la misma revisión de
+  capacidad que un alta; el contrato no cambia y no sale ningún correo); **se deshace** (`…/deshacer`).
+- **Marcado reservado a mano**: «Apartarla de verdad» (lo de siempre: suelta la marca y abre Vender) y
+  «Liberarla» (`PATCH /spaces/{id}/status`); **se deshace** (`POST /api/corregir/estado/{id}/deshacer`).
+- **Participación sin mueble**: «Volver a venderla por partes» (Diseñar el plano) y «Terminar lo que queda…» (el
+  diálogo del dibujo 03: la baja de cada contrato vivo con `POST /api/ventas/c<id>/terminar`; avisa al proveedor,
+  **no se deshace**).
+- **Distribución con problemas** / **para revisar**: «Arreglarla en la cara» / «Revisar la cara» (Distribuir).
+- **Montaje sin reporte**: «Pedirle la foto a …» (`POST /montajes/{id}/recordar`: avisa, **no se deshace**; una
+  vez al día; sin nadie en la libreta, o si a quien monta no le llegó el armado, apagado y dice por qué).
+
+**La planilla** (`PlanillaDelPanel.tsx`, §3.6): «Elegir la planilla» → «Revisar y guardar» (Lista / Con aviso /
+No entra, con el motivo) → «Guardar N y avisar» vuelve al panel con el aviso, **sin «Deshacer»** (avisa). Lee,
+revisa y guarda con lo de siempre (`utils/planilla.ts`, `/leases/bulk/validar` y `/confirmar`).
+
+**El historial de contratos** (`HistorialDeContratos.tsx`, §3.8): `GET /spaces/historial` (el de Indicadores ›
+Historial), «Bajar en Excel», el buscador (espacio, proveedor o código, sin tildes), los chips con su número
+(Todos · Terminados · Cancelados · Reemplazados) y «Cómo terminó» con el motivo de la cancelación (sale de su
+`contrato.baja` en la bitácora). El espacio abre su ficha.
+
+**La ficha del espacio** (`FichaDelEspacio.tsx`, §2.5): el código, el tipo, su estado (Vendido / Apartado /
+Vendido en parte / Libre) y cuándo se libera; «Vender» (si está libre) o «Renovar» (si vence en 30 días) y «Ver
+en el plano» (Vender con ese espacio); el resumen; la línea de tiempo (de 17 meses atrás a 12 adelante, con la
+raya de hoy); «Contratos de este espacio» (vivos y viejos, de `GET /spaces/by-code/{code}/historial`, con «Ver la
+ficha» en los vivos) y «Archivos» (`ArchivosDeEspacios`, el mismo bloque de la pestaña «Archivos» de la ficha del
+contrato: Bajar, «Eliminar…» que no se deshace, «Subir un archivo»).
+
+**«Hecho hoy»** (`hechoHoy.ts`): «Pasaste a la base el contrato de NEV-04», «Liberaste GON-04·B», «Le pusiste el
+30 % al contrato …», «Marcaste el contrato de … como valor al mes», con «Deshacer» 10 minutos (también desde
+«Hecho hoy»); lo deshecho no lo vuelve a ofrecer. La importación de antes, toda de una vez y sin espacio, sigue
+diciendo «No se deshace».
+
+**Lo nuevo del servidor** (`routers/corregir.py`, `services/corregir.py`; todo de administración, con su título en
+la bitácora: `contrato.importacion_deshecha`, `espacio.estado_deshecho`, `participacion.termino_puesto` y
+`participacion.termino_deshecho`). La compuerta del plan: pasar a la base, ponerle su % y su «Deshacer», la del
+plan pago; deshacer el paso a la base, la de las bajas (`test_compuerta_del_plan`: 26 rutas). Ninguna manda
+correos. **Cambia para todos** (con el interruptor apagado también): el detalle de `contrato.precio_corregido`
+empieza por el código del espacio (así lo lee «Hecho hoy» de la sede), y `importar_del_plano.aplicar` acepta
+`solo=` (sin él, lo de siempre).
+
+**Con el interruptor apagado no cambia nada en la pantalla:** Pendientes › Corregir, Indicadores › Historial, el
+cajón de la planilla y la ficha del espacio de hoy siguen iguales.
+
+**Cómo se prueba.** `backend/tests/test_datos_por_corregir.py` (5: ponerle su % y la cara entera se deshacen;
+revisa la capacidad y sólo va en una participación; pasar uno a la base y deshacerlo, pasados 10 minutos no; lo
+pasado con algo colgado no se deshace; liberar y su «Deshacer»; todo es de administración, quien monta recibe 403), `probar-paneles` (los
+10 casos con su línea y sus botones, el %, las direcciones, el historial, la ficha del espacio, la planilla,
+«Hecho hoy» de 5 D) y `e2e/paginas-del-panel.e2e.ts` (A apagado; B «Datos por corregir»: la pastilla, cada caso,
+lo que se deshace y lo que no, Esc vuelve a la pastilla; C la planilla; D el historial y la ficha del espacio, y
+«Ver en el plano» de la ficha del contrato; E a 390). Los casos que la API ya no deja crear (sólo en el plano, sin
+término, reservado a mano, cargados antes sin forma) el recorrido los siembra directo en la base del servidor de
+la prueba (la busca por el plano de su sede en `E2E_TMP`, o `BD_DE_CAPTURA`).
+
+#### Lo que no es como en el dibujo
+
+Para decidir con el dueño (no se resolvió distinto: el botón queda apagado y dice por qué):
+- **«Ya estaba armada»** (Montaje sin reporte) **no está**: el servidor no acepta un armado sin foto («la foto es
+  la prueba del armado», regla de `routers/mounts.py`), y el dibujo la marca armada sin foto. Queda «Pedirle la
+  foto a …».
+- **«Dejarla libre»** (Ocupado sin contrato) **no está**: lo «Ocupado» a mano vive sólo en el JSON viejo del plano,
+  que ya no guarda nada comercial; su «Deshacer» tendría que volver a escribirlo ahí (regla dura «Una sola
+  verdad»). Se va solo al guardar ese plano (como decía Pendientes). «Registrar su contrato» sí está. Hoy el caso
+  casi no sale: el mapa ya no trae lo «Ocupado» a mano (sale como «Contrato que solo vive en el plano», «No se
+  puede pasar»).
+- **«Sigue bien así»** (Distribución para revisar) **no está**: confirmar de nuevo la distribución es la de
+  Distribuir (puede mandar el armado a quien monta) y su «Deshacer» pediría guardar la firma de antes del mueble.
+  Queda «Revisar la cara».
+
+Otras diferencias:
+- **Los muebles se nombran por su código** («GON-02·B·PC3», «NEV-04»), como en 5 A a 5 C (U2).
+- **«Ver en 3D»** de la ficha del espacio no está (el 3D completo, C-6, no es de la etapa 5), y el resumen trae
+  «Código» en lugar de «Dónde» (el mueble no guarda en qué pasillo está).
+- **«Volver a venderla por partes»** y **«Ubicarlo en el plano»** abren Diseñar el plano, no el mueble ya elegido.
+- **«Pedirle la foto»** no saca el caso de la lista (sale cuando llega la foto): el botón queda apagado con «Ya se
+  la pediste hoy».
+- **El caso «El plano no coincide con la tienda»** (C-8) no sale: llega con los avisos de quien monta (ronda 17).
+- **«Datos por corregir» del Panel de planogramas** (ronda 16, dibujos 05 y 06) es de la 5E.
+- **«Bajar en Excel»** del historial avisa «Se descargó historial-ejemplo.xlsx con N contratos.» (el de
+  Indicadores, con sus columnas).
+
 ### El rediseño, etapa 5 (C): las acciones de las tarjetas (2026-12-25)
 
 Lo que hacen las tarjetas del Panel de ventas y la ficha del contrato, según el dibujo aprobado (rama
@@ -2743,9 +2860,8 @@ el contratado de «Tus sedes» y «Te toca a ti» = la insignia).
 - **Lo que el panel todavía no hace lo hace la pantalla de hoy**: «Renovar», el Vender de hoy con la
   renovación; «Ubicarla en la cara», Distribuir (vuelve a Indicadores); «Subir el dibujo», la carga de la
   planometría en Pendientes. (Desde la etapa 5 C, «Firmar contrato», «Anotar las ventas» y «Resolver» hacen
-  lo del dibujo.) «Datos por
-  corregir» es Pendientes › Corregir (la página es 5D) y «Terminados y cancelados», Indicadores ›
-  Historial (5D).
+  lo del dibujo.) ~~«Datos por corregir» es Pendientes › Corregir (la página es 5D) y «Terminados y
+  cancelados», Indicadores › Historial (5D)~~: desde la etapa 5 D son las páginas del panel.
 - **«Deshacer» sólo en Aprobar y Subir la foto tú** (lo que el panel hace sin avisar). Desde la etapa 5 C
   también en darle días, soltar o cancelar un apartado y anotar las ventas.
 - **«Hecho hoy» dice el título de la bitácora** («Contrato creado: PUN-08 · …») salvo en lo del armado
