@@ -25,3 +25,14 @@
 @media (max-width: 767px) {
   .pv[data-panel-de-planogramas] .pv-tarjeta-cab .pv-globo { left: auto; right: 0; transform: none; max-width: min(300px, 80vw); }
 }
+/* Quien monta se nombra por su correo: que no se corte. */
+.pv[data-panel-de-planogramas] .pv-lado-a-lado figcaption { overflow-wrap: anywhere; }
+.pv[data-panel-de-planogramas] .pv-g-items .crece { overflow-wrap: anywhere; }
+.pv .pp-titulo:focus { outline: none; }
+.pv .pp-volver { text-decoration: none; }
+.pv[data-panel-de-planogramas] .pp-tipo { font-weight: 400; }
+/* En el celular la tabla rueda por dentro, como en el dibujo; el nombre va solo. */
+@media (max-width: 767px) {
+  .pv[data-panel-de-planogramas] .pp-tipo { display: none; }
+  .pv[data-panel-de-planogramas] .pv-tabla .pv-nombre { white-space: nowrap; }
+}

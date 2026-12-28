@@ -21,15 +21,39 @@
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { deflateSync } from "node:zlib";
 import {
   URL_ERP, cabecera, conSesion, entrar, fundar, libretaDeLaSede, plano, sedeUnica, sesionDeCuenta, sesionEnElNavegador, slugUnico,
   type Mueble, type Sesion,
 } from "./sembrar";
 
 const CAPTURAS = process.env.CAPTURAS || "";
-/** Un dibujo esquemático de la cara armada (una imagen de verdad, que el navegador decodifique). */
-const FOTO = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAKUlEQVR4nGNgGAWjYBSMglEwCgYBYGRgYGD4z0AdwERdAxgYGBgYGBgAANr7AQ4l5S5qAAAAAElFTkSuQmCC", "base64");
+/** Un dibujo esquemático de la cara armada (un PNG de verdad, con sus franjas de
+ *  colores y sus entrepaños): nada que parezca la foto de una tienda. */
+function pngDeArmado(): Buffer {
+  const W = 240, H = 160;
+  const crc = (b: Buffer) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; };
+  const trozo = (tipo: string, datos: Buffer) => {
+    const t = Buffer.concat([Buffer.from(tipo, "ascii"), datos]);
+    const l = Buffer.alloc(4); l.writeUInt32BE(datos.length);
+    const c = Buffer.alloc(4); c.writeUInt32BE(crc(t));
+    return Buffer.concat([l, t, c]);
+  };
+  const colores = [[109, 40, 217], [8, 145, 178], [134, 25, 143]];
+  const filas: Buffer[] = [];
+  for (let y = 0; y < H; y++) {
+    const f = Buffer.alloc(1 + W * 3);
+    for (let x = 0; x < W; x++) {
+      const estante = y % 40 >= 36 || y < 4 || y >= H - 4 || x < 4 || x >= W - 4;
+      const [r, g, b] = estante ? [55, 65, 81] : colores[Math.min(2, Math.floor((x / W) * 3))].map((v) => (Math.floor(x / 12) % 2 ? Math.min(255, v + 50) : v));
+      f.set([r, g, b], 1 + x * 3);
+    }
+    filas.push(f);
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), trozo("IHDR", ihdr), trozo("IDAT", deflateSync(Buffer.concat(filas))), trozo("IEND", Buffer.alloc(0))]);
+}
+const FOTO = pngDeArmado();
 
 const sinPendientesDelDia = (page: Page) =>
   page.addInitScript(() => localStorage.setItem("recabra-pendientes-del-dia", new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date())));
@@ -117,6 +141,26 @@ async function sembrar(api: APIRequestContext, sede: string, conLibreta = true, 
   return { admin, hoy, isl, g9a, g9b, nev2, avisar, publicar };
 }
 
+/** NEV-05: su planograma se publica y después el mueble sale del plano (la cara «ya no lleva planograma»). */
+async function unaCaraQueYaNoEsta(api: APIRequestContext, admin: Sesion, sede: string) {
+  const conNev5 = [...sala(sede), { ...sala(sede)[3], id: `f-${sede}-NEV-05`, code: "NEV-05", cx: 30 }];
+  await plano(api, admin, sede, conNev5);
+  const h = { headers: cabecera(admin) };
+  const d = await api.post("/api/planogramas/destinos", { ...h, data: { sede, nombre: "Lácteos (ejemplo)", tipo: "categoria", color: "d1" } });
+  expect(d.status(), await d.text()).toBe(201);
+  const did = (await d.json()).id;
+  const base = { sede, fixture_id: `f-${sede}-NEV-05`, cara: "A" };
+  const v = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  let r = await api.put("/api/planogramas/borrador", { ...h, data: { ...base, version: 0, piezas: [{ destino_id: did, pb: 100, vertices: v }] } });
+  const pb = (await r.json()).revision.dibujado[String(did)];
+  r = await api.put("/api/planogramas/borrador", { ...h, data: { ...base, version: 1, piezas: [{ destino_id: did, pb, vertices: v }] } });
+  expect(r.status(), await r.text()).toBe(200);
+  const { hoy } = await (await api.get("/api/planogramas/supervision", { ...h, params: { sede } })).json();
+  r = await api.post("/api/planogramas/publicar", { ...h, data: { ...base, version: 2, rige_desde: hoy } });
+  expect(r.status(), await r.text()).toBe(200);
+  await plano(api, admin, sede, sala(sede));
+}
+
 function loSembradoFueAyer(sede: string) {
   const bd = process.env.BD_DE_CAPTURA;
   if (!bd) return;
@@ -127,6 +171,9 @@ c = sqlite3.connect(sys.argv[1]); s = sys.argv[2] + "-"
 for i, at, e, d in c.execute("select id, at, entidad_id, detalle from audit_log").fetchall():
     if s in (e or "") + " " + (d or ""):
         c.execute("update audit_log set at = ? where id = ?", (str(datetime.fromisoformat(at) - timedelta(days=1)), i))
+# El borrador de la mural lleva días (el dibujo: «Abrir el borrador»).
+for i, b in c.execute("select id, borrador_en from planogramas where sede = ? and borrador_en is not null", (sys.argv[2],)).fetchall():
+    c.execute("update planogramas set borrador_en = ? where id = ?", (str(datetime.fromisoformat(b) - timedelta(days=4)), i))
 c.commit()
 `, bd, sede]);
 }
@@ -197,7 +244,9 @@ test("B: las columnas, la tabla, «Revisar el armado» y lo que hace cada botón
   await expect(tu.nth(0).locator('[data-accion="revisar-foto"]')).toHaveText("Revisar la foto");
   await expect(tu.nth(1)).toContainText("GON-10");
   await expect(tu.nth(1)).toContainText("Publicarlo con una fecha");
-  await expect(tu.nth(1).locator('[data-accion="publicar"]')).toHaveText("Publicarlo");
+  // Con las capturas, el borrador lleva 4 días: «Abrir el borrador», como el dibujo.
+  if (process.env.BD_DE_CAPTURA) await expect(tu.nth(1).locator('[data-accion="abrir-borrador"]')).toHaveText("Abrir el borrador");
+  else await expect(tu.nth(1).locator('[data-accion="publicar"]')).toHaveText("Publicarlo");
   for (const c of ["GON-11·A", "GON-11·B", "NEV-03"]) {
     await expect(tarjeta(page, c)).toContainText("Todavía no tiene planograma");
     await expect(tarjeta(page, c).locator('[data-accion="crear"]')).toHaveText("Crear");
@@ -249,6 +298,7 @@ test("B: las columnas, la tabla, «Revisar el armado» y lo que hace cada botón
   await expect(hecho.locator('[data-hecho="planograma.revision"]').first().locator("[data-deshacer]")).toHaveCount(0);
 
   // «Hay que corregir»: le llega la guía de nuevo a quien monta; no se deshace (ronda 16, dibujo 16).
+  if (CAPTURAS) await expect(page.locator(".pv-aviso")).toHaveCount(0, { timeout: 20_000 }); // un aviso a la vez, como el dibujo
   await armado.locator("[data-motivo-de-corregir]").selectOption("Productos fuera de lugar");
   await armado.locator("[data-hay-que-corregir]").click();
   await expect(ultimoAviso(page)).toContainText("Le pediste a marta@supermercado.ejemplo que corrija el armado.");
@@ -314,22 +364,7 @@ test("C: «Datos por corregir» sin el ERP: la cara que ya no está, «Retirar e
   test.setTimeout(180_000);
   const sede = CAPTURAS ? "EJEMPLO" : sedeUnica("PPC");
   const admin = await entrar(request, "admin");
-  await plano(request, admin, sede, sala(sede));
-  // NEV-05: su planograma se publica y después el mueble sale del plano.
-  const conNev5 = [...sala(sede), { ...sala(sede)[3], id: `f-${sede}-NEV-05`, code: "NEV-05", cx: 30 }];
-  await plano(request, admin, sede, conNev5);
-  const h = { headers: conSesion(admin) };
-  const d = await request.post("/api/planogramas/destinos", { ...h, data: { sede, nombre: "Lácteos (ejemplo)", tipo: "categoria", color: "d1" } });
-  const did = (await d.json()).id;
-  const base = { sede, fixture_id: `f-${sede}-NEV-05`, cara: "A" };
-  let r = await request.put("/api/planogramas/borrador", { ...h, data: { ...base, version: 0, piezas: [{ destino_id: did, pb: 100, vertices: [[0, 0], [1, 0], [1, 1], [0, 1]] }] } });
-  const pb = (await r.json()).revision.dibujado[String(did)];
-  r = await request.put("/api/planogramas/borrador", { ...h, data: { ...base, version: 1, piezas: [{ destino_id: did, pb, vertices: [[0, 0], [1, 0], [1, 1], [0, 1]] }] } });
-  expect(r.status(), await r.text()).toBe(200);
-  const { hoy } = await (await request.get("/api/planogramas/supervision", { ...h, params: { sede } })).json();
-  r = await request.post("/api/planogramas/publicar", { ...h, data: { ...base, version: 2, rige_desde: hoy } });
-  expect(r.status(), await r.text()).toBe(200);
-  await plano(request, admin, sede, sala(sede));
+  await unaCaraQueYaNoEsta(request, admin, sede);
 
   await abrirElPanel(page, admin, sede);
   const pastilla = page.locator('[data-pastilla="corregir"]');
@@ -370,6 +405,7 @@ test("D: quien monta va a Montajes; a 390 el panel no se desborda y el diálogo 
   test.setTimeout(180_000);
   const sede = CAPTURAS ? "EJEMPLO" : sedeUnica("PPD");
   const s = await sembrar(request, sede);
+  loSembradoFueAyer(sede);
   const worker = await entrar(request, "worker");
   await sesionEnElNavegador(page, worker, sede);
   await sinPendientesDelDia(page);
@@ -413,8 +449,9 @@ test("E: con el ERP conectado, «Producto que el ERP ya no trae»: «Quitarlo de
   const page = await contexto.newPage();
   const api = contexto.request;
   const slug = slugUnico("ppe");
-  const sede = "TIENDA";
-  const duenia = await fundar(api, slug, `Mercado ${slug}`, `ana@${slug}.example`);
+  const sede = CAPTURAS ? "EJEMPLO" : "TIENDA";
+  const duenia = await fundar(api, slug, CAPTURAS ? "Mercado Ejemplo (ejemplo)" : `Mercado ${slug}`, `ana@${slug}.example`);
+  if (CAPTURAS) await unaCaraQueYaNoEsta(api, duenia, sede);
   await plano(api, duenia, sede, sala(sede));
   const h = { headers: cabecera(duenia) };
   // La llave del ERP y el producto que manda; después lo da de baja.
@@ -446,12 +483,13 @@ test("E: con el ERP conectado, «Producto que el ERP ya no trae»: «Quitarlo de
   await expect(caso).toContainText("Producto que el ERP ya no trae");
   await expect(caso).toContainText("«Té frío 500 ml (ejemplo)», en GON-09·A: el ERP dejó de mandarlo hoy.");
   await expect(pagina.locator("[data-sin-erp]")).toHaveCount(0);
+  await capturar(page, "app-1440-r16-05-datos-por-corregir-con-el-erp", false);
   await caso.locator("[data-quitarlo]").click();
   await expect(page.locator(".pv-aviso").last()).toContainText("Quitaste «Té frío 500 ml (ejemplo)» del borrador de GON-09·A.");
   await page.locator(".pv-aviso").last().getByRole("button", { name: "Deshacer" }).click();
   await expect(page.locator(".pv-aviso").last()).toContainText("Listo: se deshizo.");
   await caso.locator("[data-dejarlo]").click();
-  await expect(pagina).toContainText("Nada por corregir");
+  await expect(caso).toHaveCount(0);
   await page.locator(".pv-aviso").filter({ hasText: "Dejaste" }).getByRole("button", { name: "Deshacer" }).click();
   await expect(caso).toBeVisible();
   await contexto.close();

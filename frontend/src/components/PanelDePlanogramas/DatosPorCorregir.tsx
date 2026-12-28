@@ -54,9 +54,10 @@ export default function DatosPorCorregir({ sede, onVolver, onCambio }: { sede: s
       .catch((e) => { if (vivo) setError(describeError(e, "No se pudo leer lo que hay que corregir.")); });
     return () => { vivo = false; };
   }, [sede, vuelta]);
-  const volverRef = useRef<HTMLButtonElement>(null);
+  const tituloRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    volverRef.current?.focus();
+    // Al entrar, el foco en el título de la página (el lector lo dice; nada se marca).
+    tituloRef.current?.focus();
     const k = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || document.querySelector("[role=dialog]")) return;
       e.preventDefault();
@@ -106,12 +107,12 @@ export default function DatosPorCorregir({ sede, onVolver, onCambio }: { sede: s
   const casos = d?.casos ?? [];
   return (
     <div className="pv" data-datos-por-corregir="planogramas">
-      <button ref={volverRef} type="button" className="pv-enlace pp-volver" onClick={onVolver} data-volver-al-panel>
+      <button type="button" className="pv-enlace pp-volver" onClick={onVolver} data-volver-al-panel>
         <ArrowLeft {...IC} /> Panel de planogramas
       </button>
       <header className="pv-cab">
         <div className="pv-cab-txt">
-          <h1>Datos por corregir</h1>
+          <h1 ref={tituloRef} tabIndex={-1} className="pp-titulo">Datos por corregir</h1>
           <p className="pv-chico pv-c2">
             {d ? `${casos.length ? plural(casos.length, "caso", "casos") : "Ningún caso"} en ${sede}` : "Buscando…"}{" "}
             <Def titulo="Datos por corregir">Son datos que no cuadran entre la base, el plano y lo cargado antes. No son una cara del panel: no cuentan en sus columnas. Lo que le avisa a alguien por correo no se deshace.</Def>

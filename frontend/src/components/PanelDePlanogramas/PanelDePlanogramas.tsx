@@ -385,7 +385,7 @@ function ElPanel({ sede, datos, error, onRecargar }: {
                     {[...filas.con, ...filas.sin].map((t) => (
                       <tr key={t.cara.codigo_cara} data-fila-cara={t.cara.codigo_cara}>
                         <td>
-                          <button type="button" className="pv-nombre pv-semi" onClick={() => abrirLaCara(t.cara)}>{t.cara.nombre}{t.cara.tipo ? <span className="pv-c2" style={{ fontWeight: 400 }}> · {t.cara.tipo}</span> : null}</button>
+                          <button type="button" className="pv-nombre pv-semi" onClick={() => abrirLaCara(t.cara)}>{t.cara.nombre}{t.cara.tipo ? <span className="pv-c2 pp-tipo"> · {t.cara.tipo}</span> : null}</button>
                           <div className="pv-cod">{codigoDeLaFila(t.cara)}</div>
                         </td>
                         <td className={`pv-chico${t.cara.etapa === "sin" ? " pv-c2" : ""}`}>{productosDeLaFila(t.cara)}</td>
