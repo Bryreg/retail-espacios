@@ -55,6 +55,24 @@ export const rutaDeLaFicha = (clave: string) => {
 
 const normal = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 
+/** El Panel de planogramas (etapa 5 E, MAPA §5.1): para quien administra, con
+ *  el diseño nuevo, la primera vista de la pestaña «Panel de planogramas». Es
+ *  el módulo «montajes»: Montajes (`/montajes`) sigue siendo la otra vista. */
+export const RUTA_PANEL_DE_PLANOGRAMAS = "/planogramas/panel";
+/** Sus «Datos por corregir» (MAPA §5.2; ronda 16, dibujos 05 y 06). */
+export const RUTA_CORREGIR_PLANOGRAMAS = "/planogramas/panel/corregir";
+
+/** Qué página del Panel de planogramas pide la dirección, o null. */
+export function paginaDePlanogramas(pathname: string): "panel" | "corregir" | null {
+  const p = normal(pathname).toLowerCase();
+  return p === RUTA_PANEL_DE_PLANOGRAMAS ? "panel" : p === RUTA_CORREGIR_PLANOGRAMAS ? "corregir" : null;
+}
+
+/** ¿La dirección es el Panel de planogramas (o sus «Datos por corregir»)? Sólo con el diseño nuevo. */
+export function esPanelDePlanogramas(pathname: string, nuevo: boolean): boolean {
+  return nuevo && paginaDePlanogramas(pathname) !== null;
+}
+
 /** Las páginas del panel (etapa 5 D, MAPA §3.6 a §3.8): «Cargar de una
  *  planilla», «Datos por corregir» y el historial de contratos («Terminados y
  *  cancelados»). Como la ficha del contrato, viven dentro del panel: «← Panel
@@ -102,6 +120,8 @@ export function moduloDeRutaCon(pathname: string, nuevo: boolean): Modulo | null
   if (p === RUTA_HOY || p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null || paginaDeLaRuta(p) !== null) return nuevo ? "inicio" : null;
   // La ficha del espacio es de Vender (la pestaña marcada es «Vender»).
   if (espacioDeLaRuta(p) !== null) return nuevo ? "contratos" : null;
+  // El Panel de planogramas (etapa 5 E): apagado no es de nadie (va al Inicio).
+  if (paginaDePlanogramas(p) !== null) return nuevo ? "montajes" : null;
   return moduloDeRuta(pathname);
 }
 
@@ -192,6 +212,15 @@ export function vistasDe(p: Pestana | null, esAdmin: boolean): readonly { modulo
     return [
       { modulo: "inicio", texto: "Panel", para: "Cómo van tus ventas: lo que te toca, lo que espera a otros, los contratos y el valor contratado", ruta: RUTA_PANEL_DE_VENTAS },
       ...(VISTAS_DE["panel-ventas"] ?? []).filter((v) => v.modulo !== "inicio"),
+    ];
+  }
+  // El Panel de planogramas (etapa 5 E): para quien administra, «Panel |
+  // Montajes». Montajes es la lista de hoy (nada de lo que hace queda sin
+  // camino); quien monta sigue sólo con Montajes.
+  if (p === "panel-planogramas" && esAdmin) {
+    return [
+      { modulo: "montajes", texto: "Panel", para: "Cómo van tus planogramas: lo que te toca, lo que espera a otros y el armado de cada cara", ruta: RUTA_PANEL_DE_PLANOGRAMAS },
+      { modulo: "montajes", texto: "Montajes", para: "La lista de montajes de hoy: contratos y planogramas, con sus fotos", ruta: RUTA_DE.montajes },
     ];
   }
   return VISTAS_DE[p];

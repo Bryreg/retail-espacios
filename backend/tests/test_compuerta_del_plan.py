@@ -302,6 +302,8 @@ def test_las_rutas_del_encargo_llevan_compuerta(client):
         ("POST", "/api/participaciones/{participacion_id}/cancelar"),
         ("POST", "/api/planogramas/retirar"),                            # retirar un planograma (2026-11-28)
         ("POST", "/api/ventas/{clave}/terminar"),                        # terminar desde la ficha (etapa 5 B)
+        ("POST", "/api/planogramas/panel/corregir/retirar"),            # Datos por corregir (etapa 5 E)
+        ("POST", "/api/planogramas/panel/corregir/retirar/deshacer"),   # y su «Deshacer»
     }
     for ruta in sorted(bajas):
         assert con.get(ruta) == {exige_plan_para_dar_de_baja}, ruta
@@ -333,8 +335,9 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
     # días más» y su «Deshacer» (la del plan pago) y «Soltarlo ya» (la de las
     # bajas), de los apartados del Panel de ventas. Etapa 5 D, «Datos por
     # corregir»: «Pasarlo a la base» y «Ponerle su %» con su «Deshacer» (la del
-    # plan pago) y el «Deshacer» de pasarlo a la base (la de las bajas).
-    assert len(rutas) == 26, rutas
+    # plan pago) y el «Deshacer» de pasarlo a la base (la de las bajas). Etapa 5 E:
+    # «Retirar el planograma» de una cara que ya no está y su «Deshacer» (la de las bajas).
+    assert len(rutas) == 28, rutas
 
     for metodo, path in rutas:
         r = gratis.request(metodo, _url(path), headers=duena)
@@ -455,6 +458,21 @@ SIN_COMPUERTA_PLANOGRAMAS = {
     # que poder retirarlo.
     ("POST", "/api/planogramas/retirar"):
         "retirar es dar de baja: lleva la compuerta de las bajas, no la de guardar",
+    # Etapa 5 E, el Panel de planogramas: lo que no guarda un planograma nuevo.
+    ("POST", "/api/planogramas/panel/recordar"):
+        "manda otra vez la guía de una versión ya publicada: lo que había sigue corriendo",
+    ("POST", "/api/planogramas/panel/rearmar"):
+        "revisa el montaje de una versión ya publicada y manda su guía: lo que había sigue corriendo",
+    ("POST", "/api/planogramas/panel/deshacer-revision"):
+        "deshace una revisión del montaje de una versión ya publicada",
+    ("POST", "/api/planogramas/panel/corregir/dejar"):
+        "sólo anota en la bitácora que el producto se deja: no guarda nada del planograma",
+    ("POST", "/api/planogramas/panel/corregir/dejar/deshacer"):
+        "sólo anota en la bitácora: no guarda nada del planograma",
+    ("POST", "/api/planogramas/panel/corregir/retirar"):
+        "retirar es dar de baja: lleva la compuerta de las bajas, no la de guardar",
+    ("POST", "/api/planogramas/panel/corregir/retirar/deshacer"):
+        "deshace un retiro de hace 10 minutos: lleva la compuerta de las bajas, como retirar",
 }
 
 #: Las que el dueño nombró como «guardar un planograma», una por una.
@@ -464,6 +482,9 @@ GUARDAN_PLANOGRAMAS = {
     ("POST", "/api/planogramas/destinos"),
     ("PATCH", "/api/planogramas/destinos/{destino_id}"),
     ("PUT", "/api/planogramas/ajustes"),
+    # Etapa 5 E: «Quitarlo del borrador» (y su «Deshacer») guarda el borrador.
+    ("POST", "/api/planogramas/panel/corregir/quitar"),
+    ("POST", "/api/planogramas/panel/corregir/quitar/deshacer"),
 }
 
 

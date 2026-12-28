@@ -136,6 +136,17 @@ ACCIONES.update({
     "montaje.subido": "Foto del armado subida por administración",
     "montaje.subida_deshecha": "Foto del armado subida por administración, deshecha",
     "montaje.verificacion_deshecha": "Verificación de montaje deshecha",
+    # Rediseño, etapa 5 (E): el Panel de planogramas. «Recordarle» y «Volver a
+    # mandarlo a armar» avisan y no se deshacen; lo demás se deshace 10 minutos.
+    "planograma.recordado": "Guía recordada a quien monta",
+    "planograma.rearmado": "Guía mandada otra vez a quien monta (no se pudo armar)",
+    "planograma.revision_deshecha": "Revisión de montaje de planograma, deshecha",
+    "planograma.producto_quitado": "Producto que el ERP ya no trae, quitado del borrador",
+    "planograma.producto_quitado_deshecho": "Producto quitado del borrador, deshecho",
+    "planograma.producto_dejado": "Producto que el ERP ya no trae, dejado en el planograma",
+    "planograma.producto_dejado_deshecho": "Producto dejado en el planograma, deshecho",
+    "planograma.retirado_sin_cara": "Planograma de una cara que ya no está, retirado",
+    "planograma.retiro_deshecho": "Planograma retirado, deshecho",
     # Rediseño, etapa 5 (B): la ficha del contrato. Las dos avisan por correo:
     # no se deshacen. Cada contrato terminado anota además su `contrato.baja`.
     "venta.terminada": "Contratos de una venta terminados",

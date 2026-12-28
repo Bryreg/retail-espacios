@@ -17,6 +17,7 @@ const PlanesYPrecio = lazy(() => import("./PlanesYPrecio"));
 const FloorPlan2D = lazy(() => import("../components/FloorPlan2D/FloorPlan2D"));
 const DashboardView = lazy(() => import("./DashboardView"));
 const MountView = lazy(() => import("./MountView"));
+const PanelDePlanogramas = lazy(() => import("../components/PanelDePlanogramas/PanelDePlanogramas"));
 import type { ModoComercial } from "./DashboardView";
 import type { ReactNode } from "react";
 import { LimiteDeError } from "../components/ErrorDeApp";
@@ -24,7 +25,7 @@ import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";
 // El diseño nuevo (etapa 1 del rediseño), detrás de «Probar el diseño nuevo»
 // del menú de la cuenta (`estructura.ts`). Apagado no se dibuja nada de esto.
 import { useDisenoNuevo } from "../store/disenoNuevo";
-import { RUTA_DE_LA_PAGINA, RUTA_HOY, RUTA_PANEL_DE_VENTAS, espacioDeLaRuta, esPanelDeVentas, esTusSedes, fichaDeLaRuta, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, paginaDeLaRuta, pestanaDe, rutaDeCon, rutaDeLaFicha, rutaDeLaFichaDelEspacio } from "../estructura";
+import { RUTA_DE_LA_PAGINA, RUTA_HOY, RUTA_PANEL_DE_VENTAS, espacioDeLaRuta, esPanelDeVentas, esTusSedes, paginaDePlanogramas, fichaDeLaRuta, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, paginaDeLaRuta, pestanaDe, rutaDeCon, rutaDeLaFicha, rutaDeLaFichaDelEspacio } from "../estructura";
 import BarraDeLaSede from "../components/Estructura/BarraDeLaSede";
 import type { Entrar } from "../components/Estructura/TusSedes";
 const TusSedes = lazy(() => import("../components/Estructura/TusSedes"));
@@ -1952,7 +1953,13 @@ export default function Dashboard() {
     const p = location.pathname.replace(/\/+$/, "") || "/";
     if (nuevo && isAdmin && p === RUTA_HOY) navigate(RUTA_PANEL_DE_VENTAS + location.search, { replace: true });
     else if (nuevo && !isAdmin && (p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null || paginaDeLaRuta(p) !== null || espacioDeLaRuta(p) !== null)) navigate(RUTA_HOY, { replace: true });
+    // El Panel de planogramas es de quien administra: quien monta sigue en Montajes.
+    else if (nuevo && !isAdmin && paginaDePlanogramas(p) !== null) navigate(RUTA_DE.montajes, { replace: true });
   }, [nuevo, isAdmin, location.pathname, location.search, navigate]);
+  /** El Panel de planogramas (etapa 5 E): con el diseño nuevo y para quien
+   *  administra, `/planogramas/panel` (y sus «Datos por corregir»). Es el
+   *  módulo «montajes»: Montajes sigue en `/montajes`, la otra vista. */
+  const panelDePlanogramas = nuevo && isAdmin ? paginaDePlanogramas(location.pathname) : null;
   // El enlace del correo de montaje abre Montajes, sobre ese espacio.
   useEffect(() => {
     if (mountCode) navigate(RUTA_DE.montajes, { replace: true });
@@ -2357,6 +2364,10 @@ export default function Dashboard() {
                 setSeccionConfig("suscripcion");
                 useArmazon.getState().abrirAjustes("cuenta");
               }} />
+            ) : efectivo === "montajes" && panelDePlanogramas ? (
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }} data-area-del-panel>
+                <PanelDePlanogramas sede={sede} pagina={panelDePlanogramas} />
+              </div>
             ) : efectivo === "montajes" ? (
               <MountView initialCode={mountCode} onDone={() => ir("indicadores")} resaltar={montajeResaltado}
                 onAbrirPendientes={isAdmin ? (d) => resolverDesdeMontaje(d) : undefined} />

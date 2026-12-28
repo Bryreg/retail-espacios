@@ -84,6 +84,9 @@ export interface CuentaDeSede {
    *  ventas cuenta lo mismo que la columna del panel —muebles, no avisos— y
    *  dice sus tres primeros. Sin él (quien monta), la cuenta de Pendientes. */
   panel?: PanelDeLaSede | null;
+  /** Con el Panel de planogramas (etapa 5 E, quien administra): «Te toca a ti»
+   *  de planogramas cuenta caras, como la columna del panel. */
+  panelDePlanogramas?: PanelDeLaSede | null;
 }
 
 /** Lo que el Panel de ventas de una sede le cuenta a «Tus sedes» y a la insignia. */
@@ -111,20 +114,26 @@ export function esDePlanogramas(a: Pick<Aviso, "seccion">): boolean {
 }
 
 /** «Te toca a ti» de una sede: cuántos en ventas y cuántos en planogramas, y
- *  los tres primeros. La suma es la insignia de Pendientes de esa sede. */
-export function teTocaATi(avisos: readonly AvisoDeLaSede[], panel?: PanelDeLaSede | null): {
+ *  los tres primeros. La suma es la insignia de Pendientes de esa sede. Con
+ *  los paneles (etapa 5 A y 5 E, quien administra), cada parte cuenta lo de la
+ *  columna de su panel: muebles en ventas, caras en planogramas. */
+export function teTocaATi(avisos: readonly AvisoDeLaSede[], panel?: PanelDeLaSede | null, panelDePlanogramas?: PanelDeLaSede | null): {
   ventas: number; planogramas: number; total: number; primeros: AvisoDeLaSede[];
   /** Con el Panel de ventas: sus primeros de «Te toca a ti» (van antes que los de planogramas). */
-  delPanel: PanelDeLaSede["primeros"];
+  delPanel: (PanelDeLaSede["primeros"][number] & { en?: "planogramas" })[];
 } {
-  const planogramas = avisos.filter(esDePlanogramas).length;
-  if (!panel) return { ventas: avisos.length - planogramas, planogramas, total: avisos.length, primeros: avisos.slice(0, 3), delPanel: [] };
-  // Las columnas del panel cuentan muebles; planogramas sigue con sus avisos
-  // hasta que tenga su panel (etapa 5 E).
-  const delPanel = panel.primeros.slice(0, 3);
+  const avisosDePlanogramas = avisos.filter(esDePlanogramas);
+  if (!panel) return { ventas: avisos.length - avisosDePlanogramas.length, planogramas: avisosDePlanogramas.length, total: avisos.length, primeros: avisos.slice(0, 3), delPanel: [] };
+  const delPanel: (PanelDeLaSede["primeros"][number] & { en?: "planogramas" })[] = panel.primeros.slice(0, 3);
+  if (panelDePlanogramas) {
+    // Etapa 5 E: planogramas cuenta las caras de su columna.
+    delPanel.push(...panelDePlanogramas.primeros.slice(0, 3 - delPanel.length).map((x) => ({ ...x, en: "planogramas" as const })));
+    return { ventas: panel.n, planogramas: panelDePlanogramas.n, total: panel.n + panelDePlanogramas.n, primeros: [], delPanel };
+  }
+  // Sin la cuenta del panel de planogramas todavía, sus avisos de Pendientes.
   return {
-    ventas: panel.n, planogramas, total: panel.n + planogramas,
-    primeros: avisos.filter(esDePlanogramas).slice(0, 3 - delPanel.length), delPanel,
+    ventas: panel.n, planogramas: avisosDePlanogramas.length, total: panel.n + avisosDePlanogramas.length,
+    primeros: avisosDePlanogramas.slice(0, 3 - delPanel.length), delPanel,
   };
 }
 

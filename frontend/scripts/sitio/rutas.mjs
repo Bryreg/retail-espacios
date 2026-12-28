@@ -22,6 +22,9 @@ export const RUTAS_DE_LA_APP = [
   // El Panel de ventas (etapa 5 A del rediseño, `/ventas/panel`): con el diseño
   // nuevo y para quien administra. Apagado lleva al Inicio.
   "ventas",
+  // El Panel de planogramas (etapa 5 E, `/planogramas/panel`): con el diseño
+  // nuevo y para quien administra. Apagado lleva al Inicio.
+  "planogramas",
   // La ficha del espacio (etapa 5 D, `/vender/espacio/SEDE-PUN-03`): una página
   // de Vender con el diseño nuevo y para quien administra. Apagado lleva al Inicio.
   "vender",
@@ -51,6 +54,7 @@ export const CERRADAS_EN_ROBOTS = [
   "/indicadores",
   "/hoy",
   "/ventas",
+  "/planogramas",
   "/vender",
   "/montajes",
   "/plano",

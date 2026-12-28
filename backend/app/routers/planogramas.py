@@ -470,9 +470,12 @@ def revisar_montaje(
             encolar_correo(background_tasks, db, send_mail_to_bg, correos, asunto, html)
             rev.guia_reenviada = 1
             reenvio = "enviada"
-    detalle = (f"Versión {v.numero}: coincide" + (" (la vio en la tienda)" if rev.en_la_tienda else "")
+    # Etapa 5 E: el detalle empieza por el código completo de la cara, así lo
+    # lee «Hecho hoy» de la sede (como el de `cobro.corte` en la 5 C).
+    codigo = servicio.resolver(db, sede, _pl.fixture_id, _pl.cara).codigo
+    detalle = (f"{codigo} · Versión {v.numero}: coincide" + (" (la vio en la tienda)" if rev.en_la_tienda else "")
                if rev.resultado == "coincide" else
-               f"Versión {v.numero}: no coincide" + (" · guía reenviada" if rev.guia_reenviada else ""))
+               f"{codigo} · Versión {v.numero}: no coincide" + (" · guía reenviada" if rev.guia_reenviada else ""))
     anotar(db, request, rol, "planograma.revision", entidad="planograma", entidad_id=nombre, detalle=detalle)
     db.commit()
     return {"revision": supervision.revision_out(rev), "reenvio": reenvio,

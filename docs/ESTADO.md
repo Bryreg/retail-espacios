@@ -796,9 +796,10 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
 
 - **Lo que sigue** (spec › sección 7): la etapa 2 (el sistema de diseño en toda la app) y la etapa 3
   (el Vender nuevo) ya están, detrás del mismo interruptor (*El rediseño, etapa 2* y *etapa 3*), y de la
-  etapa 5 el Panel de ventas, la ficha del contrato, las acciones de las tarjetas y las páginas del panel
-  (*El rediseño, etapa 5 (A)*, *(B)*, *(C)* y *(D)*); siguen 5E y 5F (`etapa5-plan.md` › F), lo que la 5D
-  dejó para decidir con el dueño (*etapa 5 (D)* › *Lo que no es como en el dibujo*) y, de la 5C, editar el contrato entero de
+  etapa 5 el Panel de ventas, la ficha del contrato, las acciones de las tarjetas, las páginas del panel
+  y el Panel de planogramas (*El rediseño, etapa 5 (A)*, *(B)*, *(C)*, *(D)* y *(E)*); sigue 5F
+  (`etapa5-plan.md` › F), lo que la 5D y la 5E dejaron para decidir con el dueño (*etapa 5 (D)* y
+  *etapa 5 (E)* › *Lo que no es como en el dibujo*) y, de la 5C, editar el contrato entero de
   un proveedor con varios muebles (ver *etapa 5 (C)* › *Lo que no es como en el dibujo*). Falta
   lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
   antes de programar.
@@ -2304,6 +2305,114 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El rediseño, etapa 5 (E): el Panel de planogramas (2026-12-28)
+
+El Panel de planogramas del dibujo aprobado (rama `claude/que-esperamos-179747428832610`,
+`features/usabilidad/prototipo/`, MAPA §5.1 y §5.2; ronda 16, dibujos 05, 06, 07, 08 y 16; ronda 18) según
+el plan `features/usabilidad/etapa5-plan.md` (PR 5E). **Sólo con «Probar el diseño nuevo» y para quien
+administra.** La base no cambia: lee y escribe en tablas que ya existían, y lo que el dibujo guarda aparte
+(«Dejarlo») queda en la bitácora.
+
+**Dónde vive.** `/planogramas/panel` y `/planogramas/panel/corregir` (`estructura.ts ›
+RUTA_PANEL_DE_PLANOGRAMAS`, `paginaDePlanogramas`; «planogramas» en `RUTAS_DE_LA_APP` y
+`CERRADAS_EN_ROBOTS`). Es el módulo «montajes»: la pestaña «Panel de planogramas» lleva al panel y tiene
+las vistas **Panel | Montajes** (Montajes, `/montajes`, la lista de hoy, sigue igual). `Dashboard.tsx`
+dibuja `components/PanelDePlanogramas/PanelDePlanogramas.tsx` en su propia área que rueda
+(`data-area-del-panel`). Quien monta va a `/montajes`; apagado, la dirección no es de nadie y va al Inicio.
+
+**Qué caras llevan planograma** (`services/panel_de_planogramas.py › caras_del_panel`): la app no tiene la
+marca «lleva planograma» del dibujo, así que llevan planograma **las caras de los muebles que no se venden**
+(lo que Plano › Caras muestra primero) **y cualquier cara que ya tenga uno** (borrador, o una versión que
+rige o va a regir), aunque se venda. Su etapa es la del dibujo: `revisar` (llegó la foto), `nosepudo`,
+`borrador`, `corregir`, `armar`, `publicado` (todavía no rige), `bien` y `sin` (sin planograma). Lo tuyo
+manda.
+
+**Qué hay** (`planogramas.ts`, pura; la prueba es `probar-panel-de-planogramas`):
+- La frase «En EJEMPLO, 8 caras llevan planograma: 5 te tocan a ti, 2 esperan a otros y 1 va bien.» con
+  «Exportar CSV» (Cara, Código, Versión, Etapa, Productos), y la pastilla «N datos por corregir · Revisar».
+- **El tablero** (cada cara en UNA columna). Te toca a ti, todas: «Revisar la foto», «Resolver» (no se
+  pudo), «Abrir el borrador» (3 días o más) o «Publicarlo» / «Agregar productos», «Crear». Esperando a otros
+  (hasta 4, «Ver en la lista»): «Lo arma …», «… lo corrige y manda otra foto» (con «Recordarle a …»),
+  «Empieza a regir el …». Todo bien (hasta 3): «Armado igual a la guía». **Un armado o una corrección de 14
+  días o más** pasa a «Te toca a ti» («Lleva N días sin armar», «Recordarle»; recordado hoy, «· le recordaste
+  hoy» y «Ver el armado»), como en ventas.
+- El «⋯»: «Abrir el planograma», «Ver el armado», «Historial» (las versiones, en un diálogo), «Resolver»; sin
+  planograma, «Crear el planograma» y «Ver dónde queda» (el 3D). Abrir, crear y los botones del borrador abren
+  la herramienta de hoy (`PlanificarCara`); al cerrarla el panel se relee.
+- **La tabla «Planogramas»**: Cara, Productos, Desde y Qué pasa, buscador (cara o producto), orden por
+  columna, «Quitar el filtro», «N caras»; las que no tienen planograma, al final.
+- **«Revisar el armado»**: la guía numerada (`CaraDeLaGuia`, la de la hoja) al lado de la foto, con «Si hay
+  que corregir, el motivo», **«Armado bien»** (la revisión de siempre; se deshace 10 minutos) y **«Hay que
+  corregir»** (revisión «no coincide» con el motivo y la guía otra vez a quien monta: **no se deshace**,
+  ronda 16, dibujo 16); «No se pudo armar» trae **«Volver a mandarlo a armar»** (no se deshace); por armar o
+  por corregir, la alerta (roja con 14 días o más); los chips «También:». Sin nadie en la libreta, «Hay que
+  corregir», «Recordarle» y «Volver a mandarlo» quedan apagados y una línea lleva a «Elegir quién los recibe».
+- **«Hecho hoy»** (ronda 18): el mismo bloque de ventas, de a 5 con «Ver todo», **sólo con lo de
+  planogramas** (`hechoHoy.ts › lineasDeHechoHoy(…, "planogramas")`); el de ventas ya no muestra lo de
+  planogramas.
+- **«Datos por corregir»** (§5.2, `DatosPorCorregir.tsx`): «Producto que el ERP ya no trae» (un producto de
+  un borrador o de una versión que rige, cuyo código del ERP llegó dado de baja; **sólo con el ERP
+  conectado**: la integración encendida y Siesa conectado o una llave viva), con «Quitarlo del borrador»
+  (si no había borrador, lo arma con lo que rige y sin él) y «Dejarlo»; y «Planograma de una cara que ya no
+  lleva planograma» con «Retirar el planograma». Las tres se deshacen 10 minutos (el aviso y «Hecho hoy»).
+  Sin el ERP, la línea «Sin el ERP conectado no se revisa…» con «Conectar el ERP» (Configuración › Cuenta).
+  «← Panel de planogramas» o Esc vuelven.
+
+**La cuenta única:** la insignia de la pestaña y «Tus sedes» cuentan **las caras de «Te toca a ti»**, no los
+avisos de Pendientes (`cuenta.ts › useCuentaDelPanelDePlanogramas`, en la copia que cuenta de
+`DashboardView`; `resumenDeSede.ts › teTocaATi(avisos, panel, panelDePlanogramas)`). Los primeros de
+planogramas van a «Tus sedes» con «En planogramas: …» y llevan al panel. El panel avisa cuando cambia algo y
+la cuenta se relee.
+
+**Lo nuevo del servidor** (`routers/panel_de_planogramas.py`, `services/panel_de_planogramas.py`; todo de
+administración, con su título en la bitácora y el código completo de la cara en `entidad_id` y al principio
+del detalle): `GET /api/planogramas/panel?sede=` y `GET …/panel/corregir?sede=` (sin plata);
+`POST …/panel/recordar` (la guía otra vez, sólo a quien monta, sin precios, una vez al día por cara;
+`planograma.recordado`), `POST …/panel/rearmar` (queda «no coincide» con el motivo de quien monta y la guía
+otra vez; `planograma.rearmado`), `POST …/panel/deshacer-revision` (`planograma.revision_deshecha`), y
+`POST …/panel/corregir/quitar`, `…/dejar` y `…/retirar` con su `…/deshacer` (`planograma.producto_quitado`,
+`…_dejado`, `planograma.retirado_sin_cara` y los `…_deshecho`). Compuerta: «Quitarlo del borrador» y su
+deshacer, la del plan pago de planogramas; retirar y su deshacer, la de las bajas; lo demás no guarda un
+planograma (`test_compuerta_del_plan`). La sede de ejemplo no manda correos. **Cambia para todos** (con el
+interruptor apagado también): el detalle de `planograma.revision` empieza por el código completo de la cara
+(así lo lee «Hecho hoy» de la sede, como `cobro.corte` en la 5 C).
+
+**Con el interruptor apagado no cambia nada en la pantalla:** `/planogramas/panel` va al Inicio, Montajes,
+Pendientes y Planogramas siguen iguales.
+
+**Cómo se prueba.** `backend/tests/test_panel_de_planogramas.py` (8: qué caras llevan y su etapa; «Armado
+bien» se deshace y «Hay que corregir» no; pasados 10 minutos, no; «Recordarle» sin precios, una vez al día y
+409 sin libreta; «Volver a mandarlo a armar»; el producto del ERP con quitar, dejar y deshacer, sólo con el
+ERP; la cara que ya no está, retirar y deshacer; todo es de administración), `npm run
+probar:panel-de-planogramas` (11) y `e2e/panel-de-planogramas.e2e.ts` (A apagado; B columnas, insignia,
+tabla, revisar, deshacer, corregir, recordar, «⋯», resolver, crear, «Panel | Montajes»; C datos por corregir
+sin el ERP; D quien monta y 390; E con el ERP, contra el quinto servidor). Con `CAPTURAS` y `BD_DE_CAPTURA`,
+las capturas con la sede «EJEMPLO». Se ajustó `test_compuerta_del_plan` (24 rutas con compuerta, y las del
+panel en sus listas).
+
+#### Lo que no es como en el dibujo
+
+- **«Lleva planograma» es «no se vende» (o ya tiene uno):** la app no tiene esa marca en Diseñar el plano.
+  Una sede con muchos muebles que no se venden verá muchas «Crear» en «Te toca a ti». **Para decidir con el
+  dueño.**
+- **«Planograma de una cara que ya no lleva planograma»** es, en la app, un planograma que rige en una cara
+  que ya no está (el mueble se borró, perdió su cara B o su tipo ya no tiene una cara): «NEV-05: se borró en
+  Diseñar el plano y su planograma sigue publicado.» En vez de «Volver a marcarla», «Arreglarla en Diseñar el
+  plano» (y nada si el mueble se borró: no se puede volver a poner el mismo). **Para decidir con el dueño.**
+- **Las caras se nombran por su código** («GON-09·B», con el tipo al lado) y quien monta por su correo, como
+  en ventas (U2).
+- **No salen** «Sugerencias de reparto» ni «Sugerir el reparto» del «⋯» (ronda 17, fuera de la etapa 5), ni
+  «y N más» (sin sugerencias no hay un segundo aviso por cara).
+- **«Armado bien» sin foto:** si quien monta avisó sin foto, el servidor pide haberla visto en la tienda
+  (regla de siempre) y lo dice; eso se marca en Montajes («Lo vi en la tienda»).
+- **«Volver a mandarlo a armar»** deja la cara en «… lo corrige y manda otra foto» (es una revisión «no
+  coincide» con la nota «Vuelve a armarla…»): la app no tiene otra forma de volver a «por armar» sin cambiar la
+  base.
+- **La barra conserva «Panel | Montajes»**, como «Panel | Indicadores» en ventas.
+- «Abrir», «Crear», «Publicarlo» y «Agregar productos» abren la herramienta de planogramas de hoy, no las
+  páginas `planogramas/K` del dibujo (§4, fuera de la etapa 5). «Ver dónde queda» abre el 3D.
+- La guía de «Revisar el armado» tiene la proporción del mueble (una góndola de 7 m sale baja y ancha).
 
 ### El rediseño, etapa 5 (D): las páginas del panel (2026-12-28)
 

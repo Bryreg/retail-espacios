@@ -38,6 +38,9 @@ const AVISA_O_BORRA = new Set([
   "venta.terminada", "venta.reenviada",
   // Etapa 5 C: «Volver a mandarlo a armar» le escribe a quien monta.
   "montaje.rearmado",
+  // Etapa 5 E (planogramas): «Recordarle» y «Volver a mandarlo a armar» le
+  // mandan la guía a quien monta.
+  "planograma.recordado", "planograma.rearmado",
 ]);
 
 /** Una venta firmada (o apartada): no trae «Deshacer» ni la frase. */
@@ -57,9 +60,19 @@ const CON_DESHACER = new Set([
   // Etapa 5 D, «Datos por corregir»: pasarlo a la base, dejarla libre o
   // liberarla, «¿al mes o el total?», ponerle su % (o la cara entera).
   "contrato.importado", "espacio.estado", "contrato.precio_corregido", "participacion.termino_puesto",
+  // Etapa 5 E: «Armado bien» (la revisión que dice «coincide») y lo de «Datos por corregir».
+  "planograma.revision", "planograma.producto_quitado", "planograma.producto_dejado", "planograma.retirado_sin_cara",
 ]);
 /** Lo que deshace otra cosa: no trae nada. */
-const DESHACE = new Set(["reserva_espacio.deshecha", "cobro.corte_deshecho", "espacio.estado_deshecho", "participacion.termino_deshecho"]);
+const DESHACE = new Set([
+  "reserva_espacio.deshecha", "cobro.corte_deshecho", "espacio.estado_deshecho", "participacion.termino_deshecho",
+  "planograma.producto_quitado_deshecho", "planograma.producto_dejado_deshecho", "planograma.retiro_deshecho",
+]);
+
+/** Lo de cada panel (etapa 5 E): el de planogramas muestra lo de sus planogramas,
+ *  sus guías y sus destinos; el de ventas, lo demás. */
+export type DeQuePanel = "ventas" | "planogramas";
+export const esDePlanogramas = (accion: string) => accion.startsWith("planograma.") || accion.startsWith("guia.") || accion.startsWith("destino.");
 
 export type EstadoDeLoHecho = "deshacer" | "no-se-deshace" | "ya-no" | "nada";
 
@@ -73,7 +86,8 @@ export function estadoDeLoHecho(l: LineaDeLaBitacora, ahora: number): EstadoDeLo
   if (l.accion === "contrato.importado" && l.entidad !== "espacio") return "no-se-deshace";
   if (l.accion === "contrato.precio_corregido" && /Deshecho:/.test(l.detalle ?? "")) return "nada";
   if (l.accion === "montaje.verificado" && !aprobo(l)) return "no-se-deshace";
-  if (l.accion === "planograma.revision" && /corregir/i.test(l.detalle ?? "")) return "no-se-deshace";
+  // «Hay que corregir» le manda la guía de nuevo a quien monta: no se deshace.
+  if (l.accion === "planograma.revision" && /no coincide|corregir/i.test(l.detalle ?? "")) return "no-se-deshace";
   const minutos = (ahora - Date.parse(l.at)) / 60_000;
   if (minutos > MINUTOS_PARA_DESHACER) return "ya-no";
   return l.tuyo && CON_DESHACER.has(l.accion) ? "deshacer" : "nada";
@@ -87,16 +101,27 @@ export function yaDeshechas(ls: readonly LineaDeLaBitacora[]): Set<number> {
     // Etapa 5 C: lo último que se le hizo a ese apartado, o ese corte.
     "reserva_espacio.deshecha": ["reserva_espacio.prorrogada", "reserva_espacio.soltada", "reserva_espacio.baja"],
     "cobro.corte_deshecho": ["cobro.corte"],
+    // Etapa 5 E: «Armado bien» y lo de «Datos por corregir».
+    "planograma.revision_deshecha": ["planograma.revision"],
+    "planograma.producto_quitado_deshecho": ["planograma.producto_quitado"],
+    "planograma.producto_dejado_deshecho": ["planograma.producto_dejado"],
+    "planograma.retiro_deshecho": ["planograma.retirado_sin_cara"],
     // Etapa 5 D.
     "contrato.importacion_deshecha": ["contrato.importado"], "espacio.estado_deshecho": ["espacio.estado"],
     "participacion.termino_deshecho": ["participacion.termino_puesto"],
   };
   const periodo = (l: LineaDeLaBitacora) => /\d{4}-\d{2}-\d{2}→/.exec(l.detalle ?? "")?.[0] ?? "";
+  // Lo de planogramas se reconoce por el detalle: la cara (su código completo)
+  // y, si es un producto, su código del ERP. (La revisión de siempre anota la
+  // cara con otro nombre en `entidad_id`.)
+  const de_ = (l: LineaDeLaBitacora) => (l.accion.startsWith("planograma.")
+    ? sinElCorreo(l.detalle).split(" · ").slice(0, l.accion.includes("producto") ? 2 : 1).join(" · ").toUpperCase()
+    : l.entidad_id);
   const fuera = new Set<number>();
   for (const d of ls) {
     const de = d.accion === "contrato.precio_corregido" && /Deshecho:/.test(d.detalle ?? "") ? ["contrato.precio_corregido"] : DE[d.accion];
     if (!de) continue;
-    const antes = ls.filter((l) => de.includes(l.accion) && l.entidad_id === d.entidad_id && l.at <= d.at && !fuera.has(l.id) && l.id !== d.id
+    const antes = ls.filter((l) => de.includes(l.accion) && de_(l) === de_(d) && l.at <= d.at && !fuera.has(l.id) && l.id !== d.id
       && !/Deshecho:/.test(l.detalle ?? "")
       && (d.accion !== "cobro.corte_deshecho" || periodo(l) === periodo(d)))
       .sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id)[0];
@@ -115,6 +140,8 @@ const codigoCorto = (c: string | null | undefined) => (c ?? "").replace(/^[^-]+-
 
 /** El primer pedazo del texto: el espacio. */
 const espacioDe = (l: LineaDeLaBitacora) => sinElCorreo(l.texto ?? l.detalle).split(" · ")[0];
+/** Un pedazo del detalle («cara · código del ERP · producto · …»). */
+const parteDe = (l: LineaDeLaBitacora, i: number) => sinElCorreo(l.detalle).split(" · ")[i] ?? "";
 
 /** Lo que se lee: con lo tuyo, «Aprobaste la foto de PUN-08»; con lo de otra
  *  persona, empieza por su nombre («Andrés aprobó…»). Lo demás, su título y su
@@ -177,6 +204,22 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
       return de(`Deshiciste las ventas de ${f ? mesDe(f[0]) : "un mes"} de ${e}`, `deshizo las ventas de ${f ? mesDe(f[0]) : "un mes"} de ${e}`);
     }
     case "montaje.rearmado": return de(`Le volviste a mandar a quien monta el armado de ${e}`, `le volvió a mandar a quien monta el armado de ${e}`);
+    // Etapa 5 E: el Panel de planogramas.
+    case "planograma.revision":
+      if (/no coincide/.test(l.detalle ?? "")) {
+        const llego = /guía reenviada/.test(l.detalle ?? "") ? ": le llegó la guía de nuevo" : "";
+        return de(`Le pediste a quien monta corregir ${e}${llego}`, `le pidió a quien monta corregir ${e}${llego}`);
+      }
+      return de(`Marcaste bien armado el planograma de ${e}`, `marcó bien armado el planograma de ${e}`);
+    case "planograma.revision_deshecha": return de(`Deshiciste «Armado bien» de ${e}`, `deshizo «Armado bien» de ${e}`);
+    case "planograma.recordado": return de(`Le recordaste a quien monta la guía de ${e}`, `le recordó a quien monta la guía de ${e}`);
+    case "planograma.rearmado": return de(`Le volviste a mandar a quien monta la guía de ${e}`, `le volvió a mandar a quien monta la guía de ${e}`);
+    case "planograma.producto_quitado": return de(`Quitaste «${parteDe(l, 2)}» del borrador de ${e}`, `quitó «${parteDe(l, 2)}» del borrador de ${e}`);
+    case "planograma.producto_quitado_deshecho": return de(`Volviste a poner «${parteDe(l, 2)}» en el borrador de ${e}`, `volvió a poner «${parteDe(l, 2)}» en el borrador de ${e}`);
+    case "planograma.producto_dejado": return de(`Dejaste «${parteDe(l, 2)}» en el planograma de ${e}`, `dejó «${parteDe(l, 2)}» en el planograma de ${e}`);
+    case "planograma.producto_dejado_deshecho": return de(`Deshiciste «Dejarlo» de «${parteDe(l, 2)}» en ${e}`, `deshizo «Dejarlo» de «${parteDe(l, 2)}» en ${e}`);
+    case "planograma.retirado_sin_cara": return de(`Retiraste el planograma de ${e}: ya no rige`, `retiró el planograma de ${e}: ya no rige`);
+    case "planograma.retiro_deshecho": return de(`Deshiciste el retiro del planograma de ${e}`, `deshizo el retiro del planograma de ${e}`);
     case "venta.reenviada": {
       const [esp, prov] = sinElCorreo(l.texto ?? l.detalle).split(" · ");
       return de(`Reenviaste el contrato de ${esp} a ${prov ?? "su proveedor"}`, `reenvió el contrato de ${esp} a ${prov ?? "su proveedor"}`);
@@ -238,9 +281,12 @@ export function cuandoYQuien(l: LineaDeLaBitacora): string {
   return `${l.tuyo ? "Tú · " : ""}${horaDe(l.at)}`;
 }
 
-/** Las líneas de «Hecho hoy»: sin ingresos ni descargas, la más nueva arriba. */
-export function lineasDeHechoHoy<T extends LineaDeLaBitacora>(ls: readonly T[]): T[] {
-  return sinLasBajasDeUnaVenta(ls).filter((l) => !NO_VA(l.accion)).sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
+/** Las líneas de «Hecho hoy» de un panel: sin ingresos ni descargas, la más
+ *  nueva arriba. Cada panel muestra lo suyo (etapa 5 E): el de planogramas, lo
+ *  de sus planogramas; el de ventas, lo demás. */
+export function lineasDeHechoHoy<T extends LineaDeLaBitacora>(ls: readonly T[], panel: DeQuePanel = "ventas"): T[] {
+  return sinLasBajasDeUnaVenta(ls).filter((l) => !NO_VA(l.accion) && esDePlanogramas(l.accion) === (panel === "planogramas"))
+    .sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
 }
 
 /** El inicio del día de hoy en Colombia, como instante ISO (para `desde`). */

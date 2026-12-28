@@ -1,0 +1,46 @@
+/* =========================================================================
+   El Panel de planogramas (etapa 5 E del rediseño; MAPA §5.1 y §5.2). Usa las
+   piezas del Panel de ventas (`../PanelDeVentas/panel-de-ventas.css`, `pv-…`):
+   acá sólo lo suyo. Sin ámbar, oro ni ocre.
+   ========================================================================= */
+
+/* La guía numerada, dentro de su recuadro de «Revisar el armado». */
+.pv .pp-guia { padding: var(--dn-e-3); background: var(--dn-superficie); min-height: 112px; display: grid; place-items: center; }
+.pv .pp-guia svg { display: block; width: 100%; height: auto; max-height: 160px; }
+.pv .pv-lado-a-lado figure[data-la-foto] img { height: 136px; }
+
+/* «Datos por corregir»: una fila por caso, con sus botones a la derecha. */
+.pv .pp-volver { display: inline-flex; align-items: center; gap: var(--dn-e-2); margin-bottom: var(--dn-e-3); color: var(--dn-texto-2); }
+.pv .pp-casos > li + li { border-top: 1px solid var(--dn-separador); }
+.pv .pp-caso { display: flex; align-items: center; gap: var(--dn-e-4); padding: var(--dn-e-3) var(--dn-e-4); }
+.pv .pp-caso-tit { font-size: var(--dn-t-cuerpo); line-height: var(--dn-l-cuerpo); font-weight: 600; }
+.pv .pp-caso-acc { flex: 0 0 auto; }
+.pv .pp-sin-erp { margin-top: var(--dn-e-3); }
+.pv .pp-historial > li { padding: var(--dn-e-2) 0; }
+@media (max-width: 767px) {
+  .pv .pp-caso { flex-direction: column; align-items: stretch; }
+  .pv .pp-caso-acc { flex-wrap: wrap; }
+}
+/* A 390 la «i» del tablero queda contra el borde: su globo se abre hacia la izquierda. */
+@media (max-width: 767px) {
+  .pv[data-panel-de-planogramas] .pv-tarjeta-cab .pv-globo { left: auto; right: 0; transform: none; max-width: min(300px, 80vw); }
+}
+/* Quien monta se nombra por su correo: que no se corte. */
+.pv[data-panel-de-planogramas] .pv-lado-a-lado figcaption { overflow-wrap: anywhere; }
+.pv[data-panel-de-planogramas] .pv-g-items > li .crece { min-width: 0; flex: 1 1 0; }
+/* El correo largo de quien monta va en una línea, cortado con «…»; el correo entero queda en el title. */
+.pv[data-panel-de-planogramas] .pv-g-items .crece > .pv-c2 { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv[data-panel-de-planogramas] .pv-g-items .pv-tarjeta-acc { min-width: 0; flex: 0 1 auto; }
+.pv[data-panel-de-planogramas] .pv-g-items .pv-tarjeta-acc > .pv-btn { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.pv .pp-titulo:focus { outline: none; }
+.pv .pp-volver { text-decoration: none; }
+.pv[data-panel-de-planogramas] .pp-tipo { font-weight: 400; }
+/* En el celular la tabla rueda por dentro, como en el dibujo; el nombre va solo. */
+@media (max-width: 767px) {
+  .pv[data-panel-de-planogramas] .pp-tipo { display: none; }
+  .pv[data-panel-de-planogramas] .pv-tabla .pv-nombre { white-space: nowrap; }
+}
+/* «Historial»: una línea de tiempo, la versión de hoy arriba (el dibujo). */
+.pv-dialogo .pp-historial > li { position: relative; padding: var(--dn-e-2) 0 var(--dn-e-2) var(--dn-e-6); }
+.pv-dialogo .pp-historial > li::before { content: ""; position: absolute; left: 4px; top: 14px; width: 10px; height: 10px; border-radius: 999px; background: var(--dn-accion); }
+.pv-dialogo .pp-historial > li + li::after { content: ""; position: absolute; left: 8px; top: -14px; height: 28px; border-left: 2px solid var(--dn-separador); }
