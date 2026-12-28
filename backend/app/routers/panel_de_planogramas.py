@@ -63,6 +63,14 @@ class PlanogramaIn(_Estricto):
     planograma_id: StrictInt = Field(ge=1)
 
 
+class DeshacerIn(_Estricto):
+    """El «Deshacer» se pide con lo que dice la línea de «Hecho hoy»: el código
+    completo de la cara y, si es de un producto, su código del ERP."""
+    sede: str = Field(min_length=1, max_length=120)
+    codigo_cara: str = Field(min_length=1, max_length=200)
+    codigo_externo: str | None = Field(default=None, max_length=200)
+
+
 def _quien_monta(db: Session, sede: str) -> list[str]:
     """La libreta de la sede: quién recibe los avisos de montaje (sus correos)."""
     from app.services.contacts import clean_recipients, get_contacts
@@ -232,6 +240,27 @@ def _el_producto(db: Session, e: ProductoIn):
     return cara, d
 
 
+def _del_codigo(db: Session, e: DeshacerIn):
+    """El planograma de ese código de cara (y, con el código del ERP, el
+    destino que lo nombra en ese planograma)."""
+    from app.models.planogramas import Destino, PiezaDePlanograma, Planograma
+    from app.services.layout_lookup import normalizar
+
+    s = normalizar(e.sede)
+    pl = (db.query(Planograma).filter(Planograma.sede == s, Planograma.codigo == normalizar(e.codigo_cara))
+          .order_by(Planograma.id.desc()).first())
+    if pl is None:
+        raise _error(404, "sin_planograma", "Ese planograma ya no está.")
+    if e.codigo_externo is None:
+        return pl, None
+    usados = {d for (d,) in db.query(PiezaDePlanograma.destino_id).filter(PiezaDePlanograma.planograma_id == pl.id).all()}
+    candidatos = db.query(Destino).filter(Destino.codigo_externo == e.codigo_externo.strip()).all()
+    d = next((x for x in candidatos if x.id in usados), None) or next((x for x in candidatos if x.sede == s), None)
+    if d is None:
+        raise _error(404, "sin_destino", "Ese producto ya no está.")
+    return pl, d
+
+
 def _ultima(db: Session, accion: str, cara_codigo: str, codigo_externo: str):
     """La última línea de esa acción para esa cara y ese producto."""
     from app.models.models import AuditEntry
@@ -268,13 +297,15 @@ def quitar_del_borrador(
 
 @router.post("/corregir/quitar/deshacer", dependencies=[Depends(exige_plan_pago_para_planogramas)])
 def deshacer_quitar(
-    cuerpo: ProductoIn,
+    cuerpo: DeshacerIn,
     request: Request,
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    cara, d = _el_producto(db, cuerpo)
-    linea = _ultima(db, "planograma.producto_quitado", cara.codigo, d.codigo_externo or "-")
+    pl, d = _del_codigo(db, cuerpo)
+    if d is None:
+        raise _error(422, "sin_producto", "Falta el producto.")
+    linea = _ultima(db, "planograma.producto_quitado", pl.codigo, d.codigo_externo or "-")
     if linea is None or not servicio._reciente(linea.at):
         raise _error(409, "tarde", f"Pasaron más de {servicio.MINUTOS_PARA_DESHACER} minutos: ya no se puede deshacer.")
     partes = [p.strip() for p in (linea.detalle or "").split(" · ")]
@@ -286,7 +317,7 @@ def deshacer_quitar(
                 pb = round(float(p[:-1].strip().replace(",", ".")) * 100)
             except ValueError:
                 pb = 0
-    servicio.deshacer_quitar(db, cuerpo.sede, cuerpo.fixture_id, cuerpo.cara, d.id, nuevo, pb, actor_de(request, rol))
+    cara = servicio.deshacer_quitar(db, pl.sede, pl.fixture_id, pl.cara, d.id, nuevo, pb, actor_de(request, rol))
     anotar(db, request, rol, "planograma.producto_quitado_deshecho", entidad="planograma", entidad_id=cara.codigo,
            detalle=f"{cara.codigo} · {d.codigo_externo or '-'} · {d.nombre}")
     db.commit()
@@ -313,19 +344,22 @@ def dejarlo(
 
 @router.post("/corregir/dejar/deshacer")
 def deshacer_dejarlo(
-    cuerpo: ProductoIn,
+    cuerpo: DeshacerIn,
     request: Request,
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    cara, d = _el_producto(db, cuerpo)
-    linea = _ultima(db, "planograma.producto_dejado", cara.codigo, d.codigo_externo or "-")
+    pl, d = _del_codigo(db, cuerpo)
+    if d is None:
+        raise _error(422, "sin_producto", "Falta el producto.")
+    codigo = (pl.codigo or "").upper()
+    linea = _ultima(db, "planograma.producto_dejado", codigo, d.codigo_externo or "-")
     if linea is None or not servicio._reciente(linea.at):
         raise _error(409, "tarde", f"Pasaron más de {servicio.MINUTOS_PARA_DESHACER} minutos: ya no se puede deshacer.")
-    if servicio._dejados(db).get((cara.codigo.upper(), d.codigo_externo or "-"), 0) <= 0:
+    if servicio._dejados(db).get((codigo, d.codigo_externo or "-"), 0) <= 0:
         raise _error(409, "ya_cambio", "Ese caso ya volvió a la lista.")
-    anotar(db, request, rol, "planograma.producto_dejado_deshecho", entidad="planograma", entidad_id=cara.codigo,
-           detalle=f"{cara.codigo} · {d.codigo_externo} · {d.nombre}")
+    anotar(db, request, rol, "planograma.producto_dejado_deshecho", entidad="planograma", entidad_id=codigo,
+           detalle=f"{codigo} · {d.codigo_externo} · {d.nombre}")
     db.commit()
     return {"ok": True}
 
@@ -351,12 +385,13 @@ def retirar_el_planograma(
 
 @router.post("/corregir/retirar/deshacer", dependencies=[Depends(exige_plan_para_dar_de_baja)])
 def deshacer_el_retiro(
-    cuerpo: PlanogramaIn,
+    cuerpo: DeshacerIn,
     request: Request,
     rol: str = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    pl, numeros = servicio.deshacer_el_retiro(db, cuerpo.planograma_id, cuerpo.sede, actor_de(request, rol))
+    pl, _d = _del_codigo(db, DeshacerIn(sede=cuerpo.sede, codigo_cara=cuerpo.codigo_cara))
+    pl, numeros = servicio.deshacer_el_retiro(db, pl.id, cuerpo.sede, actor_de(request, rol))
     codigo = (pl.codigo or pl.fixture_id).upper()
     anotar(db, request, rol, "planograma.retiro_deshecho", entidad="planograma", entidad_id=codigo,
            detalle=f"{codigo} · " + ("versión " if len(numeros) == 1 else "versiones ") + ", ".join(map(str, numeros)))

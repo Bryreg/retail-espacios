@@ -1,0 +1,23 @@
+/* =========================================================================
+   El Panel de planogramas (etapa 5 E del rediseño; MAPA §5.1 y §5.2). Usa las
+   piezas del Panel de ventas (`../PanelDeVentas/panel-de-ventas.css`, `pv-…`):
+   acá sólo lo suyo. Sin ámbar, oro ni ocre.
+   ========================================================================= */
+
+/* La guía numerada, dentro de su recuadro de «Revisar el armado». */
+.pv .pp-guia { padding: var(--dn-e-3); background: var(--dn-superficie); min-height: 112px; display: grid; place-items: center; }
+.pv .pp-guia svg { display: block; width: 100%; height: auto; max-height: 160px; }
+.pv .pv-lado-a-lado figure[data-la-foto] img { height: 136px; }
+
+/* «Datos por corregir»: una fila por caso, con sus botones a la derecha. */
+.pv .pp-volver { display: inline-flex; align-items: center; gap: var(--dn-e-2); margin-bottom: var(--dn-e-3); color: var(--dn-texto-2); }
+.pv .pp-casos > li + li { border-top: 1px solid var(--dn-separador); }
+.pv .pp-caso { display: flex; align-items: center; gap: var(--dn-e-4); padding: var(--dn-e-3) var(--dn-e-4); }
+.pv .pp-caso-tit { font-size: var(--dn-t-cuerpo); line-height: var(--dn-l-cuerpo); font-weight: 600; }
+.pv .pp-caso-acc { flex: 0 0 auto; }
+.pv .pp-sin-erp { margin-top: var(--dn-e-3); }
+.pv .pp-historial > li { padding: var(--dn-e-2) 0; }
+@media (max-width: 767px) {
+  .pv .pp-caso { flex-direction: column; align-items: stretch; }
+  .pv .pp-caso-acc { flex-wrap: wrap; }
+}

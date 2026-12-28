@@ -3,7 +3,7 @@ import { ChevronRight, Pencil, Plus } from "lucide-react";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { useAuthStore } from "../../store/authStore";
 import { useArmazon } from "../../store/armazonStore";
-import { llaveUltimaSede, rutaDeCon } from "../../estructura";
+import { RUTA_PANEL_DE_PLANOGRAMAS, llaveUltimaSede, rutaDeCon } from "../../estructura";
 import { useConfiguracionInicial, type PasoInicial } from "../Inicio/ConfiguracionInicial";
 import { RotuloSinPagar, useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
 import { tituloDeSeccion } from "../Supervisar/paraRevisar";
@@ -23,7 +23,7 @@ const igual = (a: string | null | undefined, b: string | null | undefined) =>
   !!a && !!b && a.trim().toUpperCase() === b.trim().toUpperCase();
 
 /** Dos cuentas que dicen lo mismo: no se vuelve a dibujar la página. */
-const firma = (c: CuentaDeSede) => JSON.stringify([c.estados, c.canonAlMes, c.vencen30, c.avisos.map((a) => [a.clave, a.grupo, a.codigo]), c.panel ?? null]);
+const firma = (c: CuentaDeSede) => JSON.stringify([c.estados, c.canonAlMes, c.vencen30, c.avisos.map((a) => [a.clave, a.grupo, a.codigo]), c.panel ?? null, c.panelDePlanogramas ?? null]);
 
 export interface Entrar {
   /** Entra a la sede (la elige en el store) y va a `ruta`; `despues` corre ya
@@ -187,7 +187,9 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
   alContar: (c: CuentaDeSede) => void;
 }) {
   const [refFila, vista] = useYaSeVio<HTMLDivElement>();
-  const toca = cuenta ? teTocaATi(cuenta.avisos, cuenta.panel) : null;
+  const toca = cuenta ? teTocaATi(cuenta.avisos, cuenta.panel, cuenta.panelDePlanogramas) : null;
+  /** El Panel de planogramas (etapa 5 E): para quien administra, con su cuenta; si no, Montajes. */
+  const alPanelDePlanogramas = esAdmin && cuenta?.panelDePlanogramas ? RUTA_PANEL_DE_PLANOGRAMAS : "/montajes";
   // Con algo de ventas que le toca, la sede abre en el Panel de ventas; si no,
   // en Vender. Quien trabaja en la tienda no vende: siempre el Panel. Para
   // quien administra, el Panel de ventas es el de la etapa 5 A.
@@ -269,14 +271,14 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
           <>
             <ol className="dn-toca-lista">
               {toca.delPanel.map((x, i) => (
-                <li key={x.clave} data-aviso-sede="panel">
+                <li key={x.clave} data-aviso-sede={x.en === "planogramas" ? "panel-planogramas" : "panel"}>
                   <span className="dn-nro" aria-hidden="true">{i + 1}</span>
                   <div>
                     <div className="dn-toca-que">{x.nombre}</div>
-                    <div className="dn-toca-donde">En ventas: {x.frase.charAt(0).toLowerCase()}{x.frase.slice(1)}</div>
+                    <div className="dn-toca-donde">En {x.en === "planogramas" ? "planogramas" : "ventas"}: {x.frase.charAt(0).toLowerCase()}{x.frase.slice(1)}</div>
                   </div>
-                  <a href={alPanel} className={"dn-btn dn-btn-chico" + (i === 0 ? " dn-btn-pri" : "")}
-                    onClick={ir(alPanel)} aria-label={`Revisar ${x.nombre}`}>
+                  <a href={x.en === "planogramas" ? alPanelDePlanogramas : alPanel} className={"dn-btn dn-btn-chico" + (i === 0 ? " dn-btn-pri" : "")}
+                    onClick={ir(x.en === "planogramas" ? alPanelDePlanogramas : alPanel)} aria-label={`Revisar ${x.nombre}`}>
                     Revisar
                   </a>
                 </li>
@@ -302,7 +304,7 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
                 </a>
               )}
               {toca.planogramas > 0 && (
-                <a href="/montajes" className="dn-enlace" onClick={ir("/montajes")} data-ver-planogramas>
+                <a href={alPanelDePlanogramas} className="dn-enlace" onClick={ir(alPanelDePlanogramas)} data-ver-planogramas>
                   {toca.planogramas === 1 ? "Ver el de planogramas" : `Ver los ${toca.planogramas} de planogramas`}
                 </a>
               )}

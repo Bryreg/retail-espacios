@@ -78,6 +78,7 @@ import type { DatosDeLaFicha } from "../components/PanelDeVentas/FichaDelContrat
 import type { DatosDelPanel } from "../components/PanelDeVentas/PanelDeVentas";
 import { tablero as tableroDelPanel, type LineaDelPanel } from "../components/PanelDeVentas/ventas";
 import { rearmadosDeLaSede, ventasDeLaSede } from "../api/panelDeVentas";
+import { useCuentaDelPanelDePlanogramas } from "../components/PanelDePlanogramas/cuenta";
 import { getHistorialDeLaSede, type ContratoCerrado } from "../api/spaces";
 import { getContacts } from "../api/auth";
 import { nombreDelMes } from "../utils/cobroPorSede";
@@ -7613,6 +7614,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     return { n: t.tu.length, primeros: t.tu.slice(0, 3).map((x) => ({ clave: x.linea.clave, nombre: x.linea.nombre, frase: x.frase })) };
   }, [lineasDelPanel]);
 
+  /** «Te toca a ti» de planogramas con la regla de su panel (etapa 5 E): sólo
+   *  la copia que cuenta (la barra y «Tus sedes»), con el diseño nuevo y para
+   *  quien administra. */
+  const panelDePlanogramasDeLaSede = useCuentaDelPanelDePlanogramas(sede, !!sedeFija && !!alContar && disenoNuevo && isAdmin);
   /** «Tus sedes» (diseño nuevo, `sedeFija`): lo que la fila de esta sede dice,
    *  con las cuentas de esta pantalla. Los estados son los de la clave del
    *  plano de Indicadores HOY (`filasSupervisar` y `reservadaEnElPlano`); la
@@ -7639,8 +7644,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       // Con el diseño nuevo y para quien administra, «Te toca a ti» de ventas
       // es la columna del Panel de ventas (etapa 5 A): muebles, no avisos.
       panel: disenoNuevo && isAdmin ? panelDeLaSede : null,
+      // Etapa 5 E: «Te toca a ti» de planogramas, las caras de su columna.
+      panelDePlanogramas: disenoNuevo && isAdmin ? panelDePlanogramasDeLaSede : null,
     };
-  }, [sedeFija, alContar, fixtures, filasSupervisar, dispoDeCara, reservadaEnElPlano, avisos, sede, isAdmin, canonDelMes, kpis.expiring.length, disenoNuevo, panelDeLaSede]);
+  }, [sedeFija, alContar, fixtures, filasSupervisar, dispoDeCara, reservadaEnElPlano, avisos, sede, isAdmin, canonDelMes, kpis.expiring.length, disenoNuevo, panelDeLaSede, panelDePlanogramasDeLaSede]);
   useEffect(() => {
     if (cuentaDeLaSede) alContar?.(cuentaDeLaSede);
   }, [cuentaDeLaSede, alContar]);

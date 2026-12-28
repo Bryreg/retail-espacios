@@ -130,6 +130,7 @@ def test_las_caras_que_llevan_planograma_y_su_etapa(client, admin):
               rige=date(2026, 11, 5).isoformat())
     c = _por_codigo(_panel(client, admin))
     assert c["INT-01"]["etapa"] == "armar" and c["INT-01"]["version"]["id"] == v and c["INT-01"]["productos"] == 1
+    assert c["INT-01"]["destinos"] == ["Lácteos"]
     assert c["INT-01"]["espera_desde"] == HOY
     assert c["MET-01"]["etapa"] == "publicado" and c["MET-01"]["version"]["rige_desde"] == "2026-11-05"
     # Llegó la foto: «revisar», con la foto.
@@ -278,14 +279,15 @@ def test_datos_por_corregir_el_producto_que_el_erp_ya_no_trae(client, admin, mon
     assert [p["destino_id"] for p in cara["planograma"]["borrador"]["piezas"]] == [lac]
     assert len(cara["planograma"]["vigente"]["piezas"]) == 2
     # Deshacer: el borrador que armó se va.
-    r = client.post("/api/planogramas/panel/corregir/quitar/deshacer", headers=admin, json=cuerpo)
+    deshacer = {"sede": "NAVE", "codigo_cara": "NAVE-INT-01", "codigo_externo": "T-500"}
+    r = client.post("/api/planogramas/panel/corregir/quitar/deshacer", headers=admin, json=deshacer)
     assert r.status_code == 200, r.text
     cara = client.get("/api/planogramas/cara", headers=admin, params={"sede": "NAVE", "fixture_id": "f-INT-01", "cara": "A"}).json()
     assert cara["planograma"]["borrador"] is None
     # «Dejarlo»: sale de la lista; deshacerlo lo devuelve.
     assert client.post("/api/planogramas/panel/corregir/dejar", headers=admin, json=cuerpo).status_code == 200
     assert client.get("/api/planogramas/panel/corregir", headers=admin, params={"sede": "NAVE"}).json()["casos"] == []
-    assert client.post("/api/planogramas/panel/corregir/dejar/deshacer", headers=admin, json=cuerpo).status_code == 200
+    assert client.post("/api/planogramas/panel/corregir/dejar/deshacer", headers=admin, json=deshacer).status_code == 200
     assert len(client.get("/api/planogramas/panel/corregir", headers=admin, params={"sede": "NAVE"}).json()["casos"]) == 1
     for accion in ("planograma.producto_quitado", "planograma.producto_quitado_deshecho",
                    "planograma.producto_dejado", "planograma.producto_dejado_deshecho"):
@@ -306,7 +308,9 @@ def test_datos_por_corregir_el_planograma_de_una_cara_que_ya_no_esta(client, adm
     assert r.status_code == 200 and r.json()["versiones"] == [1]
     assert client.get("/api/planogramas/panel/corregir", headers=admin, params={"sede": "NAVE"}).json()["casos"] == []
     # Deshacer: vuelve a regir.
-    assert client.post("/api/planogramas/panel/corregir/retirar/deshacer", headers=admin, json=cuerpo).status_code == 200
+    r = client.post("/api/planogramas/panel/corregir/retirar/deshacer", headers=admin,
+                    json={"sede": "NAVE", "codigo_cara": "NAVE-INT-02"})
+    assert r.status_code == 200, r.text
     assert len(client.get("/api/planogramas/panel/corregir", headers=admin, params={"sede": "NAVE"}).json()["casos"]) == 1
     # Uno cuya cara sigue en el plano no se retira por acá.
     lac2 = _destino(client, admin, "Galletas")

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { pestanaDe, pestanasPara, rutaDeCon, vistasDe } from "../../estructura";
 import type { Modulo } from "../../modulos";
@@ -37,19 +37,26 @@ export default function BarraDeLaSede({ sede, modulo, esAdmin, alLado }: {
   alLado?: ReactNode;
 }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const ejemplo = useSedeDeEjemplo();
   const deEjemplo = !!ejemplo && ejemplo.trim().toUpperCase() === sede.trim().toUpperCase();
   const [cuenta, setCuenta] = useState<CuentaDeSede | null>(null);
   const alContar = useCallback((c: CuentaDeSede) => setCuenta((antes) => {
     if (antes && antes.sede === c.sede && antes.avisos.length === c.avisos.length
       && antes.avisos.every((a, i) => a.clave === c.avisos[i].clave)
-      && (antes.panel?.n ?? null) === (c.panel?.n ?? null)) return antes;
+      && (antes.panel?.n ?? null) === (c.panel?.n ?? null)
+      && (antes.panelDePlanogramas?.n ?? null) === (c.panelDePlanogramas?.n ?? null)) return antes;
     return c;
   }), []);
-  const toca = cuenta && cuenta.sede === sede ? teTocaATi(cuenta.avisos, cuenta.panel) : null;
+  const toca = cuenta && cuenta.sede === sede ? teTocaATi(cuenta.avisos, cuenta.panel, cuenta.panelDePlanogramas) : null;
   const actual = pestanaDe(modulo);
   const pestanas = pestanasPara(esAdmin);
   const vistas = vistasDe(actual, esAdmin);
+  /** Una vista con su dirección está marcada si se está en ella (el Panel de
+   *  planogramas y Montajes son el mismo módulo, etapa 5 E). */
+  const enRuta = (r: string) => { const p = pathname.replace(/\/+$/, "") || "/"; return p === r || p.startsWith(`${r}/`); };
+  const marcada = (v: { modulo: Modulo; ruta?: string }) => (v.ruta && (vistas ?? []).filter((o) => o.modulo === v.modulo).length > 1
+    ? enRuta(v.ruta) : modulo === v.modulo);
   const insignia = (id: string) => (!toca ? 0 : id === "panel-ventas" ? toca.ventas : id === "panel-planogramas" ? toca.planogramas : 0);
 
   return (
@@ -76,7 +83,7 @@ export default function BarraDeLaSede({ sede, modulo, esAdmin, alLado }: {
                   {del.map((p) => {
                     const n = insignia(p.id);
                     return (
-                      <Link key={p.id} to={rutaDeCon(p.modulos[0], true, esAdmin)} className="dn-pestana"
+                      <Link key={p.id} to={vistasDe(p.id, esAdmin)?.[0]?.ruta ?? rutaDeCon(p.modulos[0], true, esAdmin)} className="dn-pestana"
                         aria-current={actual === p.id ? "page" : undefined} data-pestana={p.id}>
                         {p.texto}
                         {n > 0 && <><span className="dn-cuenta" aria-hidden="true" data-insignia={p.id}>{n}</span><span className="sr-only">, {n} te {n === 1 ? "toca" : "tocan"} a ti</span></>}
@@ -93,7 +100,7 @@ export default function BarraDeLaSede({ sede, modulo, esAdmin, alLado }: {
             {vistas && (
               <div className="dn-vistas" role="group" aria-label="Vista" data-vistas-de-la-pestana>
                 {vistas.map((v) => (
-                  <button key={v.modulo} type="button" aria-pressed={modulo === v.modulo} title={v.para}
+                  <button key={v.ruta ?? v.modulo} type="button" aria-pressed={marcada(v)} title={v.para}
                     onClick={() => navigate(v.ruta ?? rutaDeCon(v.modulo, true, esAdmin))} data-vista={v.modulo}>
                     {v.texto}
                   </button>

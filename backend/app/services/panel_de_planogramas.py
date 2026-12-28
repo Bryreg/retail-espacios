@@ -62,14 +62,6 @@ def _versiones_por_planograma(db: Session, ids: list[int]) -> dict[int, list[Ver
     return fuera
 
 
-def _cuantas_piezas(db: Session, pl: Optional[Planograma], version_id: Optional[int]) -> int:
-    if pl is None:
-        return 0
-    q = db.query(PiezaDePlanograma.id).filter(PiezaDePlanograma.planograma_id == pl.id)
-    q = q.filter(PiezaDePlanograma.version_id.is_(None) if version_id is None else PiezaDePlanograma.version_id == version_id)
-    return q.count()
-
-
 def etapa_de(montaje: Optional[str], vigente: bool, programada: bool, borrador: bool) -> str:
     """La etapa de la cara, como la del dibujo (``ETAPAS_P``): ``revisar``
     (llegó la foto), ``nosepudo``, ``borrador``, ``corregir`` (se pidió
@@ -134,13 +126,14 @@ def caras_del_panel(db: Session, sede: str) -> list[dict]:
                 q = q.filter(FotoDeGuia.subida_en > rev.revisada_en)
             fotos = [x for (x,) in q.order_by(FotoDeGuia.id.desc()).all()]
         if etapa == "borrador":
-            productos = _cuantas_piezas(db, pl, None)
+            piezas = pg._piezas_de(db, pl, None)
             desde = _dia(pl.borrador_en)
         elif version is not None:
-            productos = _cuantas_piezas(db, pl, version.id)
+            piezas = pg._piezas_de(db, pl, version.id)
             desde = version.rige_desde
         else:
-            productos, desde = 0, None
+            piezas, desde = [], None
+        productos = len(piezas)
         # Desde cuándo espera lo que espera: el armado, desde que rige; lo que
         # se pidió corregir, desde la revisión.
         espera_desde = None
@@ -158,7 +151,7 @@ def caras_del_panel(db: Session, sede: str) -> list[dict]:
             "programada": ({"id": programada.id, "numero": programada.numero, "rige_desde": programada.rige_desde}
                            if programada is not None else None),
             "borrador": borrador, "borrador_en": _iso(pl.borrador_en) if borrador else None,
-            "productos": productos, "desde": desde, "espera_desde": espera_desde,
+            "productos": productos, "destinos": pg._nombres_de_destinos(db, piezas), "desde": desde, "espera_desde": espera_desde,
             "aviso": sup.aviso_out(aviso) if sup._aviso_es_posterior(aviso, rev) else None,
             "revision": sup.revision_out(rev) if rev is not None and montaje in ("no_coincide", "coincide") else None,
             "fotos": fotos,
