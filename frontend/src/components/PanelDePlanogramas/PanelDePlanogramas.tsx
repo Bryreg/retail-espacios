@@ -458,6 +458,7 @@ function ElPanel({ sede, datos, error, onRecargar }: {
             quienMonta={quienMonta}
             sinAQuien={sinAQuien}
             motivoSinAQuien={motivoSinAQuien}
+            ejemplo={!!datos?.sede_de_ejemplo}
             onElegir={(c) => setElegida(c.codigo_cara)}
             onElegirQuienRecibe={() => useArmazon.getState().abrirAjustes("avisos")}
             onHecho={(texto, deshacer) => {
@@ -524,6 +525,8 @@ interface PropsDelArmado {
   quienMonta: string;
   sinAQuien: boolean;
   motivoSinAQuien: string;
+  /** La sede de ejemplo no manda correos. */
+  ejemplo: boolean;
   onElegir: (c: CaraDelPanel) => void;
   onElegirQuienRecibe: () => void;
   onHecho: (texto: string, deshacer?: () => Promise<void>) => void;
@@ -593,9 +596,9 @@ const RevisarElArmado = forwardRef<HTMLElement, PropsDelArmado>(function Revisar
     setGuardando(true);
     try {
       const r = await revisarMontaje({ version_id: v.id, resultado: "no_coincide", otra_cosa: true, nota: motivo, reenviar: true });
-      p.onHecho(r.reenvio === "enviada" ? `Le pediste a ${r.reenviada_a.length === 1 ? r.reenviada_a[0] : p.quienMonta} que corrija el armado.`
-        : r.reenvio === "sin_correo" ? `Marcaste que hay que corregir ${c.nombre}. El correo no está configurado: avísale a ${p.quienMonta}.`
-        : `Marcaste que hay que corregir ${c.nombre}. En la sede de ejemplo no sale ningún correo.`);
+      const a = r.reenvio === "enviada" && r.reenviada_a.length === 1 ? r.reenviada_a[0] : p.quienMonta;
+      p.onHecho(`Le pediste a ${a} que corrija el armado.${r.reenvio === "enviada" ? ""
+        : p.ejemplo ? " En la sede de ejemplo no sale ningún correo." : " El correo no está configurado: no salió."}`);
     } catch (e) { p.onError(describeError(e, "No se pudo guardar. Prueba de nuevo.")); }
     finally { setGuardando(false); }
   };

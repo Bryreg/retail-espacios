@@ -170,11 +170,11 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
     case "montaje.rearmado": return de(`Le volviste a mandar a quien monta el armado de ${e}`, `le volvió a mandar a quien monta el armado de ${e}`);
     // Etapa 5 E: el Panel de planogramas.
     case "planograma.revision":
-      return /no coincide/.test(l.detalle ?? "")
-        ? (/guía reenviada/.test(l.detalle ?? "")
-          ? de(`Le pediste a quien monta corregir ${e}: le llegó la guía de nuevo`, `le pidió a quien monta corregir ${e}: le llegó la guía de nuevo`)
-          : de(`Marcaste que hay que corregir ${e}`, `marcó que hay que corregir ${e}`))
-        : de(`Marcaste bien armado el planograma de ${e}`, `marcó bien armado el planograma de ${e}`);
+      if (/no coincide/.test(l.detalle ?? "")) {
+        const llego = /guía reenviada/.test(l.detalle ?? "") ? ": le llegó la guía de nuevo" : "";
+        return de(`Le pediste a quien monta corregir ${e}${llego}`, `le pidió a quien monta corregir ${e}${llego}`);
+      }
+      return de(`Marcaste bien armado el planograma de ${e}`, `marcó bien armado el planograma de ${e}`);
     case "planograma.revision_deshecha": return de(`Deshiciste «Armado bien» de ${e}`, `deshizo «Armado bien» de ${e}`);
     case "planograma.recordado": return de(`Le recordaste a quien monta la guía de ${e}`, `le recordó a quien monta la guía de ${e}`);
     case "planograma.rearmado": return de(`Le volviste a mandar a quien monta la guía de ${e}`, `le volvió a mandar a quien monta la guía de ${e}`);

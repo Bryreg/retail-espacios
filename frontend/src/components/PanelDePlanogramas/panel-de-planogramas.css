@@ -21,3 +21,7 @@
   .pv .pp-caso { flex-direction: column; align-items: stretch; }
   .pv .pp-caso-acc { flex-wrap: wrap; }
 }
+/* A 390 la «i» del tablero queda contra el borde: su globo se abre hacia la izquierda. */
+@media (max-width: 767px) {
+  .pv[data-panel-de-planogramas] .pv-tarjeta-cab .pv-globo { left: auto; right: 0; transform: none; max-width: min(300px, 80vw); }
+}
