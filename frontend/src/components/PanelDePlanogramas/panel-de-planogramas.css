@@ -27,7 +27,11 @@
 }
 /* Quien monta se nombra por su correo: que no se corte. */
 .pv[data-panel-de-planogramas] .pv-lado-a-lado figcaption { overflow-wrap: anywhere; }
-.pv[data-panel-de-planogramas] .pv-g-items .crece { overflow-wrap: anywhere; }
+.pv[data-panel-de-planogramas] .pv-g-items > li .crece { min-width: 0; flex: 1 1 0; }
+/* El correo largo de quien monta va en una línea, cortado con «…»; el correo entero queda en el title. */
+.pv[data-panel-de-planogramas] .pv-g-items .crece > .pv-c2 { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv[data-panel-de-planogramas] .pv-g-items .pv-tarjeta-acc { min-width: 0; flex: 0 1 auto; }
+.pv[data-panel-de-planogramas] .pv-g-items .pv-tarjeta-acc > .pv-btn { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
 .pv .pp-titulo:focus { outline: none; }
 .pv .pp-volver { text-decoration: none; }
 .pv[data-panel-de-planogramas] .pp-tipo { font-weight: 400; }

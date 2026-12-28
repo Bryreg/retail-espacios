@@ -210,7 +210,7 @@ function ElPanel({ sede, datos, error, onRecargar }: {
     const dis = t.accion === "recordar" && sinAQuien;
     return (
       <button type="button" className={`pv-btn pv-btn-chico${pri ? " pv-btn-pri" : ""}`} data-accion={t.accion}
-        aria-disabled={dis || undefined} title={dis ? motivoSinAQuien : undefined}
+        aria-disabled={dis || undefined} title={dis ? motivoSinAQuien : TEXTO[t.accion]}
         aria-label={t.accion === "crear" ? `Crear el planograma de ${t.cara.nombre}` : undefined}
         disabled={t.accion === "recordar" && recordando === t.cara.codigo_cara}
         onClick={() => hacer(t.accion!, t.cara)}>
@@ -228,7 +228,7 @@ function ElPanel({ sede, datos, error, onRecargar }: {
       <li key={t.cara.codigo_cara} className={t.grupo === "tu" ? "pv-tarjeta-tu" : undefined} data-tarjeta={t.cara.codigo_cara} data-grupo={t.grupo}>
         <div className="crece">
           {nombre(t.cara)}
-          {frase && <span className="pv-chico pv-c2">{frase}</span>}
+          {frase && <span className="pv-chico pv-c2" title={frase}>{frase}</span>}
         </div>
         <span className="pv-tarjeta-acc">{b}{menuDe(t)}</span>
       </li>
