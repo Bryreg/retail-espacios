@@ -24,7 +24,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { conSesion, entrar, isoDentroDe, libretaDeLaSede, plano, sedeUnica, sesionEnElNavegador, type Mueble, type Sesion } from "./sembrar";
+import { conSesion, entrar, isoDentroDe, libretaDeLaSede, plano, sedeUnica, sesionEnElNavegador, venderParticipacion, type Mueble, type Sesion } from "./sembrar";
 
 const CAPTURAS = process.env.CAPTURAS || "";
 
@@ -41,7 +41,7 @@ function sala(sede: string): Mueble[] {
   const m = (code: string, type: string, label: string, cx: number, cz: number, w: number, d: number, h: number, rotY = 0, extra: Record<string, unknown> = {}): Mueble =>
     ({ id: `f-${sede}-${code}`, code, sede, type, label, cx, cz, rotY, w, d, h, color: "#818cf8", ...extra });
   const L: Mueble[] = [1, 2, 3, 4].map((i) => m(`GON-0${i}`, "gondola", "Góndola doble", 3 + 6.4 * i, 10.32, 7.2, 1.6, 1.8, v,
-    i === 2 ? { gondolaType: "double", partes: { division: "participacion" } } : { gondolaType: "double" }));
+    i <= 2 ? { gondolaType: "double", partes: { division: "participacion" } } : { gondolaType: "double" }));
   [9.2, 15.6, 22.0, 28.4].forEach((x, i) => {
     L.push(m(`PUN-0${2 * i + 1}`, "punta", "Punta de góndola", x, 5.96, 1.6, 1.0, 1.8));
     L.push(m(`PUN-0${2 * i + 2}`, "punta", "Punta de góndola", x, 14.68, 1.6, 1.0, 1.8));
@@ -69,6 +69,8 @@ async function sembrar(api: APIRequestContext, sede: string) {
   const FOTO = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
   const pl = await api.post(`/api/leases/${viejo.pedidos[0].contratos[0].lease_id}/planometria`, { headers: conSesion(admin), multipart: { file: { name: "plano.jpg", mimeType: "image/jpeg", buffer: FOTO } } });
   expect(pl.status(), await pl.text()).toBe(201);
+  // «Participación sin mueble»: el 30 % de GON-01·A (el plano deja de venderla así en `sembrarEnLaBase`).
+  await venderParticipacion(api, admin, sede, `${sede}-GON-01`, { proveedor: P("Lácteos", sede), puntosBasicos: 3000, valor: 900_000, desde: c(-10), hasta: c(95) });
   // Para el historial: uno cancelado con su motivo (PUN-07) y la ficha del espacio de PUN-03.
   const cancelado = await venta({ tipo: "contrato", pedidos: [{ proveedor: P("Café", sede), correo: "ventas@cafe.ejemplo", desde: c(-30), hasta: c(150), lineas: [entera(`${sede}-PUN-07`, 3_600_000)] }] });
   const lid = cancelado.pedidos[0].contratos[0].lease_id;
@@ -127,6 +129,8 @@ base = {"sede": s, "rotY": 0, "w": 1.6, "d": 1.0, "h": 1.8, "color": "#818cf8"}
 fx.append({**base, "id": "f-" + s + "-NEV-04", "code": "NEV-04", "type": "punta", "label": "Punta de góndola", "cx": 34.8, "cz": 5.96,
            "status": "occupied", "supplierName": "Lácteos (ejemplo)" + sufijo, "brandCategory": "Lácteos", "negotiatedValue": 900000,
            "startDate": "2026-02-01", "endDate": "2027-01-31"})
+for f in fx:
+    if f.get("code") == "GON-01": f.pop("partes", None)
 fx.append({**base, "id": "f-" + s + "-PUN-09", "code": "PUN-09", "type": "punta", "label": "Punta de góndola", "cx": 34.8, "cz": 14.68, "status": "occupied"})
 c.execute("update layout_snapshots set fixtures_json = ? where id = ?", (json.dumps(fx), snap[0]))
 c.commit()
@@ -242,6 +246,19 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await ultimoAviso(page).getByRole("button", { name: "Deshacer" }).click();
   await expect(st).toHaveCount(1);
 
+  // «Participación sin mueble» → «Terminar lo que queda…»: el diálogo del dibujo 03 (avisa, no se deshace).
+  const sinPartes = caso(page, "Participación sin mueble");
+  await expect(sinPartes).toContainText(/^Participación sin muebleGON-01·A: en Diseñar el plano ya no se vende por partes y tiene 1 participación viva de Lácteos .* hasta el /);
+  await sinPartes.getByRole("button", { name: "Terminar lo que queda…" }).click();
+  const fin = page.locator('[data-dialogo="terminar-lo-que-queda"]');
+  await expect(fin).toBeVisible();
+  await expect(fin).toContainText(/¿Terminar la participación de Lácteos .* en la GON-01·A\?/);
+  await expect(fin).toContainText("«Tu contrato terminó», solo con lo suyo. Sin el motivo.");
+  await expect(fin).toContainText("No se deshace. Si fue un error, vuelve a venderla desde Vender.");
+  await capturar(page, "app-1440-r16-03-terminar-lo-que-queda", false);
+  await fin.getByRole("button", { name: "Dejarlo así" }).click();
+  await expect(fin).toHaveCount(0);
+
   // «Contrato sin mueble en el plano» → «Cancelar el contrato de la base»: el diálogo de
   // terminar de siempre, con a quién se avisa y «No se deshace».
   const sinMueble = caso(page, "Contrato sin mueble en el plano").filter({ hasText: "GON-05" });
@@ -347,6 +364,7 @@ test("E: a 390, «Datos por corregir» no se desborda y sus botones se leen", as
   test.setTimeout(180_000);
   const sede = CAPTURAS ? "EJEMPLO" : sedeUnica("PDE");
   const s = await sembrar(request, sede);
+  sembrarEnLaBase(sede);
   await page.setViewportSize({ width: 390, height: 844 });
   await abrirElPanel(page, s.admin, sede);
   await page.goto("/ventas/panel/corregir");

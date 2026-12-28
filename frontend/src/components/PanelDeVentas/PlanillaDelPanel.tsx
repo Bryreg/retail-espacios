@@ -97,7 +97,7 @@ export default function PlanillaDelPanel({ datos }: { datos: DatosDeLaPlanilla }
           <ol className="pd-pasos" aria-label="Pasos">
             {paso === 1
               ? <><li aria-current="step"><i>1</i>Elegir la planilla</li><li><i>2</i>Revisar y guardar</li></>
-              : <><li className="hecho"><i><Check size={12} strokeWidth={2} aria-hidden /></i>Elegir la planilla</li><li aria-current="step"><i>2</i>Revisar y guardar</li></>}
+              : <><li className="pd-hecho"><i><Check size={12} strokeWidth={2} aria-hidden /></i>Elegir la planilla</li><li aria-current="step"><i>2</i>Revisar y guardar</li></>}
           </ol>
         </div>
         <div className="pv-tarjeta-cuerpo pv-pila">

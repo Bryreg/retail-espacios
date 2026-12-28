@@ -31,7 +31,7 @@
 .pd-pasos li i { display: inline-flex; align-items: center; justify-content: center; inline-size: 24px; block-size: 24px; border-radius: 999px; border: 1px solid var(--dn-borde-control); font-style: normal; font-size: var(--dn-t-chico); }
 .pd-pasos li[aria-current="step"] { color: var(--dn-texto); font-weight: 600; }
 .pd-pasos li[aria-current="step"] i { background: var(--dn-accion); border-color: var(--dn-accion); color: var(--dn-texto-inverso); }
-.pd-pasos li.hecho i { background: var(--dn-superficie-2); }
+.pd-pasos li.pd-hecho i { background: var(--dn-superficie-2); }
 .pd-soltar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--dn-e-3); padding: var(--dn-e-8) var(--dn-e-4); border: 2px dashed var(--dn-borde-control); border-radius: var(--dn-r-control); text-align: center; color: var(--dn-texto-2); cursor: pointer; }
 .pd-soltar:hover, .pd-soltar.encima { background: var(--dn-hover); }
 .pd-pie { display: flex; align-items: center; gap: var(--dn-e-2); padding: var(--dn-e-4) var(--pv-relleno); border-top: 1px solid var(--dn-separador); }

@@ -9930,7 +9930,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         />
       ) : venderNuevo && espacioDeLaFicha ? (
         /* La ficha del espacio (etapa 5 D): una página de Vender. */
-        <div style={{ flex: 1, minHeight: 0, height: "100%", overflowY: "auto" }} data-area-de-la-ficha-del-espacio>
+        <div style={{ flex: 1, minHeight: 0, height: "100%", overflowY: "auto", margin: "-10px -12px -12px" }} data-area-de-la-ficha-del-espacio>
           <Suspense fallback={<Bajando que="el espacio" />}>
             <FichaDelEspacio key={espacioDeLaFicha} datos={datosDeLaFichaDelEspacio(espacioDeLaFicha)} />
           </Suspense>
