@@ -242,6 +242,14 @@ class DeshacerPrecioIn(BaseModel):
     lease_ids: list[StrictInt] = Field(min_length=1, max_length=1000)
 
 
+def _codigo_del_contrato(db: Session, lease_id: int) -> str:
+    """«SEDE-PUN-03 · », el espacio del contrato, para empezar el detalle."""
+    from app.models.models import SpaceLease
+
+    lease = db.get(SpaceLease, lease_id)
+    return f"{lease.space.code} · " if lease is not None and lease.space is not None else ""
+
+
 @router.get("/precio-sin-forma")
 def contratos_sin_forma(
     sede: str,
@@ -282,7 +290,10 @@ def corregir_precio(
             else:
                 detalle = (f"Valor de antes {h.valor_antes:,.0f} leído al mes × {h.meses:.2f} meses = total {h.total_despues:,.0f}"
                            if h.modo_precio == "mensual" else f"Valor {h.valor_antes:,.0f} confirmado como total").replace(",", ".")
-            anotar(db, request, rol, "contrato.precio_corregido", entidad="contrato", entidad_id=h.lease_id, detalle=detalle)
+            # Etapa 5 D: el detalle empieza por el código del espacio (así lo lee
+            # «Hecho hoy» de la sede, como el corte).
+            anotar(db, request, rol, "contrato.precio_corregido", entidad="contrato", entidad_id=h.lease_id,
+                   detalle=f"{_codigo_del_contrato(db, h.lease_id)}{detalle}")
         db.commit()
     except Exception:
         db.rollback()
@@ -306,7 +317,8 @@ def deshacer_precio(
         hechos = precio_sin_forma.deshacer(db, list(dict.fromkeys(cuerpo.lease_ids)))
         for h in hechos:
             anotar(db, request, rol, "contrato.precio_corregido", entidad="contrato", entidad_id=h.lease_id,
-                   detalle=f"Deshecho: vuelve a {h.valor_antes:,.0f}, sin forma".replace(",", "."))
+                   detalle=_codigo_del_contrato(db, h.lease_id)
+                   + f"Deshecho: vuelve a {h.valor_antes:,.0f}, sin forma".replace(",", "."))
         db.commit()
     except Exception:
         db.rollback()

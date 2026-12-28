@@ -14,6 +14,7 @@ from app.auth import ensure_default_config
 from app.database import engine, Base
 from app.routers import spaces, suppliers, dashboard, layout, files, notifications, mounts, montaje, planograms, bulk_leases, catalogo, muebles
 from app.routers import bitacora as bitacora_routes
+from app.routers import corregir as corregir_routes
 from app.routers import auth as auth_routes
 from app.routers import usuarios as usuarios_routes
 from app.routers import alta as alta_routes
@@ -966,6 +967,9 @@ app.include_router(reservas_routes.router, prefix="/api")
 # Los avisos de montaje que esperan la planometría o la zona («Falta
 # planometría» de Supervisar, `routers/montajes.py`). Sólo administración.
 app.include_router(montajes_routes.router, prefix="/api")
+# «Datos por corregir» del Panel de ventas (etapa 5 D): lo que no avisa y se
+# deshace 10 minutos. Sólo administración.
+app.include_router(corregir_routes.router, prefix="/api")
 # Quién hizo qué. Sólo la lee el administrador.
 app.include_router(bitacora_routes.router, prefix="/api")
 

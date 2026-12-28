@@ -72,6 +72,14 @@ const VenderNuevo = lazy(() => import("../components/VenderNuevo/VenderNuevo"));
 const PanelDeVentas = lazy(() => import("../components/PanelDeVentas/PanelDeVentas"));
 // La ficha del contrato (etapa 5 B): una página dentro del Panel de ventas.
 const FichaDelContrato = lazy(() => import("../components/PanelDeVentas/FichaDelContrato"));
+// Etapa 5 D: las páginas del panel y la ficha del espacio.
+const CorregirVentas = lazy(() => import("../components/PanelDeVentas/CorregirVentas"));
+const PlanillaDelPanel = lazy(() => import("../components/PanelDeVentas/PlanillaDelPanel"));
+const HistorialDeContratos = lazy(() => import("../components/PanelDeVentas/HistorialDeContratos"));
+const FichaDelEspacio = lazy(() => import("../components/PanelDeVentas/FichaDelEspacio"));
+import type { DatosDeCorregir } from "../components/PanelDeVentas/CorregirVentas";
+import type { DatosDeLaFichaDelEspacio } from "../components/PanelDeVentas/FichaDelEspacio";
+import type { PaginaDelPanel } from "../estructura";
 const FirmarElApartado = lazy(() => import("../components/PanelDeVentas/FirmarElApartado"));
 import type { DatosDeFirmar } from "../components/PanelDeVentas/FirmarElApartado";
 import type { DatosDeLaFicha } from "../components/PanelDeVentas/FichaDelContrato";
@@ -5284,8 +5292,16 @@ const ROTULO_DE_VOLVER: Record<VueltaDeVender, string> = {
   indicadores: "Volver a Indicadores",
 };
 
-export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo, inicio = false, panel = false, fichaDelContrato = null, onAbrirFicha, onVolverAlPanel, onIrAMontajes, onIrAlInicio, soloLaCuenta = false, sedeFija, alContar }: {
+export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo, inicio = false, panel = false, fichaDelContrato = null, pagina = null, espacioDeLaFicha = null, onAbrirPagina, onAbrirEspacio, onIrAVender, onAbrirFicha, onVolverAlPanel, onIrAMontajes, onIrAlInicio, soloLaCuenta = false, sedeFija, alContar }: {
   onDisenarPlano: () => void;
+  /** Las páginas del panel (etapa 5 D): la planilla, «Datos por corregir» y el
+   *  historial de contratos. Como la ficha del contrato, en lugar del panel. */
+  pagina?: PaginaDelPanel | null;
+  /** La ficha del espacio (etapa 5 D, una página de Vender): su código completo. */
+  espacioDeLaFicha?: string | null;
+  onAbrirPagina?: (p: PaginaDelPanel) => void;
+  onAbrirEspacio?: (codigo: string) => void;
+  onIrAVender?: () => void;
   /** La ficha del contrato (etapa 5 B) que pide la dirección (`c12`, `r7`):
    *  se dibuja en lugar del panel, que queda montado (y como estaba). */
   fichaDelContrato?: string | null;
@@ -7496,13 +7512,13 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   useLayoutEffect(() => {
     const area = areaDelPanel.current;
     if (!area) return;
-    if (fichaDelContrato) { area.scrollTop = 0; return; }
+    if (fichaDelContrato || pagina) { area.scrollTop = 0; return; }
     const o = origenDeLaFicha.current;
     if (!o) return;
     origenDeLaFicha.current = null;
     area.scrollTop = o.top;
     if (o.el && o.el.isConnected) o.el.focus({ preventScroll: true });
-  }, [fichaDelContrato]);
+  }, [fichaDelContrato, pagina]);
   /** «Ya terminó»: lo que venció en el último mes. El plano ya no lo trae (los
    *  vencidos se cierran al leer); lo dice el historial de la sede. */
   const [terminados, setTerminados] = useState<ContratoCerrado[]>([]);
@@ -9472,6 +9488,131 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  Cada botón lleva a la pantalla de hoy que ya lo hace (Pendientes, la
    *  ficha del espacio, Distribuir, Vender); lo nuevo del panel —aprobar,
    *  pedir otra foto, «Recordarle», «Subir la foto tú»— lo hace el panel. */
+  /** Abre una página del panel (etapa 5 D) recordando de dónde se vino; sin
+   *  el armazón nuevo, lo de hoy (`antes`). */
+  function abrirPagina(p: PaginaDelPanel, antes: () => void) {
+    if (!onAbrirPagina) { antes(); return; }
+    const area = areaDelPanel.current;
+    origenDeLaFicha.current = { el: document.activeElement as HTMLElement | null, top: area?.scrollTop ?? 0 };
+    onAbrirPagina(p);
+  }
+  /** Volver de una página del panel, con el aviso de lo hecho (si hay). */
+  const volverDeLaPagina = (aviso?: string) => {
+    setAlVolverAlPanel((v) => ({ n: (v?.n ?? 0) + 1, aviso }));
+    onVolverAlPanel?.();
+  };
+  /** La entrada de un espacio de la sede por su código completo (la cara o la parte). */
+  const entradaDeCodigo = (codigo: string) => {
+    const c = codigo.toUpperCase();
+    return kpis.todas.find((x) => fullSpaceCode(x.entry.fixture.sede || sede, x.entry.code).toUpperCase() === c)?.entry ?? null;
+  };
+
+  /** «Datos por corregir» (etapa 5 D; MAPA §3.7, ronda 16): los mismos casos de
+   *  Pendientes › Corregir, en palabras, cada uno con su botón. */
+  function datosDeCorregir(): DatosDeCorregir {
+    const hoyIso = hoyEnColombia();
+    const estado = estadoComercial ?? {};
+    const deCorregir = (t: string) => participacionesPorGrupo.corregir.find((x) => x.tipo === t)?.items ?? [];
+    const resumen = revisionPc.resumen;
+    const pcDeLaCara = (cara: string) => Object.entries(estado)
+      .filter(([k, e]) => k.startsWith(`${cara.toUpperCase()}-PC`) && e && e.status === "occupied" && (!e.endDate || e.endDate >= hoyIso));
+    return {
+      hoy: hoyIso,
+      deEjemplo: false,
+      cargando: !estadoComercial || !montajesLeidos || !precioSinForma.leido || !faltaPlanometria.leido
+        || (isAdmin && importacion === null && !importacionSinLeer) || (hayParticipaciones && !resumen),
+      entrada: {
+        sede, hoy: hoyIso, quienMonta,
+        sinMueble: fantasmas.map((f) => ({ espacio: f.espacio, codigo: f.sede && f.sede !== sede ? `${f.code} (${f.sede})` : codigoDelEspacio(f.espacio), proveedor: f.supplierName, hasta: f.endDate })),
+        soloEnElPlano: importacion ? [
+          ...importacion.importables.map((x) => ({ espacio: x.espacio, codigo: codigoDelEspacio(x.espacio), proveedor: x.proveedor, desde: x.desde, hasta: x.hasta })),
+          ...importacion.incompletos.map((x) => ({ espacio: x.espacio, codigo: codigoDelEspacio(x.espacio), proveedor: x.proveedor, desde: x.desde, hasta: x.hasta, motivo: x.motivo })),
+        ] : [],
+        precioSinForma: precioSinForma.filas.map((c) => ({ leaseId: c.lease_id, valor: c.valor })),
+        sinTermino: deCorregir("sin_termino").map((it) => {
+          const codigo = (it.rotulo || "").toUpperCase();
+          const h = resumen?.huerfanos?.find((x) => x.codigo.toUpperCase() === codigo);
+          const e = estado[codigo];
+          const p = partirCodigo(codigo);
+          return {
+            espacio: codigo, codigo: codigoDelEspacio(codigo), leaseId: e?.leaseId ?? null, proveedor: e?.supplierName || null,
+            desde: h?.desde ?? e?.startDate ?? "", hasta: h?.hasta ?? e?.endDate ?? "", cara: codigoDelEspacio(codigoDeParte(p.base, p.cara, null)),
+          };
+        }),
+        ocupadoSinContrato: kpis.noContract.map((e) => ({ espacio: fullSpaceCode(e.fixture.sede || sede, e.code), codigo: codigoVisible(e) })),
+        reservadoAMano: kpis.reservadoAMano.map((e) => ({ espacio: fullSpaceCode(e.fixture.sede || sede, e.code), codigo: codigoVisible(e) })),
+        participacionSinMueble: deCorregir("sin_mueble").map((it) => {
+          const cara = it.clave.replace(/^sinmueble\|/, "");
+          const x = resumen?.sin_mueble?.find((y) => y.codigo_cara === cara);
+          const vivas = pcDeLaCara(cara);
+          return {
+            clave: it.clave, codigo: codigoDelEspacio(cara), enElPlano: x?.en_el_plano ?? true, vivas: x?.participaciones ?? vivas.length,
+            hasta: x?.hasta ?? "", proveedores: [...new Set(vivas.map(([, e]) => e.supplierName).filter(Boolean))],
+            leaseIds: vivas.map(([, e]) => e.leaseId).filter((id): id is number => typeof id === "number"), fixtureId: it.abrir?.fixtureId ?? null,
+          };
+        }),
+        conProblemas: deCorregir("con_problemas").map((it) => ({
+          clave: it.clave, codigo: it.rotulo || it.clave, problemas: Number(/^(\d+)/.exec(it.frase)?.[1] ?? 1),
+          fixtureId: it.abrir?.fixtureId ?? null, cara: it.abrir?.cara ?? "A",
+        })),
+        paraRevisar: deCorregir("para_revisar").map((it) => ({ clave: it.clave, codigo: it.rotulo || it.clave, fixtureId: it.abrir?.fixtureId ?? null, cara: it.abrir?.cara ?? "A" })),
+        montajesViejos: montaje.viejos.map((e) => ({
+          espacio: fullSpaceCode(e.fixture.sede || sede, e.code), codigo: codigoVisible(e), proveedor: e.supplierName, desde: e.startDate, leaseId: e.leaseId ?? null,
+          sinArmado: e.leaseId != null && faltaPlanometria.filas.some((f) => f.lease_id === e.leaseId),
+        })),
+      },
+      acciones: {
+        volver: () => volverDeLaPagina(),
+        abrirDiseno: () => onDisenarPlano(),
+        venderlaPorPartes: () => onDisenarPlano(),
+        abrirLaCara: (fixtureId, cara) => abrirEnDistribucion(fixtureId, cara),
+        registrar: (espacio) => { const e = entradaDeCodigo(espacio) ?? kpis.noContract.find((x) => fullSpaceCode(x.fixture.sede || sede, x.code) === espacio); if (e) negociar(e.fixture, e.face); },
+        apartar: (espacio) => { const e = kpis.reservadoAMano.find((x) => fullSpaceCode(x.fixture.sede || sede, x.code) === espacio); if (e) void liberarReservadoAMano(e, () => negociar(e.fixture, e.face)); },
+        recargar: () => {
+          void refrescarComercial();
+          setVueltaDeImportacion((n) => n + 1);
+          precioSinForma.recargar();
+          cortesSinCargar.recargar();
+          setVueltaDeMontajes((n) => n + 1);
+          // El resumen de las participaciones (lo sin término, lo sin mueble): se relee
+          // sin olvidarlo, así la lista no salta mientras llega.
+          if (hayParticipaciones) { void recargarOcupacion(sede); void useOcupacionStore.getState().cargarResumen({ sede }, { forzar: true }).catch(() => {}); }
+        },
+      },
+    };
+  }
+
+  /** El código como se lee y el tipo de un espacio de la sede (código completo). */
+  const nombreDelEspacio = (espacio: string) => {
+    const m = muebleDelEspacio(espacio);
+    return { codigo: codigoDelEspacio(espacio), tipo: m ? tipoDelMueble(m.fixture, nombresPropios) : "" };
+  };
+
+  /** La ficha del espacio (etapa 5 D; MAPA §2.5). */
+  function datosDeLaFichaDelEspacio(codigo: string): DatosDeLaFichaDelEspacio {
+    const hoyIso = hoyEnColombia();
+    const e = entradaDeCodigo(codigo);
+    const m = muebleDelEspacio(codigo);
+    const r = reservasSinConfirmar.vivas.find((x) => x.espacio.toUpperCase() === codigo.toUpperCase());
+    return {
+      codigo, hoy: hoyIso, nombre: nombreDelEspacio(codigo).codigo, tipo: nombreDelEspacio(codigo).tipo,
+      tarifa: e ? tarifaDe(e) : null,
+      apartado: r ? { desde: r.desde, hasta: r.hasta, caduca: r.caduca, proveedor: r.proveedor ?? "" } : null,
+      enElPlano: !!m,
+      acciones: {
+        volver: () => onIrAVender?.(),
+        vender: () => {
+          if (!m) return;
+          const parte = partirCodigo(codigo.slice(sede.length + 1)).parte;
+          negociar(m.fixture, m.cara, null, parte && !esParticipacion(parte) ? sufijoDeParte(parte) : undefined);
+        },
+        renovar: () => { if (e) renovar(e); },
+        verEnElPlano: () => { if (m) negociar(m.fixture, m.cara); },
+        abrirFicha: (clave) => onAbrirFicha?.(clave),
+      },
+    };
+  }
+
   function datosDelPanel(lineas: LineaDelPanel[]): DatosDelPanel {
     const hoyIso = hoyEnColombia();
     const fixtureDe = (l: LineaDelPanel) => (l.fixtureId ? fixtures.find((x) => x.id === l.fixtureId) ?? null : null);
@@ -9526,7 +9667,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           edicionDesdeLaFicha.current = `c${l.leaseId}`;
           void editarContrato(f, l.cara, l.leaseId, null, { enFicha: false });
         },
-        recargar: () => { void refrescarComercial(); reservasSinConfirmar.recargar(); },
+        // Etapa 5 D: también lo que cuenta «Datos por corregir» (el «Deshacer» de «Hecho hoy»).
+        recargar: () => {
+          void refrescarComercial(); reservasSinConfirmar.recargar(); setVueltaDeImportacion((n) => n + 1); precioSinForma.recargar();
+          if (hayParticipaciones) void useOcupacionStore.getState().cargarResumen({ sede }, { forzar: true }).catch(() => {});
+        },
         recargarCortes: (l, monto) => {
           const c = cortesSinCargar.pendientes.find((x) => x.lease_id === l.leaseId && x.periodo_desde === l.corte?.desde);
           if (monto !== null && c) cortesSinCargar.marcarCargado(c, monto);
@@ -9541,11 +9686,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         resolver: (l) => abrirMontaje(l.codigoCompleto, false),
         ubicar: (l) => { if (l.fixtureId) abrirEnDistribucion(l.fixtureId, l.cara); },
         venderUnEspacio: () => setModo("vender"),
-        cargarPlanilla: () => setCargaAbierta(true),
+        // Etapa 5 D: la planilla, «Datos por corregir» y «Terminados y
+        // cancelados» son páginas del panel (antes, el cajón de hoy, Pendientes
+        // › Corregir e Indicadores › Historial).
+        cargarPlanilla: () => abrirPagina("planilla", () => setCargaAbierta(true)),
         verLibres: () => { setMapFilter("free"); setModo("vender"); },
-        verDatosPorCorregir: () => useArmazon.getState().abrirBandeja("corregir"),
+        verDatosPorCorregir: () => abrirPagina("corregir", () => useArmazon.getState().abrirBandeja("corregir")),
         // `setModo` le pide al armazón el módulo: Indicadores, en esa pestaña.
-        verTerminados: () => { setPestanaInd("historial"); setModo("supervisar"); },
+        verTerminados: () => abrirPagina("historial", () => { setPestanaInd("historial"); setModo("supervisar"); }),
         verVencenEnElPlano: () => abrirPlanoDesde("expiring", "Vence en 30 días"),
         elegirQuienRecibe: () => useArmazon.getState().abrirAjustes("avisos"),
         recargarMontaje: () => setVueltaDeMontajes((n) => n + 1),
@@ -9572,7 +9720,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         ofrecer: delPanel.acciones.ofrecer,
         firmar: delPanel.acciones.firmar,
         ubicar: delPanel.acciones.ubicar,
-        verEnElPlano: (l) => { const f = fixtureDe(l); if (f) revisar(f, l.cara); },
+        // Etapa 5 D: «Ver en el plano» abre la ficha del espacio (antes, la de hoy).
+        verEnElPlano: (l) => {
+          if (!onAbrirEspacio) { const f = fixtureDe(l); if (f) revisar(f, l.cara); return; }
+          // Una participación es de la cara: su ficha es la de la cara.
+          onAbrirEspacio(l.esParticipacion ? l.codigoCompleto.replace(/-PC\d+$/i, "") : l.codigoCompleto);
+        },
         verElArmado: (l) => volver(undefined, l.clave),
         recargar: () => { void refrescarComercial(); reservasSinConfirmar.recargar(); setVueltaDeMontajes((n) => n + 1); },
         recargarCortes: delPanel.acciones.recargarCortes,
@@ -9723,12 +9876,18 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       ) : inicio && panel && isAdmin && lineasDelPanel ? (
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }} data-area-del-panel ref={areaDelPanel}>
           <Suspense fallback={<Bajando que="el Panel de ventas" />}>
-            {fichaDelContrato && (fichaDelContrato.startsWith("firmar-")
+            {fichaDelContrato ? (fichaDelContrato.startsWith("firmar-")
               ? <FirmarElApartado key={fichaDelContrato} datos={datosDeFirmar(fichaDelContrato.slice(7), lineasDelPanel)} />
-              : <FichaDelContrato key={fichaDelContrato} datos={datosDeLaFicha(fichaDelContrato, lineasDelPanel)} />)}
+              : <FichaDelContrato key={fichaDelContrato} datos={datosDeLaFicha(fichaDelContrato, lineasDelPanel)} />)
+              /* Las páginas del panel (etapa 5 D). */
+              : pagina === "corregir" ? <CorregirVentas datos={datosDeCorregir()} />
+              : pagina === "planilla" ? <PlanillaDelPanel datos={{ sede, acciones: { volver: volverDeLaPagina, guardado: () => { void refrescarComercial(); setVueltaDeMontajes((n) => n + 1); } } }} />
+              : pagina === "historial" ? <HistorialDeContratos datos={{ sede, nombreDe: nombreDelEspacio, puedeAbrir: (e) => !!muebleDelEspacio(e),
+                  acciones: { volver: () => volverDeLaPagina(), abrirEspacio: (e) => onAbrirEspacio?.(e) } }} />
+              : null}
             {/* El panel queda montado detrás de la ficha: al volver está como estaba
                 (filtros, página, «Ver todo»), con el foco donde se vino. */}
-            <div hidden={!!fichaDelContrato}>
+            <div hidden={!!fichaDelContrato || !!pagina}>
               <PanelDeVentas datos={datosDelPanel(lineasDelPanel)} />
             </div>
           </Suspense>
@@ -9769,6 +9928,13 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           } : undefined}
           libera={escaleraDelInicio}
         />
+      ) : venderNuevo && espacioDeLaFicha ? (
+        /* La ficha del espacio (etapa 5 D): una página de Vender. */
+        <div style={{ flex: 1, minHeight: 0, height: "100%", overflowY: "auto", margin: "-10px -12px -12px" }} data-area-de-la-ficha-del-espacio>
+          <Suspense fallback={<Bajando que="el espacio" />}>
+            <FichaDelEspacio key={espacioDeLaFicha} datos={datosDeLaFichaDelEspacio(espacioDeLaFicha)} />
+          </Suspense>
+        </div>
       ) : venderNuevo && mapRange ? (
         <Suspense fallback={<Bajando que="Vender" />}>
           <VenderNuevo datos={datosDeVenderNuevo(mapRange)} />

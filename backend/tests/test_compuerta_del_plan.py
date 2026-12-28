@@ -331,8 +331,10 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
     # con su «firmar» (etapa 4), y «Terminar contrato» de la ficha del
     # contrato (etapa 5 B), que lleva la de las bajas. Etapa 5 C: «Darle 7
     # días más» y su «Deshacer» (la del plan pago) y «Soltarlo ya» (la de las
-    # bajas), de los apartados del Panel de ventas.
-    assert len(rutas) == 22, rutas
+    # bajas), de los apartados del Panel de ventas. Etapa 5 D, «Datos por
+    # corregir»: «Pasarlo a la base» y «Ponerle su %» con su «Deshacer» (la del
+    # plan pago) y el «Deshacer» de pasarlo a la base (la de las bajas).
+    assert len(rutas) == 26, rutas
 
     for metodo, path in rutas:
         r = gratis.request(metodo, _url(path), headers=duena)

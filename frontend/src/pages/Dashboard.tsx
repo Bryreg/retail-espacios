@@ -24,7 +24,7 @@ import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";
 // El diseño nuevo (etapa 1 del rediseño), detrás de «Probar el diseño nuevo»
 // del menú de la cuenta (`estructura.ts`). Apagado no se dibuja nada de esto.
 import { useDisenoNuevo } from "../store/disenoNuevo";
-import { RUTA_HOY, RUTA_PANEL_DE_VENTAS, esPanelDeVentas, esTusSedes, fichaDeLaRuta, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, pestanaDe, rutaDeCon, rutaDeLaFicha } from "../estructura";
+import { RUTA_DE_LA_PAGINA, RUTA_HOY, RUTA_PANEL_DE_VENTAS, espacioDeLaRuta, esPanelDeVentas, esTusSedes, fichaDeLaRuta, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, paginaDeLaRuta, pestanaDe, rutaDeCon, rutaDeLaFicha, rutaDeLaFichaDelEspacio } from "../estructura";
 import BarraDeLaSede from "../components/Estructura/BarraDeLaSede";
 import type { Entrar } from "../components/Estructura/TusSedes";
 const TusSedes = lazy(() => import("../components/Estructura/TusSedes"));
@@ -1944,10 +1944,14 @@ export default function Dashboard() {
   const panelDeVentas = isAdmin && esPanelDeVentas(location.pathname, nuevo);
   /** La ficha del contrato (etapa 5 B): una página dentro del panel. */
   const fichaDelContrato = panelDeVentas ? fichaDelContratoCon(location.pathname, nuevo) : null;
+  /** Las páginas del panel (etapa 5 D): la planilla, «Datos por corregir» y el historial. */
+  const paginaDelPanel = panelDeVentas ? paginaDeLaRuta(location.pathname) : null;
+  /** La ficha del espacio (etapa 5 D): una página de Vender. */
+  const espacioDeLaFicha = nuevo && isAdmin ? espacioDeLaRuta(location.pathname) : null;
   useEffect(() => {
     const p = location.pathname.replace(/\/+$/, "") || "/";
     if (nuevo && isAdmin && p === RUTA_HOY) navigate(RUTA_PANEL_DE_VENTAS + location.search, { replace: true });
-    else if (nuevo && !isAdmin && (p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null)) navigate(RUTA_HOY, { replace: true });
+    else if (nuevo && !isAdmin && (p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null || paginaDeLaRuta(p) !== null || espacioDeLaRuta(p) !== null)) navigate(RUTA_HOY, { replace: true });
   }, [nuevo, isAdmin, location.pathname, location.search, navigate]);
   // El enlace del correo de montaje abre Montajes, sobre ese espacio.
   useEffect(() => {
@@ -2306,6 +2310,11 @@ export default function Dashboard() {
                 inicio={efectivo === "inicio"}
                 panel={panelDeVentas}
                 fichaDelContrato={fichaDelContrato}
+                pagina={paginaDelPanel}
+                espacioDeLaFicha={espacioDeLaFicha}
+                onAbrirPagina={(pg) => navigate(RUTA_DE_LA_PAGINA[pg])}
+                onAbrirEspacio={(codigo) => navigate(rutaDeLaFichaDelEspacio(codigo))}
+                onIrAVender={() => ir("contratos")}
                 onAbrirFicha={(clave) => navigate(rutaDeLaFicha(clave))}
                 onVolverAlPanel={() => navigate(RUTA_PANEL_DE_VENTAS)}
                 onIrAMontajes={(codigo) => {

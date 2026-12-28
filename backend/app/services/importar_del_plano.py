@@ -326,14 +326,27 @@ def revisar(db: Session) -> Importacion:
     return salida
 
 
-def aplicar(db: Session) -> Importacion:
+def _solo(plan: Importacion, espacio: str | None) -> Importacion:
+    """El plan con sólo el contrato de ese espacio (sin ``espacio``, entero)."""
+    if not espacio:
+        return plan
+    e = espacio.strip().upper()
+    plan.importables = [x for x in plan.importables if x.espacio.upper() == e]
+    return plan
+
+
+def aplicar(db: Session, solo: str | None = None) -> Importacion:
     """Escribir lo que `revisar` encontró. Todo en una transacción.
+
+    ``solo`` (etapa 5 D, «Pasarlo a la base» de una fila de «Datos por
+    corregir»): sólo el contrato de ese espacio (el código completo); lo demás
+    queda como estaba. Sin él, todo, como siempre.
 
     Crea el `Space` y el `Supplier` que falten: un contrato del plano puede
     apuntar a un espacio que nunca tuvo fila, que es justamente por qué se
     perdería si nadie lo importa.
     """
-    plan = revisar(db)
+    plan = _solo(revisar(db), solo)
     if not plan.importables:
         return plan
     # Con el candado de esos muebles puesto, se vuelve a revisar: entre la
@@ -342,7 +355,7 @@ def aplicar(db: Session) -> Importacion:
     # Lectura fresca (regla dura de participaciones): lo que la primera mirada
     # cargó en la sesión no se refresca solo al volver a consultarlo.
     db.expire_all()
-    plan = revisar(db)
+    plan = _solo(revisar(db), solo)
     if not plan.importables:
         return plan
 

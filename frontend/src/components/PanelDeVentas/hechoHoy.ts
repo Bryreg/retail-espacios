@@ -33,7 +33,7 @@ const AVISA_O_BORRA = new Set([
   "contrato.baja", "contrato.editado", "contrato.reemplazado", "montaje.recordado",
   "archivo.baja", "planometria.baja", "arte.baja", "archivo.vencido",
   "distribucion.confirmada", "planograma.publicado", "guia.enviada", "guia.aviso",
-  "contrato.importado", "reserva.baja",
+  "reserva.baja",
   // La ficha del contrato (etapa 5 B): terminar varios y «Reenviar» avisan.
   "venta.terminada", "venta.reenviada",
   // Etapa 5 C: «Volver a mandarlo a armar» le escribe a quien monta.
@@ -54,9 +54,12 @@ const NO_VA = (accion: string) => accion.startsWith("login.") || accion.endsWith
 const CON_DESHACER = new Set([
   "montaje.verificado", "montaje.subido",
   "reserva_espacio.prorrogada", "reserva_espacio.soltada", "reserva_espacio.baja", "cobro.corte",
+  // Etapa 5 D, «Datos por corregir»: pasarlo a la base, dejarla libre o
+  // liberarla, «¿al mes o el total?», ponerle su % (o la cara entera).
+  "contrato.importado", "espacio.estado", "contrato.precio_corregido", "participacion.termino_puesto",
 ]);
 /** Lo que deshace otra cosa: no trae nada. */
-const DESHACE = new Set(["reserva_espacio.deshecha", "cobro.corte_deshecho"]);
+const DESHACE = new Set(["reserva_espacio.deshecha", "cobro.corte_deshecho", "espacio.estado_deshecho", "participacion.termino_deshecho"]);
 
 export type EstadoDeLoHecho = "deshacer" | "no-se-deshace" | "ya-no" | "nada";
 
@@ -66,6 +69,9 @@ const aprobo = (l: Pick<LineaDeLaBitacora, "detalle">) => /·\s*coincide\b/.test
 export function estadoDeLoHecho(l: LineaDeLaBitacora, ahora: number): EstadoDeLoHecho {
   if (ES_UNA_VENTA.has(l.accion) || l.accion.endsWith("_deshecha") || DESHACE.has(l.accion)) return "nada";
   if (AVISA_O_BORRA.has(l.accion)) return "no-se-deshace";
+  // Lo que pasó del plano a la base de una vez (la tarjeta de antes, sin espacio): no se deshace.
+  if (l.accion === "contrato.importado" && l.entidad !== "espacio") return "no-se-deshace";
+  if (l.accion === "contrato.precio_corregido" && /Deshecho:/.test(l.detalle ?? "")) return "nada";
   if (l.accion === "montaje.verificado" && !aprobo(l)) return "no-se-deshace";
   if (l.accion === "planograma.revision" && /corregir/i.test(l.detalle ?? "")) return "no-se-deshace";
   const minutos = (ahora - Date.parse(l.at)) / 60_000;
@@ -81,13 +87,17 @@ export function yaDeshechas(ls: readonly LineaDeLaBitacora[]): Set<number> {
     // Etapa 5 C: lo último que se le hizo a ese apartado, o ese corte.
     "reserva_espacio.deshecha": ["reserva_espacio.prorrogada", "reserva_espacio.soltada", "reserva_espacio.baja"],
     "cobro.corte_deshecho": ["cobro.corte"],
+    // Etapa 5 D.
+    "contrato.importacion_deshecha": ["contrato.importado"], "espacio.estado_deshecho": ["espacio.estado"],
+    "participacion.termino_deshecho": ["participacion.termino_puesto"],
   };
   const periodo = (l: LineaDeLaBitacora) => /\d{4}-\d{2}-\d{2}→/.exec(l.detalle ?? "")?.[0] ?? "";
   const fuera = new Set<number>();
   for (const d of ls) {
-    const de = DE[d.accion];
+    const de = d.accion === "contrato.precio_corregido" && /Deshecho:/.test(d.detalle ?? "") ? ["contrato.precio_corregido"] : DE[d.accion];
     if (!de) continue;
-    const antes = ls.filter((l) => de.includes(l.accion) && l.entidad_id === d.entidad_id && l.at <= d.at && !fuera.has(l.id)
+    const antes = ls.filter((l) => de.includes(l.accion) && l.entidad_id === d.entidad_id && l.at <= d.at && !fuera.has(l.id) && l.id !== d.id
+      && !/Deshecho:/.test(l.detalle ?? "")
       && (d.accion !== "cobro.corte_deshecho" || periodo(l) === periodo(d)))
       .sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id)[0];
     if (antes) fuera.add(antes.id);
@@ -99,6 +109,9 @@ export function yaDeshechas(ls: readonly LineaDeLaBitacora[]): Set<number> {
 export function sinElCorreo(t: string | null | undefined): string {
   return (t ?? "").replace(/\s·\s[^\s·@]+@[^\s·@]+\.[^\s·@]+\s*$/, "").trim();
 }
+
+/** «SEDE-GON-05-B» → «GON-05-B»: el código sin la sede (la primera palabra). */
+const codigoCorto = (c: string | null | undefined) => (c ?? "").replace(/^[^-]+-(?=[A-Z]{3}-)/, "").replace(/-B$/, "·B");
 
 /** El primer pedazo del texto: el espacio. */
 const espacioDe = (l: LineaDeLaBitacora) => sinElCorreo(l.texto ?? l.detalle).split(" · ")[0];
@@ -117,6 +130,29 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
       return aprobo(l) ? de(`Aprobaste la foto de ${e}`, `aprobó la foto de ${e}`) : de(`Pediste otra foto de ${e}`, `pidió otra foto de ${e}`);
     case "montaje.recordado": return de(`Le recordaste a quien monta el armado de ${e}`, `le recordó a quien monta el armado de ${e}`);
     case "montaje.subido": return de(`Subiste la foto del armado de ${e}`, `subió la foto del armado de ${e}`);
+    // Etapa 5 D: «Datos por corregir».
+    case "contrato.importado":
+      if (l.entidad === "espacio") return de(`Pasaste a la base el contrato de ${codigoCorto(l.entidad_id)}`, `pasó a la base el contrato de ${codigoCorto(l.entidad_id)}`);
+      break;
+    case "contrato.importacion_deshecha": return de(`Deshiciste el paso a la base de ${codigoCorto(l.entidad_id)}`, `deshizo el paso a la base de ${codigoCorto(l.entidad_id)}`);
+    case "espacio.estado":
+      if (/^reserved → free\b/.test(l.detalle ?? "")) return de(`Liberaste ${codigoCorto(l.entidad_id)}`, `liberó ${codigoCorto(l.entidad_id)}`);
+      if (/→ free\b/.test(l.detalle ?? "")) return de(`Dejaste libre ${codigoCorto(l.entidad_id)}`, `dejó libre ${codigoCorto(l.entidad_id)}`);
+      break;
+    case "espacio.estado_deshecho": return de(`Deshiciste el cambio de ${codigoCorto(l.entidad_id)}`, `deshizo el cambio de ${codigoCorto(l.entidad_id)}`);
+    case "participacion.termino_puesto": {
+      const pct = /·\s*([\d,.]+ %)/.exec(sinElCorreo(l.texto ?? l.detalle))?.[1];
+      return pct === "100 %" ? de(`Dejaste el contrato ${e} como la cara entera`, `dejó el contrato ${e} como la cara entera`)
+        : de(`Le pusiste el ${pct ?? "%"} al contrato ${e}`, `le puso el ${pct ?? "%"} al contrato ${e}`);
+    }
+    case "participacion.termino_deshecho": return de(`Deshiciste el % del contrato ${e}`, `deshizo el % del contrato ${e}`);
+    case "contrato.precio_corregido": {
+      if (/Deshecho:/.test(l.detalle ?? "")) return de(`Deshiciste cómo se lee el valor de ${e}`, `deshizo cómo se lee el valor de ${e}`);
+      const t = sinElCorreo(l.texto ?? l.detalle);
+      const como = /leído al mes/.test(t) ? "valor al mes" : /como total/.test(t) ? "valor total" : null;
+      if (como) return de(`Marcaste el contrato de ${e} como ${como}`, `marcó el contrato de ${e} como ${como}`);
+      break;
+    }
     case "montaje.subida_deshecha": return de(`Deshiciste la foto que subiste de ${e}`, `deshizo la foto que subió de ${e}`);
     case "montaje.verificacion_deshecha": return de(`Deshiciste la aprobación de la foto de ${e}`, `deshizo la aprobación de la foto de ${e}`);
     case "venta.terminada": return fraseDeTerminar(l, quien);
