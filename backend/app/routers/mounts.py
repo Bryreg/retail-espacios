@@ -225,7 +225,8 @@ async def subir_desde_la_oficina(
         db.flush()
         salida.verificacion = _verificacion_out(v)
     anotar(db, request, role, "montaje.subido", entidad="espacio", entidad_id=salida.space_code,
-           detalle=f"{salida.space_code} · {'aprobada' if aprobada else 'por revisar'}")
+           # «Ya estaba armada» de «Datos por corregir» (etapa 5 D): sin foto.
+           detalle=f"{salida.space_code} · {'aprobada' if aprobada else 'por revisar'}" + ("" if foto is not None else " · sin foto"))
     db.commit()
     return salida
 

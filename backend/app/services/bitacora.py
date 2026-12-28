@@ -140,6 +140,12 @@ ACCIONES.update({
     # no se deshacen. Cada contrato terminado anota además su `contrato.baja`.
     "venta.terminada": "Contratos de una venta terminados",
     "venta.reenviada": "Contrato reenviado al proveedor",
+    # Rediseño, etapa 5 (D): «Datos por corregir». Lo que no avisa se deshace
+    # durante 10 minutos (`routers/corregir.py`).
+    "contrato.importacion_deshecha": "Contrato pasado del plano a la base, deshecho",
+    "espacio.estado_deshecho": "Cambio de estado de espacio, deshecho",
+    "participacion.termino_puesto": "% de la cara puesto a un contrato sin término",
+    "participacion.termino_deshecho": "% de la cara puesto a un contrato sin término, deshecho",
 })
 
 # Auditoría P2-14 (2026-10-30): las escrituras de administración que no
