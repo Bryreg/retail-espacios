@@ -129,10 +129,7 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
     case "montaje.verificado":
       return aprobo(l) ? de(`Aprobaste la foto de ${e}`, `aprobó la foto de ${e}`) : de(`Pediste otra foto de ${e}`, `pidió otra foto de ${e}`);
     case "montaje.recordado": return de(`Le recordaste a quien monta el armado de ${e}`, `le recordó a quien monta el armado de ${e}`);
-    case "montaje.subido":
-      // «Ya estaba armada» de «Datos por corregir» (etapa 5 D): sin foto.
-      if (/sin foto/.test(l.detalle ?? "")) return de(`Marcaste ${e} como armada, sin foto`, `marcó ${e} como armada, sin foto`);
-      return de(`Subiste la foto del armado de ${e}`, `subió la foto del armado de ${e}`);
+    case "montaje.subido": return de(`Subiste la foto del armado de ${e}`, `subió la foto del armado de ${e}`);
     // Etapa 5 D: «Datos por corregir».
     case "contrato.importado":
       if (l.entidad === "espacio") return de(`Pasaste a la base el contrato de ${codigoCorto(l.entidad_id)}`, `pasó a la base el contrato de ${codigoCorto(l.entidad_id)}`);

@@ -40,6 +40,8 @@ const H = await cargar("components/PanelDeVentas/hechoHoy.ts");
 const E = await cargar("estructura.ts");
 const F = await cargar("components/PanelDeVentas/ficha.ts");
 const R = await cargar("utils/resumenDeSede.ts");
+const C = await cargar("components/PanelDeVentas/corregir.ts");
+const G = await cargar("components/PanelDeVentas/paginas.ts");
 
 const prueba = (n, fn) => {
   try { fn(); console.log("  ok   " + n); }
@@ -466,4 +468,165 @@ prueba("los diálogos y la página de firmar no traen ámbar ni letras en línea
   const p = leer("src", "components", "PanelDeVentas", "PanelDeVentas.tsx");
   assert.match(p, /data-volver-a-mandarlo>Volver a mandarlo a armar</);
   assert.ok(!/volverAMandarloAArmar\([^)]*\)[^;]*deshacer/.test(p), "volver a mandar el armado no trae «Deshacer»");
+});
+
+console.log("\npaneles · las páginas del panel (etapa 5 D)");
+
+const ENTRADA = {
+  sede: "EJEMPLO", hoy: HOY, quienMonta: ["marta@supermercado.ejemplo"],
+  sinMueble: [{ espacio: "EJEMPLO-GON-05", codigo: "GON-05·A", proveedor: "Aseo (ejemplo)", hasta: "2027-06-30" }],
+  soloEnElPlano: [{ espacio: "EJEMPLO-NEV-04", codigo: "NEV-04", proveedor: "Lácteos (ejemplo)", desde: "2026-02-01", hasta: "2027-01-31" }],
+  precioSinForma: [{ leaseId: 21, valor: 1_800_000 }, { leaseId: 22, valor: 1_800_000 }],
+  sinTermino: [{ espacio: "EJEMPLO-GON-02-B-PC3", codigo: "GON-02·B·PC3", leaseId: 31, proveedor: "Snacks (ejemplo)", desde: "2026-10-01", hasta: "2027-03-31", cara: "GON-02·B" }],
+  ocupadoSinContrato: [{ espacio: "EJEMPLO-GON-03-B", codigo: "GON-03·B" }],
+  reservadoAMano: [{ espacio: "EJEMPLO-GON-04-B", codigo: "GON-04·B" }],
+  participacionSinMueble: [{ clave: "sinmueble|EJEMPLO-NEV-03", codigo: "NEV-03", enElPlano: true, vivas: 1, hasta: "2027-03-31", proveedores: ["Lácteos (ejemplo)"], leaseIds: [41], fixtureId: "f-nev3" }],
+  conProblemas: [{ clave: "EJEMPLO-GON-01|err", codigo: "GON-01 · A", problemas: 1, fixtureId: "f-gon1", cara: "A" }],
+  paraRevisar: [{ clave: "EJEMPLO-NEV-01|rev", codigo: "NEV-01", fixtureId: "f-nev1", cara: "A" }],
+  montajesViejos: [{ espacio: "EJEMPLO-PUN-01", codigo: "PUN-01", proveedor: "Snacks (ejemplo)", desde: "2026-10-01", leaseId: 51 }],
+};
+
+prueba("«Datos por corregir»: los 10 casos del dibujo, en su orden, cada uno con su línea y sus botones", () => {
+  const casos = C.casosDeVentas(ENTRADA);
+  assert.deepEqual(casos.map((c) => c.tipo), [
+    "Contrato sin mueble en el plano", "Contrato que solo vive en el plano", "Contratos cargados antes: ¿el valor es al mes o el total?",
+    "Contrato de participación sin término", "Ocupado sin contrato", "Marcado reservado a mano", "Participación sin mueble",
+    "Distribución con problemas", "Distribución para revisar", "Montaje sin reporte",
+  ]);
+  assert.equal(C.subtituloDeCorregir(casos.length, "EJEMPLO"), "10 casos en EJEMPLO");
+  assert.equal(C.subtituloDeCorregir(0, "EJEMPLO"), "Ningún caso en EJEMPLO");
+  const b = (i) => casos[i].botones.map((x) => x.texto);
+  assert.deepEqual(b(0), ["Ubicarlo en el plano", "Cancelar el contrato de la base"]);
+  assert.deepEqual(b(1), ["Pasarlo a la base"]);
+  assert.deepEqual(b(2), ["Es al mes", "Es el total"]);
+  assert.deepEqual(b(3), ["Ponerle su %…", "Es la cara entera"]);
+  assert.deepEqual(b(4), ["Registrar su contrato", "Dejarla libre"]);
+  assert.deepEqual(b(5), ["Apartarla de verdad", "Liberarla"]);
+  assert.deepEqual(b(6), ["Volver a venderla por partes", "Terminar lo que queda…"]);
+  assert.deepEqual(b(7), ["Arreglarla en la cara"]);
+  assert.deepEqual(b(8), ["Revisar la cara", "Sigue bien así"]);
+  assert.deepEqual(b(9), ["Ya estaba armada", "Pedirle la foto a marta@supermercado.ejemplo"]);
+  assert.equal(casos[0].linea, "GON-05·A, Aseo (ejemplo), hasta el 30 jun 2027: la base lo tiene y ningún plano lo dibuja.");
+  assert.equal(casos[1].linea, "NEV-04, Lácteos (ejemplo), del 1 feb 2026 al 31 ene 2027: el plano lo dibuja y la base no lo tiene.");
+  assert.equal(casos[2].linea, "2 contratos de la planilla vieja dicen «$ 1.800.000» sin decir si es al mes o por todo el periodo.");
+  assert.match(casos[3].linea, /^GON-02·B·PC3, Snacks \(ejemplo\), del 1 oct 2026 al 31 mar 2027: no dice qué % de la cara le toca, así que cuenta como la cara entera hasta que se aclare\. Por eso la GON-02·B se ve tomada\.$/);
+  assert.equal(casos[4].linea, "GON-03·B: el plano la muestra ocupada y no tiene contrato ni apartado.");
+  assert.equal(casos[5].linea, "GON-04·B: alguien la marcó «reservada» a mano, sin proveedor ni fecha. Así no se suelta nunca.");
+  assert.equal(casos[6].linea, "NEV-03: en Diseñar el plano ya no se vende por partes y tiene 1 participación viva de Lácteos (ejemplo) hasta el 31 mar 2027.");
+  assert.equal(casos[9].linea, "PUN-01, Snacks (ejemplo): arrancó el 1 oct 2026 y nadie mandó nunca la foto del armado.");
+  // Lo que avisa pregunta antes (diálogo); lo que no está, dice por qué.
+  assert.ok(casos[0].botones[1].dialogo && casos[3].botones[0].dialogo && casos[6].botones[1].dialogo);
+  assert.ok(casos[8].botones[1].deshabilitado && casos[9].botones[0].deshabilitado);
+  // Sin nadie en la libreta, «Pedirle la foto» queda apagado y dice dónde se arregla.
+  const sin = C.casosDeVentas({ ...ENTRADA, quienMonta: [] });
+  assert.match(sin[9].botones[1].deshabilitado, /Nadie recibe los avisos de montaje de EJEMPLO: elige quién los recibe en Configuración › Equipo\./);
+  assert.equal(sin[9].botones[1].texto, "Pedirle la foto a quien monta");
+  // Lo que el plano no deja pasar dice por qué y se corrige en el plano.
+  const inc = C.casosDeVentas({ ...ENTRADA, soloEnElPlano: [{ ...ENTRADA.soloEnElPlano[0], motivo: "sin proveedor" }] });
+  assert.deepEqual(inc[1].botones.map((x) => x.texto), ["Corregirlo en el plano"]);
+  assert.match(inc[1].linea, /No se puede pasar: sin proveedor\.$/);
+  // Sin nada: ningún caso.
+  assert.equal(C.casosDeVentas({ ...ENTRADA, sinMueble: [], soloEnElPlano: [], precioSinForma: [], sinTermino: [], ocupadoSinContrato: [], reservadoAMano: [], participacionSinMueble: [], conProblemas: [], paraRevisar: [], montajesViejos: [] }).length, 0);
+});
+
+prueba("«Ponerle su %»: el % se lee con coma o punto, de 0,01 a 100", () => {
+  assert.equal(C.puntosDelPct("30"), 3000);
+  assert.equal(C.puntosDelPct("12,5"), 1250);
+  assert.equal(C.puntosDelPct("12.5 %"), 1250);
+  assert.equal(C.puntosDelPct("100"), 10000);
+  for (const mal of ["0", "101", "", "abc", "1,234"]) assert.equal(C.puntosDelPct(mal), null, mal);
+});
+
+prueba("las direcciones de las páginas: `/ventas/panel/planilla|corregir|historial` y `/vender/espacio/…`, sólo con el diseño nuevo", () => {
+  for (const p of ["planilla", "corregir", "historial"]) {
+    assert.equal(E.paginaDeLaRuta(`/ventas/panel/${p}`), p);
+    assert.equal(E.RUTA_DE_LA_PAGINA[p], `/ventas/panel/${p}`);
+    assert.equal(E.moduloDeRutaCon(`/ventas/panel/${p}`, true), "inicio");
+    assert.equal(E.moduloDeRutaCon(`/ventas/panel/${p}`, false), null, "apagado no es de nadie: va al Inicio");
+    assert.equal(E.esPanelDeVentas(`/ventas/panel/${p}`, true), true);
+    assert.equal(E.esPanelDeVentas(`/ventas/panel/${p}`, false), false);
+  }
+  assert.equal(E.paginaDeLaRuta("/ventas/panel/otra"), null);
+  assert.equal(E.espacioDeLaRuta("/vender/espacio/EJEMPLO-PUN-03"), "EJEMPLO-PUN-03");
+  assert.equal(E.espacioDeLaRuta(E.rutaDeLaFichaDelEspacio("ejemplo-gon-02-b")), "EJEMPLO-GON-02-B");
+  assert.equal(E.moduloDeRutaCon("/vender/espacio/EJEMPLO-PUN-03", true), "contratos", "la pestaña marcada es «Vender»");
+  assert.equal(E.moduloDeRutaCon("/vender/espacio/EJEMPLO-PUN-03", false), null);
+});
+
+prueba("el historial: los chips cuentan todo, la búsqueda no distingue tildes, «Cómo terminó» y el motivo de la bitácora", () => {
+  const filas = [
+    { lease_id: 1, espacio: "EJEMPLO-NEV-01", estado: "terminado", proveedor: "Lácteos (ejemplo)", marca: null, desde: "2025-06-01", hasta: "2026-05-31", cancelado_desde: null },
+    { lease_id: 2, espacio: "EJEMPLO-PUN-07", estado: "cancelado", proveedor: "Dulces (ejemplo)", marca: null, desde: "2026-02-01", hasta: "2026-07-31", cancelado_desde: "2026-02-20" },
+    { lease_id: 3, espacio: "EJEMPLO-GON-04", estado: "reemplazado", proveedor: "Café (ejemplo)", marca: null, desde: "2025-08-01", hasta: "2026-07-31", cancelado_desde: "2026-03-01" },
+  ];
+  const nombre = (e) => ({ codigo: e.replace("EJEMPLO-", ""), tipo: e.includes("NEV") ? "Nevera" : "Punta de góndola" });
+  assert.deepEqual(G.cuentasDelHistorial(filas), { "": 3, terminado: 1, cancelado: 1, reemplazado: 1 });
+  assert.deepEqual(G.filtrarElHistorial(filas, "", "lacteos", nombre).map((f) => f.lease_id), [1]);
+  assert.deepEqual(G.filtrarElHistorial(filas, "cancelado", "", nombre).map((f) => f.lease_id), [2]);
+  assert.deepEqual(G.filtrarElHistorial(filas, "", "nevera", nombre).map((f) => f.lease_id), [1]);
+  assert.equal(G.comoTermino(filas[0]), "Terminó el 31 may 2026");
+  assert.equal(G.comoTermino(filas[1]), "Cancelado el 20 feb 2026");
+  assert.equal(G.comoTermino(filas[2]), "Reemplazado el 1 mar 2026");
+  const m = G.motivosDeLaBitacora([{ accion: "contrato.baja", entidad_id: "2", detalle: "EJEMPLO-PUN-07 · — · motivo: Se cargó mal · ana@supermercado.ejemplo" }]);
+  assert.equal(m.get(2), "Se cargó mal");
+});
+
+prueba("la ficha del espacio: sus contratos (con el apartado) y el eje de jul 2025 a dic 2027", () => {
+  const h = [
+    { lease_id: 7, espacio: "EJEMPLO-PUN-03", estado: "vigente", proveedor: "Aseo (ejemplo)", marca: null, desde: "2026-07-01", hasta: "2026-12-29", valor_al_mes: 600_000 },
+    { lease_id: 5, espacio: "EJEMPLO-PUN-03", estado: "cancelado", proveedor: "Dulces (ejemplo)", marca: null, desde: "2026-02-01", hasta: "2026-06-30", valor_al_mes: 600_000 },
+  ];
+  const f = G.contratosDelEspacio(h, "EJEMPLO-PUN-03", HOY, null, new Map([[5, "Se cargó mal"]]));
+  assert.deepEqual(f.map((x) => [x.texto, x.ficha, x.barra]), [["Vigente", "c7", "Vendido"], ["Cancelado", null, "Cancelado"]]);
+  assert.equal(f[1].motivo, "Se cargó mal");
+  const ap = G.contratosDelEspacio([], "EJEMPLO-PUN-04", HOY, { desde: "2026-12-20", hasta: "2027-03-31", caduca: "2026-12-17", proveedor: "Café (ejemplo)" });
+  assert.deepEqual(ap.map((x) => [x.texto, x.clase]), [["Apartado hasta el 17 dic 2026", "apartado"]]);
+  const eje = G.ejeDeLaLinea(HOY);
+  assert.equal(eje.desde, "2025-07-01");
+  assert.equal(eje.hasta, "2027-12-31");
+  assert.deepEqual(eje.rayas, ["2026-01-01", "2026-07-01", "2027-01-01", "2027-07-01"]);
+  assert.ok(eje.x(HOY) > 50 && eje.x(HOY) < 60);
+});
+
+prueba("la planilla: el resumen de la revisión y el aviso al guardar (avisa: no se deshace)", () => {
+  assert.equal(G.resumenDeLaRevision([{ estado: "ok" }, { estado: "ok" }, { estado: "ok" }, { estado: "aviso" }, { estado: "error" }]),
+    "5 filas. 3 listas, 1 con aviso y 1 no entra.");
+  assert.equal(G.avisoDeLaPlanilla(3, { smtp_listo: true, comercial: [], montaje: ["m@x"], proveedor: ["p@x"] }),
+    "Guardaste 3 contratos de la planilla. Les avisamos por correo a los proveedores y a quien monta.");
+  assert.equal(G.avisoDeLaPlanilla(1, { smtp_listo: true, comercial: [], montaje: [], proveedor: [], sede_de_ejemplo: true }),
+    "Guardaste 1 contrato de la planilla. En la sede de ejemplo no sale ningún correo.");
+});
+
+prueba("«Hecho hoy» de lo de «Datos por corregir»: lo que no avisa se deshace; lo deshecho no se vuelve a ofrecer", () => {
+  const ahora = Date.parse("2026-12-16T15:05:00Z");
+  const yo = (o) => ({ id: ++k, at: "2026-12-16T15:00:00Z", titulo: "x", tuyo: true, quien: "Tú", ...o });
+  const pasar = yo({ accion: "contrato.importado", entidad: "espacio", entidad_id: "EJEMPLO-NEV-04", detalle: "1 contrato importado del JSON del layout: EJEMPLO-NEV-04" });
+  const libre = yo({ accion: "espacio.estado", entidad: "espacio", entidad_id: "EJEMPLO-GON-03-B", detalle: "occupied → free" });
+  const pct = yo({ accion: "participacion.termino_puesto", entidad: "contrato", entidad_id: "31", detalle: "EJEMPLO-GON-02-B-PC3 · 30 %" });
+  const precio = yo({ accion: "contrato.precio_corregido", entidad: "contrato", entidad_id: "21", detalle: "EJEMPLO-PUN-02 · Valor de antes 1.800.000 leído al mes × 6.00 meses = total 10.800.000" });
+  for (const l of [pasar, libre, pct, precio]) assert.equal(H.estadoDeLoHecho(l, ahora), "deshacer", l.accion);
+  assert.equal(H.fraseDeLoHecho(pasar), "Pasaste a la base el contrato de NEV-04");
+  assert.equal(H.fraseDeLoHecho(libre), "Dejaste libre GON-03-B");
+  assert.equal(H.fraseDeLoHecho({ ...libre, tuyo: false, quien: "Andrés (ejemplo)" }), "Andrés (ejemplo) dejó libre GON-03-B");
+  // La tarjeta de antes (todo de una vez, sin espacio): no se deshace.
+  assert.equal(H.estadoDeLoHecho({ ...pasar, entidad: null, entidad_id: null }, ahora), "no-se-deshace");
+  const des = yo({ accion: "espacio.estado_deshecho", entidad: "espacio", entidad_id: "EJEMPLO-GON-03-B", at: "2026-12-16T15:01:00Z", detalle: "free → occupied" });
+  assert.ok(H.yaDeshechas([libre, des]).has(libre.id));
+  assert.equal(H.estadoDeLoHecho(des, ahora), "nada");
+  const pdes = yo({ accion: "contrato.precio_corregido", entidad: "contrato", entidad_id: "21", at: "2026-12-16T15:02:00Z", detalle: "EJEMPLO-PUN-02 · Deshecho: vuelve a 1.800.000, sin forma" });
+  assert.ok(H.yaDeshechas([precio, pdes]).has(precio.id));
+  assert.equal(H.estadoDeLoHecho(pdes, ahora), "nada");
+});
+
+prueba("las páginas no traen ámbar ni letras en línea, y lo que avisa no trae «Deshacer»", () => {
+  for (const f of ["DatosPorCorregir.tsx", "CorregirVentas.tsx", "PlanillaDelPanel.tsx", "HistorialDeContratos.tsx", "FichaDelEspacio.tsx", "paginas-del-panel.css"]) {
+    const t = leer("src", "components", "PanelDeVentas", f);
+    assert.ok(!/fontSize/.test(t), `${f}: sin letras en línea`);
+    assert.ok(!/#(?:f59e0b|fbbf24|d97706|b45309|eab308|ca8a04|facc15)/i.test(t), `${f}: ámbar`);
+  }
+  const c = leer("src", "components", "PanelDeVentas", "CorregirVentas.tsx");
+  assert.ok(!/recordarElArmado\([^)]*\)[^;]*\n[^\n]*listo\(/.test(c), "pedirle la foto avisa: sin «Deshacer»");
+  assert.match(c, /No se deshace\. Si fue un error, vuelve a venderla desde Vender\./);
+  const p = leer("src", "components", "PanelDeVentas", "PlanillaDelPanel.tsx");
+  assert.ok(!/deshacer/i.test(p.replace(/no se deshace/gi, "")), "guardar la planilla avisa: sin «Deshacer»");
 });

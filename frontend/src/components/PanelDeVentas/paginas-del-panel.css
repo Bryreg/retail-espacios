@@ -1,0 +1,72 @@
+/* =========================================================================
+   Las páginas del Panel de ventas (etapa 5 D del rediseño; MAPA §2.5, §3.6 a
+   §3.8 y ronda 16, dibujos 01 a 04): «Datos por corregir», «Cargar contratos
+   de una planilla», «Historial de contratos» y la ficha del espacio. Cuelgan
+   de `.pv` (los tokens del panel). Sin ámbar, oro ni ocre.
+   ========================================================================= */
+
+.pd-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--dn-e-4); flex-wrap: wrap; margin-bottom: var(--dn-e-6); }
+.pd-cab h1 { font-size: var(--dn-t-titulo); line-height: var(--dn-l-titulo); font-weight: 600; margin-top: var(--dn-e-2); }
+.pd-cab h1:focus { outline: none; }
+.pd-sub { display: flex; align-items: center; gap: var(--dn-e-1); color: var(--dn-texto-2); margin-top: var(--dn-e-1); }
+.pd-volver { color: var(--dn-texto-2); font-weight: 500; text-decoration: none; }
+.pd-volver:hover { color: var(--dn-texto); text-decoration: underline; }
+
+/* ── Datos por corregir: un caso por fila ───────────────────────────── */
+.pd-casos > li { display: flex; align-items: center; gap: var(--dn-e-4); padding: var(--dn-e-4); min-height: 72px; }
+.pd-casos > li + li { border-top: 1px solid var(--dn-separador); }
+.pd-casos h2 { font-size: var(--dn-t-cuerpo); line-height: var(--dn-l-cuerpo); font-weight: 600; }
+.pd-casos .pd-botones { display: flex; gap: var(--dn-e-2); flex-wrap: wrap; justify-content: flex-end; flex: none; max-width: 50%; }
+
+/* ── El diálogo «Ponerle su %» ──────────────────────────────────────── */
+.pd-pct { display: flex; align-items: center; gap: var(--dn-e-2); height: var(--dn-boton); padding: 0 var(--dn-e-3); border: 1px solid var(--dn-borde-control); border-radius: var(--dn-r-control); background: var(--dn-superficie); }
+.pd-pct:focus-within { outline: 2px solid var(--dn-foco); outline-offset: 2px; }
+.pd-pct input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; text-align: right; color: var(--dn-texto); }
+.pd-pct input:focus { outline: none; }
+.pd-pct span { color: var(--dn-texto-2); }
+
+/* ── La planilla: los dos pasos ─────────────────────────────────────── */
+.pd-pasos { display: flex; gap: var(--dn-e-6); align-items: center; }
+.pd-pasos li { display: inline-flex; align-items: center; gap: var(--dn-e-2); color: var(--dn-texto-2); font-weight: 500; }
+.pd-pasos li i { display: inline-flex; align-items: center; justify-content: center; inline-size: 24px; block-size: 24px; border-radius: 999px; border: 1px solid var(--dn-borde-control); font-style: normal; font-size: var(--dn-t-chico); }
+.pd-pasos li[aria-current="step"] { color: var(--dn-texto); font-weight: 600; }
+.pd-pasos li[aria-current="step"] i { background: var(--dn-accion); border-color: var(--dn-accion); color: var(--dn-texto-inverso); }
+.pd-pasos li.hecho i { background: var(--dn-superficie-2); }
+.pd-soltar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--dn-e-3); padding: var(--dn-e-8) var(--dn-e-4); border: 2px dashed var(--dn-borde-control); border-radius: var(--dn-r-control); text-align: center; color: var(--dn-texto-2); cursor: pointer; }
+.pd-soltar:hover, .pd-soltar.encima { background: var(--dn-hover); }
+.pd-pie { display: flex; align-items: center; gap: var(--dn-e-2); padding: var(--dn-e-4) var(--pv-relleno); border-top: 1px solid var(--dn-separador); }
+.pd-punto { display: inline-flex; align-items: center; gap: var(--dn-e-2); font-weight: 500; white-space: nowrap; }
+.pd-punto::before { content: ""; inline-size: 8px; block-size: 8px; border-radius: 999px; background: currentColor; }
+.pd-punto.ok { color: var(--dn-libre); }
+.pd-punto.hueco { color: var(--dn-texto); }
+.pd-punto.hueco::before { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+.pd-punto.mal { color: var(--dn-vendido); }
+.pd-punto.tinta { color: var(--dn-texto); }
+
+/* ── La ficha del espacio ───────────────────────────────────────────── */
+.pd-ficha-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--dn-e-4); flex-wrap: wrap; margin-bottom: var(--dn-e-6); }
+.pd-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dn-e-4); padding: var(--pv-relleno); border-bottom: 1px solid var(--dn-separador); }
+.pd-resumen dt { color: var(--dn-texto-2); font-size: var(--dn-t-chico); }
+.pd-resumen dd { font-weight: 600; }
+.pd-bloque { padding: var(--pv-relleno); }
+.pd-bloque + .pd-bloque { border-top: 1px solid var(--dn-separador); }
+.pd-bloque h2 { font-size: var(--dn-t-cuerpo); font-weight: 600; margin-bottom: var(--dn-e-3); }
+.pd-pista { position: relative; block-size: 32px; border-radius: var(--dn-r-chico); background: var(--dn-superficie-2); overflow: hidden; }
+.pd-pista .raya { position: absolute; inset-block: 0; inline-size: 1px; background: var(--dn-separador); }
+.pd-pista .hoy { position: absolute; inset-block: 0; inline-size: 2px; background: var(--dn-texto); }
+.pd-barra { position: absolute; inset-block: 4px; border-radius: 4px; display: flex; align-items: center; padding: 0 var(--dn-e-2); font-size: var(--dn-t-rotulo); white-space: nowrap; overflow: hidden; }
+.pd-barra.vendido { background: var(--dn-vendido-tinte); box-shadow: inset 0 0 0 1px var(--dn-vendido); color: var(--dn-texto); }
+.pd-barra.apartado { background: var(--dn-superficie); box-shadow: inset 0 0 0 1px var(--dn-texto-2); color: var(--dn-texto); background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(15, 23, 42, 0.08) 6px 8px); }
+.pd-barra.viejo { background: var(--dn-separador); color: var(--dn-texto-2); }
+.pd-eje { position: relative; block-size: 20px; margin-top: var(--dn-e-1); color: var(--dn-texto-2); font-size: var(--dn-t-rotulo); }
+.pd-eje span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.pd-eje .pd-eje-hoy { color: var(--dn-texto); font-weight: 600; }
+.pd-lineas li { display: flex; align-items: center; gap: var(--dn-e-4); padding: var(--dn-e-3) 0; }
+.pd-lineas li + li { border-top: 1px solid var(--dn-separador); }
+
+@media (max-width: 767px) {
+  .pd-casos > li { flex-direction: column; align-items: stretch; gap: var(--dn-e-3); }
+  .pd-casos .pd-botones { max-width: none; justify-content: flex-start; }
+  .pd-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pd-lineas li { flex-wrap: wrap; }
+}

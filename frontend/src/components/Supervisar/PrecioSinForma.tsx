@@ -101,18 +101,20 @@ export function usePrecioSinForma({ sede, activo }: { sede: string; activo: bool
   /** La lectura falló (auditoría P2-15): no es lo mismo que «no hay ninguno». */
   const [sinLeer, setSinLeer] = useState(false);
   const [vuelta, setVuelta] = useState(0);
+  /** La sede cuya lista ya llegó (etapa 5 D: «Datos por corregir» espera a tenerla). */
+  const [leidoDe, setLeidoDe] = useState<string | null>(null);
   useEffect(() => {
     if (!activo || !sede) { setFilas([]); setSinLeer(false); return; }
     let vivo = true;
     contratosSinForma(sede)
-      .then((r) => { if (vivo) { setFilas(Array.isArray(r) ? r : []); setSinLeer(false); } })
-      .catch((e) => { if (vivo) { setFilas([]); setSinLeer(esFallaDeLectura(e)); } });
+      .then((r) => { if (vivo) { setFilas(Array.isArray(r) ? r : []); setSinLeer(false); setLeidoDe(sede); } })
+      .catch((e) => { if (vivo) { setFilas([]); setSinLeer(esFallaDeLectura(e)); setLeidoDe(sede); } });
     return () => { vivo = false; };
   }, [sede, activo, vuelta]);
   const recargar = useCallback(() => setVuelta((n) => n + 1), []);
   /** Para la cuenta de «Para revisar»: UN aviso si hay alguno. */
   const unoSiHay = filas.slice(0, 1);
-  return { filas, unoSiHay, recargar, sinLeer };
+  return { filas, unoSiHay, recargar, sinLeer, leido: leidoDe === sede };
 }
 
 export function PrecioSinForma({ filas, titulo, onCambio }: {

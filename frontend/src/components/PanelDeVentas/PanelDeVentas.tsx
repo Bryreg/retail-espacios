@@ -12,6 +12,9 @@ import {
   recordarElArmado, subirLaFotoTu, volverAMandarloAArmar, type LineaDeHechoHoy,
 } from "../../api/panelDeVentas";
 import { fichaDeLaVenta } from "../../api/fichaDelContrato";
+import { deshacerElEstado, deshacerPasarALaBase, deshacerSuPct } from "../../api/corregir";
+import { deshacerPrecio } from "../../api/precioSinForma";
+import { getSpaceByCode } from "../../api/spaces";
 import { Menu } from "./comunes";
 import { AnotarLasVentasDialogo, CancelarApartadoDialogo, SoltarDialogo } from "./dialogos";
 import { ReenviarDialogo, TerminarDialogo } from "./FichaDelContrato";
@@ -772,6 +775,27 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
 
   /** «Deshacer» desde «Hecho hoy»: la aprobación o la foto subida de ese espacio. */
   async function deshacerDeLaBitacora(l: LineaDeHechoHoy) {
+    // Etapa 5 D: lo de «Datos por corregir».
+    if (["contrato.importado", "espacio.estado", "participacion.termino_puesto", "contrato.precio_corregido"].includes(l.accion)) {
+      try {
+        const id = l.entidad_id ?? "";
+        if (l.accion === "contrato.importado") await deshacerPasarALaBase(id);
+        else if (l.accion === "participacion.termino_puesto") await deshacerSuPct(Number(id));
+        else if (l.accion === "contrato.precio_corregido") await deshacerPrecio([Number(id)]);
+        else {
+          const s = await getSpaceByCode(id);
+          if (!s) throw new Error("Ese espacio ya no está.");
+          await deshacerElEstado(s.id);
+        }
+        acciones.recargar();
+        releer();
+        avisar("Listo: se deshizo.");
+      } catch (e) {
+        avisar(describeError(e, "No se pudo deshacer."));
+        releer();
+      }
+      return;
+    }
     // Etapa 5 C: los apartados y «Anotar las ventas».
     if (l.accion.startsWith("reserva_espacio.") || l.accion === "cobro.corte") {
       try {
