@@ -28,6 +28,7 @@ from app.routers import siesa as siesa_routes
 from app.routers import plataforma as plataforma_routes
 from app.routers import participaciones as participaciones_routes
 from app.routers import planogramas as planogramas_routes
+from app.routers import panel_de_planogramas as panel_de_planogramas_routes
 from app.routers import guia as guia_routes
 from app.routers import vender as vender_routes
 from app.routers import ventas as ventas_routes
@@ -949,6 +950,9 @@ app.include_router(participaciones_routes.router, prefix="/api")
 # promociones y publicarlo por versiones (`routers/planogramas.py`). No es la
 # planometría de un contrato (`routers/planograms.py`).
 app.include_router(planogramas_routes.router, prefix="/api")
+# El Panel de planogramas (rediseño, etapa 5 E): sus lecturas y sus acciones,
+# todas de administración (`routers/panel_de_planogramas.py`).
+app.include_router(panel_de_planogramas_routes.router, prefix="/api")
 # La guía de montaje de una versión (fase 3): la abre una sesión o el enlace
 # firmado de ESA versión, sin contraseña y sin nada comercial.
 app.include_router(guia_routes.router, prefix="/api")
