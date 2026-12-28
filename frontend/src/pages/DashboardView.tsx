@@ -9519,7 +9519,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     return {
       hoy: hoyIso,
       deEjemplo: false,
-      cargando: !estadoComercial || !montajesLeidos || !precioSinForma.leido
+      cargando: !estadoComercial || !montajesLeidos || !precioSinForma.leido || !faltaPlanometria.leido
         || (isAdmin && importacion === null && !importacionSinLeer) || (hayParticipaciones && !resumen),
       entrada: {
         sede, hoy: hoyIso, quienMonta,
@@ -9558,6 +9558,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         paraRevisar: deCorregir("para_revisar").map((it) => ({ clave: it.clave, codigo: it.rotulo || it.clave, fixtureId: it.abrir?.fixtureId ?? null, cara: it.abrir?.cara ?? "A" })),
         montajesViejos: montaje.viejos.map((e) => ({
           espacio: fullSpaceCode(e.fixture.sede || sede, e.code), codigo: codigoVisible(e), proveedor: e.supplierName, desde: e.startDate, leaseId: e.leaseId ?? null,
+          sinArmado: e.leaseId != null && faltaPlanometria.filas.some((f) => f.lease_id === e.leaseId),
         })),
       },
       acciones: {
@@ -9573,7 +9574,9 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           precioSinForma.recargar();
           cortesSinCargar.recargar();
           setVueltaDeMontajes((n) => n + 1);
-          if (hayParticipaciones) void recargarOcupacion(sede);
+          // El resumen de las participaciones (lo sin término, lo sin mueble): se relee
+          // sin olvidarlo, así la lista no salta mientras llega.
+          if (hayParticipaciones) { void recargarOcupacion(sede); void useOcupacionStore.getState().cargarResumen({ sede }, { forzar: true }).catch(() => {}); }
         },
       },
     };
@@ -9665,7 +9668,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           void editarContrato(f, l.cara, l.leaseId, null, { enFicha: false });
         },
         // Etapa 5 D: también lo que cuenta «Datos por corregir» (el «Deshacer» de «Hecho hoy»).
-        recargar: () => { void refrescarComercial(); reservasSinConfirmar.recargar(); setVueltaDeImportacion((n) => n + 1); precioSinForma.recargar(); },
+        recargar: () => {
+          void refrescarComercial(); reservasSinConfirmar.recargar(); setVueltaDeImportacion((n) => n + 1); precioSinForma.recargar();
+          if (hayParticipaciones) void useOcupacionStore.getState().cargarResumen({ sede }, { forzar: true }).catch(() => {});
+        },
         recargarCortes: (l, monto) => {
           const c = cortesSinCargar.pendientes.find((x) => x.lease_id === l.leaseId && x.periodo_desde === l.corte?.desde);
           if (monto !== null && c) cortesSinCargar.marcarCargado(c, monto);

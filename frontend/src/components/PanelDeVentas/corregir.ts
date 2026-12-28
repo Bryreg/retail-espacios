@@ -53,7 +53,9 @@ export interface EntradaDeCorregir {
   conProblemas: { clave: string; codigo: string; problemas: number; fixtureId: string | null; cara: "A" | "B" }[];
   paraRevisar: { clave: string; codigo: string; fixtureId: string | null; cara: "A" | "B" }[];
   /** «Montaje sin reporte»: contratos que arrancaron hace más de 30 días sin que nadie mandara la foto. */
-  montajesViejos: { espacio: string; codigo: string; proveedor: string; desde: string; leaseId: number | null }[];
+  montajesViejos: { espacio: string; codigo: string; proveedor: string; desde: string; leaseId: number | null;
+    /** A quien monta todavía no le llegó el armado (falta el dibujo o ubicarla): no hay foto que pedirle. */
+    sinArmado?: boolean }[];
   /** Quién recibe los avisos de montaje (correos); null mientras se pregunta. */
   quienMonta: string[] | null;
 }
@@ -123,7 +125,7 @@ export function casosDeVentas(e: EntradaDeCorregir): CasoPorCorregir[] {
       linea: `${x.codigo}: el plano la muestra ocupada y no tiene contrato ni apartado.`,
       botones: [
         { texto: "Registrar su contrato", accion: "registrar-su-contrato" },
-        { texto: "Dejarla libre", accion: "dejarla-libre" },
+        { texto: "Dejarla libre", accion: "dejarla-libre", deshabilitado: DEJARLA_LIBRE },
       ],
       datos: { espacio: x.espacio, codigo: x.codigo },
     });
@@ -181,13 +183,19 @@ export function casosDeVentas(e: EntradaDeCorregir): CasoPorCorregir[] {
       botones: [
         { texto: "Ya estaba armada", accion: "ya-estaba-armada", pri: true, deshabilitado: YA_ESTABA_ARMADA },
         { texto: `Pedirle la foto a ${aQuienMonta(e.quienMonta)}`, accion: "pedirle-la-foto",
-          deshabilitado: sinAQuien ? motivoSinAQuien : x.leaseId === null ? "No se encontró su contrato: recarga la página." : undefined },
+          deshabilitado: sinAQuien ? motivoSinAQuien : x.leaseId === null ? "No se encontró su contrato: recarga la página."
+            : x.sinArmado ? "A quien monta todavía no le llegó este armado: falta el dibujo. Súbelo desde el panel." : undefined },
       ],
       datos: { espacio: x.espacio, codigo: x.codigo, leaseId: x.leaseId },
     });
   }
   return casos;
 }
+
+/** Por qué «Dejarla libre» no está: lo «Ocupado» a mano vive sólo en el JSON
+ *  viejo del plano, que ya no guarda nada comercial; volver a ponerlo
+ *  («Deshacer») escribiría de nuevo ahí. Ver ESTADO › etapa 5 D. */
+export const DEJARLA_LIBRE = "Se va solo la próxima vez que se guarde el plano de la sede: el plano ya no guarda «Ocupado» a mano.";
 
 /** Por qué «Ya estaba armada» no está: el servidor no acepta un armado sin
  *  foto (la foto es la prueba; `routers/mounts.py`). Ver ESTADO › etapa 5 D. */

@@ -516,7 +516,7 @@ prueba("«Datos por corregir»: los 10 casos del dibujo, en su orden, cada uno c
   assert.equal(casos[9].linea, "PUN-01, Snacks (ejemplo): arrancó el 1 oct 2026 y nadie mandó nunca la foto del armado.");
   // Lo que avisa pregunta antes (diálogo); lo que no está, dice por qué.
   assert.ok(casos[0].botones[1].dialogo && casos[3].botones[0].dialogo && casos[6].botones[1].dialogo);
-  assert.ok(casos[8].botones[1].deshabilitado && casos[9].botones[0].deshabilitado);
+  assert.ok(casos[4].botones[1].deshabilitado && casos[8].botones[1].deshabilitado && casos[9].botones[0].deshabilitado);
   // Sin nadie en la libreta, «Pedirle la foto» queda apagado y dice dónde se arregla.
   const sin = C.casosDeVentas({ ...ENTRADA, quienMonta: [] });
   assert.match(sin[9].botones[1].deshabilitado, /Nadie recibe los avisos de montaje de EJEMPLO: elige quién los recibe en Configuración › Equipo\./);
@@ -606,8 +606,8 @@ prueba("«Hecho hoy» de lo de «Datos por corregir»: lo que no avisa se deshac
   const precio = yo({ accion: "contrato.precio_corregido", entidad: "contrato", entidad_id: "21", detalle: "EJEMPLO-PUN-02 · Valor de antes 1.800.000 leído al mes × 6.00 meses = total 10.800.000" });
   for (const l of [pasar, libre, pct, precio]) assert.equal(H.estadoDeLoHecho(l, ahora), "deshacer", l.accion);
   assert.equal(H.fraseDeLoHecho(pasar), "Pasaste a la base el contrato de NEV-04");
-  assert.equal(H.fraseDeLoHecho(libre), "Dejaste libre GON-03-B");
-  assert.equal(H.fraseDeLoHecho({ ...libre, tuyo: false, quien: "Andrés (ejemplo)" }), "Andrés (ejemplo) dejó libre GON-03-B");
+  assert.equal(H.fraseDeLoHecho(libre), "Dejaste libre GON-03·B");
+  assert.equal(H.fraseDeLoHecho({ ...libre, tuyo: false, quien: "Andrés (ejemplo)" }), "Andrés (ejemplo) dejó libre GON-03·B");
   // La tarjeta de antes (todo de una vez, sin espacio): no se deshace.
   assert.equal(H.estadoDeLoHecho({ ...pasar, entidad: null, entidad_id: null }, ahora), "no-se-deshace");
   const des = yo({ accion: "espacio.estado_deshecho", entidad: "espacio", entidad_id: "EJEMPLO-GON-03-B", at: "2026-12-16T15:01:00Z", detalle: "free → occupied" });

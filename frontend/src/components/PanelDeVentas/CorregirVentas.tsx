@@ -19,8 +19,7 @@ const TerminarContrato = lazy(() => import("../Contrato/TerminarContrato"));
  * dibujos 01 a 04): los casos de `corregir.ts` y lo que hace cada botón.
  *
  * · Lo que no avisa a nadie trae «Deshacer» 10 minutos (decisión 1): pasarlo a
- *   la base, «¿al mes o el total?», ponerle su % o la cara entera, dejarla
- *   libre, liberarla.
+ *   la base, «¿al mes o el total?», ponerle su % o la cara entera, liberarla.
  * · Lo que avisa por correo no se deshace: cancelar el contrato de la base,
  *   terminar lo que queda de una participación, pedirle la foto a quien monta.
  * · Lo que se hace en otra pantalla lleva ahí: Diseñar el plano, Vender, la cara
@@ -135,12 +134,12 @@ export default function CorregirVentas({ datos }: { datos: DatosDeCorregir }) {
         });
         return;
       }
-      case "dejarla-libre": case "liberarla":
+      case "liberarla":
         void correr(caso, b.accion, async () => {
           const s = await getSpaceByCode(espacio);
           if (!s) throw new Error("Ese espacio ya no está: recarga la página.");
           await updateSpaceStatus(s.id, "free");
-          listo(`${b.accion === "liberarla" ? "Liberaste" : "Dejaste libre"} ${codigo}.`, () => deshacerElEstado(s.id));
+          listo(`Liberaste ${codigo}.`, () => deshacerElEstado(s.id));
         });
         return;
       case "pedirle-la-foto": {

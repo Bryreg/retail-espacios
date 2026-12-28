@@ -111,7 +111,7 @@ export function sinElCorreo(t: string | null | undefined): string {
 }
 
 /** «SEDE-GON-05-B» → «GON-05-B»: el código sin la sede (la primera palabra). */
-const codigoCorto = (c: string | null | undefined) => (c ?? "").replace(/^[^-]+-(?=[A-Z]{3}-)/, "");
+const codigoCorto = (c: string | null | undefined) => (c ?? "").replace(/^[^-]+-(?=[A-Z]{3}-)/, "").replace(/-B$/, "·B");
 
 /** El primer pedazo del texto: el espacio. */
 const espacioDe = (l: LineaDeLaBitacora) => sinElCorreo(l.texto ?? l.detalle).split(" · ")[0];
@@ -136,6 +136,7 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
       break;
     case "contrato.importacion_deshecha": return de(`Deshiciste el paso a la base de ${codigoCorto(l.entidad_id)}`, `deshizo el paso a la base de ${codigoCorto(l.entidad_id)}`);
     case "espacio.estado":
+      if (/^reserved → free\b/.test(l.detalle ?? "")) return de(`Liberaste ${codigoCorto(l.entidad_id)}`, `liberó ${codigoCorto(l.entidad_id)}`);
       if (/→ free\b/.test(l.detalle ?? "")) return de(`Dejaste libre ${codigoCorto(l.entidad_id)}`, `dejó libre ${codigoCorto(l.entidad_id)}`);
       break;
     case "espacio.estado_deshecho": return de(`Deshiciste el cambio de ${codigoCorto(l.entidad_id)}`, `deshizo el cambio de ${codigoCorto(l.entidad_id)}`);
