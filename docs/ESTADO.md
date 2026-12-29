@@ -797,9 +797,9 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
 - **Lo que sigue** (spec › sección 7): la etapa 2 (el sistema de diseño en toda la app) y la etapa 3
   (el Vender nuevo) ya están, detrás del mismo interruptor (*El rediseño, etapa 2* y *etapa 3*), y de la
   etapa 5 el Panel de ventas, la ficha del contrato, las acciones de las tarjetas, las páginas del panel
-  y el Panel de planogramas (*El rediseño, etapa 5 (A)*, *(B)*, *(C)*, *(D)* y *(E)*); sigue 5F
-  (`etapa5-plan.md` › F), lo que la 5D y la 5E dejaron para decidir con el dueño (*etapa 5 (D)* y
-  *etapa 5 (E)* › *Lo que no es como en el dibujo*) y, de la 5C, editar el contrato entero de
+  y el Panel de planogramas, y el cierre (*El rediseño, etapa 5 (A)*, *(B)*, *(C)*, *(D)*, *(E)* y *(F)*); sigue
+  lo que la 5D, la 5E y la 5F dejaron para decidir con el dueño (*etapa 5 (D)*, *(E)* y *(F)* › *Lo que no es
+  como en el dibujo*) y, de la 5C, editar el contrato entero de
   un proveedor con varios muebles (ver *etapa 5 (C)* › *Lo que no es como en el dibujo*). Falta
   lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
   antes de programar.
@@ -2305,6 +2305,96 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El rediseño, etapa 5 (F): el cierre (2026-12-29)
+
+El cierre de la etapa 5 según el plan `features/usabilidad/etapa5-plan.md` (PR 5F: «El buscador lleva a la
+ficha, los botones de «Tus sedes», `DONDE_QUEDO` y la medición completa») y el dibujo aprobado (rama
+`claude/que-esperamos-179747428832610`, `features/usabilidad/prototipo/`, MAPA §1.1 «Tus sedes» y §1.2 el
+buscador). **Sólo con «Probar el diseño nuevo» y para quien administra.** La base no cambia y **el servidor no
+se tocó**.
+
+**La medición completa** (cómo se leyó «la medición» del plan: la cuenta única de B.1 —columna = insignia =
+«Tus sedes»— ya con los dos paneles; la etapa 1 había dejado escrito que «Tus sedes» contaba avisos «sin
+muebles ni caras» hasta tener los paneles):
+- «Te toca a ti» de cada sede dice **«5 muebles en ventas, 2 caras en planogramas»**
+  (`resumenDeSede.ts › subtituloDeTeToca`) y «Ver los 5 de ventas» · **«Ver las 2 de planogramas»** (`verLosDe`).
+  Quien monta sigue con los avisos de Pendientes («N en ventas, N en planogramas»).
+- Los tres primeros van **como el dibujo** (`atencionSede`): los dos primeros de ventas, el primero de
+  planogramas y, si falta, lo que siga de cada uno (`teTocaATi`).
+- La copia de la pantalla comercial que cuenta para «Tus sedes» y las insignias (`DashboardView` con `sedeFija`)
+  **ahora lee lo mismo que el panel**: lo vuelto a mandar a armar (`rearmadosDeLaSede`; antes sólo el panel lo
+  leía, y un armado vuelto a mandar podía contar distinto en la insignia y en la columna) y lo recordado hoy
+  (`montaje.recordado` de la bitácora). La de planogramas (`PanelDePlanogramas/cuenta.ts`) lee
+  `planograma.recordado`. Así un armado atrasado ya recordado dice «· le recordaste hoy» y «Ver el armado»
+  también en «Tus sedes».
+
+**Los botones de «Tus sedes»** (`TusSedes.tsx`):
+- Cada una de las tres tarjetas lleva **el botón de su tarjeta en el panel** («Revisar la foto», «Recordarle a
+  marta@…», «Firmar contrato», «Renovar», «Crear», «Publicarlo»…; `ventas.ts › textoDelBoton` y
+  `planogramas.ts › textoDelBotonDeLaCara`, que usan también los paneles), el primero oscuro. La frase no repite
+  el botón («En ventas», no «En ventas: revisar la foto»). «Recordarle» sin nadie en la libreta queda apagado con
+  su porqué (la libreta se lee una vez, `getContacts`).
+- Al tocarlo se entra a la sede, al panel de ventas o al de planogramas, y **el panel hace lo mismo que su
+  botón** (`armazonStore › pedirAlPanel`, tipo `accion`): lo atiende cuando ya tiene todo (las columnas y «Hecho
+  hoy») y **sólo si esa tarjeta sigue pidiendo lo mismo**; si cambió, no hace nada y se ve cómo quedó.
+- **«Ver cuáles»** lleva, como el dibujo, a la tabla «Contratos» del Panel de ventas con «Vence en 30 días»
+  (antes, Indicadores › Plano), con el foco en el chip.
+
+**El buscador (Ctrl K) lleva a la ficha** (`Armazon/Buscador.tsx`):
+- Con texto, además de las acciones, los espacios y el glosario de siempre: **Proveedores** («Lácteos (ejemplo)
+  · Sus contratos en el Panel de ventas»: el panel con la tabla filtrada por ese proveedor) y **Contratos**
+  («Lácteos (ejemplo) en la NEV-01 · EJEMPLO, por armar, hasta el 5 jun 2027»: **abre la ficha del contrato**,
+  5B). Los contratos salen de lo que la copia que cuenta ya tiene (`contratosParaBuscar`, por supermercado y
+  sede: lo de uno nunca sale en el buscador de otro; nada nuevo se pide al servidor).
+- Vacío, dentro de una sede, **«Para empezar»**: «Vender un espacio», «Lo que vence en los próximos 7 días» (la
+  tabla con «Vence en 7 días»), «Fotos por revisar» («Revisar el armado» con la primera foto) y «Diseñar el plano».
+- Dentro de una sede busca sólo en ella y suma **«Buscar «…» en todas las sedes»**: lleva a «Tus sedes» con el
+  buscador abierto y lo escrito; ahí busca en todas (espacios y contratos de cada sede, con su nombre) y un
+  resultado de otra sede entra a ella.
+
+**`DONDE_QUEDO`** (`estructura.ts`) dice dónde quedó cada entrada del menú de antes con los dos paneles (Inicio →
+el Panel de ventas; Montajes → «Revisar el armado» y Panel de planogramas › Montajes; Pendientes → «Te toca a
+ti», las pastillas y «Datos por corregir»; Buscar → también proveedores y contratos), y aparte lo de quien monta.
+
+**Un arreglo de paso:** traer la tabla o «Revisar el armado» a la vista rodaba también la ventana y la barra de
+arriba quedaba fuera; ahora rueda sólo el área del panel (`PanelDeVentas.tsx › aLaVista`).
+
+**Con el interruptor apagado no cambia nada:** el buscador no trae proveedores, contratos ni atajos, y «Tus
+sedes» no existe. Quien monta, con el diseño nuevo, tampoco ve contratos en el buscador. Nada cambia en el
+servidor.
+
+**Cómo se prueba.** `npm run probar:cierre` (7: la medición completa y su subtítulo, el orden de los tres
+primeros, los botones iguales en el panel y en «Tus sedes», el panel hace lo pedido sólo si la tarjeta sigue
+igual, la cuenta lee lo recordado y lo vuelto a mandar, el buscador sólo con el diseño nuevo y por supermercado,
+`DONDE_QUEDO`) y `e2e/cierre.e2e.ts` (A apagado y quien monta; B «Tus sedes»: 5 muebles y 2 caras = las
+insignias y las columnas, «Revisar la foto», «Recordarle» y su vuelta como «Ver el armado», el de planogramas,
+«Ver cuáles», «Ver las 2 de planogramas»; C el buscador: atajos, contrato → ficha, proveedor → tabla, «Fotos por
+revisar», «Buscar en todas las sedes»; D a 390). Con `CAPTURAS=<carpeta>` deja las capturas (sede «EJEMPLO»).
+Se ajustó `e2e/estructura` (B: «Ver cuáles» va a la tabla del panel).
+
+#### Lo que no es como en el dibujo
+
+- **Los muebles y las caras se nombran por su código** («GON-02·A», «NEV-01»), y quien monta por su correo,
+  como en 5A a 5E (U2).
+- **«Recordarle a …» de «Tus sedes» lo hace el panel al entrar** (el dibujo lo hace sin salir de «Tus sedes»): el
+  aviso y «Hecho hoy» quedan en el panel. Lo mismo «Renovar», «Firmar contrato» o «Anotar las ventas»: hacen lo
+  del botón del panel (5A–5C), no lo que el prototipo enlaza (la ficha, `venta/4?ap=`).
+- **En el buscador no están** el grupo «Planogramas», las caras que llevan planograma en «Espacios» (las páginas
+  `planogramas/K` son de la herramienta, §4, fuera de la etapa 5) ni las 26 acciones de C-13 (el plan lo deja
+  fuera); siguen las funciones y el glosario de hoy. En «Tus sedes», el buscador vacío no trae atajos (no hay una
+  sede elegida) y `/?buscar=` no abre el buscador.
+- **En «Tus sedes», los contratos de otra sede** salen en el buscador cuando su fila ya se contó (las filas se
+  cuentan al verse) o si se entró a esa sede en esta pestaña.
+- A 390 el botón de cada tarjeta va debajo del texto (el dibujo lo pone al lado): es el armado de la fila de la
+  etapa 1.
+
+**Para decidir con el dueño:**
+- Si «Recordarle a …» de «Tus sedes» debe mandarse sin entrar a la sede (como el dibujo) o, como quedó, en el
+  panel, donde se ve el resultado.
+- Si «la medición completa» era esto (la cuenta única con muebles y caras) o algo más, por ejemplo la prueba de
+  spec §8 con una persona nueva (vender, encontrar qué vence, aprobar una foto, contando pasos): eso no es código
+  y no se hizo.
 
 ### El rediseño, etapa 5 (E): el Panel de planogramas (2026-12-28)
 
