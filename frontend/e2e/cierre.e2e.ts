@@ -363,7 +363,17 @@ test("D: a 390, «Tus sedes» y el buscador no se desbordan", async ({ page, req
   await expect(fila.locator("[data-toca-clave]")).toHaveCount(3);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(desborde).toBeLessThanOrEqual(0);
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/app-390-tus-sedes.png`, fullPage: true });
+  if (CAPTURAS) {
+    // «Tus sedes» rueda por dentro: la ventana se estira a lo alto de la página.
+    const alto = await page.evaluate(() => {
+      const t = document.querySelector("[data-tus-sedes]") as HTMLElement;
+      return Math.ceil(t.getBoundingClientRect().top + t.scrollHeight + 8);
+    });
+    await page.setViewportSize({ width: 390, height: Math.max(844, alto) });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${CAPTURAS}/app-390-tus-sedes.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   await page.keyboard.press("Control+k");
   await page.locator("[data-buscador] input").fill("Dulces");
   await expect(page.locator('[data-buscador] [data-resultado="contrato"]').first()).toBeVisible();
