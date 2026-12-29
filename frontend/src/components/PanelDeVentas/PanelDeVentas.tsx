@@ -112,6 +112,15 @@ const MOTIVOS_DE_OTRA_FOTO = ["Falta el cartel de arriba", "Productos fuera de l
 
 interface Aviso { id: number; texto: string; deshacer?: () => Promise<void> }
 
+/** Trae `el` arriba del área del panel sin rodar la ventana: `scrollIntoView`
+ *  rodaba también la página y la barra de arriba quedaba fuera (etapa 5 F). */
+function aLaVista(el: HTMLElement | null, suave = false) {
+  if (!el) return;
+  const area = el.closest<HTMLElement>("[data-area-del-panel]");
+  if (!area || area.scrollHeight <= area.clientHeight) { el.scrollIntoView({ block: "start", behavior: suave ? "smooth" : "auto" }); return; }
+  area.scrollTo({ top: area.scrollTop + el.getBoundingClientRect().top - area.getBoundingClientRect().top - 8, behavior: suave ? "smooth" : "auto" });
+}
+
 export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const { sede, hoy, lineas, acciones } = datos;
   /** Quien monta, por su correo (la libreta guarda correos): uno, o «quien monta». */
@@ -180,8 +189,8 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const armadoRef = useRef<HTMLElement>(null);
   const verArmado = (l: LineaDelPanel) => {
     setElegido(l.clave);
-    window.setTimeout(() => armadoRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 0);
-    window.setTimeout(() => armadoRef.current?.focus(), 0);
+    window.setTimeout(() => aLaVista(armadoRef.current, true), 0);
+    window.setTimeout(() => armadoRef.current?.focus({ preventScroll: true }), 0);
   };
 
   // ── Al volver de la ficha del contrato ──
@@ -341,7 +350,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const enVista = !!(grupo || vista || busca.trim());
   const irALaTabla = (g: Grupo) => {
     setGrupo(g); setVista(""); setPag(1);
-    window.setTimeout(() => tablaRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 0);
+    window.setTimeout(() => aLaVista(tablaRef.current, true), 0);
   };
   // ── Lo que piden «Tus sedes» y el buscador (etapa 5 F) ──
   // «Ver cuáles» y los atajos del buscador: la tabla con su vista o un
@@ -355,7 +364,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
       useArmazon.getState().pedirAlPanel(null);
       setVista(p.vista ?? ""); setBusca(p.busca ?? ""); setGrupo(""); setPag(1);
       window.setTimeout(() => {
-        tablaRef.current?.scrollIntoView({ block: "start" });
+        aLaVista(tablaRef.current);
         tablaRef.current?.querySelector<HTMLElement>(p.busca ? "[data-buscar-contratos]" : `[data-chip="${p.vista ?? "todos"}"]`)?.focus({ preventScroll: true });
       }, 0);
       return;
@@ -366,7 +375,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     if (p.tipo === "fotos") {
       const x = porRevisar.find((t) => t.linea.armado.estado === "foto") ?? porRevisar[0];
       if (x) verArmado(x.linea);
-      else window.setTimeout(() => { armadoRef.current?.scrollIntoView({ block: "start" }); armadoRef.current?.focus({ preventScroll: true }); }, 0);
+      else window.setTimeout(() => { aLaVista(armadoRef.current); armadoRef.current?.focus({ preventScroll: true }); }, 0);
       return;
     }
     const t = tt.tu.find((x) => x.linea.clave === p.clave);

@@ -294,6 +294,9 @@ test("C: el buscador lleva a la ficha, a los contratos de un proveedor y a sus a
   test.setTimeout(240_000);
   const sede = CAPTURAS ? "EJEMPLO" : sedeUnica("CIC");
   const { admin, lacteos } = await sembrar(request, sede);
+  // Otra sede, para «Buscar … en todas las sedes».
+  const otra = CAPTURAS ? "CENTRO" : sedeUnica("CIX");
+  await plano(request, admin, otra, sala(otra).slice(0, 3));
   await abrir(page, admin, sede, "/ventas/panel");
   await expect(page.locator("[data-frase-del-panel]")).toContainText("muebles vendidos en");
   await page.waitForLoadState("networkidle");
