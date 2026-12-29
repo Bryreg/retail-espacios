@@ -26,7 +26,7 @@ import {
 import {
   DIAS_DE_ATRASO, NOMBRE_DE_LA_ETAPA, atrasoDeLaCara, codigoDeLaFila, csvDeLasCaras, desdeDeLaFila, elegidaEnElArmado,
   filasDeLaTablaDePlanogramas, fraseDelPanelDePlanogramas, menuDeLaCara, nombreDeLaCara, porRevisarEnElArmado, productosDeLaFila,
-  tableroDePlanogramas, type AccionDeLaCara, type CaraDelPanel, type OpcionDelMenuDeLaCara, type OrdenDeLaTabla, type TarjetaDeLaCara,
+  tableroDePlanogramas, textoDelBotonDeLaCara, type AccionDeLaCara, type CaraDelPanel, type OpcionDelMenuDeLaCara, type OrdenDeLaTabla, type TarjetaDeLaCara,
 } from "./planogramas";
 import DatosPorCorregir from "./DatosPorCorregir";
 import { avisarQueCambioElPanel } from "./cuenta";
@@ -196,15 +196,26 @@ function ElPanel({ sede, datos, error, onRecargar }: {
     <Menu texto="" icono={<MoreHorizontal {...IC} />} soloIcono etiqueta={`Más acciones: ${t.cara.nombre}`} dataMenu="tarjeta"
       items={menuDeLaCara(t).map((it) => ({ texto: it.texto, data: it.id, onClick: () => opcion(it.id, t.cara) }))} />
   );
-  const TEXTO: Record<AccionDeLaCara, string> = {
-    "revisar-foto": "Revisar la foto", resolver: "Resolver", recordar: `Recordarle a ${quienMonta}`, "ver-armado": "Ver el armado",
-    "abrir-borrador": "Abrir el borrador", publicar: "Publicarlo", agregar: "Agregar productos", crear: "Crear",
-  };
+  const TEXTO: Record<AccionDeLaCara, string> = Object.fromEntries(
+    (["revisar-foto", "resolver", "recordar", "ver-armado", "abrir-borrador", "publicar", "agregar", "crear"] as AccionDeLaCara[])
+      .map((a) => [a, textoDelBotonDeLaCara(a, quienMonta)]),
+  ) as Record<AccionDeLaCara, string>;
   const hacer = (a: AccionDeLaCara, c: CaraDelPanel) => {
     if (a === "revisar-foto" || a === "resolver" || a === "ver-armado") return verArmado(c);
     if (a === "recordar") return void recordar(c);
     return abrirLaCara(c);
   };
+  // El botón de una tarjeta pedido desde «Tus sedes» (etapa 5 F): lo mismo que
+  // en el tablero, y sólo si esa cara sigue pidiendo eso.
+  const pedidoAlPanel = useArmazon((s) => s.pedidoAlPanel);
+  useEffect(() => {
+    const p = pedidoAlPanel;
+    if (!p || p.panel !== "planogramas" || p.tipo !== "accion" || p.sede.trim().toUpperCase() !== sede.trim().toUpperCase() || !listo) return;
+    useArmazon.getState().pedirAlPanel(null);
+    const t = tt.tu.find((x) => x.cara.codigo_cara === p.clave);
+    if (t && t.accion === p.accion) hacer(t.accion, t.cara);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedidoAlPanel, listo, sede]);
   const boton = (t: TarjetaDeLaCara, pri: boolean) => {
     if (!t.accion) return null;
     const dis = t.accion === "recordar" && sinAQuien;

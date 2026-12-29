@@ -33,6 +33,17 @@ export type EstadoDelArmado =
 export type Accion =
   | "revisar-foto" | "firmar" | "renovar" | "subir-dibujo" | "resolver" | "ubicar" | "anotar" | "recordar" | "ver-armado";
 
+/** Lo que dice el botón de cada acción (el dibujo, `botonDe`): el de la tarjeta
+ *  del panel y el de «Tus sedes» (etapa 5 F) dicen lo mismo. */
+export function textoDelBoton(a: Accion, quienMonta: string): string {
+  const T: Record<Accion, string> = {
+    "revisar-foto": "Revisar la foto", firmar: "Firmar contrato", renovar: "Renovar", "subir-dibujo": "Subir el dibujo",
+    resolver: "Resolver", ubicar: "Ubicarla en la cara", anotar: "Anotar las ventas", recordar: `Recordarle a ${quienMonta}`,
+    "ver-armado": "Ver el armado",
+  };
+  return T[a];
+}
+
 /** Un mueble vendido: una línea de contrato o un apartado. */
 export interface LineaDelPanel {
   clave: string;
@@ -132,6 +143,11 @@ export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 
 /** La etapa de una línea (la de la tabla «Qué pasa» y el orden). */
 export type Etapa = "apartado" | "firmado" | "armar" | "foto" | "vigente" | "porvencer" | "vencido";
 export const ETAPAS: readonly Etapa[] = ["apartado", "firmado", "armar", "foto", "vigente", "porvencer", "vencido"];
+/** El nombre de cada etapa (spec §3.6; el dibujo, `ETAPAS_V`): lo que dice el
+ *  buscador de cada contrato («vigente, hasta el 31 jul 2027»). */
+export const NOMBRE_DE_LA_ETAPA: Record<Etapa, string> = {
+  apartado: "Apartado", firmado: "Firmado", armar: "Por armar", foto: "Foto por revisar", vigente: "Vigente", porvencer: "Por vencer", vencido: "Vencido o renovado",
+};
 
 /** La etapa, o null si la línea ya no cuenta (un apartado que caducó, lo vencido hace más de un mes). */
 export function etapaDe(l: LineaDelPanel, hoy: string): Etapa | null {

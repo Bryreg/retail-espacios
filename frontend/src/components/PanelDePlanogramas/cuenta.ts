@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { leerElPanel } from "../../api/panelDePlanogramas";
+import { hechoHoyDeLaSede } from "../../api/panelDeVentas";
+import { inicioDelDia } from "../PanelDeVentas/hechoHoy";
 import type { PanelDeLaSede } from "../../utils/resumenDeSede";
 import { nombreDeLaCara, tableroDePlanogramas, type CaraDelPanel } from "./planogramas";
 
@@ -18,7 +20,7 @@ export function avisarQueCambioElPanel(sede: string): void {
 
 export function cuentaDeLasCaras(caras: readonly CaraDelPanel[], hoy: string): PanelDeLaSede {
   const t = tableroDePlanogramas(caras, hoy, "quien monta");
-  return { n: t.tu.length, primeros: t.tu.slice(0, 3).map((x) => ({ clave: x.cara.codigo_cara, nombre: x.cara.nombre, frase: x.frase })) };
+  return { n: t.tu.length, primeros: t.tu.slice(0, 3).map((x) => ({ clave: x.cara.codigo_cara, nombre: x.cara.nombre, frase: x.frase, accion: x.accion })) };
 }
 
 export function useCuentaDelPanelDePlanogramas(sede: string, activo: boolean): PanelDeLaSede | null {
@@ -33,9 +35,14 @@ export function useCuentaDelPanelDePlanogramas(sede: string, activo: boolean): P
   useEffect(() => {
     if (!activo || !sede) { setCuenta(null); return; }
     let vivo = true;
-    leerElPanel(sede).then((d) => {
+    // Con lo recordado hoy, como el panel (etapa 5 F): un armado atrasado ya
+    // recordado dice «le recordaste hoy» y su botón es «Ver el armado».
+    const recordadas = hechoHoyDeLaSede(sede, inicioDelDia())
+      .then((ls) => new Set(ls.filter((l) => l.accion === "planograma.recordado" && l.entidad_id).map((l) => l.entidad_id!.toUpperCase())))
+      .catch(() => new Set<string>());
+    Promise.all([leerElPanel(sede), recordadas]).then(([d, rec]) => {
       if (!vivo) return;
-      const caras = d.caras.map((c) => ({ ...c, nombre: nombreDeLaCara(c), recordadoHoy: false }));
+      const caras = d.caras.map((c) => ({ ...c, nombre: nombreDeLaCara(c), recordadoHoy: rec.has(c.codigo_cara.toUpperCase()) }));
       setCuenta(cuentaDeLasCaras(caras, d.hoy));
     }).catch(() => { if (vivo) setCuenta(null); });
     return () => { vivo = false; };

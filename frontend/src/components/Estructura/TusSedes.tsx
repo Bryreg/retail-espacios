@@ -3,12 +3,15 @@ import { ChevronRight, Pencil, Plus } from "lucide-react";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { useAuthStore } from "../../store/authStore";
 import { useArmazon } from "../../store/armazonStore";
-import { RUTA_PANEL_DE_PLANOGRAMAS, llaveUltimaSede, rutaDeCon } from "../../estructura";
+import { RUTA_PANEL_DE_PLANOGRAMAS, RUTA_PANEL_DE_VENTAS, llaveUltimaSede, rutaDeCon } from "../../estructura";
+import { getContacts } from "../../api/auth";
+import { textoDelBoton, type Accion } from "../PanelDeVentas/ventas";
+import { textoDelBotonDeLaCara, type AccionDeLaCara } from "../PanelDePlanogramas/planogramas";
 import { useConfiguracionInicial, type PasoInicial } from "../Inicio/ConfiguracionInicial";
 import { RotuloSinPagar, useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
 import { tituloDeSeccion } from "../Supervisar/paraRevisar";
 import {
-  ESTADOS_DEL_INICIO, cuentaParaMostrar, esDePlanogramas, pesosCompletos, queDiceElAviso, teTocaATi, tramosDeLaBarra,
+  ESTADOS_DEL_INICIO, cuentaParaMostrar, esDePlanogramas, pesosCompletos, queDiceElAviso, subtituloDeTeToca, teTocaATi, tramosDeLaBarra, verLosDe,
   type AvisoDeLaSede, type CuentaDeSede,
 } from "../../utils/resumenDeSede";
 import CuentaDeLaSede from "./CuentaDeLaSede";
@@ -62,6 +65,18 @@ export default function TusSedes({ esAdmin, entrar, onAgregarSede, onPaso }: {
     try { return localStorage.getItem(llaveUltimaSede(cliente)); } catch { return null; }
   });
   const conPlano = (s: string) => (porSede[s] ?? []).length > 0;
+  /** Quién recibe los avisos de montaje de cada sede (la libreta), para
+   *  «Recordarle a …» de la primera tarjeta (etapa 5 F). Una sola lectura. */
+  const [libreta, setLibreta] = useState<Record<string, string[]> | null>(null);
+  useEffect(() => {
+    if (!esAdmin) return;
+    let vivo = true;
+    getContacts().then((b) => {
+      if (!vivo) return;
+      setLibreta(Object.fromEntries(Object.entries(b.by_sede).map(([k, v]) => [k.trim().toUpperCase(), v?.mercaderista ?? []])));
+    }).catch(() => { if (vivo) setLibreta(null); });
+    return () => { vivo = false; };
+  }, [esAdmin]);
 
   // Volver acá deja el foco en la última sede que se abrió.
   const tituloUltima = useRef<HTMLAnchorElement | null>(null);
@@ -145,7 +160,8 @@ export default function TusSedes({ esAdmin, entrar, onAgregarSede, onPaso }: {
             const cuenta = cuentas[s] ? cuentaParaMostrar(cuentas[s], esAdmin) : null;
             return (
               <FilaDeSede key={s} sede={s} cuenta={cuenta} esAdmin={esAdmin} reciente={reciente} insignias={insignias}
-                refTitulo={reciente ? tituloUltima : undefined} entrar={entrar} muebles={porSede[s] ?? []} alContar={alContar} />
+                refTitulo={reciente ? tituloUltima : undefined} entrar={entrar} muebles={porSede[s] ?? []} alContar={alContar}
+                quienMonta={libreta ? libreta[s.trim().toUpperCase()] ?? [] : null} />
             );
           })}
           {esAdmin && onAgregarSede && (
@@ -175,7 +191,7 @@ function useYaSeVio<T extends Element>(): [React.RefObject<T>, boolean] {
   return [ref, visto];
 }
 
-function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, entrar, muebles, alContar }: {
+function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, entrar, muebles, alContar, quienMonta }: {
   sede: string;
   cuenta: CuentaDeSede | null;
   esAdmin: boolean;
@@ -185,6 +201,8 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
   entrar: Entrar;
   muebles: Parameters<typeof MiniaturaDeSede>[0]["muebles"];
   alContar: (c: CuentaDeSede) => void;
+  /** Quién recibe los avisos de montaje de esta sede (null: no se sabe). */
+  quienMonta: string[] | null;
 }) {
   const [refFila, vista] = useYaSeVio<HTMLDivElement>();
   const toca = cuenta ? teTocaATi(cuenta.avisos, cuenta.panel, cuenta.panelDePlanogramas) : null;
@@ -200,6 +218,7 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
     ? ir("/montajes")
     : ir("/hoy", () => { useArmazon.getState().abrirBandeja(a.grupo); useArmazon.getState().pedirAviso(a.clave); }));
   const e = cuenta?.estados;
+  const monta = quienMonta && quienMonta.length === 1 ? quienMonta[0] : "quien monta";
   return (
     <div ref={refFila} className={"dn-sede-fila" + (reciente ? " reciente" : "")} data-sede-fila={sede}>
       {/* La cuenta de esta sede: no dibuja nada. */}
@@ -243,7 +262,11 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
                   <span className="dn-dato">{cuenta!.vencen30 === 1 ? "vence" : "vencen"} en los próximos 30 días</span>
                 </div>
                 {cuenta!.vencen30 > 0 && (
-                  <a href="/indicadores" className="dn-enlace" onClick={ir("/indicadores", () => useArmazon.getState().pedir("porVencer"))} data-ver-cuales>
+                  <a href={cuenta?.panel ? RUTA_PANEL_DE_VENTAS : "/indicadores"} className="dn-enlace" data-ver-cuales
+                    onClick={cuenta?.panel
+                      // Etapa 5 F (el dibujo, MAPA §1.1): la tabla del Panel de ventas con «Vence en 30 días».
+                      ? ir(RUTA_PANEL_DE_VENTAS, () => useArmazon.getState().pedirAlPanel({ panel: "ventas", sede, tipo: "tabla", vista: "v30" }))
+                      : ir("/indicadores", () => useArmazon.getState().pedir("porVencer"))}>
                     <ChevronRight {...ICONO} /> Ver cuáles
                   </a>
                 )}
@@ -258,9 +281,7 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
           <h2>Te toca a ti</h2>
           {toca && <span className="dn-cuenta" data-te-toca-total>{toca.total}</span>}
           {toca && (
-            <span className="dn-dato">
-              {toca.ventas} en ventas, {toca.planogramas} en planogramas
-            </span>
+            <span className="dn-dato" data-te-toca-subtitulo>{subtituloDeTeToca(toca)}</span>
           )}
         </div>
         {!toca ? (
@@ -270,19 +291,30 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
         ) : (
           <>
             <ol className="dn-toca-lista">
-              {toca.delPanel.map((x, i) => (
-                <li key={x.clave} data-aviso-sede={x.en === "planogramas" ? "panel-planogramas" : "panel"}>
-                  <span className="dn-nro" aria-hidden="true">{i + 1}</span>
-                  <div>
-                    <div className="dn-toca-que">{x.nombre}</div>
-                    <div className="dn-toca-donde">En {x.en === "planogramas" ? "planogramas" : "ventas"}: {x.frase.charAt(0).toLowerCase()}{x.frase.slice(1)}</div>
-                  </div>
-                  <a href={x.en === "planogramas" ? alPanelDePlanogramas : alPanel} className={"dn-btn dn-btn-chico" + (i === 0 ? " dn-btn-pri" : "")}
-                    onClick={ir(x.en === "planogramas" ? alPanelDePlanogramas : alPanel)} aria-label={`Revisar ${x.nombre}`}>
-                    Revisar
-                  </a>
-                </li>
-              ))}
+              {toca.delPanel.map((x, i) => {
+                // Etapa 5 F: el botón es el de su tarjeta en el panel («Revisar la
+                // foto», «Firmar contrato», «Crear»…) y lo hace el panel al entrar.
+                const enPlanogramas = x.en === "planogramas";
+                const boton = !x.accion ? "Revisar" : enPlanogramas
+                  ? textoDelBotonDeLaCara(x.accion as AccionDeLaCara, monta) : textoDelBoton(x.accion as Accion, monta);
+                const r = enPlanogramas ? alPanelDePlanogramas : alPanel;
+                const sinAQuien = x.accion === "recordar" && quienMonta !== null && quienMonta.length === 0;
+                const despues = x.accion ? () => useArmazon.getState().pedirAlPanel({ panel: enPlanogramas ? "planogramas" : "ventas", sede, tipo: "accion", clave: x.clave, accion: x.accion! }) : undefined;
+                return (
+                  <li key={x.clave} data-aviso-sede={enPlanogramas ? "panel-planogramas" : "panel"} data-toca-clave={x.clave}>
+                    <span className="dn-nro" aria-hidden="true">{i + 1}</span>
+                    <div>
+                      <div className="dn-toca-que">{x.nombre}</div>
+                      <div className="dn-toca-donde">En {enPlanogramas ? "planogramas" : "ventas"}{x.frase === boton ? "" : `: ${x.frase.charAt(0).toLowerCase()}${x.frase.slice(1)}`}</div>
+                    </div>
+                    <a href={r} className={"dn-btn dn-btn-chico" + (i === 0 ? " dn-btn-pri" : "")} data-accion={x.accion ?? undefined}
+                      aria-disabled={sinAQuien || undefined} title={sinAQuien ? `Nadie recibe los avisos de montaje de ${sede}: elige quién los recibe en Configuración › Equipo.` : undefined}
+                      onClick={ir(r, despues)} aria-label={x.accion ? `${boton}: ${x.nombre}` : `Revisar ${x.nombre}`}>
+                      {boton}
+                    </a>
+                  </li>
+                );
+              })}
               {toca.primeros.map((a, j) => { const i = j + toca.delPanel.length; return (
                 <li key={a.clave} data-aviso-sede={a.seccion}>
                   <span className="dn-nro" aria-hidden="true">{i + 1}</span>
@@ -300,12 +332,12 @@ function FilaDeSede({ sede, cuenta, esAdmin, reciente, insignias, refTitulo, ent
             <div className="dn-ver">
               {toca.ventas > 0 && (
                 <a href={alPanel} className="dn-enlace" onClick={cuenta?.panel ? ir(alPanel) : ir("/hoy", () => useArmazon.getState().abrirBandeja())} data-ver-ventas>
-                  {toca.ventas === 1 ? "Ver el de ventas" : `Ver los ${toca.ventas} de ventas`}
+                  {verLosDe(toca.ventas, "ventas", toca.porPanel)}
                 </a>
               )}
               {toca.planogramas > 0 && (
                 <a href={alPanelDePlanogramas} className="dn-enlace" onClick={ir(alPanelDePlanogramas)} data-ver-planogramas>
-                  {toca.planogramas === 1 ? "Ver el de planogramas" : `Ver los ${toca.planogramas} de planogramas`}
+                  {verLosDe(toca.planogramas, "planogramas", toca.porPanel)}
                 </a>
               )}
             </div>
