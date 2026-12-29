@@ -1215,3 +1215,18 @@ body.presentando .barra-centro, body.presentando .barra-der, body.presentando .s
 .of-reco { padding: var(--e-3); border-radius: var(--r-control); background: var(--c-superficie-2); }
 .of-meses { cursor: default; }
 .of-meses b { margin-left: var(--e-1); }
+
+/* ── Ronda 19: las opciones de las 5 decisiones (solo con ?r19=…; el cartel, la raya y «Si eliges…» no son de la app) ── */
+.r19-cartel { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3) var(--e-4); margin-bottom: var(--e-4); border: var(--b-medio) dashed var(--c-texto); border-radius: var(--r-control); background: var(--c-superficie); }
+.r19-ops { list-style: none; margin: var(--e-0); padding: var(--e-0); display: flex; flex-direction: column; gap: var(--e-2); }
+.r19-op { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; }
+.r19-op .crece { min-width: var(--e-0); }
+.r19-reco { background: var(--c-accion); color: var(--c-texto-inverso); }
+.r19-cambia { outline: var(--b-medio) dashed var(--c-texto); outline-offset: calc(var(--e-1) * -1); }
+.r19-zona { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-2); border-radius: var(--r-tarjeta); }
+.r19-zona.r19-cambia { outline-offset: var(--e-0); }
+.r19-si { flex-basis: 100%; padding: var(--e-2) var(--e-3); border-left: var(--b-grueso) solid var(--c-texto); border-radius: var(--r-chico); background: var(--c-superficie-3); }
+.r19-si b { font-weight: var(--peso-semi); }
+.r19-linea { margin: var(--e-0); }
+.orto-mueble.tienda:not(.sel) { fill: var(--c-superficie); stroke: var(--c-borde-control); stroke-dasharray: var(--raya-punto); }
+.r19-muestra-tienda { background: var(--c-superficie); border: var(--b-medio) dotted var(--c-borde-control); }
