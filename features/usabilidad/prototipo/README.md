@@ -80,6 +80,10 @@ Decisiones del dueño:
   **«$ 0 · todavía sin corte»**. «Vigentes hoy» suma lo mismo. Pantallas 12 a 15.
 - **Un apartado de varios muebles se firma junto**, con «¿Uno ya no va? Suéltalo antes desde la ficha». Pantalla 11.
 
+## Ronda 19 (para decidir, 28 dic 2026)
+
+Cinco decisiones que la etapa 5 (D y E) dejó apagadas o distintas en la app, cada una con 2 o 3 opciones dibujadas en su pantalla real, la recomendada primero y con lo que pasa si se elige: «Ya estaba armada», «Dejarla libre» y «Sigue bien así» en Datos por corregir del Panel de ventas; qué caras llevan planograma; y el planograma de una cara que ya no lo lleva. Pantallas en `png/ronda19/`, la hoja en `png/comparar/r19.png` y el detalle en MAPA.md §21. Se ven en el prototipo con `?r19=1a` (o `?r19=1a,2a,3a`); sin eso, el prototipo es el aprobado.
+
 ## Ronda 18 (aprobada por el dueño, 24 dic 2026)
 
 «Hecho hoy» del Panel de ventas muestra las 5 últimas acciones y «Ver todo (N)»; abierto, todo lo de hoy y «Ver menos». Pantallas en `png/ronda18/`, comparación en `png/comparar/r18.png` y el detalle en MAPA.md §20.

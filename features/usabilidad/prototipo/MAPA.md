@@ -1428,3 +1428,77 @@ Pedido del dueño: un día con mucho trabajo dejaba «Hecho hoy» muy largo. El 
 **Datos del prototipo:** EJEMPLO tiene hoy 9 acciones en el Panel de ventas: 1 que se deshace (hace 3 minutos), 3 que no se deshacen, 4 a las que ya se les pasaron los 10 minutos y 1 venta firmada; 5 de la Dueña (ejemplo) y 4 de Andrés (ejemplo).
 
 `tools/ronda18.js` saca 4 PNG a 1440 (`png/ronda18/`: cerrado, abierto, abierto visto por Andrés y «Ver menos») y revisa cuántas filas salen, el pie, que el foco quede en el enlace, que «Deshacer» salga una sola vez y que estén las tres frases y quién lo hizo. `tools/comparar18.js` y `comparar18.py` arman `png/comparar/r18.png`: la ronda 17 contra la 18.
+
+## 21. Ronda 19: cinco decisiones que dejó la etapa 5 (28 dic 2026, **para decidir**)
+
+La etapa 5 D y 5 E (`docs/ESTADO.md` en `main`, «Lo que no es como en el dibujo») dejó apagados tres botones de «Datos por corregir» del Panel de ventas y dos diferencias del Panel de planogramas, «para decidir con el dueño». Esta ronda dibuja cada decisión con 2 o 3 opciones, **en su pantalla real**, la recomendada primero. Antes de dibujar se leyó en `origin/main` cómo funciona hoy cada caso, para que todas las opciones se puedan programar.
+
+El código está en `src/vistas12.js` (y unas reglas al final de `src/app.css`). Es solo del prototipo: `?r19=1a` (o varias, `?r19=1a,2a,3a`) dibuja esa opción con un cartel arriba («Decisión N de 5 · Opción X», con «Recomendada» en la A), lo que cambia marcado con raya y debajo la línea **«Si eliges X: …»** (qué ves, qué se guarda y si se deshace). **Sin el parámetro, el prototipo es el aprobado** (`tools/igual.js` lo comprueba contra la ronda 18).
+
+PNG: `png/ronda19/` (19 a 1440 y uno a 390) y la hoja `png/comparar/r19.png` con las 5 decisiones.
+
+### 21.1 «Ya estaba armada», en «Montaje sin reporte» (Panel de ventas › Datos por corregir)
+
+**Lo que hay hoy en `main`:** `routers/mounts.py › registrar_montaje` no acepta un «montado» sin foto («La foto del montaje es obligatoria: es la prueba de que la exhibición quedó armada»); `MountConfirmation` no tiene dónde decir «lo vi». «Lo vi en la tienda» existe **solo en planogramas**: es una revisión (`RevisionDePlanograma.en_la_tienda`, `services/supervision_planogramas.py`, regla 3 del dueño) y no sirve para el armado de un contrato. «Subir la foto tú» (`POST /mounts/desde-la-oficina`, con `aprobada`) ya existe: guarda un «montado» con foto para cualquier código de espacio, le quita la tarea a quien monta sin correo y se deshace 10 minutos (`DELETE /mounts/{id}`). El caso (`corregir.ts › montajesViejos`) se va cuando el contrato tiene un reporte de «montado». Hoy el botón está apagado con `YA_ESTABA_ARMADA`.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** «Subir la foto tú» en lugar de «Ya estaba armada» | «Subir la foto tú» · «Pedirle la foto a Marta (ejemplo)». El diálogo trae la foto y «Ya la miré: está bien armada» | Se guarda el reporte con foto; aprobada, el caso se va. A quien monta no le llega nada. **Se deshace 10 minutos.** Ya está en el servidor | `1-A-…`, `1-A-dialogo-…` |
+| B · «Ya estaba armada…» con «La vi armada en la tienda» | El diálogo avisa «Queda sin foto» | Queda quién y cuándo, sin foto. **Cambia una regla del servidor** (armado de contrato sin foto); se guardaría en `nota` del reporte o en una tabla nueva, nunca una columna. Se deshace 10 minutos | `1-B-…`, `1-B-dialogo-…` |
+| C · Solo «Pedirle la foto» | Un botón | Correo a quien monta (`POST /montajes/{id}/recordar`, una vez al día). **No se deshace** | `1-C-…` |
+
+**Por qué A:** cierra el caso con la prueba que pide la regla de siempre y no hay que programar nada nuevo en el servidor.
+
+### 21.2 «Dejarla libre», en «Ocupado sin contrato»
+
+**Lo que hay hoy en `main`:** el «Ocupado» puesto a mano vive solo en el JSON viejo del plano. El servidor **ya no acepta** `status` al guardar el plano, así que la marca se borra sola la próxima vez que alguien guarda ese plano (`services/importar_del_plano.py`, `residuo`; `schemas/layout.py`; el aviso de Pendientes: «No hay que hacer nada… Para apurarlo, abre el plano de esa sede y mueve cualquier mueble»). El guardado del plano tiene control de choques (`base_updated_at`: 409 si otro guardó en el medio). Hoy «Dejarla libre» está apagado con `DEJARLA_LIBRE`, porque su «Deshacer» obligaría a escribir otra vez algo comercial en el plano (regla «Una sola verdad»).
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** «Dejarla libre» que borra la marca | «Registrar su contrato» · «Dejarla libre» | RECABRA vuelve a guardar el plano tal como está; al guardarlo se borra la marca vieja. **Borra, no escribe** nada comercial. **No se deshace** (deshacer sería escribirla de nuevo). Si otro está guardando el plano, el 409 de siempre: «inténtalo en un rato» | `2-A-…` |
+| B · «Corregirlo en el plano» | «Registrar su contrato» · «Corregirlo en el plano» | Abre Diseñar el plano con la Góndola 3; la marca no se ve allí y se borra al guardar. Hasta entonces el caso sigue | `2-B-…` |
+| C · Como en la app | «Dejarla libre» apagado, con su porqué | Nada cambia; se va cuando alguien guarde el plano | `2-C-…` |
+
+**Por qué A:** hace lo que el dueño pidió en un toque y no rompe la regla: el plano pierde un dato comercial viejo, no gana uno. En B el usuario va a una pantalla donde no hay nada que ver ni corregir.
+
+### 21.3 «Sigue bien así», en «Distribución para revisar»
+
+**Lo que hay hoy en `main`:** el caso sale cuando la firma del mueble cambió desde que se confirmó el reparto (`distribucion.para_revisar`, `firma_confirmada`). Confirmar es `POST /api/participaciones/distribucion/confirmar` (`services/participaciones.py › confirmar_distribucion`): valida estricto (si ya no entra, queda borrador y 409 `distribucion_invalida`), guarda la firma nueva y, ya confirmada, `_montajes_que_esperaban` le manda el armado a quien monta de los contratos de la cara que esperaban su lugar (una vez). Hoy el botón está apagado con `SIGUE_BIEN_ASI`.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** solo «Revisar la cara» | Un botón | Abre la cara con el mueble de hoy; se confirma mirando. Como hoy, puede salir el armado a quien monta | `3-A-…` |
+| B · «Sigue bien así» sin avisar | Dos botones | Confirma el mismo reparto sin abrir la cara y sin mandar nada. Necesita una confirmación nueva en el servidor que no llame a `_montajes_que_esperaban` (sin cambiar la base). **No se deshace** | `3-B-…` |
+| C · «Sigue bien así» como siempre | Dos botones | La confirmación de siempre, sin mirar: puede salir el armado por correo. **No se deshace** | `3-C-…` |
+
+**Por qué A:** el caso existe porque el mueble cambió (en el ejemplo, de 6 a 5 puertas); confirmarlo sin mirarlo es justo lo que el caso quiere evitar, y «Revisar la cara» ya trae el botón de confirmar.
+
+### 21.4 Qué caras llevan planograma (Panel de planogramas y Diseñar el plano)
+
+**Lo que hay hoy en `main`:** `services/panel_de_planogramas.py › caras_del_panel`: llevan planograma las caras de los muebles que **no se venden** (`es_comercializable`, la bandera `rentable` del mueble en el JSON del plano) y toda cara que ya tenga un planograma (borrador o versión que rige o va a regir). Diseñar el plano (`FloorPlan2D.tsx`) tiene una sola marca, «Se vende» (Comercializable / No comercializable). `LayoutIn.fixtures` es `list[Any]`: el mueble guarda sus campos tal cual, así que una marca nueva del mueble **no cambia la base ni el esquema** (como `rentable`). El dibujo aprobado (§6.1) ya tenía «Para qué sirve»: «Se vende» y «Lleva planograma».
+
+Para que se vea la diferencia, en esta ronda EJEMPLO suma las Góndolas 12 y 13, de la tienda, que no se venden (4 caras).
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** una marca «Lleva planograma» por mueble | Panel: «Te toca a ti» con 5 caras (las Góndolas 12 y 13, sin marcar, no salen). Diseñar el plano: «Se vende» y «Lleva planograma», las dos sin marcar en la Góndola 12, con «Ni se vende ni lleva planograma: queda en el plano para ubicarte»; la leyenda suma esa forma (punteada) | La marca se guarda en el plano, en el mueble, como `rentable`: no es un dato comercial y la base no cambia. Al estrenarla, todo mueble que no se vende queda marcado, así que nada cambia hasta desmarcar. **Cambia el dibujo aprobado:** se permite no marcar ninguna. Se cambia cuando quieras | `4-A-panel-…`, `4-A-disenar-…` |
+| B · Dejarlo como está | Panel: 9 caras en «Te toca a ti» (4 «Crear» más); insignia 9. Diseñar el plano: solo «Se vende» | Nada cambia | `4-B-panel-…`, `4-B-disenar-…` |
+| C · Solo las caras que ya tienen planograma | Panel: 5 caras, «Te toca a ti» 2, y la línea «¿Una cara sin planograma todavía? Empiézala en Planogramas» con «Nuevo planograma» | Las caras sin planograma dejan de salir. No cambia la base ni el plano | `4-C-panel-…` |
+
+**Por qué A:** es lo que el dueño aprobó en el dibujo, deja decidir mueble por mueble y no toca la base.
+
+### 21.5 «Planograma de una cara que ya no lleva planograma» (Panel de planogramas › Datos por corregir)
+
+**Lo que hay hoy en `main`:** el caso es un planograma publicado en una cara que ya no existe (`DatosPorCorregir.tsx`: `sin_mueble` «se borró en Diseñar el plano», `sin_cara_b`, `sin_superficie`). Botones: «Retirar el planograma» (`POST …/panel/corregir/retirar`, se deshace 10 minutos) y «Arreglarla en Diseñar el plano» (abre `/plano`; no sale si el mueble se borró). No hay «Volver a marcarla» porque no hay marca (decisión 4).
+
+| Opción | Qué se ve | PNG |
+|---|---|---|
+| **A · Recomendada:** como en la app | Mueble borrado: solo «Retirar». Mueble que sigue en el plano: «Retirar» · «Arreglarla en Diseñar el plano» | `5-A-…` |
+| B · Solo «Retirar el planograma» | Un botón en todos los casos | `5-B-…` |
+| C · También «Volver a marcarla» (solo con 4 A) | Como A, y el caso del dibujo aprobado: «se desmarcó «Lleva planograma»…» con «Volver a marcarla» | `5-C-…` |
+
+En las tres, «Retirar» se deshace 10 minutos. **Por qué A:** ya está programado y da un camino a quien borró la cara B por error; si en la decisión 4 se elige A, C es A más el caso de la marca.
+
+### 21.6 Las verificaciones
+
+`tools/ronda19.js` saca los 20 PNG y revisa en cada uno: axe 4.11.4 sin fallas, las 7 medidas de letra y las 3 alturas de botón, contraste, nada en ámbar, nada se desborda (también a 390), que esté el cartel, que «Recomendada» salga solo en la A, que esté la línea «Si eliges…», que los diálogos abran y que no haya palabras ni nombres prohibidos. Además guarda los recortes (`tools/cmp19-*.png`) que `tools/comparar19.py` junta en `png/comparar/r19.png`. `tools/revisar.js` sigue sin fallas y `tools/igual.js` da las capturas iguales a la ronda 18 sin `?r19`.
