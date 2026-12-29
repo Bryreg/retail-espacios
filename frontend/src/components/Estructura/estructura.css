@@ -330,6 +330,9 @@ html[data-tema="oscuro"] .dn-raiz {
 .dn-toca-que { font-size: var(--dn-t-chico); line-height: var(--dn-l-chico); font-weight: 600; overflow-wrap: anywhere; }
 .dn-toca-donde { font-size: var(--dn-t-rotulo); line-height: var(--dn-l-rotulo); color: var(--dn-texto-2); }
 .dn-ver { display: flex; align-items: center; gap: var(--dn-e-4); flex-wrap: wrap; margin-top: var(--dn-e-2); }
+/* Etapa 5 F: el botón de la tarjeta dice lo de su panel («Recordarle a
+ * marta@supermercado.ejemplo»): si no cabe, el correo se parte en vez de salirse. */
+.dn-toca-lista li > .dn-btn { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 
 /* La miniatura: forma + color por estado (tokens.md). */
 .dn-iso-piso { fill: var(--dn-superficie); stroke: var(--dn-trazo-suave); stroke-width: 1; }
@@ -374,7 +377,7 @@ html[data-tema="oscuro"] .dn-raiz {
   .dn-enlace { min-height: 44px; }
   .dn-btn, .dn-btn-chico { height: 48px; }
   .dn-toca-lista li { grid-template-columns: var(--dn-e-6) minmax(0, 1fr); }
-  .dn-toca-lista li > .dn-btn { grid-column: 2; justify-self: start; }
+  .dn-toca-lista li > .dn-btn { grid-column: 2; justify-self: start; height: auto; min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dn-btn, .dn-buscador { transition: none; }

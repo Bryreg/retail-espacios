@@ -2387,7 +2387,7 @@ Se ajustó `e2e/estructura` (B: «Ver cuáles» va a la tabla del panel).
 - **En «Tus sedes», los contratos de otra sede** salen en el buscador cuando su fila ya se contó (las filas se
   cuentan al verse) o si se entró a esa sede en esta pestaña.
 - A 390 el botón de cada tarjeta va debajo del texto (el dibujo lo pone al lado): es el armado de la fila de la
-  etapa 1.
+  etapa 1. Un correo largo en «Recordarle a …» se parte en dos líneas en vez de salirse de la fila.
 
 **Para decidir con el dueño:**
 - Si «Recordarle a …» de «Tus sedes» debe mandarse sin entrar a la sede (como el dibujo) o, como quedó, en el
