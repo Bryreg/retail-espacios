@@ -188,7 +188,7 @@ test("B: «Subir la foto tú» cierra el montaje sin reporte y se deshace; «Dej
   await expect(viejo).toHaveCount(1);
 
   // «Ocupado sin contrato» (el «Ocupado» a mano del plano viejo): «Registrar su contrato» y «Dejarla libre».
-  const ocupado = caso(page, "Ocupado sin contrato").filter({ hasText: "PUN-09" });
+  const ocupado = caso(page, "Ocupado sin contrato").filter({ hasText: /^Ocupado sin contratoPUN-09:/ });
   await expect(ocupado).toContainText("PUN-09: el plano la muestra ocupada y no tiene contrato ni apartado.");
   await expect(ocupado.getByRole("button", { name: "Registrar su contrato" })).toBeVisible();
   const libre = ocupado.getByRole("button", { name: "Dejarla libre" });

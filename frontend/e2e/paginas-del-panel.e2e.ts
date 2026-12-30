@@ -194,11 +194,16 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await expect(page.locator("[data-sub-corregir]")).toHaveText(new RegExp(`^${n} casos en ${sede}`));
   await expect(page.locator("[data-caso]")).toHaveCount(n);
   await expect(page.getByRole("heading", { name: "Datos por corregir", level: 1 })).toBeFocused();
+  // Lo que sólo vive en el plano sale de todas las sedes: otro recorrido que corre a la vez
+  // (`decisiones-r19`) puede sumar o resolver uno suyo. Las cuentas que siguen, sólo de esta sede.
+  const deOtraSede = new RegExp(`\\b(?!${sede}\\b)[A-Z]+0[0-9A-Z]{4}\\b`);
+  const propios = page.locator("[data-caso]").filter({ hasNotText: deOtraSede });
+  const p0 = await propios.count();
   await capturar(page, "app-1440-r16-01-datos-por-corregir");
 
   // Lo «Ocupado» a mano en el plano (PUN-09) es «Ocupado sin contrato» (ronda 19), con
   // «Dejarla libre» (lo recorre `decisiones-r19`), y no un contrato que pasar a la base.
-  const residuo = caso(page, "Ocupado sin contrato").filter({ hasText: "PUN-09" });
+  const residuo = caso(page, "Ocupado sin contrato").filter({ hasText: /^Ocupado sin contratoPUN-09:/ });
   await expect(residuo).toContainText("PUN-09: el plano la muestra ocupada y no tiene contrato ni apartado.");
   await expect(residuo.getByRole("button", { name: "Dejarla libre" })).not.toHaveAttribute("aria-disabled", "true");
   await expect(caso(page, "Contrato que solo vive en el plano").filter({ hasText: "PUN-09" })).toHaveCount(0);
@@ -209,10 +214,10 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await aMano.getByRole("button", { name: "Liberarla" }).click();
   await expect(ultimoAviso(page)).toContainText("Liberaste GON-04·B.");
   await expect(aMano).toHaveCount(0);
-  await expect(page.locator("[data-caso]")).toHaveCount(n - 1);
+  await expect(propios).toHaveCount(p0 - 1);
   await ultimoAviso(page).getByRole("button", { name: "Deshacer" }).click();
   await expect(aMano).toHaveCount(1);
-  await expect(page.locator("[data-caso]")).toHaveCount(n);
+  await expect(propios).toHaveCount(p0);
 
   // «¿Al mes o el total?» → «Es al mes»: se deshace.
   const precio = caso(page, "Contratos cargados antes: ¿el valor es al mes o el total?");
