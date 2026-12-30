@@ -126,7 +126,7 @@ async function sembrarVentas(api: APIRequestContext, sede: string) {
 async function abrirCorregirVentas(page: Page, admin: Sesion, sede: string) {
   await entrarConDiseno(page, admin, sede);
   await page.goto("/ventas/panel");
-  await expect(page.locator("[data-frase-del-panel]")).toHaveText(/muebles vendidos/);
+  await expect(page.locator("[data-frase-del-panel]")).toHaveText(/muebles? vendidos? en/);
   await page.locator('[data-pastilla="corregir"] button').click();
   await expect(page).toHaveURL(/\/ventas\/panel\/corregir$/);
   await expect(page.locator("[data-sub-corregir]")).toHaveText(/casos? en /);

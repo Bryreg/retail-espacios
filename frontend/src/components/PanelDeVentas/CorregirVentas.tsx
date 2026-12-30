@@ -118,11 +118,12 @@ export default function CorregirVentas({ datos }: { datos: DatosDeCorregir }) {
           try {
             await dejarlaLibre(espacio, useFixtureStore.getState().serverRev[sedeDelPlano] ?? null);
           } catch (e) {
-            const det = (e as { response?: { status?: number; data?: { detail?: { code?: string; message?: string } } } })?.response;
-            if (det?.status === 409 && det.data?.detail?.code === "layout_conflict") {
+            // Otra persona guardó el plano en el medio (409 `layout_conflict`):
+            // no se cambió nada. Se trae lo de ahora y el aviso lo dice con las
+            // palabras del servidor.
+            if ((e as { response?: { status?: number } })?.response?.status === 409) {
               acciones.recargar();
               void useFixtureStore.getState().pollForChanges();
-              throw new Error(det.data.detail.message ?? `Otra persona guardó el plano de ${sedeDelPlano} mientras lo mirabas. No se cambió nada: recarga la página y, si la marca sigue, inténtalo en un rato.`);
             }
             throw e;
           }
