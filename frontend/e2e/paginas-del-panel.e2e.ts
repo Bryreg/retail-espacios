@@ -5,7 +5,7 @@
  *
  *  A. Apagado, nada cambia: las direcciones nuevas llevan al Inicio de siempre.
  *  B. «Datos por corregir»: la pastilla abre la página con un caso por fila (la
- *     misma cuenta); «Dejarla libre» y «Es al mes» se deshacen; «Pedirle la
+ *     misma cuenta); «Liberarla» y «Es al mes» se deshacen; «Pedirle la
  *     foto» avisa y no se deshace; Esc vuelve al panel con el foco en la pastilla.
  *  C. «Cargar de una planilla»: los dos pasos y «Guardar N y avisar» vuelve al
  *     panel con el aviso, sin «Deshacer».
@@ -196,10 +196,12 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await expect(page.getByRole("heading", { name: "Datos por corregir", level: 1 })).toBeFocused();
   await capturar(page, "app-1440-r16-01-datos-por-corregir");
 
-  // Lo «Ocupado» a mano en el plano (PUN-09) no se puede pasar a la base: dice por qué.
-  const residuo = caso(page, "Contrato que solo vive en el plano").filter({ hasText: "PUN-09" });
-  await expect(residuo).toContainText("No se puede pasar: marcado «Ocupado» a mano en el plano, sin contrato detrás.");
-  await expect(residuo.getByRole("button", { name: "Corregirlo en el plano" })).toBeVisible();
+  // Lo «Ocupado» a mano en el plano (PUN-09) es «Ocupado sin contrato» (ronda 19), con
+  // «Dejarla libre» (lo recorre `decisiones-r19`), y no un contrato que pasar a la base.
+  const residuo = caso(page, "Ocupado sin contrato").filter({ hasText: "PUN-09" });
+  await expect(residuo).toContainText("PUN-09: el plano la muestra ocupada y no tiene contrato ni apartado.");
+  await expect(residuo.getByRole("button", { name: "Dejarla libre" })).not.toHaveAttribute("aria-disabled", "true");
+  await expect(caso(page, "Contrato que solo vive en el plano").filter({ hasText: "PUN-09" })).toHaveCount(0);
 
   // «Marcado reservado a mano» → «Liberarla»: el caso sale; «Deshacer» lo devuelve.
   const aMano = caso(page, "Marcado reservado a mano");
@@ -266,11 +268,11 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await expect(page.locator(".pv-velo, [role=dialog]").last()).toContainText(/No se deshace/);
   await page.keyboard.press("Escape");
 
-  // «Montaje sin reporte»: «Ya estaba armada» no está (sin foto no se marca armada);
+  // «Montaje sin reporte»: «Subir la foto tú» (ronda 19, lo recorre `decisiones-r19`);
   // «Pedirle la foto» avisa y no se deshace.
   const viejo = caso(page, "Montaje sin reporte").filter({ hasText: "PUN-01," });
   await expect(viejo).toContainText(/^Montaje sin reportePUN-01, Snacks .*: arrancó el .* y nadie mandó nunca la foto del armado\./);
-  await expect(viejo.getByRole("button", { name: "Ya estaba armada" })).toHaveAttribute("aria-disabled", "true");
+  await expect(viejo.getByRole("button", { name: "Subir la foto tú" })).not.toHaveAttribute("aria-disabled", "true");
   await viejo.getByRole("button", { name: "Pedirle la foto a marta@supermercado.ejemplo" }).click();
   await expect(ultimoAviso(page)).toContainText("Le pediste a marta@supermercado.ejemplo la foto de PUN-01.");
   await expect(ultimoAviso(page).getByRole("button", { name: "Deshacer" })).toHaveCount(0);
