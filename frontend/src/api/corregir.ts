@@ -23,3 +23,12 @@ export const ponerleSuPct = (leaseId: number, puntosBasicos: number) =>
 
 export const deshacerSuPct = (leaseId: number) =>
   client.post(`/corregir/sin-termino/${leaseId}/deshacer`).then((r) => r.data);
+
+/** «Dejarla libre» del «Ocupado sin contrato» (ronda 19): vuelve a guardar el
+ *  plano tal como está y se borra la marca «Ocupado» puesta a mano en ese
+ *  espacio. `base`: la revisión del plano que tiene la pantalla (si otra
+ *  persona guardó en el medio, 409 `layout_conflict` y no se cambia nada).
+ *  Borra, no escribe: **no se deshace**. */
+export const dejarlaLibre = (espacio: string, base: string | null) =>
+  client.post<{ espacio: string; sede: string | null; ya_estaba: boolean; updated_at: string | null }>(
+    `/corregir/dejarla-libre/${encodeURIComponent(espacio)}`, { base_updated_at: base }).then((r) => r.data);

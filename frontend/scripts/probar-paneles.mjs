@@ -478,7 +478,7 @@ const ENTRADA = {
   soloEnElPlano: [{ espacio: "EJEMPLO-NEV-04", codigo: "NEV-04", proveedor: "Lácteos (ejemplo)", desde: "2026-02-01", hasta: "2027-01-31" }],
   precioSinForma: [{ leaseId: 21, valor: 1_800_000 }, { leaseId: 22, valor: 1_800_000 }],
   sinTermino: [{ espacio: "EJEMPLO-GON-02-B-PC3", codigo: "GON-02·B·PC3", leaseId: 31, proveedor: "Snacks (ejemplo)", desde: "2026-10-01", hasta: "2027-03-31", cara: "GON-02·B" }],
-  ocupadoSinContrato: [{ espacio: "EJEMPLO-GON-03-B", codigo: "GON-03·B" }],
+  ocupadoSinContrato: [{ espacio: "EJEMPLO-GON-03-B", codigo: "GON-03·B", sede: "EJEMPLO" }],
   reservadoAMano: [{ espacio: "EJEMPLO-GON-04-B", codigo: "GON-04·B" }],
   participacionSinMueble: [{ clave: "sinmueble|EJEMPLO-NEV-03", codigo: "NEV-03", enElPlano: true, vivas: 1, hasta: "2027-03-31", proveedores: ["Lácteos (ejemplo)"], leaseIds: [41], fixtureId: "f-nev3" }],
   conProblemas: [{ clave: "EJEMPLO-GON-01|err", codigo: "GON-01 · A", problemas: 1, fixtureId: "f-gon1", cara: "A" }],
@@ -504,8 +504,9 @@ prueba("«Datos por corregir»: los 10 casos del dibujo, en su orden, cada uno c
   assert.deepEqual(b(5), ["Apartarla de verdad", "Liberarla"]);
   assert.deepEqual(b(6), ["Volver a venderla por partes", "Terminar lo que queda…"]);
   assert.deepEqual(b(7), ["Arreglarla en la cara"]);
-  assert.deepEqual(b(8), ["Revisar la cara", "Sigue bien así"]);
-  assert.deepEqual(b(9), ["Ya estaba armada", "Pedirle la foto a marta@supermercado.ejemplo"]);
+  // Ronda 19: sin «Sigue bien así»; «Subir la foto tú» en lugar de «Ya estaba armada».
+  assert.deepEqual(b(8), ["Revisar la cara"]);
+  assert.deepEqual(b(9), ["Subir la foto tú", "Pedirle la foto a marta@supermercado.ejemplo"]);
   assert.equal(casos[0].linea, "GON-05·A, Aseo (ejemplo), hasta el 30 jun 2027: la base lo tiene y ningún plano lo dibuja.");
   assert.equal(casos[1].linea, "NEV-04, Lácteos (ejemplo), del 1 feb 2026 al 31 ene 2027: el plano lo dibuja y la base no lo tiene.");
   assert.equal(casos[2].linea, "2 contratos de la planilla vieja dicen «$ 1.800.000» sin decir si es al mes o por todo el periodo.");
@@ -516,7 +517,11 @@ prueba("«Datos por corregir»: los 10 casos del dibujo, en su orden, cada uno c
   assert.equal(casos[9].linea, "PUN-01, Snacks (ejemplo): arrancó el 1 oct 2026 y nadie mandó nunca la foto del armado.");
   // Lo que avisa pregunta antes (diálogo); lo que no está, dice por qué.
   assert.ok(casos[0].botones[1].dialogo && casos[3].botones[0].dialogo && casos[6].botones[1].dialogo);
-  assert.ok(casos[4].botones[1].deshabilitado && casos[8].botones[1].deshabilitado && casos[9].botones[0].deshabilitado);
+  // Ronda 19: «Dejarla libre» y «Subir la foto tú» están; «Subir la foto tú» abre su diálogo.
+  assert.ok(!casos[4].botones[1].deshabilitado && !casos[9].botones[0].deshabilitado && casos[9].botones[0].dialogo && casos[9].botones[0].pri);
+  // Sin el plano que la marca, «Dejarla libre» no tiene qué borrar: apagado, con su porqué.
+  const sinPlano = C.casosDeVentas({ ...ENTRADA, ocupadoSinContrato: [{ espacio: "EJEMPLO-GON-03-B", codigo: "GON-03·B" }] });
+  assert.match(sinPlano[4].botones[1].deshabilitado, /recarga la página/);
   // Sin nadie en la libreta, «Pedirle la foto» queda apagado y dice dónde se arregla.
   const sin = C.casosDeVentas({ ...ENTRADA, quienMonta: [] });
   assert.match(sin[9].botones[1].deshabilitado, /Nadie recibe los avisos de montaje de EJEMPLO: elige quién los recibe en Configuración › Equipo\./);

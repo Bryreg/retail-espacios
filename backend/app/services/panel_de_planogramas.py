@@ -8,17 +8,18 @@ ya existe, lo que necesita cada cara: su etapa, su versión, el último aviso de
 quien monta y la última revisión. La columna la decide el navegador
 (``PanelDePlanogramas/planogramas.ts``), con esta etapa.
 
-**Qué caras llevan planograma.** La app no tiene la marca «lleva planograma»
-del dibujo (Diseñar el plano marca sólo si un mueble se vende). Llevan
-planograma: las caras de los muebles que **no se venden** (lo que Plano › Caras
-muestra primero, «el equipo no tiene guía») y **cualquier cara que ya tenga
-uno** (un borrador, o una versión que rige o va a regir), aunque se venda.
+**Qué caras llevan planograma** (decisión 4 del dueño, ronda 19): las de los
+muebles con la marca «Lleva planograma» de Diseñar el plano
+(``layout_lookup.lleva_planograma``: sin marca escrita, lo que **no se vende**,
+como antes de que la marca existiera) y **cualquier cara que ya tenga uno** (un
+borrador, o una versión que rige o va a regir), aunque no esté marcada.
 
 **Datos por corregir** (§5.2, ronda 16): «Producto que el ERP ya no trae» (un
 producto del planograma que el ERP dio de baja; sólo con el ERP conectado) y
 «Planograma de una cara que ya no lleva planograma» (su versión sigue
 publicada pero la cara ya no está: el mueble se borró, perdió su cara B o su
-tipo ya no tiene una cara para planificar).
+tipo ya no tiene una cara para planificar; o alguien le quitó la marca «Lleva
+planograma» al mueble, ronda 19).
 
 Todo es de administración y ninguna función hace commit. La base no cambia:
 lo que el dibujo guarda aparte («Dejarlo») queda en la bitácora.
@@ -37,7 +38,9 @@ from app.models.planogramas import (
 )
 from app.services import planogramas as pg
 from app.services import supervision_planogramas as sup
-from app.services.layout_lookup import PlanoIndexado, caras_de, normalizar
+from app.services.layout_lookup import (
+    PlanoIndexado, caras_de, desmarcado_de_planograma, lleva_planograma, normalizar,
+)
 from app.services.catalogo_muebles import nombre_vigente
 from app.services.participaciones import _armar_cara, _error, _iso
 
@@ -107,7 +110,7 @@ def caras_del_panel(db: Session, sede: str) -> list[dict]:
             programada = min((v for v in versiones if estados[v.id] == "programada"), key=lambda v: v.rige_desde,
                              default=None)
             borrador = pl is not None and pl.borrador_en is not None
-            if cara.comercializable and not (borrador or vigente is not None or programada is not None):
+            if not lleva_planograma(f) and not (borrador or vigente is not None or programada is not None):
                 continue
             filas.append((cara, f, pl, vigente, programada, borrador))
     avisos, revisiones = sup._ultimos(db, [v.id for *_x, v, _p, _b in filas if v is not None])
@@ -265,7 +268,10 @@ def _productos_que_el_erp_ya_no_trae(db: Session, s: str, slug: str) -> list[dic
 def _caras_que_ya_no_llevan(db: Session, s: str) -> list[dict]:
     """Un planograma que rige (o va a regir) en una cara que ya no está: el
     mueble se borró del plano, perdió su cara B o su tipo ya no tiene una cara
-    para planificar. Nadie lo ve (ni la lista ni la guía), pero sigue publicado."""
+    para planificar. Nadie lo ve (ni la lista ni la guía), pero sigue publicado.
+    También el de un mueble al que alguien le quitó la marca «Lleva
+    planograma» (``desmarcada``, ronda 19): sigue en el panel, pero ya no
+    debería llevarlo; se retira o se vuelve a marcar."""
     plano = PlanoIndexado(db)
     pls = db.query(Planograma).filter(Planograma.sede == s).order_by(Planograma.id).all()
     por_planograma = _versiones_por_planograma(db, [p.id for p in pls])
@@ -285,6 +291,8 @@ def _caras_que_ya_no_llevan(db: Session, s: str) -> list[dict]:
             motivo = "sin_cara_b"
         elif _armar_cara(s, f, pl.cara).superficie is None:
             motivo = "sin_superficie"
+        elif desmarcado_de_planograma(f):
+            motivo = "desmarcada"
         else:
             continue
         corto = (pl.codigo or "").upper()
@@ -292,6 +300,8 @@ def _caras_que_ya_no_llevan(db: Session, s: str) -> list[dict]:
             corto = corto[len(s) + 1:]
         fuera.append({
             "id": f"cara-{pl.id}", "caso": "cara_sin_planograma", "planograma_id": pl.id, "motivo": motivo,
+            # El mueble, para «Volver a marcarla» (lo abre en Diseñar el plano); None si se borró.
+            "fixture_id": str(pl.fixture_id) if f is not None else None,
             "codigo": corto or pl.fixture_id, "codigo_cara": (pl.codigo or "").upper() or None,
             "tipo": (nombre_vigente(f.get("label")) or None) if f is not None else None,
             "versiones": [v.numero for v in vivas],

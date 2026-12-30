@@ -185,6 +185,33 @@ def es_comercializable(fixture: dict) -> bool:
     return fixture.get("rentable") is not False
 
 
+#: La marca «Lleva planograma» del mueble (decisión 4 del dueño, ronda 19,
+#: 30 dic 2026): vive en el JSON del plano, en el mueble, como ``rentable``. No
+#: es un dato comercial —dice para qué sirve el mueble— y la base no cambia.
+CLAVE_LLEVA_PLANOGRAMA = "llevaPlanograma"
+
+
+def lleva_planograma(fixture: dict) -> bool:
+    """¿Las caras de este mueble llevan planograma? (``llevaPlanograma`` del
+    frontend, ``types/fixtures.ts``).
+
+    La marca escrita manda (``true`` o ``false``). **Sin marca**, lleva
+    planograma lo que no se vende: es lo que el Panel de planogramas contaba
+    antes de que la marca existiera, así que al estrenarla nada aparece ni
+    desaparece del panel hasta que alguien desmarque un mueble."""
+    marca = fixture.get(CLAVE_LLEVA_PLANOGRAMA)
+    if isinstance(marca, bool):
+        return marca
+    return not es_comercializable(fixture)
+
+
+def desmarcado_de_planograma(fixture: dict) -> bool:
+    """Alguien le quitó la marca «Lleva planograma» a propósito (un ``false``
+    escrito). Sin marca no cuenta: un mueble que se vende y ya tenía planograma
+    no «se desmarcó» por estrenar la marca."""
+    return fixture.get(CLAVE_LLEVA_PLANOGRAMA) is False
+
+
 def caras_de(fixture: dict) -> int:
     """Cuántas caras vendibles tiene el mueble: 2 es la cara A y la ``-B``.
 

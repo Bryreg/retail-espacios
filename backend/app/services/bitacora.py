@@ -155,6 +155,7 @@ ACCIONES.update({
     # durante 10 minutos (`routers/corregir.py`).
     "contrato.importacion_deshecha": "Contrato pasado del plano a la base, deshecho",
     "espacio.estado_deshecho": "Cambio de estado de espacio, deshecho",
+    "espacio.marca_borrada": "Marca «Ocupado» a mano borrada del plano",
     "participacion.termino_puesto": "% de la cara puesto a un contrato sin término",
     "participacion.termino_deshecho": "% de la cara puesto a un contrato sin término, deshecho",
 })

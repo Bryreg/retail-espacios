@@ -9533,7 +9533,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         sinMueble: fantasmas.map((f) => ({ espacio: f.espacio, codigo: f.sede && f.sede !== sede ? `${f.code} (${f.sede})` : codigoDelEspacio(f.espacio), proveedor: f.supplierName, hasta: f.endDate })),
         soloEnElPlano: importacion ? [
           ...importacion.importables.map((x) => ({ espacio: x.espacio, codigo: codigoDelEspacio(x.espacio), proveedor: x.proveedor, desde: x.desde, hasta: x.hasta })),
-          ...importacion.incompletos.map((x) => ({ espacio: x.espacio, codigo: codigoDelEspacio(x.espacio), proveedor: x.proveedor, desde: x.desde, hasta: x.hasta, motivo: x.motivo })),
+          // El «Ocupado» puesto a mano no es un contrato: va en «Ocupado sin contrato» (ronda 19).
+          ...importacion.incompletos.filter((x) => !x.residuo).map((x) => ({ espacio: x.espacio, codigo: codigoDelEspacio(x.espacio), proveedor: x.proveedor, desde: x.desde, hasta: x.hasta, motivo: x.motivo })),
         ] : [],
         precioSinForma: precioSinForma.filas.map((c) => ({ leaseId: c.lease_id, valor: c.valor })),
         sinTermino: deCorregir("sin_termino").map((it) => {
@@ -9546,7 +9547,15 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
             desde: h?.desde ?? e?.startDate ?? "", hasta: h?.hasta ?? e?.endDate ?? "", cara: codigoDelEspacio(codigoDeParte(p.base, p.cara, null)),
           };
         }),
-        ocupadoSinContrato: kpis.noContract.map((e) => ({ espacio: fullSpaceCode(e.fixture.sede || sede, e.code), codigo: codigoVisible(e) })),
+        // «Ocupado sin contrato» (ronda 19): el «Ocupado» a mano que sólo vive en
+        // el JSON viejo del plano (la importación lo ve, el mapa ya no), con la
+        // sede de ese plano para «Dejarla libre»; y lo que el mapa diga ocupado
+        // sin papeles, si algo quedara.
+        ocupadoSinContrato: [
+          ...(importacion?.incompletos ?? []).filter((x) => x.residuo).map((x) => ({ espacio: x.espacio, codigo: codigoDelEspacio(x.espacio), sede: x.sede })),
+          ...kpis.noContract.map((e) => ({ espacio: fullSpaceCode(e.fixture.sede || sede, e.code), codigo: codigoVisible(e) }))
+            .filter((x) => !(importacion?.incompletos ?? []).some((y) => y.residuo && y.espacio.toUpperCase() === x.espacio.toUpperCase())),
+        ],
         reservadoAMano: kpis.reservadoAMano.map((e) => ({ espacio: fullSpaceCode(e.fixture.sede || sede, e.code), codigo: codigoVisible(e) })),
         participacionSinMueble: deCorregir("sin_mueble").map((it) => {
           const cara = it.clave.replace(/^sinmueble\|/, "");

@@ -17,6 +17,13 @@ nadie**, que por la decisión 1 del dueño se deshace durante 10 minutos:
   la cara entera), con la misma revisión de capacidad que un alta. Su contrato
   no cambia y al proveedor no le llega nada. Se deshace: el término sale.
 
+**Dejarla libre** (ronda 19, decisión 2 del dueño), en «Ocupado sin contrato»:
+el «Ocupado» puesto a mano que sólo vive en el JSON viejo del plano. RECABRA
+vuelve a guardar ese plano tal como está y, al guardarlo, se borra la marca
+(lo mismo que pasa sola en el próximo guardado: el servidor ya no acepta
+``status``). **Borra, no escribe** nada comercial en el plano, y por eso **no
+se deshace**: deshacer sería escribirla de nuevo (regla «Una sola verdad»).
+
 La base **no cambia**: se escribe en tablas que ya existían.
 """
 from __future__ import annotations
@@ -238,3 +245,91 @@ def deshacer_su_pct(db: Session, lease_id: int, actor: str) -> tuple[SpaceLease,
     db.delete(t)
     db.flush()
     return lease, pb
+
+
+# ─── «Dejarla libre» (ronda 19): borrar el «Ocupado» a mano del plano ─────────
+
+
+def _revision(t: Optional[datetime]) -> Optional[datetime]:
+    """La revisión del plano, en UTC y al milisegundo (como la compara el guardado)."""
+    t = _utc(t)
+    return t.replace(microsecond=(t.microsecond // 1000) * 1000) if t is not None else None
+
+
+def dejarla_libre(db: Session, espacio: str, base_updated_at: Optional[datetime]) -> dict:
+    """«Dejarla libre»: vuelve a guardar el plano de la sede de ``espacio`` tal
+    como está, sin la marca «Ocupado» vieja de esa cara.
+
+    · Sólo una marca a mano (``importar_del_plano._es_residuo``: ocupada y sin
+      proveedor, fechas, valor ni marca). Un contrato del plano con datos no se
+      borra así: se pasa a la base.
+    · Sólo esa cara: lo demás del plano —otro contrato que sólo vive ahí y
+      todavía no se pasó a la base— queda como estaba. Un guardado entero lo
+      borraría sin pasarlo.
+    · ``base_updated_at``: la revisión del plano que tenía la pantalla. Si otra
+      persona guardó en el medio, 409 ``layout_conflict`` y no se escribe nada
+      (la escritura es condicional, como la de ``PUT /api/layout/{sede}``).
+    · Si la marca ya no está (alguien guardó el plano y se fue sola), no hay
+      nada que escribir: ``ya_estaba``.
+
+    Sin commit. Devuelve ``{espacio, sede, ya_estaba, updated_at}``."""
+    import json
+
+    from app.models.models import LayoutSnapshot
+    from app.services import importar_del_plano as imp
+    from app.services.layout_lookup import CAMPOS_DE_CONTRATO
+
+    codigo = (espacio or "").strip().upper()
+    marca = None
+    for sede, corto, completo, cara, proveedor, desde, hasta, mueble in imp._caras_de_los_planos(db):
+        if completo == codigo:
+            if not imp._es_residuo(cara, proveedor, desde, hasta):
+                raise _error(409, "no_es_una_marca",
+                             "Ese espacio tiene datos de un contrato en el plano: pásalo a la base o corrígelo en el plano.")
+            marca = (sede, corto, mueble)
+            break
+    if marca is None:
+        return {"espacio": codigo, "sede": None, "ya_estaba": True, "updated_at": None}
+    sede, corto, mueble = marca
+    snap = db.query(LayoutSnapshot).filter(LayoutSnapshot.sede == sede).first()
+    if snap is None:
+        return {"espacio": codigo, "sede": sede, "ya_estaba": True, "updated_at": None}
+    leido = snap.updated_at
+    conflicto = _error(409, "layout_conflict",
+                       f"Otra persona guardó el plano de {sede} mientras lo mirabas. No se cambió nada: "
+                       "recarga la página y, si la marca sigue, inténtalo en un rato.")
+    if base_updated_at is not None and _revision(leido) != _revision(base_updated_at):
+        raise conflicto
+    try:
+        fixtures = json.loads(snap.fixtures_json or "[]")
+    except (ValueError, TypeError):
+        fixtures = []
+    hecho = False
+    for f in fixtures if isinstance(fixtures, list) else []:
+        if not isinstance(f, dict) or f.get("id") != mueble.get("id"):
+            continue
+        es_b = corto != (f.get("code") or "").strip().upper()
+        lugar = f.get("faceB") if es_b else f
+        if isinstance(lugar, dict):
+            for campo in CAMPOS_DE_CONTRATO:
+                if campo in lugar:
+                    lugar.pop(campo)
+                    hecho = True
+            if es_b and not lugar:
+                f.pop("faceB", None)
+        break
+    if not hecho:
+        return {"espacio": codigo, "sede": sede, "ya_estaba": True, "updated_at": _iso_utc(leido)}
+    ahora = datetime.now(timezone.utc)
+    escritas = (db.query(LayoutSnapshot)
+                .filter(LayoutSnapshot.id == snap.id, LayoutSnapshot.updated_at == leido)
+                .update({LayoutSnapshot.fixtures_json: json.dumps(fixtures), LayoutSnapshot.updated_at: ahora},
+                        synchronize_session=False))
+    if escritas == 0:
+        raise conflicto
+    return {"espacio": codigo, "sede": sede, "ya_estaba": False, "updated_at": _iso_utc(ahora)}
+
+
+def _iso_utc(t: Optional[datetime]) -> Optional[str]:
+    t = _utc(t)
+    return t.isoformat() if t is not None else None
