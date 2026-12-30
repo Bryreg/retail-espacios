@@ -154,10 +154,13 @@ test("B y C: «Tus sedes» dice lo mismo que la sede por dentro, y las direccion
   await page.locator("[data-logo-a-tus-sedes]").click();
   await expect(page.locator("[data-tus-sedes]")).toBeVisible();
 
-  // «Ver cuáles»: Indicadores › Plano con lo que vence en 30 días.
+  // «Ver cuáles» (etapa 5 F, como el dibujo): la tabla del Panel de ventas con
+  // «Vence en 30 días» (antes, Indicadores › Plano).
   await fila.locator("[data-ver-cuales]").click();
-  await expect(page).toHaveURL(/\/indicadores$/);
-  await expect(page.locator("[data-llegada]")).toContainText("Por vencer (30 días)");
+  await expect(page).toHaveURL(/\/ventas\/panel$/);
+  await expect(page.locator('[data-chip="v30"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-fila-contrato]")).toHaveCount(1);
+  await expect(page.locator("[data-fila-contrato]")).toContainText("GON-01");
 
   // Ctrl K sigue abriendo el buscador.
   await page.keyboard.press("Control+k");

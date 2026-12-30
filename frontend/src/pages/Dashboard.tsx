@@ -2407,7 +2407,7 @@ export default function Dashboard() {
       <Suspense fallback={null}>
       {modalDeAjuste === "tarifas" && isAdmin && <RatesModal onClose={() => setModalDeAjuste(null)} />}
       {modalDeAjuste === "temporadas" && isAdmin && <SeasonsModal onClose={() => setModalDeAjuste(null)} />}
-      {buscadorAbierto && <Buscador esAdmin={isAdmin} ctx={ctx} onCerrar={() => useArmazon.getState().setBuscador(false)} />}
+      {buscadorAbierto && <Buscador esAdmin={isAdmin} ctx={ctx} entrar={entrarALaSede} onCerrar={() => useArmazon.getState().setBuscador(false)} />}
       {ayudaAbierta && (
         <Ayuda modulo={efectivo} esAdmin={isAdmin} onCerrar={() => useArmazon.getState().setAyuda(false)}
           onDiccionario={() => { useArmazon.getState().setAyuda(false); ctx.ir("indicadores"); ctx.pedir("diccionario"); }} />

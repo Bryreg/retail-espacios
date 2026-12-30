@@ -93,7 +93,10 @@ export interface CuentaDeSede {
 export interface PanelDeLaSede {
   /** Los muebles de «Te toca a ti» (`components/PanelDeVentas/ventas.ts › tablero`). */
   n: number;
-  primeros: { clave: string; nombre: string; frase: string }[];
+  /** Los tres primeros, con el botón de su tarjeta (etapa 5 F): `accion` es la
+   *  del panel (`Accion` de ventas o `AccionDeLaCara` de planogramas); lo que
+   *  dice el botón sale de `textoDelBoton` / `textoDelBotonDeLaCara`. */
+  primeros: { clave: string; nombre: string; frase: string; accion?: string | null }[];
 }
 
 const ORDEN_DEL_GRUPO: Record<GrupoDeRevision, number> = Object.fromEntries(GRUPOS.map((g, i) => [g.id, i])) as Record<GrupoDeRevision, number>;
@@ -116,25 +119,46 @@ export function esDePlanogramas(a: Pick<Aviso, "seccion">): boolean {
 /** «Te toca a ti» de una sede: cuántos en ventas y cuántos en planogramas, y
  *  los tres primeros. La suma es la insignia de Pendientes de esa sede. Con
  *  los paneles (etapa 5 A y 5 E, quien administra), cada parte cuenta lo de la
- *  columna de su panel: muebles en ventas, caras en planogramas. */
+ *  columna de su panel: muebles en ventas, caras en planogramas; y los tres
+ *  primeros van como el dibujo (MAPA §1.1, `atencionSede`): los dos primeros de
+ *  ventas, el primero de planogramas y, si falta, lo que sigue de cada uno. */
 export function teTocaATi(avisos: readonly AvisoDeLaSede[], panel?: PanelDeLaSede | null, panelDePlanogramas?: PanelDeLaSede | null): {
   ventas: number; planogramas: number; total: number; primeros: AvisoDeLaSede[];
-  /** Con el Panel de ventas: sus primeros de «Te toca a ti» (van antes que los de planogramas). */
+  /** Con el Panel de ventas: sus primeros de «Te toca a ti» (y, con el de
+   *  planogramas, también los de ese panel, marcados `en`). */
   delPanel: (PanelDeLaSede["primeros"][number] & { en?: "planogramas" })[];
+  /** Con los dos paneles: cuentan muebles y caras (la medición completa, 5 F). */
+  porPanel: boolean;
 } {
   const avisosDePlanogramas = avisos.filter(esDePlanogramas);
-  if (!panel) return { ventas: avisos.length - avisosDePlanogramas.length, planogramas: avisosDePlanogramas.length, total: avisos.length, primeros: avisos.slice(0, 3), delPanel: [] };
-  const delPanel: (PanelDeLaSede["primeros"][number] & { en?: "planogramas" })[] = panel.primeros.slice(0, 3);
+  if (!panel) return { ventas: avisos.length - avisosDePlanogramas.length, planogramas: avisosDePlanogramas.length, total: avisos.length, primeros: avisos.slice(0, 3), delPanel: [], porPanel: false };
   if (panelDePlanogramas) {
     // Etapa 5 E: planogramas cuenta las caras de su columna.
-    delPanel.push(...panelDePlanogramas.primeros.slice(0, 3 - delPanel.length).map((x) => ({ ...x, en: "planogramas" as const })));
-    return { ventas: panel.n, planogramas: panelDePlanogramas.n, total: panel.n + panelDePlanogramas.n, primeros: [], delPanel };
+    const v = panel.primeros.slice(0, 3), p = panelDePlanogramas.primeros.slice(0, 3).map((x) => ({ ...x, en: "planogramas" as const }));
+    const delPanel = [...v.slice(0, 2), ...p.slice(0, 1), ...v.slice(2), ...p.slice(1)].slice(0, 3);
+    return { ventas: panel.n, planogramas: panelDePlanogramas.n, total: panel.n + panelDePlanogramas.n, primeros: [], delPanel, porPanel: true };
   }
   // Sin la cuenta del panel de planogramas todavía, sus avisos de Pendientes.
+  const delPanel: (PanelDeLaSede["primeros"][number] & { en?: "planogramas" })[] = panel.primeros.slice(0, 3);
   return {
     ventas: panel.n, planogramas: avisosDePlanogramas.length, total: panel.n + avisosDePlanogramas.length,
-    primeros: avisosDePlanogramas.slice(0, 3 - delPanel.length), delPanel,
+    primeros: avisosDePlanogramas.slice(0, 3 - delPanel.length), delPanel, porPanel: false,
   };
+}
+
+/** El subtítulo de «Te toca a ti» en «Tus sedes»: con los dos paneles, «7
+ *  muebles en ventas, 5 caras en planogramas» (el dibujo); con los avisos de
+ *  Pendientes (quien monta), «N en ventas, N en planogramas». */
+export function subtituloDeTeToca(t: { ventas: number; planogramas: number; porPanel: boolean }): string {
+  if (!t.porPanel) return `${t.ventas} en ventas, ${t.planogramas} en planogramas`;
+  return `${t.ventas} ${t.ventas === 1 ? "mueble" : "muebles"} en ventas, ${t.planogramas} ${t.planogramas === 1 ? "cara" : "caras"} en planogramas`;
+}
+
+/** «Ver los 7 de ventas» · «Ver las 5 de planogramas» (caras: femenino). */
+export function verLosDe(n: number, en: "ventas" | "planogramas", porPanel: boolean): string {
+  if (en === "ventas") return n === 1 ? "Ver el de ventas" : `Ver los ${n} de ventas`;
+  if (!porPanel) return n === 1 ? "Ver el de planogramas" : `Ver los ${n} de planogramas`;
+  return n === 1 ? "Ver la de planogramas" : `Ver las ${n} de planogramas`;
 }
 
 /** Qué dice un aviso: la sección, en minúscula después del panel

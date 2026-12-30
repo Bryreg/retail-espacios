@@ -21,6 +21,30 @@ export type PedidoALaPantalla = "planilla" | "diccionario" | "historial"
    *  que vence en 30 días, como la cifra «Por vencer» del Inicio de siempre. */
   | "porVencer";
 
+/** Lo que «Tus sedes» o el buscador le piden al Panel de ventas o al de
+ *  planogramas (etapa 5 F): el panel lo atiende cuando ya tiene todo y lo
+ *  borra. Sólo con el diseño nuevo y para quien administra.
+ *  - `accion`: el botón de una tarjeta de «Te toca a ti» (`clave` es la del
+ *    mueble o la de la cara). El panel lo hace sólo si esa tarjeta sigue
+ *    pidiendo lo mismo: si cambió, no hace nada (se ve cómo quedó).
+ *  - `tabla`: la tabla «Contratos» con una vista o un texto, rodada a la vista.
+ *  - `fotos`: «Revisar el armado» con la primera foto por revisar. */
+export type PedidoAlPanel =
+  | { panel: "ventas" | "planogramas"; sede: string; tipo: "accion"; clave: string; accion: string }
+  | { panel: "ventas"; sede: string; tipo: "tabla"; vista?: "v7" | "v30"; busca?: string }
+  | { panel: "ventas"; sede: string; tipo: "fotos" };
+
+/** Un contrato del Panel de ventas, para el buscador (etapa 5 F): lo que la
+ *  cuenta de cada sede ya tiene a mano. `clave` es la de su ficha (`c12`, `r7`). */
+export interface ContratoParaBuscar {
+  clave: string;
+  nombre: string;
+  proveedor: string;
+  /** «vigente», «por armar»…: la etapa del panel, en minúscula. */
+  etapa: string;
+  hasta: string;
+}
+
 /** De qué montaje se vino a Pendientes («Ubicar la zona», «Adjuntar
  *  planometría»): la bandeja marca su fila y una barra ofrece volver a
  *  Montajes mientras se resuelve (2026-10-28). */
@@ -123,7 +147,17 @@ interface EstadoDelArmazon {
    *  una chincheta del plano, y lo suelta. */
   avisoPedido: string | null;
   pedirAviso: (clave: string | null) => void;
+  /** Etapa 5 F: lo pedido a un panel (lo atiende y lo borra el panel). */
+  pedidoAlPanel: PedidoAlPanel | null;
+  pedirAlPanel: (p: PedidoAlPanel | null) => void;
+  /** Etapa 5 F: los contratos de cada sede ya contada, para el buscador. La
+   *  llave lleva el supermercado (`llaveDeContratos`): lo de uno nunca sale en
+   *  el buscador de otro, aunque la pestaña no se recargue al cambiar. */
+  contratosParaBuscar: Record<string, ContratoParaBuscar[]>;
+  setContratosParaBuscar: (cliente: string | null, sede: string, l: ContratoParaBuscar[]) => void;
 }
+
+export const llaveDeContratos = (cliente: string | null, sede: string) => `${cliente ?? "-"}|${sede.trim().toUpperCase()}`;
 
 export const useArmazon = create<EstadoDelArmazon>()((set, get) => ({
   cuentaPendientes: 0,
@@ -172,4 +206,13 @@ export const useArmazon = create<EstadoDelArmazon>()((set, get) => ({
   setAyuda: (v) => set({ ayuda: v }),
   avisoPedido: null,
   pedirAviso: (clave) => set({ avisoPedido: clave }),
+  pedidoAlPanel: null,
+  pedirAlPanel: (p) => set({ pedidoAlPanel: p }),
+  contratosParaBuscar: {},
+  setContratosParaBuscar: (cliente, sede, l) => set((s) => {
+    const k = llaveDeContratos(cliente, sede);
+    const antes = s.contratosParaBuscar[k];
+    if (antes && JSON.stringify(antes) === JSON.stringify(l)) return s;
+    return { contratosParaBuscar: { ...s.contratosParaBuscar, [k]: l } };
+  }),
 }));

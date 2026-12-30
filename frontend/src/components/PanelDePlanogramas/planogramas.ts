@@ -36,6 +36,16 @@ export function nombreDeLaCara(c: Pick<CaraDelPanelApi, "codigo" | "cara" | "car
 
 export type AccionDeLaCara = "revisar-foto" | "resolver" | "recordar" | "ver-armado" | "abrir-borrador" | "publicar" | "agregar" | "crear";
 
+/** Lo que dice el botón de cada acción: el de la tarjeta del panel y el de
+ *  «Tus sedes» (etapa 5 F) dicen lo mismo. */
+export function textoDelBotonDeLaCara(a: AccionDeLaCara, quienMonta: string): string {
+  const T: Record<AccionDeLaCara, string> = {
+    "revisar-foto": "Revisar la foto", resolver: "Resolver", recordar: `Recordarle a ${quienMonta}`, "ver-armado": "Ver el armado",
+    "abrir-borrador": "Abrir el borrador", publicar: "Publicarlo", agregar: "Agregar productos", crear: "Crear",
+  };
+  return T[a];
+}
+
 /** Lo que dice la etapa (el dibujo, `NOMBRE_EP`): la insignia de «Revisar el armado». */
 export const NOMBRE_DE_LA_ETAPA: Record<EtapaDeLaCara, string> = {
   borrador: "Borrador", publicado: "Publicado", armar: "Por armar en la tienda", nosepudo: "No se pudo armar",

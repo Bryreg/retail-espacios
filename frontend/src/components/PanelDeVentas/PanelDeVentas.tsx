@@ -21,10 +21,11 @@ import { ReenviarDialogo, TerminarDialogo } from "./FichaDelContrato";
 import { armarLaFicha, type Alcance, type ContratoDeLaFicha, type MuebleDeLaFicha } from "./ficha";
 import {
   POR_PAGINA, VISTAS, agrupar, csvDeLasLineas, dias, fecha, filasDeLaTabla, fraseDelPanel, pesos, plural, tablero,
-  textoDeLoQueNoSeSuma, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO, SIN_EDITAR_ENTERO, masDias, menuDeLaTarjeta,
+  textoDeLoQueNoSeSuma, textoDelBoton, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO, SIN_EDITAR_ENTERO, masDias, menuDeLaTarjeta,
   type Accion, type Grupo, type LineaDelPanel, type OpcionDelMenu, type Orden, type Tarjeta, type Vista,
 } from "./ventas";
 import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, hechoALaVista, inicioDelDia, lineasDeHechoHoy, yaDeshechas } from "./hechoHoy";
+import { useArmazon } from "../../store/armazonStore";
 import "./panel-de-ventas.css";
 
 const IC = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -111,6 +112,15 @@ const MOTIVOS_DE_OTRA_FOTO = ["Falta el cartel de arriba", "Productos fuera de l
 
 interface Aviso { id: number; texto: string; deshacer?: () => Promise<void> }
 
+/** Trae `el` arriba del área del panel sin rodar la ventana: `scrollIntoView`
+ *  rodaba también la página y la barra de arriba quedaba fuera (etapa 5 F). */
+function aLaVista(el: HTMLElement | null, suave = false) {
+  if (!el) return;
+  const area = el.closest<HTMLElement>("[data-area-del-panel]");
+  if (!area || area.scrollHeight <= area.clientHeight) { el.scrollIntoView({ block: "start", behavior: suave ? "smooth" : "auto" }); return; }
+  area.scrollTo({ top: area.scrollTop + el.getBoundingClientRect().top - area.getBoundingClientRect().top - 8, behavior: suave ? "smooth" : "auto" });
+}
+
 export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const { sede, hoy, lineas, acciones } = datos;
   /** Quien monta, por su correo (la libreta guarda correos): uno, o «quien monta». */
@@ -179,8 +189,8 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const armadoRef = useRef<HTMLElement>(null);
   const verArmado = (l: LineaDelPanel) => {
     setElegido(l.clave);
-    window.setTimeout(() => armadoRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 0);
-    window.setTimeout(() => armadoRef.current?.focus(), 0);
+    window.setTimeout(() => aLaVista(armadoRef.current, true), 0);
+    window.setTimeout(() => armadoRef.current?.focus({ preventScroll: true }), 0);
   };
 
   // ── Al volver de la ficha del contrato ──
@@ -290,11 +300,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     if (a === "ubicar") return acciones.ubicar(l);
     if (a === "anotar") return setDlg({ tipo: "anotar", l });
   };
-  const TEXTO: Record<Accion, (l: LineaDelPanel) => string> = {
-    "revisar-foto": () => "Revisar la foto", firmar: () => "Firmar contrato", renovar: () => "Renovar", "subir-dibujo": () => "Subir el dibujo",
-    resolver: () => "Resolver", ubicar: () => "Ubicarla en la cara", anotar: () => "Anotar las ventas", recordar: () => `Recordarle a ${quienMonta}`,
-    "ver-armado": () => "Ver el armado",
-  };
+  const TEXTO = (a: Accion) => textoDelBoton(a, quienMonta);
   const boton = (x: Tarjeta, pri: boolean) => {
     if (!x.accion) return null;
     const dis = x.accion === "recordar" && sinAQuien;
@@ -303,7 +309,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
         aria-disabled={dis || undefined} title={dis ? motivoSinAQuien : undefined}
         disabled={x.accion === "recordar" && recordando === x.linea.leaseId}
         onClick={() => hacer(x.accion!, x.linea)}>
-        {TEXTO[x.accion](x.linea)}
+        {TEXTO(x.accion)}
       </button>
     );
   };
@@ -313,7 +319,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const [verTodosTu, setVerTodosTu] = useState(false);
   const tarjeta = (x: Tarjeta, i: number) => {
     const b = boton(x, x.grupo === "tu" && i === 0);
-    const frase = x.grupo === "tu" && x.accion && TEXTO[x.accion](x.linea) === x.frase ? "" : x.frase;
+    const frase = x.grupo === "tu" && x.accion && TEXTO(x.accion) === x.frase ? "" : x.frase;
     return (
       <li key={x.linea.clave} className={x.grupo === "tu" ? "pv-tarjeta-tu" : undefined} data-tarjeta={x.linea.clave} data-grupo={x.grupo}>
         <div className="crece">
@@ -344,8 +350,39 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const enVista = !!(grupo || vista || busca.trim());
   const irALaTabla = (g: Grupo) => {
     setGrupo(g); setVista(""); setPag(1);
-    window.setTimeout(() => tablaRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 0);
+    window.setTimeout(() => aLaVista(tablaRef.current, true), 0);
   };
+  // ── Lo que piden «Tus sedes» y el buscador (etapa 5 F) ──
+  // «Ver cuáles» y los atajos del buscador: la tabla con su vista o un
+  // proveedor. El botón de una tarjeta: lo mismo que el botón en el tablero, y
+  // sólo si esa tarjeta sigue pidiendo eso (si cambió, se ve cómo quedó).
+  const pedidoAlPanel = useArmazon((s) => s.pedidoAlPanel);
+  useEffect(() => {
+    const p = pedidoAlPanel;
+    if (!p || p.panel !== "ventas" || p.sede.trim().toUpperCase() !== sede.trim().toUpperCase()) return;
+    if (p.tipo === "tabla") {
+      useArmazon.getState().pedirAlPanel(null);
+      setVista(p.vista ?? ""); setBusca(p.busca ?? ""); setGrupo(""); setPag(1);
+      window.setTimeout(() => {
+        aLaVista(tablaRef.current);
+        tablaRef.current?.querySelector<HTMLElement>(p.busca ? "[data-buscar-contratos]" : `[data-chip="${p.vista ?? "todos"}"]`)?.focus({ preventScroll: true });
+      }, 0);
+      return;
+    }
+    // Lo demás espera a que el tablero esté (y a «Hecho hoy»: lo recordado hoy cambia el botón).
+    if (datos.cargando || hecho === null) return;
+    useArmazon.getState().pedirAlPanel(null);
+    if (p.tipo === "fotos") {
+      const x = porRevisar.find((t) => t.linea.armado.estado === "foto") ?? porRevisar[0];
+      if (x) verArmado(x.linea);
+      else window.setTimeout(() => { aLaVista(armadoRef.current); armadoRef.current?.focus({ preventScroll: true }); }, 0);
+      return;
+    }
+    const t = tt.tu.find((x) => x.linea.clave === p.clave);
+    if (t && t.accion === p.accion) hacer(t.accion, t.linea);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedidoAlPanel, datos.cargando, hecho, sede]);
+
   // Las fechas de la raya: de lo más viejo a lo más lejano de la tabla.
   const eje = useMemo(() => {
     const ds = todasT.flatMap((x) => [x.linea.desde, x.linea.hasta]).filter(Boolean).sort();

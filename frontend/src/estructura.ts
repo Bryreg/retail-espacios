@@ -231,13 +231,16 @@ export function vistasDe(p: Pestana | null, esAdmin: boolean): readonly { modulo
  * la lista que el dueño pidió («nada que funcione hoy puede quedar sin
  * camino») y la que asevera `probar-estructura`: cada módulo de hoy tiene una
  * pestaña, o queda en Configuración o en el menú del avatar.
+ *
+ * Al cierre de la etapa 5 (5 F) dice dónde quedó para quien administra, ya con
+ * los dos paneles; quien monta sigue con Hoy, Indicadores y Montajes (`quienMonta`).
  */
-export const DONDE_QUEDO: readonly { entrada: string; modulo?: Modulo; donde: string }[] = [
-  { entrada: "Inicio", modulo: "inicio", donde: "Tus sedes (todas las sedes) y, dentro de la sede, Panel de ventas › Hoy" },
-  { entrada: "Contratos", modulo: "contratos", donde: "Vender" },
-  { entrada: "Montajes", modulo: "montajes", donde: "Panel de planogramas" },
+export const DONDE_QUEDO: readonly { entrada: string; modulo?: Modulo; donde: string; quienMonta?: string }[] = [
+  { entrada: "Inicio", modulo: "inicio", donde: "Tus sedes (todas las sedes) y, dentro de la sede, el Panel de ventas", quienMonta: "Panel de ventas › Hoy" },
+  { entrada: "Contratos", modulo: "contratos", donde: "Vender (para vender) y Panel de ventas › Contratos (la tabla, la ficha del contrato, la planilla y el historial)" },
+  { entrada: "Montajes", modulo: "montajes", donde: "Panel de ventas y Panel de planogramas › «Revisar el armado»; la lista de hoy, en Panel de planogramas › Montajes", quienMonta: "Panel de planogramas › Montajes" },
   { entrada: "Planogramas", modulo: "caras", donde: "Planogramas" },
-  { entrada: "Indicadores", modulo: "indicadores", donde: "Panel de ventas › Indicadores" },
+  { entrada: "Indicadores", modulo: "indicadores", donde: "Panel de ventas › Indicadores (Mapa de oportunidades, Análisis, Mapa de decisión y Diccionario)" },
   { entrada: "Plano de la sede", modulo: "plano", donde: "Diseñar el plano › 2D" },
   { entrada: "Plano de la sede · 3D", modulo: "plano3d", donde: "Diseñar el plano › 3D" },
   { entrada: "Mis muebles", modulo: "muebles", donde: "Diseñar el plano › Mis muebles" },
@@ -248,7 +251,7 @@ export const DONDE_QUEDO: readonly { entrada: string; modulo?: Modulo; donde: st
   { entrada: "Cuenta y suscripción", donde: "Configuración › Cuenta" },
   { entrada: "Reporte de transparencia, copia, tus datos y bitácora", donde: "Configuración › Cuenta, como hoy" },
   { entrada: "Selector de sede", donde: "Tus sedes: cambiar de sede es volver ahí («← Todas las sedes» o el logo)" },
-  { entrada: "Pendientes", donde: "Panel de ventas (botón «Pendientes» y la insignia de la pestaña)" },
-  { entrada: "Buscar (Ctrl K), Más, Ayuda y el estado del guardado", donde: "La barra de arriba, como hoy" },
+  { entrada: "Pendientes", donde: "«Te toca a ti», las pastillas y «Datos por corregir» de cada panel (y el botón «Pendientes» de la barra)", quienMonta: "Panel de ventas (botón «Pendientes» y la insignia de la pestaña)" },
+  { entrada: "Buscar (Ctrl K), Más, Ayuda y el estado del guardado", donde: "La barra de arriba; el buscador también encuentra proveedores y contratos, y cada contrato abre su ficha" },
   { entrada: "Servicio al cliente (chat)", donde: "Abajo a la derecha, como hoy" },
 ];
