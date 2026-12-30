@@ -10,7 +10,7 @@
   color: var(--dn-texto); font: inherit; text-align: left; cursor: pointer;
 }
 .av-opcion:hover { background: var(--dn-hover); }
-.av-opcion-ic { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--dn-hover); flex: none; }
+.av-opcion-ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--dn-hover); flex: none; }
 .av-opcion-tit { display: block; }
 .av-opcion .crece { display: flex; flex-direction: column; gap: 2px; }
 .av-otro { align-self: flex-start; color: var(--dn-texto-2); }

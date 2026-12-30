@@ -69,7 +69,7 @@ async def mandar(
     try:
         a = servicio.mandar(db, sede=sede, tipo=tipo, espacio=espacio, que=que, proveedor=proveedor, nota=nota,
                             foto=datos, foto_tipo=tipo_foto, autor_id=identidad[0],
-                            autor=_quien_es(identidad) or actor_de(request, rol))
+                            autor=_quien_es(identidad) or getattr(request.state, "actor_email", None))
         # Sin el código en el detalle: no es algo que hizo la administración
         # («Hecho hoy» lee lo que nombra un espacio de la sede).
         anotar(db, request, rol, "aviso_de_quien_monta.enviado", entidad="aviso_de_quien_monta",
