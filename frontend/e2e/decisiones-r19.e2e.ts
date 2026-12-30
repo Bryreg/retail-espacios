@@ -281,6 +281,7 @@ test("C: «Lleva planograma»: lo desmarcado no sale y «Volver a marcarla» abr
   await expect(page.locator("[data-codigo-del-mueble]")).toContainText("NEV-06");
   await expect(marca).toHaveAttribute("aria-checked", "false");
   await expect(page.locator("[data-ni-se-vende-ni-lleva]")).toHaveText("Ni se vende ni lleva planograma: queda en el plano para ubicarte, sin tarjeta en Vender ni en Planogramas.");
+  await page.locator('[data-campo="lleva-planograma"]').scrollIntoViewIfNeeded();
   await capturar(page, "app-1440-r19-4-disenar-el-plano-lleva-planograma", false);
   await marca.click();
   await expect(marca).toHaveAttribute("aria-checked", "true");
@@ -296,12 +297,13 @@ test("C: «Lleva planograma»: lo desmarcado no sale y «Volver a marcarla» abr
 
 test("D: a 390, «Datos por corregir» y el diálogo de la foto no se desbordan", async ({ page, request }) => {
   test.setTimeout(180_000);
-  const sede = sedeUnica("RND");
+  const sede = CAPTURAS ? "EJEMPLO" : sedeUnica("RND");
   const admin = await sembrarVentas(request, sede);
   await page.setViewportSize({ width: 390, height: 844 });
   await abrirCorregirVentas(page, admin, sede);
   const ancho = () => page.evaluate(() => document.documentElement.scrollWidth);
   expect(await ancho()).toBeLessThanOrEqual(390);
+  await capturar(page, "app-390-r19-datos-por-corregir");
   const viejo = caso(page, "Montaje sin reporte").filter({ hasText: "PUN-01," });
   await viejo.getByRole("button", { name: "Subir la foto tú" }).click();
   const dlg = page.locator('[data-dialogo="subir-la-foto-del-caso"]');
