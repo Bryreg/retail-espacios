@@ -1429,7 +1429,14 @@ Pedido del dueño: un día con mucho trabajo dejaba «Hecho hoy» muy largo. El 
 
 `tools/ronda18.js` saca 4 PNG a 1440 (`png/ronda18/`: cerrado, abierto, abierto visto por Andrés y «Ver menos») y revisa cuántas filas salen, el pie, que el foco quede en el enlace, que «Deshacer» salga una sola vez y que estén las tres frases y quién lo hizo. `tools/comparar18.js` y `comparar18.py` arman `png/comparar/r18.png`: la ronda 17 contra la 18.
 
-## 21. Ronda 19: cinco decisiones que dejó la etapa 5 (28 dic 2026, **para decidir**)
+## 21. Ronda 19: cinco decisiones que dejó la etapa 5 (28 dic 2026, **aprobada**)
+
+**Lo que eligió el dueño (30 dic 2026), la opción recomendada en las cinco:**
+1. «Montaje sin reporte»: **A, «Subir la foto tú»** (en lugar de «Ya estaba armada»).
+2. «Ocupado sin contrato»: **A, «Dejarla libre» borra la marca vieja** al volver a guardar el plano. No se deshace.
+3. «Distribución para revisar»: **A, se quita «Sigue bien así»**; queda solo «Revisar la cara».
+4. Qué caras llevan planograma: **A, la marca «Lleva planograma» por mueble** en Diseñar el plano (en el JSON del plano, como «se vende»; la base no cambia).
+5. Planograma de una cara que ya no lo lleva: **C**, «Retirar el planograma» y «Arreglarla en Diseñar el plano» como en la app, **más «Volver a marcarla»**, que existe porque en la 4 se eligió A.
 
 La etapa 5 D y 5 E (`docs/ESTADO.md` en `main`, «Lo que no es como en el dibujo») dejó apagados tres botones de «Datos por corregir» del Panel de ventas y dos diferencias del Panel de planogramas, «para decidir con el dueño». Esta ronda dibuja cada decisión con 2 o 3 opciones, **en su pantalla real**, la recomendada primero. Antes de dibujar se leyó en `origin/main` cómo funciona hoy cada caso, para que todas las opciones se puedan programar.
 

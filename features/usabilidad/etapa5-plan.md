@@ -309,3 +309,6 @@ Cada PR va detrás del interruptor, actualiza `docs/ESTADO.md` y trae su lado a 
 
 ## Decisión del dueño (25 dic 2026)
 - Editar de una vez el contrato entero de un proveedor con varios muebles (lo dibujado): **se programa después, en un PR aparte y chico**, con su plan y sus pruebas (cambia cómo guarda una edición el servidor, sin tocar la base). Mientras, se edita mueble por mueble desde el «⋯» de la ficha.
+
+## Decisiones del dueño (30 dic 2026, ronda 19)
+Eligió la opción recomendada en las cinco (MAPA §21): «Subir la foto tú» en «Montaje sin reporte»; «Dejarla libre» borra la marca vieja del plano; se quita «Sigue bien así»; la marca «Lleva planograma» por mueble en Diseñar el plano; y en la cara que ya no lleva planograma, «Retirar», «Arreglarla en Diseñar el plano» y «Volver a marcarla». Se programan en un PR aparte, después del cierre (5F).
