@@ -84,8 +84,9 @@ const FirmarElApartado = lazy(() => import("../components/PanelDeVentas/FirmarEl
 import type { DatosDeFirmar } from "../components/PanelDeVentas/FirmarElApartado";
 import type { DatosDeLaFicha } from "../components/PanelDeVentas/FichaDelContrato";
 import type { DatosDelPanel } from "../components/PanelDeVentas/PanelDeVentas";
-import { tablero as tableroDelPanel, type LineaDelPanel } from "../components/PanelDeVentas/ventas";
-import { rearmadosDeLaSede, ventasDeLaSede } from "../api/panelDeVentas";
+import { NOMBRE_DE_LA_ETAPA as NOMBRE_DE_LA_ETAPA_DE_VENTA, tablero as tableroDelPanel, tarjetaDe as tarjetaDelPanel, type LineaDelPanel } from "../components/PanelDeVentas/ventas";
+import { inicioDelDia } from "../components/PanelDeVentas/hechoHoy";
+import { hechoHoyDeLaSede, rearmadosDeLaSede, ventasDeLaSede } from "../api/panelDeVentas";
 import { useCuentaDelPanelDePlanogramas } from "../components/PanelDePlanogramas/cuenta";
 import { getHistorialDeLaSede, type ContratoCerrado } from "../api/spaces";
 import { getContacts } from "../api/auth";
@@ -137,7 +138,7 @@ import {
 // Vender, Supervisar y el plano (store de LECTURA, el de edición es del 3D) y
 // los bloques de Supervisar, sólo para quien administra.
 import { claveDeSede, useOcupacionStore } from "../store/ocupacionStore";
-import { useArmazon } from "../store/armazonStore";
+import { useArmazon, type ContratoParaBuscar } from "../store/armazonStore";
 import Cajon from "../components/Armazon/Cajon";
 import Inicio, { type FilaDeHoy } from "../components/Inicio/Inicio";
 import PlanogramaDelMueble from "../components/Planograma/PlanogramaDelMueble";
@@ -7466,8 +7467,13 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   /** «Volver a mandarlo a armar» (etapa 5 C): desde cuándo espera de nuevo
    *  cada contrato (el día en que se volvió a mandar), por su id. */
   const [rearmados, setRearmados] = useState<Map<number, string>>(() => new Map());
+  /** La copia que cuenta para «Tus sedes» y las insignias (diseño nuevo, quien
+   *  administra) lee también lo que cambia la columna de un mueble: lo vuelto a
+   *  mandar a armar y lo recordado hoy (etapa 5 F, la medición completa). */
+  const cuentaConElPanel = !!sedeFija && !!alContar && disenoNuevo && isAdmin;
   useEffect(() => {
-    if (!panel || !isAdmin || soloLaCuenta) return;
+    if (!(panel && !soloLaCuenta) && !cuentaConElPanel) return;
+    if (!isAdmin) return;
     let vivo = true;
     rearmadosDeLaSede(sede).then((ls) => {
       if (!vivo) return;
@@ -7481,7 +7487,18 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       marcarLeido("rearmados", sede);
     }).catch(() => { if (vivo) { setRearmados(new Map()); marcarLeido("rearmados", sede); } });
     return () => { vivo = false; };
-  }, [panel, isAdmin, soloLaCuenta, sede, vueltaDeMontajes]);
+  }, [panel, isAdmin, soloLaCuenta, sede, vueltaDeMontajes, cuentaConElPanel]);
+  /** Lo recordado hoy a quien monta (`montaje.recordado`), sólo en la copia que
+   *  cuenta: el panel lo lee de su «Hecho hoy». */
+  const [recordadosHoy, setRecordadosHoy] = useState<ReadonlySet<number> | null>(null);
+  useEffect(() => {
+    if (!cuentaConElPanel) return;
+    let vivo = true;
+    hechoHoyDeLaSede(sede, inicioDelDia())
+      .then((ls) => { if (vivo) setRecordadosHoy(new Set(ls.filter((l) => l.accion === "montaje.recordado" && l.entidad === "contrato" && l.entidad_id).map((l) => Number(l.entidad_id)))); })
+      .catch(() => { if (vivo) setRecordadosHoy(new Set()); });
+    return () => { vivo = false; };
+  }, [cuentaConElPanel, sede, vueltaDeMontajes]);
   /** Quién recibe los avisos de montaje de la sede (la libreta de Configuración). */
   const [quienMonta, setQuienMonta] = useState<string[] | null>(null);
   useEffect(() => {
@@ -7626,9 +7643,32 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   /** «Te toca a ti» de ventas, con la regla del panel: la insignia y «Tus sedes». */
   const panelDeLaSede = useMemo(() => {
     if (!lineasDelPanel) return null;
-    const t = tableroDelPanel(lineasDelPanel, hoyEnColombia(), "quien monta");
-    return { n: t.tu.length, primeros: t.tu.slice(0, 3).map((x) => ({ clave: x.linea.clave, nombre: x.linea.nombre, frase: x.frase })) };
-  }, [lineasDelPanel]);
+    const ls = recordadosHoy?.size ? lineasDelPanel.map((l) => (l.leaseId !== null && recordadosHoy.has(l.leaseId) ? { ...l, recordadoHoy: true } : l)) : lineasDelPanel;
+    const t = tableroDelPanel(ls, hoyEnColombia(), "quien monta");
+    return {
+      n: t.tu.length,
+      // El nombre como en el tablero («Nevera 1, el 50 %») y la acción de su botón (etapa 5 F).
+      primeros: t.tu.slice(0, 3).map((x) => ({
+        clave: x.linea.clave, nombre: `${x.linea.nombre}${x.linea.esParticipacion && x.linea.pct !== null ? `, el ${x.linea.pct} %` : ""}`,
+        frase: x.frase, accion: x.accion,
+      })),
+    };
+  }, [lineasDelPanel, recordadosHoy]);
+  /** Los contratos de la sede para el buscador (etapa 5 F): lo que la copia
+   *  que cuenta ya tiene (la de la barra de la sede y las de «Tus sedes»). */
+  const clienteDelBuscador = useAuthStore((s) => s.cliente);
+  useEffect(() => {
+    if (!cuentaConElPanel || !lineasDelPanel) return;
+    const hoyIso = hoyEnColombia();
+    const lista: ContratoParaBuscar[] = [];
+    for (const l of lineasDelPanel) {
+      const t = tarjetaDelPanel(l, hoyIso, "quien monta");
+      const clave = l.leaseId !== null ? `c${l.leaseId}` : l.reservaId !== null ? `r${l.reservaId}` : null;
+      if (!t || !clave) continue;
+      lista.push({ clave, nombre: l.nombre, proveedor: l.proveedor, etapa: NOMBRE_DE_LA_ETAPA_DE_VENTA[t.etapa].toLowerCase(), hasta: l.hasta });
+    }
+    useArmazon.getState().setContratosParaBuscar(clienteDelBuscador, sede, lista);
+  }, [cuentaConElPanel, lineasDelPanel, sede, clienteDelBuscador]);
 
   /** «Te toca a ti» de planogramas con la regla de su panel (etapa 5 E): sólo
    *  la copia que cuenta (la barra y «Tus sedes»), con el diseño nuevo y para
