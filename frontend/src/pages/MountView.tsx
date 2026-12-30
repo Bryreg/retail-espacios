@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AvisoSinLeer } from "../components/AvisoSinLeer";
 import { esFallaDeLectura } from "../utils/sinLeer";
-import { Check, MapPin, X } from "lucide-react";
+import { Check, MapPin, TriangleAlert, X } from "lucide-react";
+import { useDisenoNuevo } from "../store/disenoNuevo";
+import AvisarALaAdministracion, { type EspacioParaAvisar } from "../components/Montaje/AvisarALaAdministracion";
+import { codigoVisibleDe } from "../utils/partes";
 import { useFixtureStore, selectFixtures } from "../store/fixtureStore";
 import { confirmMount, fetchMounts, latestByCode, MOTIVO_LABEL, type MountConfirmation, type MountMotivo } from "../api/mounts";
 import { montajesPendientes, type MontajePendiente } from "../api/montajesPendientes";
@@ -137,6 +140,23 @@ export default function MountView({
   const nombresPropios = useFixtureStore((s) => s.catalogLabels);
   const fixtures = useFixtureStore(selectFixtures);
   const isAdmin = useAuthStore(selectIsAdmin);
+  /** Ronda 17: con el diseño nuevo, quien monta avisa desde acá («Avisar»). */
+  const nuevo = useDisenoNuevo((s) => s.nuevo);
+  const puedeAvisar = nuevo && !isAdmin;
+  const [avisando, setAvisando] = useState<"elegir" | "mios" | null>(null);
+  /** Lo que se puede elegir en «¿Qué espacio?»: cada cara de la sede, por su código. */
+  const paraAvisar = useMemo<EspacioParaAvisar[]>(() => {
+    if (!puedeAvisar) return [];
+    const out: EspacioParaAvisar[] = [];
+    for (const f of fixtures) {
+      if (!f.code) continue;
+      const doble = isDoubleGondola(f);
+      for (const cara of (doble ? ["A", "B"] : ["A"]) as ("A" | "B")[]) {
+        out.push({ codigo: fullSpaceCode(f.sede || activeSede, cara === "B" ? `${f.code}-B` : f.code), nombre: codigoVisibleDe(f.code, cara, doble, null), seVende: isRentable(f) });
+      }
+    }
+    return out.sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+  }, [puedeAvisar, fixtures, activeSede]);
   /** Vender por partes: las puertas vendidas no están en el mueble fusionado,
    *  están en el mapa crudo de la base, por su código. */
   const estadoComercial = useFixtureStore((s) => s.estadoComercial);
@@ -521,6 +541,14 @@ export default function MountView({
               <input type="checkbox" checked={todasLasSedes} onChange={(e) => setTodasLasSedes(e.target.checked)} /> Todas las sedes
             </label>
           )}
+          {puedeAvisar && (
+            <span className="mj-avisar">
+              <button type="button" className="mj-btn" onClick={() => setAvisando("elegir")} aria-pressed={avisando === "elegir"} data-abrir-avisar>
+                <TriangleAlert size={14} aria-hidden /> Avisar
+              </button>
+              <button type="button" className="mj-enlace" onClick={() => setAvisando("mios")} data-abrir-mis-avisos>Tus avisos</button>
+            </span>
+          )}
           {onDone && (
             <button type="button" className="mj-enlace" onClick={onDone} data-resumen-de-montajes>
               Resumen de montajes
@@ -528,6 +556,10 @@ export default function MountView({
           )}
         </span>
       </header>
+      {puedeAvisar && avisando ? (
+        <AvisarALaAdministracion key={avisando} sede={activeSede} espacios={paraAvisar} inicial={avisando}
+          onVolverAHoy={() => setAvisando(null)} />
+      ) : (<>
       {!cargando && layoutListo && cuenta.sin_montar === 0 && sinConexion && (
         <p className="mj-aviso">
           La lista no se pudo actualizar. Busca señal y vuelve a entrar antes de dar por
@@ -626,6 +658,8 @@ export default function MountView({
           })}
         </ul>
       )}
+
+      </>)}
 
       {mirando?.reporte && (
         <VerificarMontaje

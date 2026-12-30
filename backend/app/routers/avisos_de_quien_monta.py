@@ -117,7 +117,7 @@ def resolver(aviso_id: int, cuerpo: ResolverIn, request: Request, rol: str = Dep
         sacado = space is not None
         anotar(db, request, rol, "aviso_de_quien_monta.sacado_de_venta" if sacado else "aviso_de_quien_monta.descartado",
                entidad="aviso_de_quien_monta", entidad_id=a.espacio,
-               detalle=f"{a.espacio} · aviso {a.id} · {servicio.TITULO_DEL_TIPO[a.tipo]}"
+               detalle=f"{a.espacio} · aviso {a.id} · {servicio.TITULO_DEL_TIPO[a.tipo]} · {a.autor or 'quien monta'}"
                        + (f" · {antes} → maintenance" if sacado else ""))
         db.commit()
     except Exception:
@@ -131,7 +131,7 @@ def deshacer(aviso_id: int, request: Request, rol: str = Depends(require_admin),
     try:
         a, space = servicio.deshacer(db, aviso_id)
         anotar(db, request, rol, "aviso_de_quien_monta.deshecho", entidad="aviso_de_quien_monta", entidad_id=a.espacio,
-               detalle=f"{a.espacio} · aviso {a.id} · {servicio.TITULO_DEL_TIPO[a.tipo]}"
+               detalle=f"{a.espacio} · aviso {a.id} · {servicio.TITULO_DEL_TIPO[a.tipo]} · {a.autor or 'quien monta'}"
                        + (" · maintenance → free" if space is not None else ""))
         db.commit()
     except Exception:
