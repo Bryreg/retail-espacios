@@ -170,6 +170,8 @@ export interface PlacedItem2D {
   faceB?: FaceData;
   /** False marks infrastructure that is never rented out. Undefined = rentable. */
   rentable?: boolean;
+  /** La marca «Lleva planograma» (ronda 19); ausente, la de siempre (`llevaPlanograma`). */
+  llevaPlanograma?: boolean;
   /** Con qué nace, si se colocó desde un modelo del catálogo: lo usa
    *  `itemsToStore` sólo para un mueble NUEVO (sin guardado con ese `id`).
    *  Del store vuelve con el modelo del mueble —el panel muestra su nombre y
@@ -228,6 +230,7 @@ export function storeToItems(fixtures: UnifiedFixture[], catalogo: Catalogo2D): 
       nombreAnterior: f.nombreAnterior,
       faceB: f.faceB,
       rentable: f.rentable,
+      ...(typeof f.llevaPlanograma === "boolean" ? { llevaPlanograma: f.llevaPlanograma } : {}),
       // Sólo un mueble con modelo trae `nace`: el de un plano viejo sale como
       // siempre, sin la clave.
       ...(f.modelo != null ? { nace: { h: f.h, color: f.color, ...fichaDe(f) } } : {}),
@@ -292,6 +295,9 @@ export function itemsToStore(
       faceB: item.faceB,
       rentable: item.rentable,
     };
+    // La marca «Lleva planograma»: la del 2D si la tiene (se marcó o se
+    // desmarcó acá); si no, la guardada queda como estaba.
+    if (typeof item.llevaPlanograma === "boolean") loQueSabe.llevaPlanograma = item.llevaPlanograma;
     return { ...(guardado ?? (nace ? fichaDe(nace) : undefined)), ...loQueSabe };
   });
 }

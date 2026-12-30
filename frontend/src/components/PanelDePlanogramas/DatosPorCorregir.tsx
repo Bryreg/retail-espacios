@@ -13,12 +13,13 @@ import { nombreDeLaCara } from "./planogramas";
 
 const IC = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
-/** Lo que dice el caso de una cara que ya no está (ronda 16, dibujo 05: «se
- *  desmarcó en Diseñar el plano»; la app no tiene esa marca, ver ESTADO). */
+/** Lo que dice el caso de una cara que ya no lleva planograma (ronda 16,
+ *  dibujo 05; ronda 19, dibujo 5-C: «se desmarcó «Lleva planograma»»). */
 const QUE_PASO: Record<CaraQueYaNoLleva["motivo"], string> = {
   sin_mueble: "se borró en Diseñar el plano",
   sin_cara_b: "ya no tiene cara B en Diseñar el plano",
   sin_superficie: "su tipo de mueble ya no lleva planograma",
+  desmarcada: "se desmarcó «Lleva planograma» en Diseñar el plano",
 };
 
 export function textoDelCaso(c: CasoPorCorregir): { titulo: string; texto: string } {
@@ -38,7 +39,7 @@ interface Aviso { id: number; texto: string; deshacer?: () => Promise<void> }
  * «Datos por corregir» del Panel de planogramas (MAPA §5.2; ronda 16, dibujos
  * 05 y 06): el producto que el ERP ya no trae (sólo con el ERP conectado; sin
  * él, una línea lo dice y lleva a conectarlo) y el planograma de una cara que
- * ya no está. Cada acción se deshace durante 10 minutos y queda en «Hecho hoy»
+ * ya no está o que ya no lleva planograma (ronda 19: «Volver a marcarla»). Cada acción se deshace durante 10 minutos y queda en «Hecho hoy»
  * del panel. «← Panel de planogramas» o Esc vuelven al panel.
  */
 export default function DatosPorCorregir({ sede, onVolver, onCambio }: { sede: string; onVolver: () => void; onCambio: () => void }) {
@@ -152,7 +153,11 @@ export default function DatosPorCorregir({ sede, onVolver, onCambio }: { sede: s
                     ) : (
                       <>
                         <button type="button" className="pv-btn pv-btn-pri" disabled={haciendo !== null} onClick={() => void hacer(c, "retirar")} data-retirar>Retirar el planograma</button>
-                        {c.motivo !== "sin_mueble" && <button type="button" className="pv-btn" onClick={() => navigate("/plano")} data-a-disenar>Arreglarla en Diseñar el plano</button>}
+                        {c.motivo === "desmarcada" ? (
+                          // Ronda 19 (decisión 5 del dueño, dibujo 5-C): abre ese mueble en
+                          // Diseñar el plano, ya elegido, para volver a marcarlo.
+                          <button type="button" className="pv-btn" onClick={() => navigate("/plano", { state: { elegir: c.fixture_id } })} data-volver-a-marcarla>Volver a marcarla</button>
+                        ) : c.motivo !== "sin_mueble" && <button type="button" className="pv-btn" onClick={() => navigate("/plano")} data-a-disenar>Arreglarla en Diseñar el plano</button>}
                       </>
                     )}
                   </div>
