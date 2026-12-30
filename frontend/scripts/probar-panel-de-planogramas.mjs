@@ -231,3 +231,11 @@ prueba("las piezas nuevas no traen ámbar ni letras en línea; lo que avisa no t
   assert.ok(!/recordarLaGuia\([^)]*\)[^;]*deshacer/i.test(p), "recordarle no trae «Deshacer»");
   assert.match(p, /onHecho\(`Marcaste bien armado el planograma de \$\{c\.nombre\}\.`, \(\) => deshacerArmadoBien/);
 });
+
+prueba("ronda 19: «se desmarcó «Lleva planograma»» trae «Retirar el planograma» y «Volver a marcarla»", () => {
+  const d = leer("src", "components", "PanelDePlanogramas", "DatosPorCorregir.tsx");
+  assert.match(d, /desmarcada: "se desmarcó «Lleva planograma» en Diseñar el plano"/);
+  assert.match(d, /navigate\("\/plano", \{ state: \{ elegir: c\.fixture_id \} \}\)\} data-volver-a-marcarla>Volver a marcarla</);
+  const s = leer("..", "backend", "app", "services", "panel_de_planogramas.py");
+  assert.match(s, /if not lleva_planograma\(f\) and not \(borrador/);
+});

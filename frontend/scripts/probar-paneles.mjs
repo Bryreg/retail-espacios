@@ -478,7 +478,7 @@ const ENTRADA = {
   soloEnElPlano: [{ espacio: "EJEMPLO-NEV-04", codigo: "NEV-04", proveedor: "Lácteos (ejemplo)", desde: "2026-02-01", hasta: "2027-01-31" }],
   precioSinForma: [{ leaseId: 21, valor: 1_800_000 }, { leaseId: 22, valor: 1_800_000 }],
   sinTermino: [{ espacio: "EJEMPLO-GON-02-B-PC3", codigo: "GON-02·B·PC3", leaseId: 31, proveedor: "Snacks (ejemplo)", desde: "2026-10-01", hasta: "2027-03-31", cara: "GON-02·B" }],
-  ocupadoSinContrato: [{ espacio: "EJEMPLO-GON-03-B", codigo: "GON-03·B" }],
+  ocupadoSinContrato: [{ espacio: "EJEMPLO-GON-03-B", codigo: "GON-03·B", sede: "EJEMPLO" }],
   reservadoAMano: [{ espacio: "EJEMPLO-GON-04-B", codigo: "GON-04·B" }],
   participacionSinMueble: [{ clave: "sinmueble|EJEMPLO-NEV-03", codigo: "NEV-03", enElPlano: true, vivas: 1, hasta: "2027-03-31", proveedores: ["Lácteos (ejemplo)"], leaseIds: [41], fixtureId: "f-nev3" }],
   conProblemas: [{ clave: "EJEMPLO-GON-01|err", codigo: "GON-01 · A", problemas: 1, fixtureId: "f-gon1", cara: "A" }],
@@ -504,8 +504,9 @@ prueba("«Datos por corregir»: los 10 casos del dibujo, en su orden, cada uno c
   assert.deepEqual(b(5), ["Apartarla de verdad", "Liberarla"]);
   assert.deepEqual(b(6), ["Volver a venderla por partes", "Terminar lo que queda…"]);
   assert.deepEqual(b(7), ["Arreglarla en la cara"]);
-  assert.deepEqual(b(8), ["Revisar la cara", "Sigue bien así"]);
-  assert.deepEqual(b(9), ["Ya estaba armada", "Pedirle la foto a marta@supermercado.ejemplo"]);
+  // Ronda 19: sin «Sigue bien así»; «Subir la foto tú» en lugar de «Ya estaba armada».
+  assert.deepEqual(b(8), ["Revisar la cara"]);
+  assert.deepEqual(b(9), ["Subir la foto tú", "Pedirle la foto a marta@supermercado.ejemplo"]);
   assert.equal(casos[0].linea, "GON-05·A, Aseo (ejemplo), hasta el 30 jun 2027: la base lo tiene y ningún plano lo dibuja.");
   assert.equal(casos[1].linea, "NEV-04, Lácteos (ejemplo), del 1 feb 2026 al 31 ene 2027: el plano lo dibuja y la base no lo tiene.");
   assert.equal(casos[2].linea, "2 contratos de la planilla vieja dicen «$ 1.800.000» sin decir si es al mes o por todo el periodo.");
@@ -516,7 +517,11 @@ prueba("«Datos por corregir»: los 10 casos del dibujo, en su orden, cada uno c
   assert.equal(casos[9].linea, "PUN-01, Snacks (ejemplo): arrancó el 1 oct 2026 y nadie mandó nunca la foto del armado.");
   // Lo que avisa pregunta antes (diálogo); lo que no está, dice por qué.
   assert.ok(casos[0].botones[1].dialogo && casos[3].botones[0].dialogo && casos[6].botones[1].dialogo);
-  assert.ok(casos[4].botones[1].deshabilitado && casos[8].botones[1].deshabilitado && casos[9].botones[0].deshabilitado);
+  // Ronda 19: «Dejarla libre» y «Subir la foto tú» están; «Subir la foto tú» abre su diálogo.
+  assert.ok(!casos[4].botones[1].deshabilitado && !casos[9].botones[0].deshabilitado && casos[9].botones[0].dialogo && casos[9].botones[0].pri);
+  // Sin el plano que la marca, «Dejarla libre» no tiene qué borrar: apagado, con su porqué.
+  const sinPlano = C.casosDeVentas({ ...ENTRADA, ocupadoSinContrato: [{ espacio: "EJEMPLO-GON-03-B", codigo: "GON-03·B" }] });
+  assert.match(sinPlano[4].botones[1].deshabilitado, /recarga la página/);
   // Sin nadie en la libreta, «Pedirle la foto» queda apagado y dice dónde se arregla.
   const sin = C.casosDeVentas({ ...ENTRADA, quienMonta: [] });
   assert.match(sin[9].botones[1].deshabilitado, /Nadie recibe los avisos de montaje de EJEMPLO: elige quién los recibe en Configuración › Equipo\./);
@@ -629,4 +634,44 @@ prueba("las páginas no traen ámbar ni letras en línea, y lo que avisa no trae
   assert.match(c, /No se deshace\. Si fue un error, vuelve a venderla desde Vender\./);
   const p = leer("src", "components", "PanelDeVentas", "PlanillaDelPanel.tsx");
   assert.ok(!/deshacer/i.test(p.replace(/no se deshace/gi, "")), "guardar la planilla avisa: sin «Deshacer»");
+});
+
+console.log("\npaneles · las decisiones de la ronda 19");
+
+const T = await cargar("types/fixtures.ts");
+const CP = await cargar("utils/convertirPlano.ts");
+
+prueba("«Dejarla libre» borra la marca vieja: «No se deshace» en «Hecho hoy», con su frase", () => {
+  const ahora = Date.parse("2026-12-16T15:05:00Z");
+  const l = { id: 900, at: "2026-12-16T15:00:00Z", titulo: "x", tuyo: true, quien: "Tú", accion: "espacio.marca_borrada",
+    entidad: "espacio", entidad_id: "EJEMPLO-GON-03-B", detalle: "EJEMPLO-GON-03-B · la marca «Ocupado» a mano del plano de EJEMPLO" };
+  assert.equal(H.estadoDeLoHecho(l, ahora), "no-se-deshace");
+  assert.equal(H.fraseDeLoHecho(l), "Dejaste libre GON-03·B: se borró la marca «Ocupado» vieja del plano");
+  assert.equal(H.fraseDeLoHecho({ ...l, tuyo: false, quien: "Andrés (ejemplo)" }), "Andrés (ejemplo) dejó libre GON-03·B: se borró la marca «Ocupado» vieja del plano");
+  const c = leer("src", "components", "PanelDeVentas", "CorregirVentas.tsx");
+  assert.match(c, /listo\(`Dejaste libre \$\{codigo\}: se borró la marca «Ocupado» vieja del plano\. No se deshace\.`\);/, "sin «Deshacer»");
+  assert.match(c, /onListo\(aprobada \?[^;]*\(\) => deshacerLaSubida\(m\.id\)\)/s, "«Subir la foto tú» se deshace");
+  assert.ok(!/texto: "(Sigue bien así|Ya estaba armada)"/.test(leer("src", "components", "PanelDeVentas", "corregir.ts")));
+});
+
+prueba("«Lleva planograma»: sin marca, lo que no se vende; con la marca, la marca; el plano la conserva", () => {
+  assert.equal(T.llevaPlanograma({ type: "gondola" }), false);
+  assert.equal(T.llevaPlanograma({ type: "gondola", rentable: false }), true);
+  assert.equal(T.llevaPlanograma({ type: "gondola", rentable: false, llevaPlanograma: false }), false);
+  assert.equal(T.llevaPlanograma({ type: "gondola", llevaPlanograma: true }), true);
+  const cat = { tipos: [{ type: "gondola_doble", label: "Góndola doble" }], altos: {}, colores: {} };
+  const base = { id: "f1", code: "GON-12", type: "gondola", gondolaType: "double", label: "x", cx: 2, cz: 2, w: 4, d: 1, h: 1.5, rotY: 0, color: "#fff",
+    status: "free", supplierName: "", brandCategory: "", negotiatedValue: 0, startDate: "", endDate: "", observation: "", sede: "EJEMPLO", rentable: false };
+  // Sin marca: el 2D no la inventa.
+  const [sin] = CP.storeToItems([base], cat);
+  assert.ok(!("llevaPlanograma" in sin));
+  assert.ok(!("llevaPlanograma" in CP.itemsToStore([sin], [base], cat)[0]));
+  // Desmarcado en el 2D: se guarda el false; vuelto a marcar, el true.
+  const [vuelta] = CP.itemsToStore([{ ...sin, llevaPlanograma: false }], [base], cat);
+  assert.equal(vuelta.llevaPlanograma, false);
+  assert.equal(CP.storeToItems([vuelta], cat)[0].llevaPlanograma, false);
+  assert.equal(CP.itemsToStore([{ ...sin, llevaPlanograma: true }], [vuelta], cat)[0].llevaPlanograma, true);
+  const f = leer("src", "components", "FloorPlan2D", "FloorPlan2D.tsx");
+  assert.match(f, /CON_FORMA && isAdmin && muebleDelStore && tieneSuperficie\(muebleDelStore\.type\) && \(\s*<FilaDelPanel k="Lleva planograma"/);
+  assert.match(f, /Ni se vende ni lleva planograma: queda en el plano para ubicarte, sin tarjeta en Vender ni en Planogramas\./);
 });

@@ -41,6 +41,9 @@ const AVISA_O_BORRA = new Set([
   // Etapa 5 E (planogramas): «Recordarle» y «Volver a mandarlo a armar» le
   // mandan la guía a quien monta.
   "planograma.recordado", "planograma.rearmado",
+  // Ronda 19: «Dejarla libre» borra la marca «Ocupado» vieja del plano; volver
+  // a ponerla sería escribirla otra vez en el plano.
+  "espacio.marca_borrada",
 ]);
 
 /** Una venta firmada (o apartada): no trae «Deshacer» ni la frase. */
@@ -166,6 +169,7 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
       if (/^reserved → free\b/.test(l.detalle ?? "")) return de(`Liberaste ${codigoCorto(l.entidad_id)}`, `liberó ${codigoCorto(l.entidad_id)}`);
       if (/→ free\b/.test(l.detalle ?? "")) return de(`Dejaste libre ${codigoCorto(l.entidad_id)}`, `dejó libre ${codigoCorto(l.entidad_id)}`);
       break;
+    case "espacio.marca_borrada": return de(`Dejaste libre ${codigoCorto(l.entidad_id)}: se borró la marca «Ocupado» vieja del plano`, `dejó libre ${codigoCorto(l.entidad_id)}: se borró la marca «Ocupado» vieja del plano`);
     case "espacio.estado_deshecho": return de(`Deshiciste el cambio de ${codigoCorto(l.entidad_id)}`, `deshizo el cambio de ${codigoCorto(l.entidad_id)}`);
     case "participacion.termino_puesto": {
       const pct = /·\s*([\d,.]+ %)/.exec(sinElCorreo(l.texto ?? l.detalle))?.[1];

@@ -2306,6 +2306,67 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El rediseño: las decisiones de la ronda 19 (2026-12-30)
+
+El dueño eligió la opción recomendada en las cinco decisiones que dejaron abiertas la 5 D y la 5 E (rama
+del dibujo `claude/que-esperamos-179747428832610`, `features/usabilidad/prototipo/MAPA.md` §21 y
+`png/ronda19/`; `features/usabilidad/etapa5-plan.md` › «Decisiones del dueño (30 dic 2026, ronda 19)»).
+**Lo visible, sólo con «Probar el diseño nuevo» y para quien administra.** La base no cambia.
+
+1. **«Montaje sin reporte» → «Subir la foto tú»** (en lugar de «Ya estaba armada»): el diálogo del dibujo 1-A
+   («Subir la foto del armado de PUN-01», «Ya la miré: está bien armada», «Se deshace durante 10 minutos»),
+   que es el de «Revisar el armado» (`POST /mounts/desde-la-oficina`, sin cambios): guarda el «montado» con
+   la foto, aprobado si se marca «Ya la miré», a quien monta no le llega nada y se deshace 10 minutos
+   (`DELETE /mounts/{id}`). Sin foto no se marca armada (la regla de siempre).
+2. **«Ocupado sin contrato» → «Dejarla libre»** (`POST /api/corregir/dejarla-libre/{espacio}`,
+   `services/corregir.py › dejarla_libre`): vuelve a guardar el plano tal como está, sin la marca «Ocupado»
+   puesta a mano en ese espacio (lo que pasaba solo en el próximo guardado). **Borra, no escribe** nada
+   comercial; **no se deshace** (`espacio.marca_borrada`, «No se deshace» en «Hecho hoy»). Manda la revisión
+   del plano que tiene la pantalla: si otra persona guardó en el medio, 409 `layout_conflict` («Otra persona
+   guardó el plano de … mientras lo mirabas. No se cambió nada…») y no se escribe nada; la escritura es
+   condicional, como la de `PUT /api/layout/{sede}`. Sólo esa cara: si el plano tiene otro contrato que sólo
+   vive ahí, queda para «Pasarlo a la base» (un guardado entero lo borraría). Lo que no es una marca a mano
+   (con proveedor, fechas o valor) contesta 409 `no_es_una_marca`. **Cambia el caso:** el «Ocupado» a mano
+   (`residuo` de la importación) sale ahora en «Ocupado sin contrato» y no en «Contrato que solo vive en el
+   plano» con «Corregirlo en el plano» (el mapa ya no lo trae: así lo dibujó la ronda 16).
+3. **«Distribución para revisar»: sin «Sigue bien así»**; queda «Revisar la cara».
+4. **La marca «Lleva planograma» por mueble** (`llevaPlanograma` en el mueble del JSON del plano, como
+   `rentable`; `types/fixtures.ts › llevaPlanograma` y `layout_lookup.lleva_planograma`). **Sin marca escrita,
+   lleva planograma lo que no se vende** (lo de antes), así nada aparece ni desaparece del panel hasta que
+   alguien desmarque. Se permite un mueble sin ninguna marca («Ni se vende ni lleva planograma: queda en el
+   plano para ubicarte…»). En Diseñar el plano es una fila más del panel del mueble, «Lleva planograma», con su
+   interruptor, debajo de «Se vende» (sólo muebles con cara para planificar). El Panel de planogramas
+   (`caras_del_panel`) cuenta las caras de los muebles marcados y cualquiera que ya tenga planograma.
+5. **«Planograma de una cara que ya no lleva planograma»** suma el caso **«se desmarcó «Lleva planograma» en
+   Diseñar el plano»** (`motivo: "desmarcada"`: un `false` escrito, con un planograma que rige o va a regir),
+   con «Retirar el planograma» (se deshace 10 minutos, como siempre) y **«Volver a marcarla»**, que abre ese
+   mueble en Diseñar el plano, ya elegido y para editar (`navigate("/plano", { state: { elegir } })`). Los
+   otros casos siguen como estaban («Arreglarla en Diseñar el plano» si el mueble sigue).
+
+**Con el interruptor apagado no cambia nada en la pantalla.** Cambia para todos, compatible con lo de hoy: el
+servidor lee la marca (sin ella, lo de siempre), `itemsToStore` la conserva, y la ruta nueva de «Dejarla libre»
+(de administración, sin compuerta del plan: no escribe contratos).
+
+**Cómo se prueba.** `backend/tests/test_decisiones_r19.py` (6: «Dejarla libre» borra sólo la marca y no
+toca otro contrato del plano, respeta el 409 sin escribir, no borra la cara de un contrato; la marca decide
+el panel y se guarda tal cual; el desmarcado sale para corregir, se retira y se deshace, y se va al volver a
+marcarlo; «Subir la foto tú» queda aprobada y se deshace), `probar-paneles` (los botones de los casos, «Hecho
+hoy» de «Dejarla libre», `llevaPlanograma` y la conversión del 2D), `probar-panel-de-planogramas` y
+`e2e/decisiones-r19.e2e.ts` (A apagado; B «Subir la foto tú» y su «Deshacer», «Dejarla libre» con el 409 y sin
+«Deshacer»; C el panel sin lo desmarcado, «Volver a marcarla» hasta el plano; D a 390). Se ajustó
+`paginas-del-panel` (el «Ocupado» a mano y «Subir la foto tú»). «miré» entró a `permitidas` de la prueba de
+neutro («Ya la miré», del dibujo).
+
+#### Lo que no es como en el dibujo
+
+- **Diseñar el plano es el de hoy** (el §6.1 no es de la etapa 5): la marca va como una fila con interruptor
+  («Lleva planograma» / «No lleva planograma»), no como las dos casillas de «Para qué sirve». **El lienzo no
+  suma la forma punteada ni su leyenda** («Ni se vende ni lleva planograma»): el 2D de hoy no tiene esa leyenda
+  (los filtros son la leyenda). **Para decidir con el dueño.**
+- **«Volver a marcarla» abre el mueble en Diseñar el plano** (como dice el dibujo 5-C) y la marca se pone ahí;
+  no marca sola con un «Deshacer». **Para decidir con el dueño** si se quiere de un toque.
+- Las caras se nombran por su código («PUN-01», «NEV-06»), como en toda la etapa 5 (U2).
+
 ### El rediseño, etapa 5 (F): el cierre (2026-12-29)
 
 El cierre de la etapa 5 según el plan `features/usabilidad/etapa5-plan.md` (PR 5F: «El buscador lleva a la
@@ -2411,9 +2472,9 @@ las vistas **Panel | Montajes** (Montajes, `/montajes`, la lista de hoy, sigue i
 dibuja `components/PanelDePlanogramas/PanelDePlanogramas.tsx` en su propia área que rueda
 (`data-area-del-panel`). Quien monta va a `/montajes`; apagado, la dirección no es de nadie y va al Inicio.
 
-**Qué caras llevan planograma** (`services/panel_de_planogramas.py › caras_del_panel`): la app no tiene la
-marca «lleva planograma» del dibujo, así que llevan planograma **las caras de los muebles que no se venden**
-(lo que Plano › Caras muestra primero) **y cualquier cara que ya tenga uno** (borrador, o una versión que
+**Qué caras llevan planograma** (`services/panel_de_planogramas.py › caras_del_panel`): desde la ronda 19,
+las de los muebles con la marca «Lleva planograma» (sin marca, **las de los muebles que no se venden**, lo
+que Plano › Caras muestra primero) **y cualquier cara que ya tenga uno** (borrador, o una versión que
 rige o va a regir), aunque se venda. Su etapa es la del dibujo: `revisar` (llegó la foto), `nosepudo`,
 `borrador`, `corregir`, `armar`, `publicado` (todavía no rige), `bien` y `sin` (sin planograma). Lo tuyo
 manda.
@@ -2483,13 +2544,9 @@ panel en sus listas).
 
 #### Lo que no es como en el dibujo
 
-- **«Lleva planograma» es «no se vende» (o ya tiene uno):** la app no tiene esa marca en Diseñar el plano.
-  Una sede con muchos muebles que no se venden verá muchas «Crear» en «Te toca a ti». **Para decidir con el
-  dueño.**
-- **«Planograma de una cara que ya no lleva planograma»** es, en la app, un planograma que rige en una cara
-  que ya no está (el mueble se borró, perdió su cara B o su tipo ya no tiene una cara): «NEV-05: se borró en
-  Diseñar el plano y su planograma sigue publicado.» En vez de «Volver a marcarla», «Arreglarla en Diseñar el
-  plano» (y nada si el mueble se borró: no se puede volver a poner el mismo). **Para decidir con el dueño.**
+- **«Lleva planograma»** y **«Volver a marcarla»**: resueltos en la ronda 19 (ver arriba). Para una cara que
+  ya no está (el mueble se borró, perdió su cara B o su tipo ya no tiene una cara) sigue «Arreglarla en
+  Diseñar el plano» (y nada si el mueble se borró).
 - **Las caras se nombran por su código** («GON-09·B», con el tipo al lado) y quien monta por su correo, como
   en ventas (U2).
 - **No salen** «Sugerencias de reparto» ni «Sugerir el reparto» del «⋯» (ronda 17, fuera de la etapa 5), ni
@@ -2541,13 +2598,15 @@ tarifa» (que es un chip). Espera a tener todo antes de dibujar («Buscando lo q
 - **Contrato de participación sin término**: «Ponerle su %…» (el diálogo del dibujo 02) y «Es la cara entera»
   (`POST /api/corregir/sin-termino/{lease_id}`: le pone el término que le faltaba, con la misma revisión de
   capacidad que un alta; el contrato no cambia y no sale ningún correo); **se deshace** (`…/deshacer`).
+- **Ocupado sin contrato** (ronda 19): «Registrar su contrato» y «Dejarla libre» (borra la marca vieja del
+  plano; no se deshace).
 - **Marcado reservado a mano**: «Apartarla de verdad» (lo de siempre: suelta la marca y abre Vender) y
   «Liberarla» (`PATCH /spaces/{id}/status`); **se deshace** (`POST /api/corregir/estado/{id}/deshacer`).
 - **Participación sin mueble**: «Volver a venderla por partes» (Diseñar el plano) y «Terminar lo que queda…» (el
   diálogo del dibujo 03: la baja de cada contrato vivo con `POST /api/ventas/c<id>/terminar`; avisa al proveedor,
   **no se deshace**).
 - **Distribución con problemas** / **para revisar**: «Arreglarla en la cara» / «Revisar la cara» (Distribuir).
-- **Montaje sin reporte**: «Pedirle la foto a …» (`POST /montajes/{id}/recordar`: avisa, **no se deshace**; una
+- **Montaje sin reporte**: «Subir la foto tú» (ronda 19, se deshace 10 minutos) y «Pedirle la foto a …» (`POST /montajes/{id}/recordar`: avisa, **no se deshace**; una
   vez al día; sin nadie en la libreta, o si a quien monta no le llegó el armado, apagado y dice por qué).
 
 **La planilla** (`PlanillaDelPanel.tsx`, §3.6): «Elegir la planilla» → «Revisar y guardar» (Lista / Con aviso /
@@ -2594,18 +2653,8 @@ la prueba (la busca por el plano de su sede en `E2E_TMP`, o `BD_DE_CAPTURA`).
 
 #### Lo que no es como en el dibujo
 
-Para decidir con el dueño (no se resolvió distinto: el botón queda apagado y dice por qué):
-- **«Ya estaba armada»** (Montaje sin reporte) **no está**: el servidor no acepta un armado sin foto («la foto es
-  la prueba del armado», regla de `routers/mounts.py`), y el dibujo la marca armada sin foto. Queda «Pedirle la
-  foto a …».
-- **«Dejarla libre»** (Ocupado sin contrato) **no está**: lo «Ocupado» a mano vive sólo en el JSON viejo del plano,
-  que ya no guarda nada comercial; su «Deshacer» tendría que volver a escribirlo ahí (regla dura «Una sola
-  verdad»). Se va solo al guardar ese plano (como decía Pendientes). «Registrar su contrato» sí está. Hoy el caso
-  casi no sale: el mapa ya no trae lo «Ocupado» a mano (sale como «Contrato que solo vive en el plano», «No se
-  puede pasar»).
-- **«Sigue bien así»** (Distribución para revisar) **no está**: confirmar de nuevo la distribución es la de
-  Distribuir (puede mandar el armado a quien monta) y su «Deshacer» pediría guardar la firma de antes del mueble.
-  Queda «Revisar la cara».
+«Ya estaba armada», «Dejarla libre» y «Sigue bien así», que quedaban apagados para decidir con el dueño, se
+resolvieron en la ronda 19 (ver «El rediseño: las decisiones de la ronda 19»).
 
 Otras diferencias:
 - **Los muebles se nombran por su código** («GON-02·B·PC3», «NEV-04»), como en 5 A a 5 C (U2).

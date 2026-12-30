@@ -101,6 +101,18 @@ export function isRentable(f: { type?: string; rentable?: boolean }): boolean {
   return f.rentable !== false;
 }
 
+/** ¿Las caras de este mueble llevan planograma? La marca «Lleva planograma»
+ *  de Diseñar el plano (ronda 19, decisión 4 del dueño), en el mueble como
+ *  `rentable`: no es un dato comercial y la base no cambia. Escrita, manda;
+ *  **sin marca**, lleva planograma lo que no se vende —lo que el Panel de
+ *  planogramas contaba antes de que existiera—, así nada aparece ni
+ *  desaparece del panel hasta que alguien desmarque un mueble. Espejo de
+ *  `lleva_planograma` en `backend/app/services/layout_lookup.py`. */
+export function llevaPlanograma(f: { type?: string; rentable?: boolean; llevaPlanograma?: boolean }): boolean {
+  if (typeof f.llevaPlanograma === "boolean") return f.llevaPlanograma;
+  return !isRentable(f);
+}
+
 /** ¿El mueble está girado un cuarto de vuelta?
  *
  *  En ese caso su huella vista desde arriba tiene el ancho y el fondo
@@ -399,6 +411,10 @@ export interface UnifiedFixture {
    *  working unchanged. Set to `false` for infrastructure: columns, checkouts,
    *  free zones — anything that is part of the store but never sold as space. */
   rentable?: boolean;
+
+  /** La marca «Lleva planograma» (ronda 19). Ausente: lleva planograma si no se
+   *  vende (`llevaPlanograma`). Como `rentable`, vive en el plano. */
+  llevaPlanograma?: boolean;
 
   /** EL NOMBRE VIEJO. Ya no es un nombre: es un recuerdo, y es de sólo lectura.
    *

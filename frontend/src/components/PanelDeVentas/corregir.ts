@@ -46,7 +46,10 @@ export interface EntradaDeCorregir {
   precioSinForma: { leaseId: number; valor: number }[];
   /** «Contrato de participación sin término». `cara`: el código de la cara que se ve tomada. */
   sinTermino: { espacio: string; codigo: string; leaseId: number | null; proveedor: string | null; desde: string; hasta: string; cara: string }[];
-  ocupadoSinContrato: { espacio: string; codigo: string }[];
+  /** «Ocupado sin contrato»: el «Ocupado» puesto a mano en el plano viejo
+   *  (`residuo` de la importación). `sede`, la del plano que lo tiene; sin ella
+   *  (un caso que no sale del plano), «Dejarla libre» no puede borrarlo. */
+  ocupadoSinContrato: { espacio: string; codigo: string; sede?: string }[];
   reservadoAMano: { espacio: string; codigo: string }[];
   /** «Participación sin mueble»: la cara, lo vivo y hasta cuándo. */
   participacionSinMueble: { clave: string; codigo: string; enElPlano: boolean; vivas: number; hasta: string; proveedores: string[]; leaseIds: number[]; fixtureId: string | null }[];
@@ -125,9 +128,9 @@ export function casosDeVentas(e: EntradaDeCorregir): CasoPorCorregir[] {
       linea: `${x.codigo}: el plano la muestra ocupada y no tiene contrato ni apartado.`,
       botones: [
         { texto: "Registrar su contrato", accion: "registrar-su-contrato" },
-        { texto: "Dejarla libre", accion: "dejarla-libre", deshabilitado: DEJARLA_LIBRE },
+        { texto: "Dejarla libre", accion: "dejarla-libre", deshabilitado: x.sede ? undefined : DEJARLA_LIBRE_SIN_PLANO },
       ],
-      datos: { espacio: x.espacio, codigo: x.codigo },
+      datos: { espacio: x.espacio, codigo: x.codigo, sede: x.sede },
     });
   }
   for (const x of e.reservadoAMano) {
@@ -169,9 +172,10 @@ export function casosDeVentas(e: EntradaDeCorregir): CasoPorCorregir[] {
     casos.push({
       clave: `pr-${x.clave}`, tipo: "Distribución para revisar",
       linea: `${x.codigo}: el mueble cambió desde que se confirmó cómo se reparte.`,
+      // Ronda 19 (decisión 3 del dueño): sin «Sigue bien así». La cara se
+      // confirma mirándola, con el mueble de hoy.
       botones: [
         { texto: "Revisar la cara", accion: "abrir-la-cara", deshabilitado: x.fixtureId ? undefined : "El mueble ya no está en el plano." },
-        { texto: "Sigue bien así", accion: "sigue-bien-asi", deshabilitado: SIGUE_BIEN_ASI },
       ],
       datos: { fixtureId: x.fixtureId, cara: x.cara },
     });
@@ -181,28 +185,22 @@ export function casosDeVentas(e: EntradaDeCorregir): CasoPorCorregir[] {
       clave: `mv-${x.espacio}`, tipo: "Montaje sin reporte",
       linea: `${x.codigo}${x.proveedor ? `, ${x.proveedor}` : ""}: arrancó el ${fecha(x.desde)} y nadie mandó nunca la foto del armado.`,
       botones: [
-        { texto: "Ya estaba armada", accion: "ya-estaba-armada", pri: true, deshabilitado: YA_ESTABA_ARMADA },
+        // Ronda 19 (decisión 1 del dueño): «Subir la foto tú», el de «Revisar el
+        // armado». Sin foto no se marca armada: la foto es la prueba.
+        { texto: "Subir la foto tú", accion: "subir-la-foto-tu", pri: true, dialogo: true },
         { texto: `Pedirle la foto a ${aQuienMonta(e.quienMonta)}`, accion: "pedirle-la-foto",
           deshabilitado: sinAQuien ? motivoSinAQuien : x.leaseId === null ? "No se encontró su contrato: recarga la página."
             : x.sinArmado ? "A quien monta todavía no le llegó este armado: falta el dibujo. Súbelo desde el panel." : undefined },
       ],
-      datos: { espacio: x.espacio, codigo: x.codigo, leaseId: x.leaseId },
+      datos: { espacio: x.espacio, codigo: x.codigo, leaseId: x.leaseId, proveedor: x.proveedor, desde: x.desde },
     });
   }
   return casos;
 }
 
-/** Por qué «Dejarla libre» no está: lo «Ocupado» a mano vive sólo en el JSON
- *  viejo del plano, que ya no guarda nada comercial; volver a ponerlo
- *  («Deshacer») escribiría de nuevo ahí. Ver ESTADO › etapa 5 D. */
-export const DEJARLA_LIBRE = "Se va solo la próxima vez que se guarde el plano de la sede: el plano ya no guarda «Ocupado» a mano.";
-
-/** Por qué «Ya estaba armada» no está: el servidor no acepta un armado sin
- *  foto (la foto es la prueba; `routers/mounts.py`). Ver ESTADO › etapa 5 D. */
-export const YA_ESTABA_ARMADA = "Sin foto no se marca armada: la foto es la prueba del armado. Pídesela a quien monta.";
-
-/** Por qué «Sigue bien así» no está (ver ESTADO › etapa 5 D › Lo que no es como en el dibujo). */
-export const SIGUE_BIEN_ASI = "Confírmala de nuevo desde «Revisar la cara»: ahí ves cómo quedó con el mueble de hoy.";
+/** «Dejarla libre» borra la marca «Ocupado» del plano que la tiene (ronda 19).
+ *  Una cara que la muestra ocupada sin que el plano la marque no tiene qué borrar. */
+export const DEJARLA_LIBRE_SIN_PLANO = "No hay una marca del plano que borrar: recarga la página.";
 
 /** «10 casos en EJEMPLO» (o «Ningún caso»). */
 export function subtituloDeCorregir(n: number, sede: string): string {

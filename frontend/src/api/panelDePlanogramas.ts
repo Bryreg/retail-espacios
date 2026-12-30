@@ -98,8 +98,11 @@ export interface CaraQueYaNoLleva {
   id: string;
   caso: "cara_sin_planograma";
   planograma_id: number;
-  /** El mueble se borró, perdió su cara B, o su tipo ya no tiene una cara para planificar. */
-  motivo: "sin_mueble" | "sin_cara_b" | "sin_superficie";
+  /** El mueble se borró, perdió su cara B, o su tipo ya no tiene una cara para
+   *  planificar; o alguien le quitó la marca «Lleva planograma» (`desmarcada`, ronda 19). */
+  motivo: "sin_mueble" | "sin_cara_b" | "sin_superficie" | "desmarcada";
+  /** El mueble en el plano (para «Volver a marcarla»); null si se borró. */
+  fixture_id?: string | null;
   codigo: string;
   codigo_cara: string | null;
   tipo: string | null;

@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Mail, Trash2, User } from "lucide-react";
+import { AlertTriangle, Camera, Mail, Trash2, Upload, User } from "lucide-react";
 import { describeError } from "../../api/client";
-import { deshacerElEstado, deshacerPasarALaBase, deshacerSuPct, pasarALaBase, ponerleSuPct } from "../../api/corregir";
+import { dejarlaLibre, deshacerElEstado, deshacerPasarALaBase, deshacerSuPct, pasarALaBase, ponerleSuPct } from "../../api/corregir";
 import { avisosAlTerminarVarios, terminarVarios, type AvisosAlTerminarVarios } from "../../api/fichaDelContrato";
-import { recordarElArmado } from "../../api/panelDeVentas";
+import { deshacerLaSubida, recordarElArmado, subirLaFotoTu } from "../../api/panelDeVentas";
+import { useFixtureStore } from "../../store/fixtureStore";
 import { corregirPrecio, deshacerPrecio } from "../../api/precioSinForma";
 import { getSpaceByCode, updateSpaceStatus } from "../../api/spaces";
 import { Dialogo } from "./comunes";
@@ -22,6 +23,10 @@ const TerminarContrato = lazy(() => import("../Contrato/TerminarContrato"));
  *   la base, «¿al mes o el total?», ponerle su % o la cara entera, liberarla.
  * · Lo que avisa por correo no se deshace: cancelar el contrato de la base,
  *   terminar lo que queda de una participación, pedirle la foto a quien monta.
+ * · Ronda 19 (decisiones del dueño, 30 dic 2026): «Subir la foto tú» en
+ *   «Montaje sin reporte» (el de «Revisar el armado»: se deshace 10 minutos) y
+ *   «Dejarla libre» en «Ocupado sin contrato» (borra la marca vieja del plano:
+ *   no se deshace). «Distribución para revisar» queda con «Revisar la cara».
  * · Lo que se hace en otra pantalla lleva ahí: Diseñar el plano, Vender, la cara
  *   en Distribuir.
  */
@@ -55,6 +60,7 @@ export interface DatosDeCorregir {
 
 type Dlg =
   | { tipo: "pct"; caso: CasoPorCorregir }
+  | { tipo: "foto"; caso: CasoPorCorregir }
   | { tipo: "terminar"; caso: CasoPorCorregir }
   | { tipo: "cancelar"; caso: CasoPorCorregir; spaceId: number; leaseId: number };
 
@@ -101,6 +107,33 @@ export default function CorregirVentas({ datos }: { datos: DatosDeCorregir }) {
       case "registrar-su-contrato": acciones.registrar(espacio); return;
       case "apartarla-de-verdad": acciones.apartar(espacio); return;
       case "ponerle-su-pct": setDlg({ tipo: "pct", caso }); return;
+      case "subir-la-foto-tu": setDlg({ tipo: "foto", caso }); return;
+      case "dejarla-libre": {
+        const sedeDelPlano = String(d.sede ?? "");
+        void correr(caso, b.accion, async () => {
+          const plano = useFixtureStore.getState();
+          // Lo que esta pantalla tenga sin guardar sube primero: así el plano
+          // que se vuelve a guardar es el de todos y no se pisa nada.
+          if (plano.dirty[sedeDelPlano]) await plano.flushPending();
+          try {
+            await dejarlaLibre(espacio, useFixtureStore.getState().serverRev[sedeDelPlano] ?? null);
+          } catch (e) {
+            // Otra persona guardó el plano en el medio (409 `layout_conflict`):
+            // no se cambió nada. Se trae lo de ahora y el aviso lo dice con las
+            // palabras del servidor.
+            if ((e as { response?: { status?: number } })?.response?.status === 409) {
+              acciones.recargar();
+              void useFixtureStore.getState().pollForChanges();
+            }
+            throw e;
+          }
+          // El plano tiene otra revisión: la pantalla la trae (sin cambios que
+          // ver), así el próximo guardado de Diseñar el plano no choca.
+          void useFixtureStore.getState().pollForChanges();
+          listo(`Dejaste libre ${codigo}: se borró la marca «Ocupado» vieja del plano. No se deshace.`);
+        });
+        return;
+      }
       case "terminar-lo-que-queda": setDlg({ tipo: "terminar", caso }); return;
       case "cancelar-de-la-base":
         void correr(caso, b.accion, async () => {
@@ -167,6 +200,10 @@ export default function CorregirVentas({ datos }: { datos: DatosDeCorregir }) {
         <PonerleSuPct caso={dlg.caso} onCerrar={() => setDlg(null)}
           onListo={(pct, leaseId) => { setDlg(null); listo(`Le pusiste el ${pct} al contrato ${String(dlg.caso.datos?.codigo ?? "")}.`, () => deshacerSuPct(leaseId)); }} />
       )}
+      {dlg?.tipo === "foto" && (
+        <SubirLaFotoDelCaso caso={dlg.caso} sede={entrada.sede} quienMonta={entrada.quienMonta} onCerrar={() => setDlg(null)}
+          onListo={(texto, deshacer) => { setDlg(null); listo(texto, deshacer); }} />
+      )}
       {dlg?.tipo === "terminar" && (
         <TerminarLoQueQueda caso={dlg.caso} hoy={datos.hoy} quienMonta={entrada.quienMonta} onCerrar={() => setDlg(null)}
           onListo={(texto) => { setDlg(null); acciones.recargar(); avisar(texto); }} />
@@ -178,6 +215,65 @@ export default function CorregirVentas({ datos }: { datos: DatosDeCorregir }) {
         </Suspense>
       )}
     </DatosPorCorregir>
+  );
+}
+
+/** «Subir la foto del armado de …» (ronda 19, decisión 1, dibujo 1-A): el de
+ *  «Revisar el armado» del panel (`POST /mounts/desde-la-oficina`). Queda como
+ *  el reporte del armado de ese contrato, con su foto; a quien monta no le
+ *  llega nada. Marcada «Ya la miré», queda aprobada y el caso se va. Se
+ *  deshace durante 10 minutos (`DELETE /mounts/{id}`). */
+function SubirLaFotoDelCaso({ caso, sede, quienMonta, onCerrar, onListo }: {
+  caso: CasoPorCorregir; sede: string; quienMonta: string[] | null;
+  onCerrar: () => void; onListo: (texto: string, deshacer: () => Promise<void>) => void;
+}) {
+  const d = caso.datos ?? {};
+  const codigo = String(d.codigo ?? "");
+  const espacio = String(d.espacio ?? "");
+  const quien = quienMonta && quienMonta.length === 1 ? quienMonta[0] : "quien monta";
+  const [foto, setFoto] = useState<File | null>(null);
+  const [aprobada, setAprobada] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const entrada = useRef<HTMLInputElement>(null);
+  const subir = async () => {
+    if (guardando) return;
+    if (!foto) { setError("Elige la foto primero."); return; }
+    setGuardando(true); setError(null);
+    try {
+      const m = await subirLaFotoTu(espacio, sede, foto, aprobada);
+      onListo(aprobada ? `Subiste la foto del armado de ${codigo}: quedó aprobada.` : `Subiste la foto del armado de ${codigo}: queda «Foto por revisar» en el panel.`,
+        () => deshacerLaSubida(m.id));
+    } catch (e) {
+      setError(describeError(e, "No se pudo subir la foto. Prueba de nuevo."));
+      setGuardando(false);
+    }
+  };
+  return (
+    <Dialogo titulo={`Subir la foto del armado de ${codigo}`} onCerrar={onCerrar} data="subir-la-foto-del-caso"
+      pie={<>
+        <button type="button" className="pv-btn pv-btn-fantasma" onClick={onCerrar}>Cancelar</button>
+        <button type="button" className="pv-btn pv-btn-pri" disabled={guardando} onClick={() => void subir()} data-subir-la-foto><Upload {...IC} /> Subir la foto</button>
+      </>}>
+      <p className="pv-chico pv-c2">{d.proveedor ? `${String(d.proveedor)}, ` : ""}{d.desde ? `desde el ${fecha(String(d.desde))}. ` : ""}Si tomaste tú la foto en la tienda, o te llegó por otro lado. Queda como la foto del armado de este contrato; a {quien} no le llega ningún correo.</p>
+      <div className="pv-soltar">
+        <Camera {...IC} size={20} />
+        <div className="crece">
+          {foto ? <><b className="pv-medio">{foto.name}</b><div className="pv-chico pv-c2">Foto, {(foto.size / 1_048_576).toLocaleString("es-CO", { maximumFractionDigits: 1 })} MB</div></>
+            : <span className="pv-c2">Todavía no elegiste la foto.</span>}
+        </div>
+        <button type="button" className="pv-btn pv-btn-chico" onClick={() => entrada.current?.click()}>{foto ? "Elegir otra" : "Elegir la foto"}</button>
+      </div>
+      <label className="pv-casilla">
+        <input type="checkbox" checked={aprobada} onChange={(e) => setAprobada(e.target.checked)} data-ya-la-mire />
+        <span>Ya la miré: está bien armada. <span className="pv-c2">Se aprueba y el caso se va de Datos por corregir.</span></span>
+      </label>
+      <p className="pv-chico pv-c2">Se deshace durante 10 minutos, en el aviso de abajo y en «Hecho hoy».</p>
+      {error && <p className="pv-error" role="alert">{error}</p>}
+      {/* Al final: el foco de entrada va a «Elegir la foto», no a esto. */}
+      <input ref={entrada} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only" tabIndex={-1} aria-hidden
+        onChange={(e) => { setFoto(e.target.files?.[0] ?? null); setError(null); }} data-foto-de-la-oficina />
+    </Dialogo>
   );
 }
 

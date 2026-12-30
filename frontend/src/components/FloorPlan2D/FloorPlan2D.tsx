@@ -19,7 +19,7 @@ import type { Space } from "../../types";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useFixtureStore, selectFixtures, selectHasPendingWork, normalizeSede, DEFAULT_SEDES } from "../../store/fixtureStore";
 import type { UnifiedFixture, FaceData } from "../../types/fixtures";
-import { fullSpaceCode, isRentable, isRotated90, NON_RENTABLE_BY_DEFAULT, NUNCA_ALQUILABLE } from "../../types/fixtures";
+import { fullSpaceCode, isRentable, isRotated90, llevaPlanograma, NON_RENTABLE_BY_DEFAULT, NUNCA_ALQUILABLE } from "../../types/fixtures";
 import {
   siguienteCodigo, nombreDeMueble, nombreAnterior, choqueDeNombre, textoDelChoque,
   renombrar, intercambiarNombres, textoDelIntercambio, rotulosDelPlano, nombresChocados, rotuloQueEntra,
@@ -1608,8 +1608,21 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     ro.observe(tira);
     return () => ro.disconnect();
   }, [editMode]);
-  const estadoDelTaller = location.state as { delTaller?: boolean; colocar?: string } | null;
+  const estadoDelTaller = location.state as { delTaller?: boolean; colocar?: string; elegir?: string } | null;
   const vieneDelTaller = !!estadoDelTaller?.delTaller;
+  /** «Volver a marcarla» (Panel de planogramas › Datos por corregir, ronda 19):
+   *  llega con el mueble que hay que volver a marcar, ya elegido y listo para
+   *  editar. Se usa una vez. */
+  const muebleAElegir = estadoDelTaller?.elegir ?? null;
+  useEffect(() => {
+    if (!muebleAElegir) return;
+    if (items.some((i) => i.id === muebleAElegir)) {
+      setSelectedIds(new Set([muebleAElegir]));
+      if (isAdmin) setEditMode(true);
+    }
+    navigate(location.pathname, { replace: true, state: null });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [muebleAElegir]);
   /** «Colocarlo en el plano» (Mis muebles, al guardar): el mueble recién
    *  armado, ya elegido para soltar. Se busca en «Mis muebles» cuando llegan
    *  las fichas (recién guardada, la lista puede venir un instante después). */
@@ -3794,6 +3807,7 @@ function AssignmentPanel({
   // Infrastructure fixtures hold no contract, so the whole commercial half of
   // this panel collapses for them.
   const rentable = isRentable(item);
+  const lleva = llevaPlanograma(item);
   const [activeFace, setActiveFace] = useState<"A" | "B">(isDouble ? (initialFace ?? "A") : "A");
   useEffect(() => {
     setActiveFace(isDouble ? (initialFace ?? "A") : "A");
@@ -4228,6 +4242,29 @@ function AssignmentPanel({
                 : "Mobiliario propio del local: no admite contrato y queda fuera de la ocupación."}
             </p>
           </FilaDelPanel>
+          {/* «Lleva planograma» (ronda 19, decisión 4 del dueño): la marca del
+              mueble que decide si sus caras salen en el Panel de planogramas.
+              Vive en el plano, como «Se vende»; sin marca, lleva planograma lo
+              que no se vende (`llevaPlanograma`). Se permite no marcar ninguna.
+              Sólo con el diseño nuevo y para quien administra. */}
+          {CON_FORMA && isAdmin && muebleDelStore && tieneSuperficie(muebleDelStore.type) && (
+            <FilaDelPanel k="Lleva planograma" titulo="Si sus caras llevan planograma" campo="lleva-planograma">
+              {editMode ? (
+                <span className="p2-sw-fila">
+                  <button type="button" role="switch" className="p2-sw" aria-checked={lleva}
+                    aria-label="Lleva planograma" data-lleva-planograma
+                    onClick={() => onUpdate({ llevaPlanograma: !lleva })} />
+                  <span className="p2-ayu">{lleva ? "Lleva planograma" : "No lleva planograma"}</span>
+                </span>
+              ) : (
+                <p className="p2-v">{lleva ? "Lleva planograma" : "No lleva planograma"}</p>
+              )}
+              <p className="p2-msj">Aparece en Planogramas: tú decides qué va.</p>
+              {!lleva && !rentable && (
+                <p className="p2-msj" data-ni-se-vende-ni-lleva>Ni se vende ni lleva planograma: queda en el plano para ubicarte, sin tarjeta en Vender ni en Planogramas.</p>
+              )}
+            </FilaDelPanel>
+          )}
 
 
           {/* Vender por partes: la nevera entera o por puertas; el mural, la

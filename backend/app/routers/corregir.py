@@ -12,7 +12,13 @@ durante 10 minutos (decisión 1 del dueño, ronda 16).
 · ``POST /api/corregir/sin-termino/{lease_id}`` — «Ponerle su %» o «Es la cara
   entera» de un contrato de participación sin término.
 · ``POST /api/corregir/sin-termino/{lease_id}/deshacer`` — su «Deshacer».
+· ``POST /api/corregir/dejarla-libre/{espacio}`` — «Dejarla libre» del
+  «Ocupado sin contrato» (ronda 19): borra la marca vieja del plano. Borra, no
+  escribe: **no se deshace**.
 """
+from datetime import datetime
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -110,3 +116,28 @@ def deshacer_su_pct(lease_id: int, request: Request, rol: str = Depends(require_
         db.rollback()
         raise
     return {"lease_id": lease.id, "deshecho": True}
+
+
+class BaseDelPlano(BaseModel):
+    #: La revisión del plano que tenía la pantalla (``updated_at``): si otra
+    #: persona guardó en el medio, 409 y no se escribe nada.
+    base_updated_at: Optional[datetime] = None
+
+
+@router.post("/dejarla-libre/{espacio}")
+def dejarla_libre(espacio: str, request: Request, cuerpo: Optional[BaseDelPlano] = None,
+                  rol: str = Depends(require_admin), db: Session = Depends(get_db)):
+    """«Dejarla libre» (ronda 19, decisión 2 del dueño): vuelve a guardar el
+    plano tal como está y se borra la marca «Ocupado» puesta a mano en ese
+    espacio. No escribe nada comercial y no avisa a nadie; no se deshace
+    (volver a marcarla sería escribir otra vez en el plano)."""
+    try:
+        r = servicio.dejarla_libre(db, espacio, cuerpo.base_updated_at if cuerpo else None)
+        if not r["ya_estaba"]:
+            anotar(db, request, rol, "espacio.marca_borrada", entidad="espacio", entidad_id=r["espacio"],
+                   detalle=f"{r['espacio']} · la marca «Ocupado» a mano del plano de {r['sede']}")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return r
