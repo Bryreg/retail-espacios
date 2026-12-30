@@ -48,3 +48,43 @@ textarea.av-entrada { resize: vertical; }
 .av-punto::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dn-libre); }
 .av-punto.hueco::before { background: transparent; border: 2px solid var(--dn-texto-2); width: 6px; height: 6px; }
 .mj-avisar { display: inline-flex; gap: var(--dn-e-2, 8px); align-items: center; }
+
+/* ── Panel de ventas: el diálogo de los avisos (dibujo 02) ─────────────── */
+.av-admin-lista { gap: var(--dn-e-3); }
+.av-admin {
+  display: flex; gap: var(--dn-e-4); align-items: flex-start; padding: var(--dn-e-4);
+  border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta);
+}
+.av-botones { flex-wrap: wrap; gap: var(--dn-e-2); }
+.av-admin-foto { margin: 0; width: 144px; flex: none; border: 1px solid var(--dn-separador); border-radius: var(--dn-r-control); overflow: hidden; }
+.av-admin-foto img, .av-admin-foto-vacia { display: block; width: 100%; height: 96px; object-fit: cover; background: var(--dn-superficie-2); }
+.av-admin-foto figcaption { padding: var(--dn-e-2); }
+@media (max-width: 600px) { .av-admin { flex-direction: column; } .av-admin-foto { width: 100%; } }
+
+/* ── «A quién ofrecerle espacio» y la propuesta (dibujos 01, 10 a 13) ──── */
+.of-lista { display: flex; flex-direction: column; }
+.of-fila { display: flex; flex-direction: column; gap: var(--dn-e-3); padding: var(--dn-e-4); border-top: 1px solid var(--dn-separador); }
+.of-fila:first-child { border-top: 0; }
+.of-rinde { display: inline-flex; align-items: center; gap: var(--dn-e-1); align-self: flex-start; }
+.of-pie { align-self: center; }
+.of-propuesta { display: flex; flex-direction: column; gap: var(--dn-e-4); }
+.of-volver { align-self: flex-start; color: var(--dn-texto-2); }
+.of-propuesta h1 { outline: none; }
+.of-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--dn-e-4); align-items: start; }
+.of-puntos { list-style: disc !important; padding-left: var(--dn-e-6) !important; display: flex; flex-direction: column; gap: var(--dn-e-1); }
+.of-reco { padding: var(--dn-e-3); border-radius: var(--dn-r-control); background: var(--dn-superficie-2); }
+.of-barras { display: flex; flex-direction: column; gap: var(--dn-e-3); }
+.of-barras li { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; gap: var(--dn-e-3); align-items: center; }
+.of-b { height: 8px; border-radius: 4px; background: var(--dn-superficie-3); overflow: hidden; }
+.of-b i { display: block; height: 100%; background: var(--dn-trazo-suave); }
+.of-barras li.dest .of-b i { background: var(--dn-texto); }
+.of-partes { display: flex; height: 40px; border-radius: var(--dn-r-control); overflow: hidden; font-size: var(--dn-t-chico); font-weight: 600; }
+.of-partes > div { display: flex; align-items: center; padding: 0 var(--dn-e-2); white-space: nowrap; overflow: hidden; }
+.of-ya { background: var(--dn-apartado); color: var(--dn-texto-inverso); }
+.of-oferta { background: var(--dn-texto); color: var(--dn-texto-inverso); }
+.of-otro { background: var(--dn-superficie-3); color: var(--dn-texto-2); }
+.of-chips { display: flex; flex-wrap: wrap; gap: var(--dn-e-2); }
+.of-chip { display: inline-flex; gap: var(--dn-e-2); align-items: center; min-height: 32px; padding: 0 var(--dn-e-3); border: 1px solid var(--dn-borde-control); border-radius: 999px; font-size: var(--dn-t-chico); }
+.of-unidad { display: flex; align-items: center; gap: var(--dn-e-2); }
+.of-unidad .av-entrada { flex: 1; text-align: right; }
+@media (max-width: 600px) { .of-barras li { grid-template-columns: 1fr; } }
