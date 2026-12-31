@@ -26,7 +26,7 @@ import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";
 // El diseño nuevo (etapa 1 del rediseño), detrás de «Probar el diseño nuevo»
 // del menú de la cuenta (`estructura.ts`). Apagado no se dibuja nada de esto.
 import { useDisenoNuevo } from "../store/disenoNuevo";
-import { RUTA_MONTA, paginaDeLaHerramienta } from "../estructura";
+import { RUTA_MONTA, paginaDeLaHerramienta, paginaDeQuienMonta } from "../estructura";
 import { RUTA_DE_LA_PAGINA, RUTA_HOY, RUTA_PANEL_DE_VENTAS, espacioDeLaRuta, esPanelDeVentas, esTusSedes, paginaDePlanogramas, fichaDeLaRuta, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, paginaDeLaRuta, pestanaDe, rutaDeCon, rutaDeLaFicha, rutaDeLaFichaDelEspacio } from "../estructura";
 import BarraDeLaSede from "../components/Estructura/BarraDeLaSede";
 import type { Entrar } from "../components/Estructura/TusSedes";
@@ -1956,7 +1956,11 @@ export default function Dashboard() {
     if (nuevo && isAdmin && p === RUTA_HOY) navigate(RUTA_PANEL_DE_VENTAS + location.search, { replace: true });
     else if (nuevo && !isAdmin && (p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null || paginaDeLaRuta(p) !== null || espacioDeLaRuta(p) !== null)) navigate(RUTA_HOY, { replace: true });
     // El Panel de planogramas es de quien administra: quien monta sigue en Montajes.
-    else if (nuevo && !isAdmin && paginaDePlanogramas(p) !== null) navigate(RUTA_DE.montajes, { replace: true });
+    else if (nuevo && !isAdmin && paginaDePlanogramas(p) !== null) navigate(RUTA_MONTA, { replace: true });
+    // La app de quien monta (etapa F9): con el diseño nuevo reemplaza a
+    // Montajes para quien monta; quien administra sigue con Montajes.
+    else if (nuevo && !isAdmin && p === RUTA_DE.montajes) navigate(RUTA_MONTA + location.search, { replace: true });
+    else if (nuevo && isAdmin && paginaDeQuienMonta(p) !== null) navigate(RUTA_DE.montajes, { replace: true });
   }, [nuevo, isAdmin, location.pathname, location.search, navigate]);
   /** El Panel de planogramas (etapa 5 E): con el diseño nuevo y para quien
    *  administra, `/planogramas/panel` (y sus «Datos por corregir»). Es el
@@ -1965,6 +1969,8 @@ export default function Dashboard() {
   /** Las páginas de Planogramas (etapa F9, MAPA §4): con el diseño nuevo y
    *  para quien administra, `/planogramas`, `/planogramas/K…` y `…/nuevo`. */
   const herramienta = nuevo && isAdmin ? paginaDeLaHerramienta(location.pathname) : null;
+  /** La app de quien monta (etapa F9, MAPA §7): `/monta…`, con el diseño nuevo. */
+  const appMonta = nuevo && !isAdmin ? paginaDeQuienMonta(location.pathname) : null;
   // El enlace del correo de montaje abre Montajes, sobre ese espacio.
   useEffect(() => {
     if (mountCode) navigate(RUTA_DE.montajes, { replace: true });
@@ -2250,7 +2256,7 @@ export default function Dashboard() {
           />}
 
           {/* Diseño nuevo: adentro de una sede, su barra con las cinco pestañas. */}
-          {nuevo && !enSedes && pestanaDe(efectivo) && (
+          {nuevo && !enSedes && !appMonta && pestanaDe(efectivo) && (
             <BarraDeLaSede sede={sede} modulo={efectivo} esAdmin={isAdmin}
               alLado={pestanaDe(efectivo) === "panel-ventas" ? <BotonPendientes modulo={efectivo} ir={ir} /> : undefined} />
           )}
@@ -2378,6 +2384,10 @@ export default function Dashboard() {
             ) : efectivo === "montajes" && panelDePlanogramas ? (
               <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }} data-area-del-panel>
                 <PanelDePlanogramas sede={sede} pagina={panelDePlanogramas} />
+              </div>
+            ) : efectivo === "montajes" && appMonta ? (
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }} data-area-de-quien-monta>
+                <MountView initialCode={mountCode} app={appMonta} />
               </div>
             ) : efectivo === "montajes" ? (
               <MountView initialCode={mountCode} onDone={() => ir("indicadores")} resaltar={montajeResaltado}

@@ -4,6 +4,9 @@ import { esFallaDeLectura } from "../utils/sinLeer";
 import { Check, MapPin, TriangleAlert, X } from "lucide-react";
 import { useDisenoNuevo } from "../store/disenoNuevo";
 import AvisarALaAdministracion, { type EspacioParaAvisar } from "../components/Montaje/AvisarALaAdministracion";
+import { useNavigate } from "react-router-dom";
+import AppDeQuienMonta, { type TareaDeQuienMonta } from "../components/QuienMonta/AppDeQuienMonta";
+import { RUTA_MONTA, type PaginaDeQuienMonta } from "../estructura";
 import { codigoVisibleDe } from "../utils/partes";
 import { useFixtureStore, selectFixtures } from "../store/fixtureStore";
 import { confirmMount, fetchMounts, latestByCode, MOTIVO_LABEL, type MountConfirmation, type MountMotivo } from "../api/mounts";
@@ -104,6 +107,11 @@ interface Fila {
   puedeRevisar?: boolean;
   /** Planograma «no se pudo»: el motivo en palabras. */
   motivo?: string | null;
+  /** La app de quien monta (etapa F9): el mueble en el plano, la nota de
+   *  «Piden otra foto» / «Hay que corregir» y cuándo se mandó la foto. */
+  fixtureCode?: string | null;
+  nota?: string | null;
+  enviadaEn?: string | null;
 }
 
 /**
@@ -122,7 +130,11 @@ export default function MountView({
   onDone,
   onAbrirPendientes,
   resaltar,
+  app = null,
 }: {
+  /** Con el diseño nuevo, quien monta trabaja en su app (etapa F9, MAPA §7):
+   *  la misma lista de Montajes, dibujada como «Hoy · Enviadas · Avisar». */
+  app?: { pagina: PaginaDeQuienMonta; id: string | null } | null;
   /** Código que venía en el enlace del correo, si vino por ahí. */
   initialCode?: string | null;
   /** «Resumen de montajes»: lleva a Indicadores. */
@@ -173,6 +185,10 @@ export default function MountView({
   const [mounts, setMounts] = useState<MountConfirmation[]>([]);
   const [cargando, setCargando] = useState(true);
   const [abierto, setAbierto] = useState<Pendiente | null>(null);
+  /** «No pude» ya marcado al abrir el formulario (la app: «No se pudo»). */
+  const [abiertoNoPude, setAbiertoNoPude] = useState(false);
+  const [fotoEnviada, setFotoEnviada] = useState<{ titulo: string; texto: string } | null>(null);
+  const navigate = useNavigate();
   /** Los filtros de estado y, aparte, «Reporte sin mandar» (lo guardado en
    *  este equipo, que no es un estado de la base). */
   const [filtro, setFiltro] = useState<FiltroDeMontajes | "sin_mandar">("todos");
@@ -370,6 +386,8 @@ export default function MountView({
         quien: [p.proveedor || "Sin proveedor", p.marca].filter(Boolean).join(" · "),
         tipo: p.label, desde: p.desde, estado: estadoDelContrato(reporte, aviso), pendiente: p,
         ...(reporte ? { reporte } : {}),
+        fixtureCode: p.fixtureCode, nota: reporte?.verificacion?.resultado === "no_coincide" ? (reporte.verificacion.nota ?? null) : null,
+        enviadaEn: reporte?.confirmado_en ?? null,
       });
     }
     for (const c of planogramas) {
@@ -378,6 +396,9 @@ export default function MountView({
         quien: `Planograma · versión ${c.numero}`, tipo: "Planograma", desde: c.rige_desde,
         estado: estadoDelPlanograma(c.estado), versionId: c.version_id, puedeRevisar: c.puede_revisar !== false,
         motivo: c.estado === "no_se_pudo" ? (c.aviso?.motivo_legible ?? null) : null,
+        fixtureCode: (fixturesBySede[c.sede] ?? fixtures).find((f) => f.id === c.fixture_id)?.code ?? null,
+        nota: c.estado === "no_coincide" ? (c.revision?.nota ?? null) : null,
+        enviadaEn: c.aviso?.en ?? null,
       });
     }
     // Lo que hay que resolver arriba: sin montar, no se pudo, no coincide.
@@ -449,8 +470,19 @@ export default function MountView({
       <FormularioDelTablero
         item={abierto}
         vecinos={fixturesDeSede(fixturesBySede, abierto.sede)}
-        onCancel={() => setAbierto(null)}
+        modoInicial={abiertoNoPude ? "no_montado" : null}
+        onCancel={() => { setAbierto(null); setAbiertoNoPude(false); if (app) navigate(RUTA_MONTA); }}
         onSaved={(m) => {
+          setAbiertoNoPude(false);
+          if (app) {
+            setMounts((prev) => [m, ...prev]);
+            setAbierto(null);
+            setFotoEnviada(m.estado === "montado"
+              ? { titulo: "Foto enviada", texto: "Quien administra la revisa y, si falta algo, te dice qué." }
+              : { titulo: "Avisaste que no se pudo", texto: "Le llegó a quien administra, en su panel." });
+            navigate(RUTA_MONTA);
+            return;
+          }
           setMounts((prev) => [m, ...prev]);
           // Sin esto se volvía a la lista sin ninguna señal de que el reporte
           // entró (por el enlace del correo sí dice «Listo, quedó reportado»):
@@ -462,6 +494,34 @@ export default function MountView({
           setAbierto(null);
         }}
       />
+    );
+  }
+
+  // La app de quien monta (etapa F9): la misma lista, como «Hoy · Enviadas · Avisar».
+  if (app) {
+    const aTarea = (f: Fila): TareaDeQuienMonta => ({
+      id: f.clase === "contrato" ? `c-${f.pendiente?.code ?? f.codigo}` : `p-${f.versionId}`,
+      clase: f.clase, codigo: f.codigo, fixtureCode: f.fixtureCode ?? null,
+      quien: f.clase === "contrato" ? (f.pendiente?.proveedor || "Sin proveedor") : f.quien.replace(/^Planograma · versión/, "Versión"),
+      ...(f.parte ? { parte: f.parte } : {}),
+      nota: f.estado === "no_coincide" ? `${f.clase === "contrato" ? "Piden otra foto" : "Hay que corregir"}${f.nota ? `: ${f.nota}` : ""}` : null,
+      ...(f.versionId !== undefined ? { versionId: f.versionId } : {}),
+      enviadaEn: f.enviadaEn ?? null,
+      sinMandar: conSinMandar(f),
+    });
+    const deHoy = filas.filter((f) => {
+      const x = filtroDeLaFila(f.estado, f.desde, hoy);
+      return (x === "sin_montar" || x === "corregir") && !conSinMandar(f) && (f.clase === "planograma" ? f.versionId !== undefined : !!f.pendiente);
+    }).map(aTarea);
+    const lasEnviadas = filas.filter((f) => filtroDe(f.estado) === "sin_verificar" || conSinMandar(f)).map(aTarea);
+    const vecinos = fixturesDeSede(fixturesBySede, activeSede);
+    return (
+      <AppDeQuienMonta pagina={app.pagina} id={app.id} sede={activeSede} hoy={hoy} tareas={deHoy} enviadas={lasEnviadas}
+        fixtures={vecinos.length ? vecinos : fixtures} paraAvisar={paraAvisar} cargando={cargando || !layoutListo} sinConexion={sinConexion}
+        fotoEnviada={fotoEnviada} onFotoVista={() => setFotoEnviada(null)}
+        onTomarLaFotoDelEspacio={(t) => { const f = filas.find((x) => aTarea(x).id === t.id); if (f?.pendiente) { setAbiertoNoPude(false); setAbierto(f.pendiente); } }}
+        onNoSePudoDelEspacio={(t) => { const f = filas.find((x) => aTarea(x).id === t.id); if (f?.pendiente) { setAbiertoNoPude(true); setAbierto(f.pendiente); } }}
+        onRecargar={() => setRecargar((n) => n + 1)} />
     );
   }
 
