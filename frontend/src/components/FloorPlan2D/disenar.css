@@ -96,3 +96,5 @@
 .dp-ficha-foto img { display: block; width: 100%; height: auto; max-height: 440px; object-fit: contain; background: var(--dn-superficie-2); }
 .dp-ficha-foto > span { padding: var(--dn-e-8); text-align: center; }
 @media (max-width: 760px) { .dp-lienzo-caja { height: 440px; } }
+.dp-tres.dp-sin-der { grid-template-columns: 240px minmax(0, 1fr); }
+@media (max-width: 760px) { .dp-tres.dp-sin-der { grid-template-columns: minmax(0, 1fr); } }

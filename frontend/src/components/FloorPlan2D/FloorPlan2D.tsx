@@ -2743,17 +2743,16 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
             onMedida={() => navigate("/plano/muebles")}
             onAtajos={() => setAtajosDn(true)} />
           <GuiaDelDiseno sede={sede} vacia={items.length === 0} />
-          {vacioDn ? (
-            <PlanoVacio sede={sede} ejemplo={ejemploDn && ejemploDn !== sede ? ejemploDn : null}
-              onEmpezar={() => setEmpezarDn(true)} onCopiar={copiarEjemploDn} />
-          ) : (
-            <div className="dp-tres">
+          {(
+            <div className={vacioDn ? "dp-tres dp-sin-der" : "dp-tres"}>
               <CatalogoDelDiseno comunes={comunes} demas={demas} aMedida={aMedida} elegido={elegidoParaPoner}
                 onPoner={(t) => {
+                  setEmpezarDn(true);
                   const ya = activeTool === "place" && pendingType === t && !pendingModelo;
                   setActiveTool(ya ? "select" : "place"); setPendingType(ya ? null : t); setPendingModelo(null);
                 }}
                 onPonerAMedida={(m) => {
+                  setEmpezarDn(true);
                   const mio = misMuebles.find((x) => x.modelo.id === m.id);
                   if (!mio) return;
                   const ya = activeTool === "place" && pendingModelo?.id === m.id;
@@ -2761,6 +2760,10 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                 }}
                 onVerTodos={() => navigate("/plano/muebles")}
                 onCrear={() => navigate("/plano/muebles/nuevo")} />
+              {vacioDn ? (
+                <PlanoVacio sede={sede} ejemplo={ejemploDn && ejemploDn !== sede ? ejemploDn : null}
+                  onEmpezar={() => setEmpezarDn(true)} onCopiar={copiarEjemploDn} />
+              ) : (<>
               <section className="pv-tarjeta dp-lienzo" aria-label="Plano de la sede">
                 <BarraDelLienzo conMueble={selectedIds.size > 0}
                   onAlejar={() => setZoom((z) => Math.max(0.25, z / 1.2))} onEncajar={centrarEnTodo}
@@ -2818,6 +2821,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
               ) : (
                 <PanelSinElegir />
               )}
+              </>)}
             </div>
           )}
         </div>

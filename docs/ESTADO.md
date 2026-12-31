@@ -802,8 +802,9 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
   como en el dibujo*). Editar el contrato entero de un proveedor con varios muebles ya está (*El rediseño:
   editar el contrato entero (2026-12-31)*). La etapa de Planogramas y la app de quien monta (F9) también
   (*El rediseño: Planogramas y la app de quien monta (2026-12-31)*, con su lista «Para decidir con el dueño»).
-  Falta lo de palabras de tienda (U2) y, después, la etapa 6 (muebles a medida, la primera vez) y la 7. Cada una con su dibujo aprobado
-  antes de programar.
+  La etapa 6 (Diseñar el plano, muebles a medida y la primera vez) también (*El rediseño: Diseñar el plano,
+  muebles a medida y la primera vez (2026-12-31)*, con su lista «Para decidir con el dueño»). Falta lo de palabras
+  de tienda (U2) y la etapa 7 (espacio según ventas). Cada una con su dibujo aprobado antes de programar.
 - **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
   dibujo*): son cosas de las etapas que siguen, no arreglos pendientes de ésta.
 - **Encenderlo para todos** es decisión del dueño: hoy es un interruptor por navegador; quitarlo es
@@ -2306,6 +2307,135 @@ para quien toque la pantalla:
   estos cambios: es de las fuentes del Chromium de la máquina, no de la pantalla.
 
 ## Qué está hecho
+
+### El rediseño: Diseñar el plano, muebles a medida y la primera vez (2026-12-31)
+
+La etapa 6 de spec › sección 7 («Muebles a medida en Diseñar el plano y la primera vez», F3 y F4), programada
+como el dibujo aprobado (rama del dibujo `claude/que-esperamos-179747428832610`, `MAPA.md` §6.1, §6.1a, §6.1b,
+§6.2, §6.5 y §6.6, dibujos 15, 16 y C-7, y la ronda 19 4-A: las dos casillas de «Para qué sirve», se permite
+ninguna, el borde punteado y la leyenda). **Lo visible, sólo con «Probar el diseño nuevo» y para quien
+administra.** **La base no cambia** y **el servidor no se tocó**: las marcas van en el mueble del JSON del plano
+(`rentable` y `llevaPlanograma`, como en la ronda 19) y los muebles a medida son las fichas de Mis muebles.
+
+**Diseñar el plano** (`/plano`; `components/FloorPlan2D/DisenarElPlano.tsx` y `disenar.css`). Con el
+interruptor, `FloorPlan2D` dibuja la página del dibujo alrededor del MISMO lienzo de siempre (el SVG quedó en
+`svgDelPlano`, compartido; arrastrar, girar, encajar, los choques, el guardado y el control de choques son los de
+siempre). Siempre está editando.
+- **Cabecera:** «Diseñar el plano», «Solo diseño: aquí acomodas el piso de SEDE. No se vende nada.»,
+  **Deshacer** (el `undo` del plano), **Guardar el plano** (sube lo pendiente y vuelve a leer; el aviso dice
+  «Guardaste el plano de …» o el rechazo del servidor) y el **«⋯»**: Revisar el plano (el panel de Revisar de
+  siempre, en la columna de la derecha), Ordenar los códigos (`/renumerar`), Tus muebles a medida y Atajos.
+- **Catálogo «Muebles»:** «Los más usados» (Góndola doble, Punta de góndola, Nevera de puertas, Góndola mural,
+  Exhibidor de piso: `COMUNES_DEL_DISENO`, los del dibujo, D8), «Ver los demás (16)», «Tus muebles a medida» con
+  «Ver todos» y «Crear un mueble a medida». Tocar uno lo deja listo: «Toca el plano donde va …, o ponlo en el
+  centro» (busca el primer lugar libre desde el centro de lo que se ve). Puesto, queda elegido con «Pusiste
+  PUN-05. Márcale para qué sirve.» y Deshacer; si se monta con otro, lo dice.
+- **El lienzo** no pinta nada de vender: fondo neutro y el **borde dice para qué sirve** (`bordeDelUso`): entero
+  «Se vende», punteado «Lleva planograma», punteado corto y suave «Ni se vende ni lleva planograma», con su
+  **leyenda** arriba a la derecha. Sin trama de vendido, puntos de partes ni la marca de ocupado sin contrato; el
+  frente del mueble, en gris. Arriba, − / encajar / + , Rotar y Duplicar (con aviso y Deshacer). Abajo, la frase de
+  las flechas, «Atajos de teclado» y el plegado **«Elegir el mueble de una lista»**.
+- **El mueble elegido:** código y tipo, «A medida» si sale de una ficha propia; Tipo, Medidas (cm y
+  entrepaños), Caras, Dónde (`describirUbicacion`, la frase de quien monta) y Posición; **«Para qué sirve»** con
+  las dos casillas («Se vende» · «Lleva planograma»; cambiar una deja la otra como se ve, con aviso y Deshacer;
+  sin ninguna, «Ni se vende ni lleva planograma: queda en el plano para ubicarte…»; una columna o una caja no se
+  vende nunca y una sin cara no lleva planograma, cada una con su porqué); **Mover 10 cm** (no se monta: si
+  chocaría, lo dice); «Aquí no se vende nada…» y **Eliminar el mueble** → «¿Eliminar GON-10?» (§6.1a: «Se quita
+  del plano y de Vender espacios. Se deshace con «Deshacer».», y si tiene contrato, que no se borra y queda en
+  Pendientes como «Contrato sin mueble en el plano»). Sin elegir: «Toca un mueble». Varios: rotar, duplicar o
+  eliminar los N.
+- **Teclado** (§6.1b): flechas 10 cm, Mayús y flechas 50 cm, Supr pregunta antes, Ctrl D duplica con aviso,
+  «?» abre los atajos; Ctrl Z / Ctrl Y como siempre.
+- **«Volver a marcarla»** (ronda 19) abre este Diseñar con el mueble elegido y su casilla a mano.
+
+**Muebles a medida** (`pages/MisMuebles.tsx`, `components/taller/TusMueblesAMedida.tsx`, el asistente con
+`disenoNuevo`). Las direcciones de hoy, con otra cara:
+- `/plano/muebles/nuevo` — **Crear un mueble a medida** (§6.2): «← Diseñar el plano», el título y la frase
+  del dibujo, los pasos «Qué mueble es · Medidas · Nombre y para qué sirve», y al final **«Para qué sirve»**
+  (Se vende, marcado; Lleva planograma) y **«Crear y ponerlo en el plano»**: guarda la ficha y la pone en el
+  centro del plano, elegida, con «… quedó en el centro del plano, elegido. Muévelo con las flechas.» y Deshacer
+  (deshace la puesta; la ficha queda). Paso 1, «Cancelar».
+- `/plano/muebles` — **Tus muebles a medida** (§6.5, C-7): «Los que creaste para … Sirven en todas las sedes.»,
+  cada uno con su ícono, el nombre (abre la ficha), medidas · por dentro · cómo se vende, cuántos colocados,
+  **Editar** y **Retirar…** (el diálogo de siempre; el aviso trae Deshacer, que lo reactiva), y **«Retirados: N»**
+  con «Retirado el …» y **Reactivar**.
+- `/plano/muebles/<clave>` — **la ficha técnica** (§6.6): título, clave, «A medida» o «Retirado», Editar y
+  Retirar… (o Reactivar); Parte de, Medidas, Por dentro, Cómo se vende, De dónde salen las medidas (y su nota) y
+  En los planos; al lado, la foto 3D. `…/<clave>/editar` abre el asistente desde las medidas.
+
+**La primera vez** (spec F3 y F4).
+- **La Configuración inicial dice la verdad** (`utils/configuracionInicial.ts › disenoNuevo`): el paso 1 es
+  «Crea tu primera sede real» («EJEMPLO es para practicar…» mientras no haya otra) y, **en el plan gratis**, el
+  último es «Activa el plan para registrar contratos» con «Ver planes» (abre Planes y precio). Ningún paso sale
+  hecho si no lo está (la sede de ejemplo no cuenta).
+- En Diseñar el plano, **la guía** de la Configuración inicial mientras falte algo (y no se haya ocultado), con
+  **«Estás aquí» dibuja el plano de SEDE** si la sede no tiene plano; con el plano hecho, «Sigue: …». A la
+  derecha, «Falta: …».
+- **La sede sin plano:** la tira **«Primera vez aquí»** con los tres pasos (se cierra, en este navegador), el
+  catálogo y **«SEDE todavía no tiene plano»** con **«Dibujar el primer mueble»** y **«Empezar copiando el plano
+  de EJEMPLO»** (si el supermercado tiene sede de ejemplo): copia sus muebles **sin nada comercial** (estado
+  libre, sin proveedor, fechas, valor ni nota), con aviso y Deshacer.
+- **En una sede vacía** no salen la fecha de la barra de la sede ni «Cargar de una planilla» del Panel de ventas
+  (H12).
+
+**Con el interruptor apagado no cambia nada en la pantalla**: el 2D, Mis muebles y la Configuración inicial
+son los de siempre (`pasosIniciales` sin `disenoNuevo` da lo mismo; lo prueba `probar-ajustes`).
+
+**Cómo se prueba.** `e2e/disenar-el-plano.e2e.ts`, en su propio supermercado (en el servidor del conector
+Siesa, una sede NORTE): A apagado; B la sede vacía (la guía con «Estás aquí», «Primera vez aquí» que se cierra,
+sin la fecha, y copiar EJEMPLO si la hay); C el catálogo, la leyenda, el borde por uso, «Para qué sirve» y su
+Deshacer, Mover 10 cm, «ponlo en el centro», Eliminar con su diálogo y su Deshacer, Guardar (la marca queda en
+el plano) y los atajos; D crear a medida → en el plano, elegido, «Tus muebles a medida» y la ficha técnica;
+E a 390. `probar-ajustes` suma la configuración inicial del diseño nuevo. Se ajustó `e2e/decisiones-r19` › C
+(«Volver a marcarla» llega al Diseñar nuevo: la casilla en lugar del interruptor). Con `CAPTURAS` deja las
+capturas («Supermercado Ejemplo (ejemplo)»).
+
+#### Lo que no es como en el dibujo
+
+- **«Cómo le dicen aquí» no está** (§6.1, C-3): sería un segundo nombre por mueble guardado en el plano, y la
+  regla «Un solo nombre por mueble» (2026-11-24) nació justo de un contrato que cayó en el mueble equivocado por
+  tener dos nombres. Lo que hay es el nombre propio de cada **tipo** (Configuración). **Para decidir.**
+- **Los muebles se nombran por su código** («GON-10», «PUN-03»), no «Góndola 1» ni «Punta 3» (U2, como en toda
+  la etapa 5); el panel dice el tipo debajo.
+- **«Revisar el plano» es el panel de Revisar de siempre**, en la columna derecha, no la página §6.3; «Ordenar
+  los códigos» es Renumerar de siempre (`/renumerar`), no la página §6.4.
+- **El asistente de «Crear un mueble a medida» es el de Mis muebles** con la cabecera, los pasos y «Para qué
+  sirve» del dibujo: el paso 1 ofrece las 11 familias (el dibujo, 5 bases), las medidas son las de su familia
+  con − / + (sin deslizadores ni «Módulos»), el paso 3 pide además cómo se vende y de dónde salen las medidas, y
+  **no pregunta «Una cara / Dos caras»** (lo da la familia: góndola central o de pared).
+- **«Para qué sirve» no se guarda en la ficha**: se marca en el mueble que se pone al crearla (la ficha vive en
+  su tabla y no tiene dónde guardarlo sin tocar la base). Poner después la misma ficha desde el catálogo nace
+  como cualquier mueble (se vende) y se marca en el panel.
+- **En el asistente se permite no marcar ninguna** (como decidió la ronda 19 para el mueble); el §6.2 dejaba
+  «Crear y ponerlo en el plano» apagado sin ninguna.
+- **El Deshacer es el del plano** (un paso atrás, como Ctrl Z), no «durante 10 minutos»; el diálogo de eliminar
+  dice «Se deshace con «Deshacer»».
+- **La fecha de la barra no sale en la sede vacía** (spec F3, H12), aunque el dibujo de la sede sin plano la
+  muestra. **La guía tiene los seis pasos** de la app (el dibujo, «4 de 5»), y «Falta» nombra el primero que
+  queda.
+- **La barra de la sede conserva las vistas 2D | 3D | Mis muebles** (como desde la etapa 1).
+- **«Viniste desde Nuevo planograma»** (`?para=plan`, la franja y las caras resaltadas) no está: Nuevo
+  planograma sigue llevando a Diseñar el plano sin ella.
+- **El panel nuevo no trae lo que tenía la ficha del 2D**: cambiar medidas exactas (queda el tirador del lienzo),
+  cómo se vende por partes, los archivos y la nota del espacio. Siguen con el interruptor apagado y, las partes,
+  en la ficha de cada mueble a medida.
+
+#### Para decidir con el dueño
+
+- **«Cómo le dicen aquí» por mueble**: va contra «Un solo nombre por mueble». ¿Se deja fuera, o se dibuja de otra
+  forma (por ejemplo, sólo para buscar)?
+- **Dónde se cambian en el diseño nuevo las medidas exactas, cómo se vende por partes y los archivos de un
+  mueble** que no es a medida (hoy sólo apagando el interruptor).
+- **Si «Para qué sirve» debe ser parte de la ficha a medida** (que cada vez que se ponga nazca así): necesita una
+  columna nueva en la tabla de fichas.
+- **El asistente a medida como el dibujo** (5 bases, deslizadores, «Módulos», «Una cara / Dos caras») o como
+  quedó (las familias y reglas de Mis muebles).
+- **Si en el asistente hace falta marcar al menos una** casilla (el §6.2) o se permite ninguna (la ronda 19).
+- **La fecha en la sede vacía**: el spec la esconde y el dibujo la muestra.
+- **Las páginas «Revisar el plano» y «Ordenar los códigos»** (§6.3, §6.4) en lugar del panel y de Renumerar.
+- **Deshacer de 10 minutos** en Diseñar el plano, o el paso atrás del plano como quedó.
+- **D8, los 5 más usados**: quedaron los del dibujo.
+- **«Viniste desde Nuevo planograma»** en Diseñar el plano.
 
 ### El rediseño: Planogramas y la app de quien monta (2026-12-31)
 
