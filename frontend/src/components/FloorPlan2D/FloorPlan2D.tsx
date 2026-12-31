@@ -7,7 +7,7 @@ import {
   MousePointer2, RotateCw, Trash2, Eye, Search, X, Undo2, Redo2, Pencil, Plus, Minus, Ellipsis, MapPin, Shapes,
   ChevronDown, ChevronRight, Mouse, Focus, Captions, Maximize2, Minimize2, TriangleAlert,
   ClipboardCheck, Keyboard, ListOrdered, Lock, Handshake, Ruler, FileText, FilePenLine, Copy, ImageUp,
-  Image as ImageIcon, Store, Ban,
+  Image as ImageIcon, Store, Ban, Info,
 } from "lucide-react";
 import { ICONO, iconoDeFamilia, iconoDelTipo } from "./iconos";
 /** La vista 3D del mueble elegido, en su ficha (2026-10-28). Perezosa: trae el
@@ -70,6 +70,14 @@ import { avisoDelRenombre } from "../../utils/impactoDeSede";
 import { DeleteSedeDialog, RenombrarSedeDialog, RenombreRechazadoDialog } from "./DialogosDeSede";
 export { DeleteSedeDialog, RenombrarSedeDialog, RenombreRechazadoDialog };
 import { listSpaceFiles, uploadSpaceFile, deleteSpaceFile, fileUrl, getFaceImages } from "../../api/files";
+import { useDisenoNuevo } from "../../store/disenoNuevo";
+import { describirUbicacion } from "../MiniMapa/MiniMapa";
+import { useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
+import {
+  AtajosDelDiseno, AvisosDelDiseno, BarraDelLienzo, CabeceraDelDiseno, CatalogoDelDiseno, COMUNES_DEL_DISENO, EliminarElMueble,
+  GuiaDelDiseno, PanelDeVarios, PanelDelElegido, PanelSinElegir, PieDelLienzo, PlanoVacio, bordeDelUso, nombreDelTipo, usoDelMueble,
+  type AvisoDelDiseno, type FichaDelElegido,
+} from "./DisenarElPlano";
 import type { SpaceFileMeta } from "../../api/files";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -568,6 +576,23 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
   useEffect(() => {
     if (!isAdmin && editMode) setEditMode(false);
   }, [isAdmin, editMode]);
+  /** Diseñar el plano con el diseño nuevo (MAPA §6.1): sólo quien administra,
+   *  y siempre editando (es «solo diseño»). Apagado, el 2D de siempre. */
+  const dn = useDisenoNuevo((s) => s.nuevo) && isAdmin;
+  useEffect(() => {
+    if (dn && !editMode) setEditMode(true);
+  }, [dn, editMode]);
+  /** Los avisos de abajo de Diseñar el plano, con «Deshacer» (el del plano:
+   *  vuelve un paso atrás, como Ctrl Z). */
+  const [avisosDn, setAvisosDn] = useState<AvisoDelDiseno[]>([]);
+  const nAvisoDn = useRef(0);
+  const avisarDn = useCallback((texto: string, deshacer = false) => {
+    const id = ++nAvisoDn.current;
+    setAvisosDn((xs) => [...xs.slice(-2), { id, texto, deshacer }]);
+    window.setTimeout(() => setAvisosDn((xs) => xs.filter((x) => x.id !== id)), deshacer ? 10_000 : 6_000);
+  }, []);
+  /** Lo que hacen las teclas en Diseñar el plano (lo llena cada dibujo). */
+  const dnTeclasRef = useRef({ mover: (_dx: number, _dy: number) => {}, atajos: () => {}, eliminar: () => {}, duplicar: () => {} });
 
   // ── Sync store → items (for undo/redo/syncFromServer) ────────────────────────
   // When the store changes from outside (undo, redo, server sync), update local items.
@@ -851,13 +876,40 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
   // ── Place item ───────────────────────────────────────────────────────────────
 
   const placeItem = useCallback(
-    (type: FixType2D, x: number, y: number, w?: number, h?: number, modelo?: ModeloDelPlano | null) => {
+    (type: FixType2D, x: number, y: number, w?: number, h?: number, modelo?: ModeloDelPlano | null,
+      marcas?: Partial<Pick<PlacedItem2D, "rentable" | "llevaPlanograma">>, texto?: string): string | null => {
       const def = CATALOG.find((c) => c.type === type)!;
       // Desde un modelo: el ancho y el fondo de su ficha, y con qué nace en el
       // store (alto, color, id y geometría: `nace`, que `itemsToStore` le
       // estampa al mueble nuevo). El rótulo es el de su tipo, como siempre.
       const ancho = w ?? modelo?.w ?? def.w;
       const fondo = h ?? modelo?.h ?? def.h;
+      // Diseñar el plano (diseño nuevo): el mueble puesto queda elegido, con
+      // su aviso y «Deshacer» (MAPA §6.1), y si no entra se dice por qué.
+      if (dn) {
+        const id = `${type}-${Date.now()}`;
+        const code = nextCode(type, items);
+        const nuevo: PlacedItem2D = {
+          id, type, code, label: def.label,
+          x: snapTo(x - ancho / 2), y: snapTo(y - fondo / 2), w: ancho, h: fondo, rotY: 0,
+          status: "free", supplierName: "", brandCategory: "", negotiatedValue: 0, startDate: "", endDate: "", observation: "",
+          sede,
+          ...(NON_RENTABLE_BY_DEFAULT.has(type) ? { rentable: false } : {}),
+          ...(modelo ? { nace: modelo.nace } : {}),
+          ...(marcas ?? {}),
+        };
+        if (hasCollision(nuevo, items)) {
+          avisarDn("No entra ahí: se monta con otro mueble. Toca otro lugar del plano.");
+          return null;
+        }
+        setItems([...items, nuevo]);
+        setSelectedIds(new Set([id]));
+        setPendingType(null);
+        setPendingModelo(null);
+        setActiveTool("select");
+        avisarDn(texto ?? `Pusiste ${code}. Márcale para qué sirve.`, true);
+        return id;
+      }
       setItems((prev) => {
         const code = nextCode(type, prev);
         const newItem: PlacedItem2D = {
@@ -890,8 +942,10 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
       });
       setPendingType(null);
       setActiveTool("select");
+      return null;
     },
-    [nextCode, sede]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [nextCode, sede, dn, items, avisarDn]
   );
 
   // ── Delete / rotate / duplicate ──────────────────────────────────────────────
@@ -936,14 +990,14 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
    */
   const duplicateSelected = useCallback(
     (ids: Set<string>) => {
-      if (ids.size === 0) return;
+      if (ids.size === 0) return false;
       const sources = items.filter((i) => ids.has(i.id));
-      if (sources.length === 0) return;
+      if (sources.length === 0) return false;
 
       const desplazo = buscarHuecoGrupo(sources, items);
       if (!desplazo) {
         setAviso("No hay lugar libre cerca para la copia — haz espacio y prueba de nuevo");
-        return;
+        return false;
       }
 
       const nextItems = [...items];
@@ -964,6 +1018,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
       setItems(nextItems);
       setSelectedIds(new Set(newIds));
       setAviso(`${newIds.length} ${newIds.length === 1 ? "mueble duplicado" : "muebles duplicados"}`);
+      return true;
     },
     [items, nextCode]
   );
@@ -1033,6 +1088,29 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
 
       if (!editMode) return;
 
+      // Diseñar el plano (diseño nuevo, MAPA §6.1): las flechas mueven 10 cm
+      // (con Mayús, 50), Supr pregunta antes y «?» abre los atajos.
+      if (dn) {
+        // Con un diálogo abierto, las teclas son del diálogo.
+        if (document.querySelector(".pv-velo")) return;
+        if (e.key === "?") { e.preventDefault(); dnTeclasRef.current.atajos(); return; }
+        if (e.key.startsWith("Arrow") && selectedIds.size > 0 && !mod) {
+          e.preventDefault();
+          const paso = e.shiftKey ? 0.5 : 0.1;
+          dnTeclasRef.current.mover(
+            e.key === "ArrowLeft" ? -paso : e.key === "ArrowRight" ? paso : 0,
+            e.key === "ArrowUp" ? -paso : e.key === "ArrowDown" ? paso : 0,
+          );
+          return;
+        }
+        if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          if (selectedIds.size > 0) dnTeclasRef.current.eliminar();
+          return;
+        }
+        if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); dnTeclasRef.current.duplicar(); return; }
+      }
+
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();   // Backspace no debe navegar hacia atrás
         if (selectedIds.size > 0) {
@@ -1071,7 +1149,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [editMode, selectedIds, items, deleteItem, rotarSeleccion, duplicateSelected, copySelected, pasteClipboard, undo, redo]);
+  }, [editMode, selectedIds, items, deleteItem, rotarSeleccion, duplicateSelected, copySelected, pasteClipboard, undo, redo, dn]);
 
   // ── SVG mouse handlers ───────────────────────────────────────────────────────
 
@@ -1608,7 +1686,13 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     ro.observe(tira);
     return () => ro.disconnect();
   }, [editMode]);
-  const estadoDelTaller = location.state as { delTaller?: boolean; colocar?: string; elegir?: string } | null;
+  const estadoDelTaller = location.state as {
+    delTaller?: boolean; colocar?: string; elegir?: string;
+    /** Diseñar el plano (diseño nuevo): «Crear y ponerlo en el plano» trae
+     *  para qué sirve el mueble a medida recién creado. */
+    marcas?: Partial<Pick<PlacedItem2D, "rentable" | "llevaPlanograma">>;
+  } | null;
+  const marcasAlColocar = useRef(estadoDelTaller?.marcas);
   const vieneDelTaller = !!estadoDelTaller?.delTaller;
   /** «Volver a marcarla» (Panel de planogramas › Datos por corregir, ronda 19):
    *  llega con el mueble que hay que volver a marcar, ya elegido y listo para
@@ -1636,7 +1720,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vieneDelTaller]);
   useEffect(() => {
-    if (!porColocar) return;
+    if (!porColocar || dn) return;
     const mio = misMuebles.find((x) => x.modelo.id === porColocar);
     if (!mio) return;
     setActiveTool("place"); setPendingType(mio.tipo); setPendingModelo(mio.modelo);
@@ -1803,6 +1887,949 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
   const subCell  = PX_PER_M * 0.25;
 
   // ─────────────────────────────────────────────────────────────────────────────
+
+  // ── Diseñar el plano con el diseño nuevo (MAPA §6.1) ─────────────────────
+  // Lo que se dibuja alrededor del lienzo: la cabecera, el catálogo de la
+  // izquierda y el mueble elegido de la derecha. El lienzo, el guardado y los
+  // choques son los de siempre.
+  const [eliminandoDn, setEliminandoDn] = useState<string[] | null>(null);
+  const [atajosDn, setAtajosDn] = useState(false);
+  const [guardandoDn, setGuardandoDn] = useState(false);
+  /** «Dibujar el primer mueble»: la sede sin plano pasa al lienzo vacío. */
+  const [empezarDn, setEmpezarDn] = useState(false);
+  const [listaDn, setListaDn] = useState(false);
+  useEffect(() => { setEmpezarDn(false); }, [sede]);
+  const ejemploDn = useSedeDeEjemplo();
+  /** El centro de lo que se ve del lienzo, en metros del plano. */
+  const centroVisible = () => {
+    const svgEl = svgRef.current;
+    if (svgEl && svgEl.clientWidth) {
+      return {
+        x: (svgEl.clientWidth / 2 - panOffset.x) / (PX_PER_M * zoom),
+        y: (svgEl.clientHeight / 2 - panOffset.y) / (PX_PER_M * zoom),
+      };
+    }
+    if (items.length) {
+      const minX = Math.min(...items.map((i) => i.x)), maxX = Math.max(...items.map((i) => i.x + i.w));
+      const minY = Math.min(...items.map((i) => i.y)), maxY = Math.max(...items.map((i) => i.y + i.h));
+      return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+    }
+    return { x: 4, y: 3 };
+  };
+  /** «Ponlo en el centro»: el primer lugar libre desde el centro de lo que se
+   *  ve, en vueltas de 50 cm. */
+  function ponerEnElCentro(type: FixType2D, modelo: ModeloDelPlano | null, marcas?: Partial<Pick<PlacedItem2D, "rentable" | "llevaPlanograma">>, texto?: string) {
+    const def = CATALOG.find((c) => c.type === type);
+    if (!def) return null;
+    const w = modelo?.w ?? def.w, h = modelo?.h ?? def.h;
+    const c = centroVisible();
+    for (let r = 0; r <= 12; r += 0.5) {
+      const pasos = r === 0 ? 1 : Math.max(8, Math.round(r * 8));
+      for (let k = 0; k < pasos; k++) {
+        const ang = (k / pasos) * Math.PI * 2;
+        const x = c.x + Math.cos(ang) * r, y = c.y + Math.sin(ang) * r;
+        const prueba = { id: "_", x: snapTo(x - w / 2), y: snapTo(y - h / 2), w, h };
+        if (!hasCollision(prueba, items)) return placeItem(type, x, y, undefined, undefined, modelo, marcas, texto);
+      }
+    }
+    avisarDn("No hay lugar libre cerca del centro: haz espacio y prueba de nuevo.");
+    return null;
+  }
+  // «Crear y ponerlo en el plano» (Crear un mueble a medida): el mueble queda
+  // en el centro, elegido, con lo que se marcó en «Para qué sirve».
+  useEffect(() => {
+    if (!dn || !porColocar) return;
+    const mio = misMuebles.find((x) => x.modelo.id === porColocar);
+    if (!mio) return;
+    const t = window.setTimeout(() => {
+      setPorColocar(null);
+      setEmpezarDn(true);
+      ponerEnElCentro(mio.tipo, mio.modelo, marcasAlColocar.current,
+        `${mio.modelo.nombre} quedó en el centro del plano, elegido. Muévelo con las flechas.`);
+      marcasAlColocar.current = undefined;
+    }, 200);
+    return () => window.clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dn, porColocar, misMuebles]);
+  /** Mover lo elegido (las flechas del panel o del teclado). No se monta. */
+  function moverDn(dx: number, dy: number) {
+    if (selectedIds.size === 0) return;
+    const movidos = items.map((i) => (selectedIds.has(i.id) ? { ...i, x: +(i.x + dx).toFixed(3), y: +(i.y + dy).toFixed(3) } : i));
+    const otros = movidos.filter((i) => !selectedIds.has(i.id));
+    if (movidos.some((i) => selectedIds.has(i.id) && hasCollision(i, otros))) {
+      avisarDn("No se puede mover más hacia ahí: se montaría con otro mueble.");
+      return;
+    }
+    setItems(movidos);
+  }
+  function duplicarDn() {
+    const nombres = items.filter((i) => selectedIds.has(i.id)).map((i) => i.code);
+    if (duplicateSelected(selectedIds)) avisarDn(nombres.length === 1 ? `Duplicaste ${nombres[0]}.` : `Duplicaste ${nombres.length} muebles.`, true);
+  }
+  function rotarDn() {
+    const nombres = items.filter((i) => selectedIds.has(i.id)).map((i) => i.code);
+    if (!nombres.length) return;
+    rotarSeleccion(selectedIds);
+    avisarDn(nombres.length === 1 ? `Rotaste ${nombres[0]}.` : `Rotaste ${nombres.length} muebles.`, true);
+  }
+  function confirmarEliminarDn() {
+    const ids = eliminandoDn ?? [];
+    const nombres = items.filter((i) => ids.includes(i.id)).map((i) => i.code);
+    setItems((prev) => prev.filter((i) => !ids.includes(i.id)));
+    setSelectedIds(new Set());
+    setEliminandoDn(null);
+    avisarDn(nombres.length === 1 ? `Eliminaste ${nombres[0]}.` : `Eliminaste ${nombres.length} muebles.`, true);
+  }
+  async function guardarDn() {
+    if (guardandoDn) return;
+    setGuardandoDn(true);
+    try {
+      const st = useFixtureStore.getState();
+      await st.flushPending();
+      await st.syncFromServer();
+      const despues = useFixtureStore.getState();
+      const rechazo = Object.values(despues.rechazos)[0];
+      if (rechazo) avisarDn(rechazo.message);
+      else if (despues.syncState === "error") avisarDn("No se pudo guardar: sin conexión. Se guarda solo apenas vuelva.");
+      else avisarDn(`Guardaste el plano de ${sede}.`);
+    } finally {
+      setGuardandoDn(false);
+    }
+  }
+  /** «Empezar copiando el plano de EJEMPLO»: sus muebles, sin nada comercial
+   *  (ni proveedores, ni fechas, ni valores: el plano no guarda eso). */
+  function copiarEjemploDn() {
+    if (!ejemploDn) return;
+    const de = useFixtureStore.getState().fixturesBySede[ejemploDn] ?? [];
+    if (!de.length) { avisarDn(`No se pudo leer el plano de ${ejemploDn}: ábrelo una vez y vuelve.`); return; }
+    const limpio = { status: "free" as const, supplierName: "", brandCategory: "", negotiatedValue: 0, startDate: "", endDate: "", observation: "" };
+    const base = Date.now();
+    const copia = storeToItems(de, CATALOGO_2D).map((i, n) => ({
+      ...i, ...limpio, id: `${i.type}-${base}-${n}`, sede,
+      faceB: i.faceB ? { ...i.faceB, ...limpio } : undefined,
+      nomenclatura: undefined, nombreAnterior: undefined,
+    }));
+    setItems(copia);
+    setEmpezarDn(true);
+    SEDES_ENCUADRADAS.delete(sede);
+    window.setTimeout(() => centrarEnTodo(), 150);
+    avisarDn(`Copiaste el plano de ${ejemploDn}: ${copia.length} muebles, sin sus contratos. Ajústalo a ${sede}.`, true);
+  }
+  /** «Para qué sirve»: cambiar una casilla deja la otra como se ve. */
+  function marcarDn(item: PlacedItem2D, que: "vende" | "lleva", v: boolean) {
+    const lleva = llevaPlanograma(item);
+    if (que === "vende") {
+      updateSelected({ rentable: v ? undefined : false, llevaPlanograma: lleva });
+      avisarDn(v ? `${item.code} se vende: aparece en Vender espacios.` : `${item.code} ya no se vende: sale de Vender espacios.`, true);
+    } else {
+      updateSelected({ llevaPlanograma: v });
+      avisarDn(v ? `${item.code} lleva planograma: aparece en Planogramas.` : `${item.code} ya no lleva planograma: sale de Planogramas.`, true);
+    }
+  }
+  dnTeclasRef.current = {
+    mover: moverDn,
+    atajos: () => setAtajosDn(true),
+    eliminar: () => setEliminandoDn([...selectedIds]),
+    duplicar: duplicarDn,
+  };
+  const fichaDn: FichaDelElegido | null = (() => {
+    if (!dn || !selectedItem) return null;
+    const f = muebleDelStore.get(selectedItem.id);
+    const def = CATALOG.find((c) => c.type === selectedItem.type);
+    const cm = (m: number) => Math.round(m * 100).toLocaleString("es-CO");
+    const medidas = f
+      ? `${cm(f.w)} × ${cm(f.d)} × ${cm(f.h)} cm${f.entrepanos ? `, ${f.entrepanos} entrepaños` : ""}`
+      : `${cm(selectedItem.w)} × ${cm(selectedItem.h)} cm`;
+    const modelo = f?.modelo ?? selectedItem.nace?.modelo ?? "";
+    return {
+      item: selectedItem,
+      tipo: nombreDelTipo(selectedItem.type, def?.label ?? selectedItem.label, nombrePropio(selectedItem.type, catalogLabels) ?? null),
+      medidas,
+      caras: f ? carasDe(f) : 1,
+      donde: describirUbicacion(storeFixtures, selectedItem.code) ?? "Sin una referencia cerca",
+      aMedida: typeof modelo === "string" && modelo.startsWith("cli:"),
+      nuncaSeVende: NUNCA_ALQUILABLE.has(selectedItem.type) ? textoDeLoQueNuncaSeAlquila(selectedItem.type) : null,
+      sinCara: f ? !tieneSuperficie(f.type) : true,
+    };
+  })();
+
+  /** El lienzo: el mismo SVG para el 2D de siempre y para Diseñar el plano
+   *  con el diseño nuevo (sólo cambian el color y el borde de cada mueble). */
+  const svgDelPlano = (
+      <svg
+        ref={svgRef}
+        width="100%"
+        height="100%"
+        className="absolute inset-0"
+        style={{
+          cursor:
+            panState      ? "grabbing" :
+            spaceDown     ? "grab" :
+            activeTool === "place" ? "crosshair" :
+            activeTool === "draw"  ? "crosshair" :
+            "default",
+        }}
+        onMouseDown={handleSvgMouseDown}
+        onMouseMove={handleSvgMouseMove}
+        onMouseUp={handleSvgMouseUp}
+        onMouseLeave={handleSvgMouseUp}
+        onWheel={handleSvgWheel}
+        onDragOver={(e) => { if (arrastreRef.current) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }}
+        onDrop={(e) => {
+          // Soltar un tipo o un modelo arrastrado desde la tira o el
+          // catálogo: se coloca donde se soltó, igual que con el clic.
+          const a = arrastreRef.current;
+          arrastreRef.current = null;
+          if (!a || !editMode) return;
+          e.preventDefault();
+          const pt = svgPoint(e);
+          placeItem(a.type, pt.x, pt.y, undefined, undefined, a.modelo);
+          setPendingModelo(null);
+        }}
+      >
+        <defs>
+          {/* El sistema de diseño (etapa 2): la trama de lo vendido. */}
+          {CON_FORMA && (
+            <pattern id="dn-trama-2d" width={8 / zoom} height={8 / zoom} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width={3 / zoom} height={8 / zoom} fill="var(--ocupado)" fillOpacity={0.55} />
+            </pattern>
+          )}
+          {/* Sub-grid (0.25m) — warm tones */}
+          <pattern
+            id="subgrid"
+            width={subCell}
+            height={subCell}
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d={`M ${subCell} 0 L 0 0 0 ${subCell}`}
+              fill="none"
+              stroke="rgba(28,27,22,0.04)"
+              strokeWidth="0.5"
+            />
+          </pattern>
+          {/* Main grid (1m) */}
+          <pattern
+            id="grid"
+            width={gridCell}
+            height={gridCell}
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width={gridCell} height={gridCell} fill="url(#subgrid)" />
+            <path
+              d={`M ${gridCell} 0 L 0 0 0 ${gridCell}`}
+              fill="none"
+              stroke="rgba(28,27,22,0.09)"
+              strokeWidth="1"
+            />
+          </pattern>
+        </defs>
+
+        {/* Grid background */}
+        <rect
+          width="100%"
+          height="100%"
+          fill="url(#grid)"
+          transform={`translate(${panOffset.x % gridCell}, ${panOffset.y % gridCell})`}
+        />
+
+        {/* Content group */}
+        <g transform={`translate(${panOffset.x},${panOffset.y}) scale(${zoom})`}>
+
+          {/* Items */}
+          {items.map((item) => {
+            const px = item.x * PX_PER_M;
+            const py = item.y * PX_PER_M;
+            const pw = item.w * PX_PER_M;
+            const ph = item.h * PX_PER_M;
+            const isSelected = selectedIds.has(item.id);
+            const isCollidingDrag = isColliding && dragState?.id === item.id;
+            const isFilterMatch = matchedIds === null || matchedIds.has(item.id);
+            const isDimmed = filterActive && !isFilterMatch;
+            // Qué se dibuja sobre el mueble: el nombre adentro de la caja
+            // cuando entra, y si no, en la pastilla que flota arriba. Nunca
+            // los dos. El umbral —46 px de ancho, 12 de alto en pantalla—
+            // es de acá porque es lo único que sabe cuánto mide el mueble
+            // con el zoom que hay; la REGLA vive en `nomenclatura.ts`, con
+            // sus pruebas.
+            // Cuánto mide el código en pantalla y si entra derecho o a lo
+            // largo de la caja (`rotuloQueEntra`, con sus pruebas).
+            const entra = rotuloQueEntra(nombreDeMueble(item), pw * zoom, ph * zoom);
+            const rotulos = rotulosDelPlano(item, entra !== null, chocados);
+            // Diseñar el plano (diseño nuevo): sin colores de venta; el
+            // borde dice para qué sirve (entero, punteado o suave).
+            const borde = dn ? bordeDelUso(usoDelMueble(item), zoom) : null;
+
+            return (
+              <g
+                key={item.id}
+                opacity={isDimmed ? 0.15 : 1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.shiftKey) {
+                    setSelectedIds((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(item.id)) next.delete(item.id);
+                      else next.add(item.id);
+                      return next;
+                    });
+                  } else {
+                    // Double gondola: detect which half was clicked so the
+                    // panel opens with that face pre-selected.
+                    if (item.type === "gondola_doble") {
+                      const pt = svgPoint(e);
+                      const steps = rotationSteps(item.rotY);
+                      const relX = pt.x - item.x;
+                      const relY = pt.y - item.y;
+                      let face: "A" | "B";
+                      switch (steps) {
+                        case 0:  face = relY >= item.h / 2 ? "A" : "B"; break; // stripe south
+                        case 1:  face = relX <  item.w / 2 ? "A" : "B"; break; // stripe west
+                        case 2:  face = relY <  item.h / 2 ? "A" : "B"; break; // stripe north
+                        default: face = relX >= item.w / 2 ? "A" : "B"; break; // stripe east
+                      }
+                      setPanelFace(face);
+                    } else {
+                      setPanelFace("A");
+                    }
+                    setSelectedIds(new Set([item.id]));
+                  }
+                }}
+                onMouseDown={(e) => handleItemMouseDown(e, item.id)}
+                onDoubleClick={(e) => editMode && handleItemDblClick(e, item.id)}
+                style={{ cursor: editMode ? "move" : "pointer" }}
+              >
+                {/* Double gondola: two halves colored per face.
+                    Face A = half on the front-stripe side (rotY convention below);
+                    Face B = opposite half, colored by faceB.status. */}
+                {!dn && item.type === "gondola_doble" && isRentable(item) && !isCollidingDrag && (() => {
+                  const steps = rotationSteps(item.rotY);
+                  const aFill = STATUS_FILL[pintadoDe(item.id, "A", item.status)];
+                  const bFill = STATUS_FILL[pintadoDe(item.id, "B", item.faceB?.status ?? "free")];
+                  const aEst = pintadoDe(item.id, "A", item.status);
+                  const bEst = pintadoDe(item.id, "B", item.faceB?.status ?? "free");
+                  const noPtr = { style: { pointerEvents: "none" as const } };
+                  const dividerStroke = "rgba(28,27,22,0.30)";
+                  if (steps === 0 || steps === 2) {
+                    // Divider parallel to X — split top/bottom (stripe south → A = bottom)
+                    const topFill = steps === 2 ? aFill : bFill;
+                    const botFill = steps === 2 ? bFill : aFill;
+                    return (
+                      <>
+                        <rect x={px} y={py} width={pw} height={ph / 2} fill={topFill} rx={3 / zoom} {...noPtr} />
+                        <rect x={px} y={py + ph / 2} width={pw} height={ph / 2} fill={botFill} rx={3 / zoom} {...noPtr} />
+                        {formaDelEstado2D(steps === 2 ? aEst : bEst, px, py, pw, ph / 2, zoom)}
+                        {formaDelEstado2D(steps === 2 ? bEst : aEst, px, py + ph / 2, pw, ph / 2, zoom)}
+                        <line x1={px} y1={py + ph / 2} x2={px + pw} y2={py + ph / 2} stroke={dividerStroke} strokeWidth={1 / zoom} {...noPtr} />
+                      </>
+                    );
+                  }
+                  // Divider parallel to Y — split left/right (stripe west → A = left)
+                  const leftFill  = steps === 1 ? aFill : bFill;
+                  const rightFill = steps === 1 ? bFill : aFill;
+                  return (
+                    <>
+                      <rect x={px} y={py} width={pw / 2} height={ph} fill={leftFill} rx={3 / zoom} {...noPtr} />
+                      <rect x={px + pw / 2} y={py} width={pw / 2} height={ph} fill={rightFill} rx={3 / zoom} {...noPtr} />
+                      {formaDelEstado2D(steps === 1 ? aEst : bEst, px, py, pw / 2, ph, zoom)}
+                      {formaDelEstado2D(steps === 1 ? bEst : aEst, px + pw / 2, py, pw / 2, ph, zoom)}
+                      <line x1={px + pw / 2} y1={py} x2={px + pw / 2} y2={py + ph} stroke={dividerStroke} strokeWidth={1 / zoom} {...noPtr} />
+                    </>
+                  );
+                })()}
+                <rect
+                  // Para los recorridos: el código y el estado con que se
+                  // pinta la cara A (`pintadoDe`).
+                  data-codigo={item.code}
+                  data-estado-a={isRentable(item) ? pintadoDe(item.id, "A", item.status) : undefined}
+                  x={px}
+                  y={py}
+                  width={pw}
+                  height={ph}
+                  data-uso={borde ? usoDelMueble(item) : undefined}
+                  fill={
+                    isCollidingDrag
+                      ? "rgba(185,28,28,0.18)"
+                      : borde
+                      ? "var(--dn-superficie-2, #f1f3f5)"
+                      : !isRentable(item)
+                      ? NON_RENTABLE_FILL
+                      : item.type === "gondola_doble"
+                      ? "transparent" // halves painted above; keep pointer target
+                      : STATUS_FILL[pintadoDe(item.id, "A", item.status)]
+                  }
+                  stroke={
+                    isCollidingDrag
+                      ? "var(--danger)"
+                      : isSelected
+                      ? (borde ? "var(--dn-accion, #111827)" : "var(--accent)")
+                      : borde
+                      ? borde.stroke
+                      : !isRentable(item)
+                      ? NON_RENTABLE_STROKE
+                      : STATUS_COLORS[pintadoDe(item.id, "A", item.status)]
+                  }
+                  strokeWidth={borde && !isSelected && !isCollidingDrag ? borde.ancho : (isSelected || isCollidingDrag ? (borde ? 3 : 2.5) : 1.5) / zoom}
+                  strokeDasharray={
+                    isCollidingDrag
+                      ? `${4 / zoom},${2 / zoom}`
+                      : borde
+                      ? (isSelected ? undefined : borde.dash)
+                      : !isRentable(item)
+                      // Dashed outline reads as "not part of the sellable
+                      // inventory" even in greyscale printouts.
+                      ? `${5 / zoom},${3 / zoom}`
+                      : undefined
+                  }
+                  rx={4 / zoom}
+                />
+                {!dn && isRentable(item) && item.type !== "gondola_doble" && !isCollidingDrag
+                  && formaDelEstado2D(pintadoDe(item.id, "A", item.status), px, py, pw, ph, zoom)}
+
+                {/* Vender por partes: las juntas entre puertas o tramos, a lo
+                    ancho del mueble, y un punto en el frente de cada parte
+                    vendida (contrato vivo o firmado, del mapa crudo). Sin
+                    nombres: el plano lo mira quien lo arma. */}
+                {(() => {
+                  const f = muebleDelStore.get(item.id);
+                  if (dn || !f || !isRentable(item)) return null;
+                  const juntas = juntasDePartes(f);
+                  const div = divisionDe(f);
+                  if (!div) return null;
+                  // Del mueble (x a lo largo, z de fondo, centrado) al
+                  // plano: el giro de three.js sobre Y, en pasos de 90°.
+                  const th = rotationSteps(item.rotY) * Math.PI / 2;
+                  const cx = px + pw / 2;
+                  const cy = py + ph / 2;
+                  const largo = f.w * PX_PER_M;
+                  const fondo = f.d * PX_PER_M;
+                  const aPlano = (x: number, z: number) => ({
+                    x: cx + x * Math.cos(th) + z * Math.sin(th),
+                    y: cy - x * Math.sin(th) + z * Math.cos(th),
+                  });
+                  const noPtr = { style: { pointerEvents: "none" as const } };
+                  // El punto de cada puerta o tramo vendido, con la cuenta de
+                  // la cara (`puntosDePartesVendidas`, probada): el TR1 de la
+                  // B cae a la izquierda de quien mira la B.
+                  const vendidas = puntosDePartesVendidas(f, estadoCrudo, sede);
+                  return (
+                    <g data-partes-en-planta={item.id}>
+                      {juntas.map((t) => {
+                        const x = -largo / 2 + t * largo;
+                        const a = aPlano(x, -fondo / 2);
+                        const b = aPlano(x, fondo / 2);
+                        return <line key={`j${t}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                          stroke="rgba(28,27,22,0.45)" strokeWidth={1 / zoom} strokeDasharray={`${3 / zoom},${2 / zoom}`} {...noPtr} />;
+                      })}
+                      {vendidas.map(({ cara, parte, a, lado }) => {
+                        const p = aPlano(a * largo, lado * fondo * 0.3);
+                        return <circle key={`v${cara}${parte.n}`} cx={p.x} cy={p.y} r={Math.max(2, 3.2 / zoom)}
+                          fill={STATUS_COLORS.occupied} {...noPtr}><title>{sufijoDeParte(parte)} vendid{concordancia(parte.clase).o}</title></circle>;
+                      })}
+                    </g>
+                  );
+                })()}
+
+                {/* Vender por partes, las piezas de lo que no se vende
+                    entero: las bahías de impulso de la caja (las juntas
+                    entre nicho y nicho del lado del cliente, con la misma
+                    cuenta que el 3D) y el forro de la columna (un anillo).
+                    Un punto o el anillo en rojo si está vendida. */}
+                {(() => {
+                  const f = muebleDelStore.get(item.id);
+                  if (dn || !f) return null;
+                  const piezas = piezasDe(f);
+                  if (piezas.length === 0) return null;
+                  const th = rotationSteps(item.rotY) * Math.PI / 2;
+                  const cx = px + pw / 2;
+                  const cy = py + ph / 2;
+                  const aPlano = (x: number, z: number) => ({
+                    x: cx + (x * Math.cos(th) + z * Math.sin(th)) * PX_PER_M,
+                    y: cy + (-x * Math.sin(th) + z * Math.cos(th)) * PX_PER_M,
+                  });
+                  const noPtr = { style: { pointerEvents: "none" as const } };
+                  const completo = fullSpaceCode(f.sede || sede, f.code);
+                  const vendida = (p: (typeof piezas)[number]) =>
+                    estadoCrudo[codigoDeParte(completo, "A", p)]?.status === "occupied";
+                  const bahias = piezas.filter((p) => p.clase === "bahias");
+                  const forro = piezas.find((p) => p.clase === "forro");
+                  const c = bahias.length ? mesaDeImpulso(f.w, cotasDeCheckout(f.w, f.d, f.h)) : null;
+                  const zCliente = -f.d / 2 + 0.06;
+                  return (
+                    <g data-piezas-en-planta={item.id}>
+                      {c && montantesDeImpulso(c, bahias.length).map((x) => {
+                        const a = aPlano(x, -f.d / 2);
+                        const b = aPlano(x, -f.d / 2 + 0.2);
+                        return <line key={`m${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                          stroke="rgba(28,27,22,0.55)" strokeWidth={1 / zoom} {...noPtr} />;
+                      })}
+                      {c && bahias.filter(vendida).map((p) => {
+                        const nicho = nichosDeImpulso(c, bahias.length)[vanoDeParte("A", p.n ?? 1, bahias.length)];
+                        const q = aPlano(nicho.x, zCliente);
+                        return <circle key={`b${p.n}`} cx={q.x} cy={q.y} r={Math.max(2, 3.2 / zoom)}
+                          fill={STATUS_COLORS.occupied} {...noPtr}><title>{sufijoDeParte(p)} vendida</title></circle>;
+                      })}
+                      {forro && (
+                        <rect x={px - 2 / zoom} y={py - 2 / zoom} width={pw + 4 / zoom} height={ph + 4 / zoom}
+                          fill="none" rx={3 / zoom} strokeWidth={1.6 / zoom}
+                          stroke={vendida(forro) ? STATUS_COLORS.occupied : "rgba(28,27,22,0.55)"} {...noPtr}>
+                          <title>{vendida(forro) ? "Forro vendido" : "Forro: se vende"}</title>
+                        </rect>
+                      )}
+                    </g>
+                  );
+                })()}
+
+                {/* Search/filter match highlight — accent outline + soft outer glow */}
+                {filterActive && isFilterMatch && (
+                  <>
+                    <rect
+                      x={px} y={py} width={pw} height={ph}
+                      fill="none" stroke="var(--accent)"
+                      strokeWidth={6 / zoom} opacity={0.22}
+                      rx={4 / zoom}
+                      style={{ pointerEvents: "none" }}
+                    />
+                    <rect
+                      x={px} y={py} width={pw} height={ph}
+                      fill="none" stroke="var(--accent)"
+                      strokeWidth={2.5 / zoom}
+                      rx={4 / zoom}
+                      style={{ pointerEvents: "none" }}
+                    />
+                  </>
+                )}
+
+                {/* Front-face indicator — colored stripe on the accessible/product face.
+                    Convention: rotY=0 → south (bottom); rotates clockwise each 90°.
+                    Hidden for types where orientation has no customer-facing meaning. */}
+                {item.type !== "metro" && item.type !== "columna" && (() => {
+                  const steps = rotationSteps(item.rotY);
+                  const sw = Math.max(2.5, 4 / zoom);
+                  const inset = sw / 2;
+                  const stroke = "rgba(99,102,241,0.85)";
+                  const lp = { stroke, strokeWidth: sw, strokeLinecap: "round" as const, style: { pointerEvents: "none" as const } };
+                  switch (steps) {
+                    case 0: return <line x1={px + inset} y1={py + ph - inset} x2={px + pw - inset} y2={py + ph - inset} {...lp} />;
+                    case 1: return <line x1={px + inset} y1={py + inset} x2={px + inset} y2={py + ph - inset} {...lp} />;
+                    case 2: return <line x1={px + inset} y1={py + inset} x2={px + pw - inset} y2={py + inset} {...lp} />;
+                    case 3: return <line x1={px + pw - inset} y1={py + inset} x2={px + pw - inset} y2={py + ph - inset} {...lp} />;
+                    default: return null;
+                  }
+                })()}
+
+                {/* Nomenclatura pill — floats above the rect at constant screen
+                    size, with a small leader line down to the top edge.
+                    Filter matches always show their pill, Etiquetas toggle aside. */}
+                {(showLabels || (filterActive && isFilterMatch) || rotulos.choque) &&
+                 (rotulos.pastilla || rotulos.choque) && (() => {
+                  // La pastilla existe para los muebles CHICOS, donde el
+                  // nombre no entra adentro y se dibuja un emoji. Cuando
+                  // entra, va adentro y la pastilla no se dibuja: si no, el
+                  // mismo mueble queda diciendo su nombre dos veces.
+                  // Quién decide qué va dónde: `rotulosDelPlano`.
+                  //
+                  // La pastilla tiene un segundo trabajo, y es el que cierra
+                  // el hallazgo grave de la fase 12: cuando el nombre lo
+                  // lleva OTRO mueble de la sede, sale en los dos y sale
+                  // marcada —«IMP-08 ×2», en rojo—. Si el nombre ya entra
+                  // adentro de la caja no se repite acá: sube sólo la marca,
+                  // que no es un nombre sino la cuenta. Y no se apaga con
+                  // «Etiquetas»: una etiqueta se puede ocultar, un aviso de
+                  // que dos espacios se leen igual, no.
+                  const choque = rotulos.choque;
+                  const text = [rotulos.pastilla, choque?.marca].filter(Boolean).join(" ");
+                  const fs = 11 / zoom;
+                  const padX = 7 / zoom;
+                  const bh = 16 / zoom;
+                  const bw = text.length * fs * 0.62 + padX * 2;
+                  const leader = 6 / zoom;
+                  const cxPx = px + pw / 2;
+                  const by = py - leader - bh;
+                  const linea = choque ? "var(--danger)" : "var(--line-strong)";
+                  return (
+                    <g style={{ pointerEvents: "none" }}>
+                      {choque && <title>{choque.texto}</title>}
+                      <line
+                        x1={cxPx} y1={py} x2={cxPx} y2={py - leader}
+                        stroke={linea} strokeWidth={1 / zoom}
+                      />
+                      <rect
+                        x={cxPx - bw / 2} y={by} width={bw} height={bh}
+                        rx={bh / 2}
+                        fill={choque ? "var(--danger-50)" : "var(--surface)"}
+                        stroke={linea} strokeWidth={(choque ? 1.5 : 1) / zoom}
+                      />
+                      <text
+                        x={cxPx} y={by + bh / 2}
+                        textAnchor="middle" dominantBaseline="central"
+                        fontSize={fs} fontWeight={choque ? 700 : 600}
+                        fill={choque ? "var(--danger)" : "var(--ink-1)"}
+                        style={{ userSelect: "none" }}
+                      >
+                        {text}
+                      </text>
+                    </g>
+                  );
+                })()}
+
+                {/* CHANGE 3: Dimension label during resize */}
+                {resizeState?.id === item.id && (
+                  <text
+                    x={px + pw / 2}
+                    y={py - 6 / zoom}
+                    textAnchor="middle"
+                    fontSize={10 / zoom}
+                    fill="var(--ink-1)"
+                    fontWeight="600"
+                    style={{ pointerEvents: "none", userSelect: "none" }}
+                  >
+                    {item.w.toFixed(2)}m × {item.h.toFixed(2)}m
+                  </text>
+                )}
+
+                {/* Labels — progressive disclosure based on on-screen size.
+                    pw/ph are SVG coords; multiply by zoom for screen pixels.
+                    Ícono del tipo (el de la biblioteca, `iconos.ts`; antes un
+                    emoji): sólo cuando el código no entra.
+                    Code: show only when fixture is at least 46 px wide on screen.
+                    El nombre de un mueble que tiene gemelo en la sede se lee
+                    en rojo, igual que la marca «×2» de su pastilla: la caja
+                    de al lado dice exactamente lo mismo. */}
+                {(() => {
+                  const screenW = pw * zoom;
+                  const screenH = ph * zoom;
+                  // «Ocultar los códigos» también apaga los de adentro (la
+                  // misma regla que la pastilla de arriba): un filtro que
+                  // lo encuentra, un nombre repetido o el que se está
+                  // renombrando se siguen viendo. El ícono queda para el
+                  // mueble donde el código no entra.
+                  const codigoALaVista = showLabels || (filterActive && isFilterMatch) || !!rotulos.choque || editingCodeId === item.id;
+                  const showCode = rotulos.adentro !== null && codigoALaVista;
+                  const showIcono = rotulos.adentro === null && screenW > 22 && screenH > 16;
+                  const lado = Math.min(12 / zoom, pw * 0.6, ph * 0.7);
+                  const IconoDelMueble = iconoDelTipo(item.type);
+                  // La letra contra-escala con el zoom: ~11 px en pantalla,
+                  // achicada al 45 % del ancho y al 70 % del alto del mueble,
+                  // pero nunca por debajo de 9 px (etapa 6): el umbral de
+                  // arriba (46 × 13 px en pantalla) ya dice que entra.
+                  const fs = (entra?.fs ?? 9) / zoom;
+                  const giro = entra?.girado ? `rotate(-90 ${px + pw / 2} ${py + ph / 2})` : undefined;
+                  return (
+                    <>
+                      {showIcono && (
+                        <IconoDelMueble
+                          x={px + pw / 2 - lado / 2}
+                          y={py + ph / 2 - lado / 2}
+                          width={lado}
+                          height={lado}
+                          strokeWidth={1.75}
+                          color="var(--ink-2)"
+                          aria-hidden
+                          style={{ pointerEvents: "none" }}
+                        />
+                      )}
+                      {showCode && (
+                        editingCodeId === item.id ? (
+                          <foreignObject
+                            x={px + pw / 2 - 30}
+                            y={py + ph / 2 - 10}
+                            width={60}
+                            height={20}
+                          >
+                            <input
+                              className={`w-full h-full text-center text-xs rounded-sm outline-none px-1 border ${
+                                avisoDeNombre
+                                  ? "border-danger bg-danger-50 text-danger"
+                                  : "border-accent bg-surface"
+                              }`}
+                              title={avisoDeNombre?.texto ?? undefined}
+                              value={editingCodeVal}
+                              onChange={(e) => { setEditingCodeVal(e.target.value); setAvisoDeNombre(null); }}
+                              onBlur={commitCodeEdit}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") commitCodeEdit();
+                                if (e.key === "Escape") { setEditingCodeId(null); setAvisoDeNombre(null); }
+                              }}
+                              autoFocus
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                          </foreignObject>
+                        ) : (
+                          <text
+                            x={px + pw / 2}
+                            y={py + ph / 2}
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fontSize={fs}
+                            transform={giro}
+                            fill={rotulos.choque ? "var(--danger)" : "var(--ink-1)"}
+                            fontWeight="600"
+                            style={{ userSelect: "none", pointerEvents: "none" }}
+                          >
+                            {rotulos.adentro}
+                          </text>
+                        )
+                      )}
+                    </>
+                  );
+                })()}
+
+                {/* CHANGE 4: Unauthorized placement badge */}
+                {!dn && item.status === "occupied" && (
+                  !item.supplierName ||
+                  !item.endDate ||
+                  new Date(item.endDate) < new Date()
+                ) && (
+                  <TriangleAlert
+                    x={px + pw - 14 / zoom}
+                    y={py + 2 / zoom}
+                    width={12 / zoom}
+                    height={12 / zoom}
+                    strokeWidth={2}
+                    color="var(--ocupado)"
+                    aria-hidden
+                    style={{ pointerEvents: "none" }}
+                  />
+                )}
+
+                {/* Resize handle */}
+                {editMode && isSelected && (
+                  <rect
+                    x={px + pw - 6 / zoom}
+                    y={py + ph - 6 / zoom}
+                    width={10 / zoom}
+                    height={10 / zoom}
+                    fill="var(--accent)"
+                    rx={2 / zoom}
+                    style={{ cursor: "se-resize" }}
+                    onMouseDown={(e) => { e.stopPropagation(); handleResizeStart(e, item.id); }}
+                  />
+                )}
+              </g>
+            );
+          })}
+
+          {/* Smart alignment guides — only while dragging/resizing */}
+          {alignmentGuides.length > 0 && (
+            <g style={{ pointerEvents: "none" }} opacity={0.9}>
+              {alignmentGuides.map((g, idx) => {
+                const stroke = "var(--signal-ink)";  // la guía de alineación: el mismo trazo
+                                    // de señal que la selección del plano
+                const sw = 1.25 / zoom;
+                const dash = `${5 / zoom},${3 / zoom}`;
+                const tick = 4 / zoom;              // perpendicular end-tick size
+                const r = 3 / zoom;                 // ⊕ center-marker radius
+                if (g.axis === "v") {
+                  const gx = g.pos * PX_PER_M;
+                  const gy1 = g.start * PX_PER_M;
+                  const gy2 = g.end * PX_PER_M;
+                  return (
+                    <g key={`guide-v-${idx}`}>
+                      <line x1={gx} y1={gy1} x2={gx} y2={gy2} stroke={stroke} strokeWidth={sw} strokeDasharray={dash} />
+                      <line x1={gx - tick / 2} y1={gy1} x2={gx + tick / 2} y2={gy1} stroke={stroke} strokeWidth={sw} />
+                      <line x1={gx - tick / 2} y1={gy2} x2={gx + tick / 2} y2={gy2} stroke={stroke} strokeWidth={sw} />
+                      {g.isCenter && g.centers.map((c, ci) => (
+                        <g key={ci}>
+                          <circle cx={c.x * PX_PER_M} cy={c.y * PX_PER_M} r={r} fill="none" stroke={stroke} strokeWidth={sw} />
+                          <line x1={c.x * PX_PER_M - r} y1={c.y * PX_PER_M} x2={c.x * PX_PER_M + r} y2={c.y * PX_PER_M} stroke={stroke} strokeWidth={sw} />
+                        </g>
+                      ))}
+                    </g>
+                  );
+                }
+                const gy = g.pos * PX_PER_M;
+                const gx1 = g.start * PX_PER_M;
+                const gx2 = g.end * PX_PER_M;
+                return (
+                  <g key={`guide-h-${idx}`}>
+                    <line x1={gx1} y1={gy} x2={gx2} y2={gy} stroke={stroke} strokeWidth={sw} strokeDasharray={dash} />
+                    <line x1={gx1} y1={gy - tick / 2} x2={gx1} y2={gy + tick / 2} stroke={stroke} strokeWidth={sw} />
+                    <line x1={gx2} y1={gy - tick / 2} x2={gx2} y2={gy + tick / 2} stroke={stroke} strokeWidth={sw} />
+                    {g.isCenter && g.centers.map((c, ci) => (
+                      <g key={ci}>
+                        <circle cx={c.x * PX_PER_M} cy={c.y * PX_PER_M} r={r} fill="none" stroke={stroke} strokeWidth={sw} />
+                        <line x1={c.x * PX_PER_M} y1={c.y * PX_PER_M - r} x2={c.x * PX_PER_M} y2={c.y * PX_PER_M + r} stroke={stroke} strokeWidth={sw} />
+                      </g>
+                    ))}
+                  </g>
+                );
+              })}
+            </g>
+          )}
+
+          {/* Drawing preview rect */}
+          {drawing && (() => {
+            const rx = Math.min(drawing.x0, drawing.x1) * PX_PER_M;
+            const ry = Math.min(drawing.y0, drawing.y1) * PX_PER_M;
+            const rw = Math.abs(drawing.x1 - drawing.x0) * PX_PER_M;
+            const rh = Math.abs(drawing.y1 - drawing.y0) * PX_PER_M;
+            return (
+              <rect
+                x={rx} y={ry} width={rw} height={rh}
+                fill="var(--accent-100)"
+                stroke="var(--accent)"
+                strokeWidth={1.5 / zoom}
+                strokeDasharray={`${4 / zoom},${3 / zoom}`}
+                rx={3 / zoom}
+                style={{ pointerEvents: "none" }}
+              />
+            );
+          })()}
+
+          {/* Rubber-band selection rect */}
+          {selectionRect && (() => {
+            const rx = Math.min(selectionRect.x0, selectionRect.x1) * PX_PER_M;
+            const ry = Math.min(selectionRect.y0, selectionRect.y1) * PX_PER_M;
+            const rw = Math.abs(selectionRect.x1 - selectionRect.x0) * PX_PER_M;
+            const rh = Math.abs(selectionRect.y1 - selectionRect.y0) * PX_PER_M;
+            if (rw < 2 && rh < 2) return null;
+            return (
+              <rect
+                x={rx} y={ry} width={rw} height={rh}
+                fill="rgba(124,58,237,0.08)"
+                stroke="var(--accent)"
+                strokeWidth={1 / zoom}
+                strokeDasharray={`${3 / zoom},${2 / zoom}`}
+                style={{ pointerEvents: "none" }}
+              />
+            );
+          })()}
+
+          {/* Ghost cursor */}
+          {activeTool === "place" && ghostDef && ghostPos && (
+            <rect
+              x={(ghostPos.x - ghostDef.w / 2) * PX_PER_M}
+              y={(ghostPos.y - ghostDef.h / 2) * PX_PER_M}
+              width={ghostDef.w * PX_PER_M}
+              height={ghostDef.h * PX_PER_M}
+              fill="var(--accent-100)"
+              stroke="var(--accent)"
+              strokeWidth={1.5 / zoom}
+              strokeDasharray={`${4 / zoom},${3 / zoom}`}
+              rx={4 / zoom}
+              style={{ pointerEvents: "none" }}
+            />
+          )}
+
+        </g>
+      </svg>
+  );
+
+  if (dn) {
+    const vacioDn = items.length === 0 && !empezarDn;
+    const nombreDe = (t: FixType2D) => {
+      const def = CATALOG.find((c) => c.type === t);
+      return nombreDelTipo(t, def?.label ?? t, nombrePropio(t, catalogLabels) ?? null);
+    };
+    const comunes = COMUNES_DEL_DISENO.filter((t) => CATALOG.some((c) => c.type === t)).map((t) => ({ type: t, nombre: nombreDe(t) }));
+    const demas = CATALOG.filter((c) => !COMUNES_DEL_DISENO.includes(c.type)).map((c) => ({ type: c.type, nombre: nombreDe(c.type) }));
+    const aMedida = misMuebles.map(({ tipo, modelo: m }) => ({ id: m.id, nombre: m.nombre, tipo }));
+    const elegidoParaPoner = activeTool === "place" && pendingType ? { type: pendingType, aMedida: pendingModelo?.id ?? null } : null;
+    const nombreParaPoner = pendingModelo?.nombre ?? (pendingType ? nombreDe(pendingType).toLowerCase() : "");
+    const usoDe = (ids: string[]) => {
+      const sel = items.filter((i) => ids.includes(i.id));
+      const v = sel.some((i) => isRentable(i)), p = sel.some((i) => llevaPlanograma(i));
+      return v && p ? " y de Vender espacios y Planogramas" : v ? " y de Vender espacios" : p ? " y de Planogramas" : "";
+    };
+    return (
+      <div ref={raizRef} className="plano2d dp" data-disenar-el-plano data-encuadrada={encuadrada === sede || undefined}>
+        <div className="pv">
+          <CabeceraDelDiseno sede={sede} vacio={vacioDn} guardando={guardandoDn}
+            onDeshacer={() => { undo(); }} onGuardar={() => { void guardarDn(); }}
+            onRevisar={() => { setRevisionAbierta(true); setSelectedIds(new Set()); }}
+            onOrdenar={() => navigate("/renumerar")}
+            onMedida={() => navigate("/plano/muebles")}
+            onAtajos={() => setAtajosDn(true)} />
+          <GuiaDelDiseno sede={sede} vacia={items.length === 0} />
+          {vacioDn ? (
+            <PlanoVacio sede={sede} ejemplo={ejemploDn && ejemploDn !== sede ? ejemploDn : null}
+              onEmpezar={() => setEmpezarDn(true)} onCopiar={copiarEjemploDn} />
+          ) : (
+            <div className="dp-tres">
+              <CatalogoDelDiseno comunes={comunes} demas={demas} aMedida={aMedida} elegido={elegidoParaPoner}
+                onPoner={(t) => {
+                  const ya = activeTool === "place" && pendingType === t && !pendingModelo;
+                  setActiveTool(ya ? "select" : "place"); setPendingType(ya ? null : t); setPendingModelo(null);
+                }}
+                onPonerAMedida={(m) => {
+                  const mio = misMuebles.find((x) => x.modelo.id === m.id);
+                  if (!mio) return;
+                  const ya = activeTool === "place" && pendingModelo?.id === m.id;
+                  setActiveTool(ya ? "select" : "place"); setPendingType(ya ? null : mio.tipo); setPendingModelo(ya ? null : mio.modelo);
+                }}
+                onVerTodos={() => navigate("/plano/muebles")}
+                onCrear={() => navigate("/plano/muebles/nuevo")} />
+              <section className="pv-tarjeta dp-lienzo" aria-label="Plano de la sede">
+                <BarraDelLienzo conMueble={selectedIds.size > 0}
+                  onAlejar={() => setZoom((z) => Math.max(0.25, z / 1.2))} onEncajar={centrarEnTodo}
+                  onAcercar={() => setZoom((z) => Math.min(4, z * 1.2))}
+                  onRotar={rotarDn} onDuplicar={duplicarDn} />
+                {elegidoParaPoner && (
+                  <div className="dp-poner pv-chico" role="status" data-listo-para-poner>
+                    <Info {...ICONO} />
+                    <span className="crece">
+                      Toca el plano donde va {pendingModelo ? `«${nombreParaPoner}»` : `el ${nombreParaPoner}`}, o{" "}
+                      <button type="button" className="pv-enlace pv-chico" data-poner-centro
+                        onClick={() => { if (pendingType) ponerEnElCentro(pendingType, pendingModelo); }}>ponlo en el centro</button>.
+                    </span>
+                    <button type="button" className="pv-btn pv-btn-chico pv-btn-fantasma" aria-label="No poner nada"
+                      onClick={() => { setActiveTool("select"); setPendingType(null); setPendingModelo(null); }}><X {...ICONO} /></button>
+                  </div>
+                )}
+                <div className="dp-lienzo-caja p2-svg" data-lienzo-del-diseno>
+                  {svgDelPlano}
+                  {aviso && <div className="dp-toast" role="status">{aviso}</div>}
+                </div>
+                <PieDelLienzo onAtajos={() => setAtajosDn(true)} />
+                <div className="dp-lista">
+                  <button type="button" className="dp-plegado-sum" aria-expanded={listaDn} onClick={() => setListaDn((x) => !x)} data-lista-de-muebles>
+                    <ChevronRight {...ICONO} className="dp-giro" /> Elegir el mueble de una lista
+                  </button>
+                  {listaDn && (
+                    <ul>
+                      {items.map((i) => {
+                        const v = isRentable(i), p = llevaPlanograma(i);
+                        return (
+                          <li key={i.id}>
+                            <button type="button" aria-current={selectedIds.has(i.id) || undefined}
+                              onClick={() => { setPanelFace("A"); setSelectedIds(new Set([i.id])); }}>
+                              <span>{i.code} <span className="pv-c2">· {nombreDe(i.type)}</span></span>
+                              <span className="pv-chico pv-c2">{v && p ? "Se vende y lleva planograma" : v ? "Se vende" : p ? "Lleva planograma" : "Ni se vende ni lleva planograma"}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </section>
+              {revisionAbierta ? (
+                <RevisionPanel items={items} sede={sede} corridas={corridas.length} isAdmin={isAdmin}
+                  onIr={(ids) => { setRevisionAbierta(false); setSelectedIds(new Set(ids)); }}
+                  onRenumerar={() => navigate("/renumerar")} onClose={() => setRevisionAbierta(false)} />
+              ) : selectedIds.size > 1 ? (
+                <PanelDeVarios n={selectedIds.size} onRotar={rotarDn} onDuplicar={duplicarDn} onEliminar={() => setEliminandoDn([...selectedIds])} />
+              ) : fichaDn ? (
+                <PanelDelElegido f={fichaDn}
+                  onVende={(v) => marcarDn(fichaDn.item, "vende", v)} onLleva={(v) => marcarDn(fichaDn.item, "lleva", v)}
+                  onMover={moverDn} onEliminar={() => setEliminandoDn([fichaDn.item.id])} />
+              ) : (
+                <PanelSinElegir />
+              )}
+            </div>
+          )}
+        </div>
+        <AvisosDelDiseno avisos={avisosDn} onDeshacer={() => undo()} onQuitar={(id) => setAvisosDn((xs) => xs.filter((x) => x.id !== id))} />
+        {eliminandoDn && (
+          <EliminarElMueble nombres={items.filter((i) => eliminandoDn.includes(i.id)).map((i) => i.code)} donde={usoDe(eliminandoDn)}
+            conContrato={items.some((i) => eliminandoDn.includes(i.id) && (i.status === "occupied" || !!i.supplierName || !!i.faceB?.supplierName || i.faceB?.status === "occupied"))}
+            onCancelar={() => setEliminandoDn(null)} onEliminar={confirmarEliminarDn} />
+        )}
+        {atajosDn && <AtajosDelDiseno onCerrar={() => setAtajosDn(false)} />}
+      </div>
+    );
+  }
 
   return (
     <div ref={raizRef} className="plano2d flex flex-col h-full w-full overflow-hidden" data-pantalla-completa={pantallaCompleta || undefined}
@@ -2149,654 +3176,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
             zoom, el centrado, los códigos y la pantalla completa. */}
         <div className="p2-lienzo">
           <div className="p2-svg" style={{ background: "var(--surface-2)" }}>
-          <svg
-            ref={svgRef}
-            width="100%"
-            height="100%"
-            className="absolute inset-0"
-            style={{
-              cursor:
-                panState      ? "grabbing" :
-                spaceDown     ? "grab" :
-                activeTool === "place" ? "crosshair" :
-                activeTool === "draw"  ? "crosshair" :
-                "default",
-            }}
-            onMouseDown={handleSvgMouseDown}
-            onMouseMove={handleSvgMouseMove}
-            onMouseUp={handleSvgMouseUp}
-            onMouseLeave={handleSvgMouseUp}
-            onWheel={handleSvgWheel}
-            onDragOver={(e) => { if (arrastreRef.current) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }}
-            onDrop={(e) => {
-              // Soltar un tipo o un modelo arrastrado desde la tira o el
-              // catálogo: se coloca donde se soltó, igual que con el clic.
-              const a = arrastreRef.current;
-              arrastreRef.current = null;
-              if (!a || !editMode) return;
-              e.preventDefault();
-              const pt = svgPoint(e);
-              placeItem(a.type, pt.x, pt.y, undefined, undefined, a.modelo);
-              setPendingModelo(null);
-            }}
-          >
-            <defs>
-              {/* El sistema de diseño (etapa 2): la trama de lo vendido. */}
-              {CON_FORMA && (
-                <pattern id="dn-trama-2d" width={8 / zoom} height={8 / zoom} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <rect width={3 / zoom} height={8 / zoom} fill="var(--ocupado)" fillOpacity={0.55} />
-                </pattern>
-              )}
-              {/* Sub-grid (0.25m) — warm tones */}
-              <pattern
-                id="subgrid"
-                width={subCell}
-                height={subCell}
-                patternUnits="userSpaceOnUse"
-              >
-                <path
-                  d={`M ${subCell} 0 L 0 0 0 ${subCell}`}
-                  fill="none"
-                  stroke="rgba(28,27,22,0.04)"
-                  strokeWidth="0.5"
-                />
-              </pattern>
-              {/* Main grid (1m) */}
-              <pattern
-                id="grid"
-                width={gridCell}
-                height={gridCell}
-                patternUnits="userSpaceOnUse"
-              >
-                <rect width={gridCell} height={gridCell} fill="url(#subgrid)" />
-                <path
-                  d={`M ${gridCell} 0 L 0 0 0 ${gridCell}`}
-                  fill="none"
-                  stroke="rgba(28,27,22,0.09)"
-                  strokeWidth="1"
-                />
-              </pattern>
-            </defs>
-
-            {/* Grid background */}
-            <rect
-              width="100%"
-              height="100%"
-              fill="url(#grid)"
-              transform={`translate(${panOffset.x % gridCell}, ${panOffset.y % gridCell})`}
-            />
-
-            {/* Content group */}
-            <g transform={`translate(${panOffset.x},${panOffset.y}) scale(${zoom})`}>
-
-              {/* Items */}
-              {items.map((item) => {
-                const px = item.x * PX_PER_M;
-                const py = item.y * PX_PER_M;
-                const pw = item.w * PX_PER_M;
-                const ph = item.h * PX_PER_M;
-                const isSelected = selectedIds.has(item.id);
-                const isCollidingDrag = isColliding && dragState?.id === item.id;
-                const isFilterMatch = matchedIds === null || matchedIds.has(item.id);
-                const isDimmed = filterActive && !isFilterMatch;
-                // Qué se dibuja sobre el mueble: el nombre adentro de la caja
-                // cuando entra, y si no, en la pastilla que flota arriba. Nunca
-                // los dos. El umbral —46 px de ancho, 12 de alto en pantalla—
-                // es de acá porque es lo único que sabe cuánto mide el mueble
-                // con el zoom que hay; la REGLA vive en `nomenclatura.ts`, con
-                // sus pruebas.
-                // Cuánto mide el código en pantalla y si entra derecho o a lo
-                // largo de la caja (`rotuloQueEntra`, con sus pruebas).
-                const entra = rotuloQueEntra(nombreDeMueble(item), pw * zoom, ph * zoom);
-                const rotulos = rotulosDelPlano(item, entra !== null, chocados);
-
-                return (
-                  <g
-                    key={item.id}
-                    opacity={isDimmed ? 0.15 : 1}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (e.shiftKey) {
-                        setSelectedIds((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(item.id)) next.delete(item.id);
-                          else next.add(item.id);
-                          return next;
-                        });
-                      } else {
-                        // Double gondola: detect which half was clicked so the
-                        // panel opens with that face pre-selected.
-                        if (item.type === "gondola_doble") {
-                          const pt = svgPoint(e);
-                          const steps = rotationSteps(item.rotY);
-                          const relX = pt.x - item.x;
-                          const relY = pt.y - item.y;
-                          let face: "A" | "B";
-                          switch (steps) {
-                            case 0:  face = relY >= item.h / 2 ? "A" : "B"; break; // stripe south
-                            case 1:  face = relX <  item.w / 2 ? "A" : "B"; break; // stripe west
-                            case 2:  face = relY <  item.h / 2 ? "A" : "B"; break; // stripe north
-                            default: face = relX >= item.w / 2 ? "A" : "B"; break; // stripe east
-                          }
-                          setPanelFace(face);
-                        } else {
-                          setPanelFace("A");
-                        }
-                        setSelectedIds(new Set([item.id]));
-                      }
-                    }}
-                    onMouseDown={(e) => handleItemMouseDown(e, item.id)}
-                    onDoubleClick={(e) => editMode && handleItemDblClick(e, item.id)}
-                    style={{ cursor: editMode ? "move" : "pointer" }}
-                  >
-                    {/* Double gondola: two halves colored per face.
-                        Face A = half on the front-stripe side (rotY convention below);
-                        Face B = opposite half, colored by faceB.status. */}
-                    {item.type === "gondola_doble" && isRentable(item) && !isCollidingDrag && (() => {
-                      const steps = rotationSteps(item.rotY);
-                      const aFill = STATUS_FILL[pintadoDe(item.id, "A", item.status)];
-                      const bFill = STATUS_FILL[pintadoDe(item.id, "B", item.faceB?.status ?? "free")];
-                      const aEst = pintadoDe(item.id, "A", item.status);
-                      const bEst = pintadoDe(item.id, "B", item.faceB?.status ?? "free");
-                      const noPtr = { style: { pointerEvents: "none" as const } };
-                      const dividerStroke = "rgba(28,27,22,0.30)";
-                      if (steps === 0 || steps === 2) {
-                        // Divider parallel to X — split top/bottom (stripe south → A = bottom)
-                        const topFill = steps === 2 ? aFill : bFill;
-                        const botFill = steps === 2 ? bFill : aFill;
-                        return (
-                          <>
-                            <rect x={px} y={py} width={pw} height={ph / 2} fill={topFill} rx={3 / zoom} {...noPtr} />
-                            <rect x={px} y={py + ph / 2} width={pw} height={ph / 2} fill={botFill} rx={3 / zoom} {...noPtr} />
-                            {formaDelEstado2D(steps === 2 ? aEst : bEst, px, py, pw, ph / 2, zoom)}
-                            {formaDelEstado2D(steps === 2 ? bEst : aEst, px, py + ph / 2, pw, ph / 2, zoom)}
-                            <line x1={px} y1={py + ph / 2} x2={px + pw} y2={py + ph / 2} stroke={dividerStroke} strokeWidth={1 / zoom} {...noPtr} />
-                          </>
-                        );
-                      }
-                      // Divider parallel to Y — split left/right (stripe west → A = left)
-                      const leftFill  = steps === 1 ? aFill : bFill;
-                      const rightFill = steps === 1 ? bFill : aFill;
-                      return (
-                        <>
-                          <rect x={px} y={py} width={pw / 2} height={ph} fill={leftFill} rx={3 / zoom} {...noPtr} />
-                          <rect x={px + pw / 2} y={py} width={pw / 2} height={ph} fill={rightFill} rx={3 / zoom} {...noPtr} />
-                          {formaDelEstado2D(steps === 1 ? aEst : bEst, px, py, pw / 2, ph, zoom)}
-                          {formaDelEstado2D(steps === 1 ? bEst : aEst, px + pw / 2, py, pw / 2, ph, zoom)}
-                          <line x1={px + pw / 2} y1={py} x2={px + pw / 2} y2={py + ph} stroke={dividerStroke} strokeWidth={1 / zoom} {...noPtr} />
-                        </>
-                      );
-                    })()}
-                    <rect
-                      // Para los recorridos: el código y el estado con que se
-                      // pinta la cara A (`pintadoDe`).
-                      data-codigo={item.code}
-                      data-estado-a={isRentable(item) ? pintadoDe(item.id, "A", item.status) : undefined}
-                      x={px}
-                      y={py}
-                      width={pw}
-                      height={ph}
-                      fill={
-                        isCollidingDrag
-                          ? "rgba(185,28,28,0.18)"
-                          : !isRentable(item)
-                          ? NON_RENTABLE_FILL
-                          : item.type === "gondola_doble"
-                          ? "transparent" // halves painted above; keep pointer target
-                          : STATUS_FILL[pintadoDe(item.id, "A", item.status)]
-                      }
-                      stroke={
-                        isCollidingDrag
-                          ? "var(--danger)"
-                          : isSelected
-                          ? "var(--accent)"
-                          : !isRentable(item)
-                          ? NON_RENTABLE_STROKE
-                          : STATUS_COLORS[pintadoDe(item.id, "A", item.status)]
-                      }
-                      strokeWidth={(isSelected || isCollidingDrag ? 2.5 : 1.5) / zoom}
-                      strokeDasharray={
-                        isCollidingDrag
-                          ? `${4 / zoom},${2 / zoom}`
-                          : !isRentable(item)
-                          // Dashed outline reads as "not part of the sellable
-                          // inventory" even in greyscale printouts.
-                          ? `${5 / zoom},${3 / zoom}`
-                          : undefined
-                      }
-                      rx={4 / zoom}
-                    />
-                    {isRentable(item) && item.type !== "gondola_doble" && !isCollidingDrag
-                      && formaDelEstado2D(pintadoDe(item.id, "A", item.status), px, py, pw, ph, zoom)}
-
-                    {/* Vender por partes: las juntas entre puertas o tramos, a lo
-                        ancho del mueble, y un punto en el frente de cada parte
-                        vendida (contrato vivo o firmado, del mapa crudo). Sin
-                        nombres: el plano lo mira quien lo arma. */}
-                    {(() => {
-                      const f = muebleDelStore.get(item.id);
-                      if (!f || !isRentable(item)) return null;
-                      const juntas = juntasDePartes(f);
-                      const div = divisionDe(f);
-                      if (!div) return null;
-                      // Del mueble (x a lo largo, z de fondo, centrado) al
-                      // plano: el giro de three.js sobre Y, en pasos de 90°.
-                      const th = rotationSteps(item.rotY) * Math.PI / 2;
-                      const cx = px + pw / 2;
-                      const cy = py + ph / 2;
-                      const largo = f.w * PX_PER_M;
-                      const fondo = f.d * PX_PER_M;
-                      const aPlano = (x: number, z: number) => ({
-                        x: cx + x * Math.cos(th) + z * Math.sin(th),
-                        y: cy - x * Math.sin(th) + z * Math.cos(th),
-                      });
-                      const noPtr = { style: { pointerEvents: "none" as const } };
-                      // El punto de cada puerta o tramo vendido, con la cuenta de
-                      // la cara (`puntosDePartesVendidas`, probada): el TR1 de la
-                      // B cae a la izquierda de quien mira la B.
-                      const vendidas = puntosDePartesVendidas(f, estadoCrudo, sede);
-                      return (
-                        <g data-partes-en-planta={item.id}>
-                          {juntas.map((t) => {
-                            const x = -largo / 2 + t * largo;
-                            const a = aPlano(x, -fondo / 2);
-                            const b = aPlano(x, fondo / 2);
-                            return <line key={`j${t}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-                              stroke="rgba(28,27,22,0.45)" strokeWidth={1 / zoom} strokeDasharray={`${3 / zoom},${2 / zoom}`} {...noPtr} />;
-                          })}
-                          {vendidas.map(({ cara, parte, a, lado }) => {
-                            const p = aPlano(a * largo, lado * fondo * 0.3);
-                            return <circle key={`v${cara}${parte.n}`} cx={p.x} cy={p.y} r={Math.max(2, 3.2 / zoom)}
-                              fill={STATUS_COLORS.occupied} {...noPtr}><title>{sufijoDeParte(parte)} vendid{concordancia(parte.clase).o}</title></circle>;
-                          })}
-                        </g>
-                      );
-                    })()}
-
-                    {/* Vender por partes, las piezas de lo que no se vende
-                        entero: las bahías de impulso de la caja (las juntas
-                        entre nicho y nicho del lado del cliente, con la misma
-                        cuenta que el 3D) y el forro de la columna (un anillo).
-                        Un punto o el anillo en rojo si está vendida. */}
-                    {(() => {
-                      const f = muebleDelStore.get(item.id);
-                      if (!f) return null;
-                      const piezas = piezasDe(f);
-                      if (piezas.length === 0) return null;
-                      const th = rotationSteps(item.rotY) * Math.PI / 2;
-                      const cx = px + pw / 2;
-                      const cy = py + ph / 2;
-                      const aPlano = (x: number, z: number) => ({
-                        x: cx + (x * Math.cos(th) + z * Math.sin(th)) * PX_PER_M,
-                        y: cy + (-x * Math.sin(th) + z * Math.cos(th)) * PX_PER_M,
-                      });
-                      const noPtr = { style: { pointerEvents: "none" as const } };
-                      const completo = fullSpaceCode(f.sede || sede, f.code);
-                      const vendida = (p: (typeof piezas)[number]) =>
-                        estadoCrudo[codigoDeParte(completo, "A", p)]?.status === "occupied";
-                      const bahias = piezas.filter((p) => p.clase === "bahias");
-                      const forro = piezas.find((p) => p.clase === "forro");
-                      const c = bahias.length ? mesaDeImpulso(f.w, cotasDeCheckout(f.w, f.d, f.h)) : null;
-                      const zCliente = -f.d / 2 + 0.06;
-                      return (
-                        <g data-piezas-en-planta={item.id}>
-                          {c && montantesDeImpulso(c, bahias.length).map((x) => {
-                            const a = aPlano(x, -f.d / 2);
-                            const b = aPlano(x, -f.d / 2 + 0.2);
-                            return <line key={`m${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-                              stroke="rgba(28,27,22,0.55)" strokeWidth={1 / zoom} {...noPtr} />;
-                          })}
-                          {c && bahias.filter(vendida).map((p) => {
-                            const nicho = nichosDeImpulso(c, bahias.length)[vanoDeParte("A", p.n ?? 1, bahias.length)];
-                            const q = aPlano(nicho.x, zCliente);
-                            return <circle key={`b${p.n}`} cx={q.x} cy={q.y} r={Math.max(2, 3.2 / zoom)}
-                              fill={STATUS_COLORS.occupied} {...noPtr}><title>{sufijoDeParte(p)} vendida</title></circle>;
-                          })}
-                          {forro && (
-                            <rect x={px - 2 / zoom} y={py - 2 / zoom} width={pw + 4 / zoom} height={ph + 4 / zoom}
-                              fill="none" rx={3 / zoom} strokeWidth={1.6 / zoom}
-                              stroke={vendida(forro) ? STATUS_COLORS.occupied : "rgba(28,27,22,0.55)"} {...noPtr}>
-                              <title>{vendida(forro) ? "Forro vendido" : "Forro: se vende"}</title>
-                            </rect>
-                          )}
-                        </g>
-                      );
-                    })()}
-
-                    {/* Search/filter match highlight — accent outline + soft outer glow */}
-                    {filterActive && isFilterMatch && (
-                      <>
-                        <rect
-                          x={px} y={py} width={pw} height={ph}
-                          fill="none" stroke="var(--accent)"
-                          strokeWidth={6 / zoom} opacity={0.22}
-                          rx={4 / zoom}
-                          style={{ pointerEvents: "none" }}
-                        />
-                        <rect
-                          x={px} y={py} width={pw} height={ph}
-                          fill="none" stroke="var(--accent)"
-                          strokeWidth={2.5 / zoom}
-                          rx={4 / zoom}
-                          style={{ pointerEvents: "none" }}
-                        />
-                      </>
-                    )}
-
-                    {/* Front-face indicator — colored stripe on the accessible/product face.
-                        Convention: rotY=0 → south (bottom); rotates clockwise each 90°.
-                        Hidden for types where orientation has no customer-facing meaning. */}
-                    {item.type !== "metro" && item.type !== "columna" && (() => {
-                      const steps = rotationSteps(item.rotY);
-                      const sw = Math.max(2.5, 4 / zoom);
-                      const inset = sw / 2;
-                      const stroke = "rgba(99,102,241,0.85)";
-                      const lp = { stroke, strokeWidth: sw, strokeLinecap: "round" as const, style: { pointerEvents: "none" as const } };
-                      switch (steps) {
-                        case 0: return <line x1={px + inset} y1={py + ph - inset} x2={px + pw - inset} y2={py + ph - inset} {...lp} />;
-                        case 1: return <line x1={px + inset} y1={py + inset} x2={px + inset} y2={py + ph - inset} {...lp} />;
-                        case 2: return <line x1={px + inset} y1={py + inset} x2={px + pw - inset} y2={py + inset} {...lp} />;
-                        case 3: return <line x1={px + pw - inset} y1={py + inset} x2={px + pw - inset} y2={py + ph - inset} {...lp} />;
-                        default: return null;
-                      }
-                    })()}
-
-                    {/* Nomenclatura pill — floats above the rect at constant screen
-                        size, with a small leader line down to the top edge.
-                        Filter matches always show their pill, Etiquetas toggle aside. */}
-                    {(showLabels || (filterActive && isFilterMatch) || rotulos.choque) &&
-                     (rotulos.pastilla || rotulos.choque) && (() => {
-                      // La pastilla existe para los muebles CHICOS, donde el
-                      // nombre no entra adentro y se dibuja un emoji. Cuando
-                      // entra, va adentro y la pastilla no se dibuja: si no, el
-                      // mismo mueble queda diciendo su nombre dos veces.
-                      // Quién decide qué va dónde: `rotulosDelPlano`.
-                      //
-                      // La pastilla tiene un segundo trabajo, y es el que cierra
-                      // el hallazgo grave de la fase 12: cuando el nombre lo
-                      // lleva OTRO mueble de la sede, sale en los dos y sale
-                      // marcada —«IMP-08 ×2», en rojo—. Si el nombre ya entra
-                      // adentro de la caja no se repite acá: sube sólo la marca,
-                      // que no es un nombre sino la cuenta. Y no se apaga con
-                      // «Etiquetas»: una etiqueta se puede ocultar, un aviso de
-                      // que dos espacios se leen igual, no.
-                      const choque = rotulos.choque;
-                      const text = [rotulos.pastilla, choque?.marca].filter(Boolean).join(" ");
-                      const fs = 11 / zoom;
-                      const padX = 7 / zoom;
-                      const bh = 16 / zoom;
-                      const bw = text.length * fs * 0.62 + padX * 2;
-                      const leader = 6 / zoom;
-                      const cxPx = px + pw / 2;
-                      const by = py - leader - bh;
-                      const linea = choque ? "var(--danger)" : "var(--line-strong)";
-                      return (
-                        <g style={{ pointerEvents: "none" }}>
-                          {choque && <title>{choque.texto}</title>}
-                          <line
-                            x1={cxPx} y1={py} x2={cxPx} y2={py - leader}
-                            stroke={linea} strokeWidth={1 / zoom}
-                          />
-                          <rect
-                            x={cxPx - bw / 2} y={by} width={bw} height={bh}
-                            rx={bh / 2}
-                            fill={choque ? "var(--danger-50)" : "var(--surface)"}
-                            stroke={linea} strokeWidth={(choque ? 1.5 : 1) / zoom}
-                          />
-                          <text
-                            x={cxPx} y={by + bh / 2}
-                            textAnchor="middle" dominantBaseline="central"
-                            fontSize={fs} fontWeight={choque ? 700 : 600}
-                            fill={choque ? "var(--danger)" : "var(--ink-1)"}
-                            style={{ userSelect: "none" }}
-                          >
-                            {text}
-                          </text>
-                        </g>
-                      );
-                    })()}
-
-                    {/* CHANGE 3: Dimension label during resize */}
-                    {resizeState?.id === item.id && (
-                      <text
-                        x={px + pw / 2}
-                        y={py - 6 / zoom}
-                        textAnchor="middle"
-                        fontSize={10 / zoom}
-                        fill="var(--ink-1)"
-                        fontWeight="600"
-                        style={{ pointerEvents: "none", userSelect: "none" }}
-                      >
-                        {item.w.toFixed(2)}m × {item.h.toFixed(2)}m
-                      </text>
-                    )}
-
-                    {/* Labels — progressive disclosure based on on-screen size.
-                        pw/ph are SVG coords; multiply by zoom for screen pixels.
-                        Ícono del tipo (el de la biblioteca, `iconos.ts`; antes un
-                        emoji): sólo cuando el código no entra.
-                        Code: show only when fixture is at least 46 px wide on screen.
-                        El nombre de un mueble que tiene gemelo en la sede se lee
-                        en rojo, igual que la marca «×2» de su pastilla: la caja
-                        de al lado dice exactamente lo mismo. */}
-                    {(() => {
-                      const screenW = pw * zoom;
-                      const screenH = ph * zoom;
-                      // «Ocultar los códigos» también apaga los de adentro (la
-                      // misma regla que la pastilla de arriba): un filtro que
-                      // lo encuentra, un nombre repetido o el que se está
-                      // renombrando se siguen viendo. El ícono queda para el
-                      // mueble donde el código no entra.
-                      const codigoALaVista = showLabels || (filterActive && isFilterMatch) || !!rotulos.choque || editingCodeId === item.id;
-                      const showCode = rotulos.adentro !== null && codigoALaVista;
-                      const showIcono = rotulos.adentro === null && screenW > 22 && screenH > 16;
-                      const lado = Math.min(12 / zoom, pw * 0.6, ph * 0.7);
-                      const IconoDelMueble = iconoDelTipo(item.type);
-                      // La letra contra-escala con el zoom: ~11 px en pantalla,
-                      // achicada al 45 % del ancho y al 70 % del alto del mueble,
-                      // pero nunca por debajo de 9 px (etapa 6): el umbral de
-                      // arriba (46 × 13 px en pantalla) ya dice que entra.
-                      const fs = (entra?.fs ?? 9) / zoom;
-                      const giro = entra?.girado ? `rotate(-90 ${px + pw / 2} ${py + ph / 2})` : undefined;
-                      return (
-                        <>
-                          {showIcono && (
-                            <IconoDelMueble
-                              x={px + pw / 2 - lado / 2}
-                              y={py + ph / 2 - lado / 2}
-                              width={lado}
-                              height={lado}
-                              strokeWidth={1.75}
-                              color="var(--ink-2)"
-                              aria-hidden
-                              style={{ pointerEvents: "none" }}
-                            />
-                          )}
-                          {showCode && (
-                            editingCodeId === item.id ? (
-                              <foreignObject
-                                x={px + pw / 2 - 30}
-                                y={py + ph / 2 - 10}
-                                width={60}
-                                height={20}
-                              >
-                                <input
-                                  className={`w-full h-full text-center text-xs rounded-sm outline-none px-1 border ${
-                                    avisoDeNombre
-                                      ? "border-danger bg-danger-50 text-danger"
-                                      : "border-accent bg-surface"
-                                  }`}
-                                  title={avisoDeNombre?.texto ?? undefined}
-                                  value={editingCodeVal}
-                                  onChange={(e) => { setEditingCodeVal(e.target.value); setAvisoDeNombre(null); }}
-                                  onBlur={commitCodeEdit}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") commitCodeEdit();
-                                    if (e.key === "Escape") { setEditingCodeId(null); setAvisoDeNombre(null); }
-                                  }}
-                                  autoFocus
-                                  onClick={(e) => e.stopPropagation()}
-                                />
-                              </foreignObject>
-                            ) : (
-                              <text
-                                x={px + pw / 2}
-                                y={py + ph / 2}
-                                textAnchor="middle"
-                                dominantBaseline="middle"
-                                fontSize={fs}
-                                transform={giro}
-                                fill={rotulos.choque ? "var(--danger)" : "var(--ink-1)"}
-                                fontWeight="600"
-                                style={{ userSelect: "none", pointerEvents: "none" }}
-                              >
-                                {rotulos.adentro}
-                              </text>
-                            )
-                          )}
-                        </>
-                      );
-                    })()}
-
-                    {/* CHANGE 4: Unauthorized placement badge */}
-                    {item.status === "occupied" && (
-                      !item.supplierName ||
-                      !item.endDate ||
-                      new Date(item.endDate) < new Date()
-                    ) && (
-                      <TriangleAlert
-                        x={px + pw - 14 / zoom}
-                        y={py + 2 / zoom}
-                        width={12 / zoom}
-                        height={12 / zoom}
-                        strokeWidth={2}
-                        color="var(--ocupado)"
-                        aria-hidden
-                        style={{ pointerEvents: "none" }}
-                      />
-                    )}
-
-                    {/* Resize handle */}
-                    {editMode && isSelected && (
-                      <rect
-                        x={px + pw - 6 / zoom}
-                        y={py + ph - 6 / zoom}
-                        width={10 / zoom}
-                        height={10 / zoom}
-                        fill="var(--accent)"
-                        rx={2 / zoom}
-                        style={{ cursor: "se-resize" }}
-                        onMouseDown={(e) => { e.stopPropagation(); handleResizeStart(e, item.id); }}
-                      />
-                    )}
-                  </g>
-                );
-              })}
-
-              {/* Smart alignment guides — only while dragging/resizing */}
-              {alignmentGuides.length > 0 && (
-                <g style={{ pointerEvents: "none" }} opacity={0.9}>
-                  {alignmentGuides.map((g, idx) => {
-                    const stroke = "var(--signal-ink)";  // la guía de alineación: el mismo trazo
-                                        // de señal que la selección del plano
-                    const sw = 1.25 / zoom;
-                    const dash = `${5 / zoom},${3 / zoom}`;
-                    const tick = 4 / zoom;              // perpendicular end-tick size
-                    const r = 3 / zoom;                 // ⊕ center-marker radius
-                    if (g.axis === "v") {
-                      const gx = g.pos * PX_PER_M;
-                      const gy1 = g.start * PX_PER_M;
-                      const gy2 = g.end * PX_PER_M;
-                      return (
-                        <g key={`guide-v-${idx}`}>
-                          <line x1={gx} y1={gy1} x2={gx} y2={gy2} stroke={stroke} strokeWidth={sw} strokeDasharray={dash} />
-                          <line x1={gx - tick / 2} y1={gy1} x2={gx + tick / 2} y2={gy1} stroke={stroke} strokeWidth={sw} />
-                          <line x1={gx - tick / 2} y1={gy2} x2={gx + tick / 2} y2={gy2} stroke={stroke} strokeWidth={sw} />
-                          {g.isCenter && g.centers.map((c, ci) => (
-                            <g key={ci}>
-                              <circle cx={c.x * PX_PER_M} cy={c.y * PX_PER_M} r={r} fill="none" stroke={stroke} strokeWidth={sw} />
-                              <line x1={c.x * PX_PER_M - r} y1={c.y * PX_PER_M} x2={c.x * PX_PER_M + r} y2={c.y * PX_PER_M} stroke={stroke} strokeWidth={sw} />
-                            </g>
-                          ))}
-                        </g>
-                      );
-                    }
-                    const gy = g.pos * PX_PER_M;
-                    const gx1 = g.start * PX_PER_M;
-                    const gx2 = g.end * PX_PER_M;
-                    return (
-                      <g key={`guide-h-${idx}`}>
-                        <line x1={gx1} y1={gy} x2={gx2} y2={gy} stroke={stroke} strokeWidth={sw} strokeDasharray={dash} />
-                        <line x1={gx1} y1={gy - tick / 2} x2={gx1} y2={gy + tick / 2} stroke={stroke} strokeWidth={sw} />
-                        <line x1={gx2} y1={gy - tick / 2} x2={gx2} y2={gy + tick / 2} stroke={stroke} strokeWidth={sw} />
-                        {g.isCenter && g.centers.map((c, ci) => (
-                          <g key={ci}>
-                            <circle cx={c.x * PX_PER_M} cy={c.y * PX_PER_M} r={r} fill="none" stroke={stroke} strokeWidth={sw} />
-                            <line x1={c.x * PX_PER_M} y1={c.y * PX_PER_M - r} x2={c.x * PX_PER_M} y2={c.y * PX_PER_M + r} stroke={stroke} strokeWidth={sw} />
-                          </g>
-                        ))}
-                      </g>
-                    );
-                  })}
-                </g>
-              )}
-
-              {/* Drawing preview rect */}
-              {drawing && (() => {
-                const rx = Math.min(drawing.x0, drawing.x1) * PX_PER_M;
-                const ry = Math.min(drawing.y0, drawing.y1) * PX_PER_M;
-                const rw = Math.abs(drawing.x1 - drawing.x0) * PX_PER_M;
-                const rh = Math.abs(drawing.y1 - drawing.y0) * PX_PER_M;
-                return (
-                  <rect
-                    x={rx} y={ry} width={rw} height={rh}
-                    fill="var(--accent-100)"
-                    stroke="var(--accent)"
-                    strokeWidth={1.5 / zoom}
-                    strokeDasharray={`${4 / zoom},${3 / zoom}`}
-                    rx={3 / zoom}
-                    style={{ pointerEvents: "none" }}
-                  />
-                );
-              })()}
-
-              {/* Rubber-band selection rect */}
-              {selectionRect && (() => {
-                const rx = Math.min(selectionRect.x0, selectionRect.x1) * PX_PER_M;
-                const ry = Math.min(selectionRect.y0, selectionRect.y1) * PX_PER_M;
-                const rw = Math.abs(selectionRect.x1 - selectionRect.x0) * PX_PER_M;
-                const rh = Math.abs(selectionRect.y1 - selectionRect.y0) * PX_PER_M;
-                if (rw < 2 && rh < 2) return null;
-                return (
-                  <rect
-                    x={rx} y={ry} width={rw} height={rh}
-                    fill="rgba(124,58,237,0.08)"
-                    stroke="var(--accent)"
-                    strokeWidth={1 / zoom}
-                    strokeDasharray={`${3 / zoom},${2 / zoom}`}
-                    style={{ pointerEvents: "none" }}
-                  />
-                );
-              })()}
-
-              {/* Ghost cursor */}
-              {activeTool === "place" && ghostDef && ghostPos && (
-                <rect
-                  x={(ghostPos.x - ghostDef.w / 2) * PX_PER_M}
-                  y={(ghostPos.y - ghostDef.h / 2) * PX_PER_M}
-                  width={ghostDef.w * PX_PER_M}
-                  height={ghostDef.h * PX_PER_M}
-                  fill="var(--accent-100)"
-                  stroke="var(--accent)"
-                  strokeWidth={1.5 / zoom}
-                  strokeDasharray={`${4 / zoom},${3 / zoom}`}
-                  rx={4 / zoom}
-                  style={{ pointerEvents: "none" }}
-                />
-              )}
-
-            </g>
-          </svg>
+          {svgDelPlano}
           {/* Lo que acaba de pasar. Antes no había ninguno: un atajo que no
               hacía nada era indistinguible de uno que no existía. */}
           {aviso && <div className="p2-toast" role="status">{aviso}</div>}

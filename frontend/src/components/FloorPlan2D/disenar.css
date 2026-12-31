@@ -1,0 +1,83 @@
+/* =========================================================================
+   Diseñar el plano con el diseño nuevo (MAPA §6.1, dibujo 15 y ronda 19 4-A).
+   Sólo existe con «Probar el diseño nuevo». Tokens de `.dn-raiz` y las piezas
+   `pv-*` del Panel de ventas. Sin ámbar, oro ni ocre.
+   ========================================================================= */
+
+.dp { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.dp .pv { padding-bottom: var(--dn-e-8); }
+.dp-cab { align-items: center; margin-bottom: var(--dn-e-6); }
+.dp-pila { display: flex; flex-direction: column; gap: var(--dn-e-4); }
+.dp-pila-2 { display: flex; flex-direction: column; gap: var(--dn-e-1); margin-top: var(--dn-e-2); }
+.dp-fila { display: flex; align-items: center; gap: var(--dn-e-2); flex-wrap: wrap; }
+.dp-centro { justify-content: center; margin-top: var(--dn-e-3); }
+.dp-ancho { width: 100%; }
+.dp-empuja { margin-left: auto; }
+.dp-ins { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--dn-e-2); border-radius: 999px; background: var(--dn-hover); color: var(--dn-texto); font-weight: 600; }
+.dp-peligro { color: var(--dn-vendido); }
+
+/* Las tres columnas: catálogo · lienzo · el mueble. */
+.dp-tres { display: grid; grid-template-columns: 240px minmax(0, 1fr) 330px; gap: var(--dn-e-6); align-items: start; }
+@media (max-width: 1180px) { .dp-tres { grid-template-columns: 220px minmax(0, 1fr); } .dp-tres > .dp-panel { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .dp-tres { grid-template-columns: minmax(0, 1fr); } }
+
+/* El catálogo. */
+.dp-cat-item {
+  display: flex; align-items: center; gap: var(--dn-e-3); width: 100%; min-height: 40px; padding: var(--dn-e-1) var(--dn-e-2);
+  border: 1px solid transparent; border-radius: var(--dn-r-control); background: none; color: var(--dn-texto);
+  font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.dp-cat-item:hover { background: var(--dn-hover); }
+.dp-cat-item[aria-pressed="true"] { border-color: var(--dn-accion); box-shadow: inset 0 0 0 1px var(--dn-accion); }
+.dp-cat-ico { display: inline-flex; align-items: center; justify-content: center; inline-size: 32px; block-size: 32px; flex: none; border: 1px solid var(--dn-separador); border-radius: var(--dn-r-chico); color: var(--dn-texto-2); }
+.dp-plegado { border: 1px solid var(--dn-separador); border-radius: var(--dn-r-control); }
+.dp-plegado-sum { display: flex; align-items: center; gap: var(--dn-e-2); width: 100%; min-height: 40px; padding: 0 var(--dn-e-3); border: 0; background: none; font: inherit; color: var(--dn-texto); cursor: pointer; border-radius: var(--dn-r-control); }
+.dp-plegado-sum:hover { background: var(--dn-hover); }
+.dp-plegado-sum[aria-expanded="true"] .dp-giro { transform: rotate(90deg); }
+.dp-giro { transition: transform var(--dn-rapido) var(--dn-ease); }
+.dp-plegado-cuerpo { padding: 0 var(--dn-e-2) var(--dn-e-2); margin-top: 0; }
+
+/* El lienzo. */
+.dp-lienzo { overflow: hidden; }
+.dp-herr { display: flex; align-items: center; gap: var(--dn-e-2); flex-wrap: wrap; padding: var(--dn-e-3) var(--dn-e-4); border-bottom: 1px solid var(--dn-separador); }
+.dp-zoom { display: inline-flex; border: 1px solid var(--dn-borde-control); border-radius: var(--dn-r-control); overflow: hidden; }
+.dp-zoom button { display: inline-flex; align-items: center; justify-content: center; inline-size: 32px; block-size: 32px; border: 0; background: var(--dn-superficie); color: var(--dn-texto); cursor: pointer; }
+.dp-zoom button + button { border-left: 1px solid var(--dn-separador); }
+.dp-zoom button:hover { background: var(--dn-hover); }
+.dp-leyenda { display: flex; gap: var(--dn-e-4); flex-wrap: wrap; margin-left: auto !important; color: var(--dn-texto-2); }
+.dp-leyenda li { display: inline-flex; align-items: center; gap: var(--dn-e-2); }
+.dp-muestra { display: inline-block; inline-size: 16px; block-size: 12px; border-radius: 3px; background: var(--dn-superficie); }
+.dp-muestra[data-uso="vende"] { border: 1.5px solid var(--dn-texto); }
+.dp-muestra[data-uso="planograma"] { border: 1.5px dashed var(--dn-texto); }
+.dp-muestra[data-uso="ni"] { border: 1.5px dotted var(--dn-texto-2); }
+.dp-poner { display: flex; align-items: center; gap: var(--dn-e-2); padding: var(--dn-e-2) var(--dn-e-4); border-bottom: 1px solid var(--dn-separador); background: var(--dn-hover); }
+.dp-lienzo-caja { position: relative; height: clamp(380px, calc(var(--alto-area, 860px) - 300px), 860px); background: var(--dn-fondo, #f6f7f9); }
+.dp-lienzo-caja > svg { position: absolute; inset: 0; }
+.dp-pie { display: flex; flex-direction: column; align-items: flex-start; gap: var(--dn-e-2); padding: var(--dn-e-3) var(--dn-e-4); border-top: 1px solid var(--dn-separador); }
+.dp-lista { border-top: 1px solid var(--dn-separador); }
+.dp-lista ul { max-height: 260px; overflow-y: auto; padding: 0 var(--dn-e-4) var(--dn-e-3) !important; }
+.dp-lista li button { display: flex; gap: var(--dn-e-3); justify-content: space-between; width: 100%; min-height: 40px; padding: 0 var(--dn-e-2); border: 0; border-radius: var(--dn-r-chico); background: none; font: inherit; color: var(--dn-texto); cursor: pointer; text-align: left; }
+.dp-lista li button:hover, .dp-lista li button[aria-current="true"] { background: var(--dn-hover); }
+.dp-lista .dp-plegado-sum { border-radius: 0; padding: 0 var(--dn-e-4); }
+.dp-toast { position: absolute; left: 50%; bottom: var(--dn-e-4); transform: translateX(-50%); padding: var(--dn-e-2) var(--dn-e-4); border-radius: var(--dn-r-control); background: var(--dn-texto); color: var(--dn-texto-inverso); font-size: var(--dn-t-chico); pointer-events: none; }
+
+/* El mueble elegido. */
+.dp-kv { display: grid; grid-template-columns: auto 1fr; gap: var(--dn-e-2) var(--dn-e-4); }
+.dp-kv dt { color: var(--dn-texto-2); }
+.dp-kv dd { text-align: right; overflow-wrap: anywhere; }
+.dp-atajos dd { text-align: left; }
+.dp-atajos kbd { display: inline-block; padding: 0 var(--dn-e-2); border: 1px solid var(--dn-borde-control); border-radius: var(--dn-r-chico); font: inherit; font-size: var(--dn-t-chico); }
+.dp-uso { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--dn-e-2); min-width: 0; }
+.dp-uso legend { display: inline-flex; align-items: center; gap: var(--dn-e-1); padding: 0; margin-bottom: var(--dn-e-2); }
+.dp-uso .pv-casilla[aria-disabled="true"] { cursor: not-allowed; opacity: 0.7; }
+.dp-flechas { display: grid; grid-template-areas: ". ar ." "iz ab de"; grid-template-columns: repeat(3, 32px); gap: var(--dn-e-1); }
+.dp-flechas .pv-btn { padding: 0; inline-size: 32px; }
+
+/* Vacío, la guía y la primera vez. */
+.dp-vacio-plano .pv-vacio { padding: var(--dn-e-12) var(--dn-e-6); }
+.dp-vacio-ico { display: inline-flex; align-items: center; justify-content: center; inline-size: 48px; block-size: 48px; border-radius: 999px; background: var(--dn-hover); color: var(--dn-texto); }
+.dp-guia { display: flex; align-items: center; gap: var(--dn-e-4); flex-wrap: wrap; padding: var(--dn-e-3) var(--dn-e-4); margin-bottom: var(--dn-e-4); }
+.dp-progreso { display: inline-block; inline-size: 120px; block-size: 8px; border-radius: 999px; background: var(--dn-hover); overflow: hidden; }
+.dp-progreso i { display: block; block-size: 100%; background: var(--dn-accion); border-radius: 999px; }
+.dp-alerta { display: flex; align-items: flex-start; gap: var(--dn-e-3); padding: var(--dn-e-3) var(--dn-e-4); margin-bottom: var(--dn-e-6); border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie); }
+.dp-alerta > svg { margin-top: 3px; flex: none; }
