@@ -81,3 +81,17 @@
 .dp-progreso i { display: block; block-size: 100%; background: var(--dn-accion); border-radius: 999px; }
 .dp-alerta { display: flex; align-items: flex-start; gap: var(--dn-e-3); padding: var(--dn-e-3) var(--dn-e-4); margin-bottom: var(--dn-e-6); border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie); }
 .dp-alerta > svg { margin-top: 3px; flex: none; }
+
+/* Tus muebles a medida y su ficha técnica (MAPA §6.5 y §6.6, dibujo C-7). */
+.dp-volver { margin-bottom: var(--dn-e-3); text-decoration: none; }
+.dp-medida { display: flex; align-items: center; gap: var(--dn-e-4); padding: var(--dn-e-4); flex-wrap: wrap; }
+.dp-medida .crece { display: flex; flex-direction: column; gap: 2px; min-width: 12rem; }
+.dp-medida-nombre { font-size: var(--dn-t-tarjeta); align-self: flex-start; }
+.dp-cat-ico-g { inline-size: 48px; block-size: 48px; background: var(--dn-superficie-2); }
+.dp-retirados { padding-bottom: var(--dn-e-2); }
+.dp-medida-r { padding: var(--dn-e-3) var(--dn-e-4) var(--dn-e-3) var(--dn-e-8); }
+.dp-ficha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--dn-e-6); align-items: start; }
+@media (max-width: 900px) { .dp-ficha { grid-template-columns: minmax(0, 1fr); } }
+.dp-ficha-foto { overflow: hidden; display: flex; flex-direction: column; }
+.dp-ficha-foto img { display: block; width: 100%; height: auto; max-height: 440px; object-fit: contain; background: var(--dn-superficie-2); }
+.dp-ficha-foto > span { padding: var(--dn-e-8); text-align: center; }

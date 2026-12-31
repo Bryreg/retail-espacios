@@ -282,3 +282,14 @@ textarea.mm-campo { padding: 9px 12px; resize: vertical; }
   .mm-nuevo { min-height: 0; }
   .mm-vista-pie { font-size: var(--t-xs); }
 }
+
+/* «Crear un mueble a medida» con el diseño nuevo (MAPA §6.2, dibujo 16). */
+.mm-dn-cab { padding: 20px 24px 4px; }
+.mm-dn-cab h1 { margin: 6px 0 4px; font-size: 20px; line-height: 28px; font-weight: 600; }
+.mm-dn-cab p { margin: 0; max-width: 40rem; color: var(--ink-2); }
+.mm-dn-volver { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.mm-dn-uso { border: 0; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.mm-dn-casilla { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.mm-dn-casilla input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
+.mm-dn-casilla span { display: flex; flex-direction: column; gap: 2px; }
+.mm-dn-casilla small { color: var(--ink-2); font-size: 13px; }

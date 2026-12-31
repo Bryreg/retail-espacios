@@ -12,6 +12,8 @@ import { MuebleListo } from "../components/taller/MuebleListo";
 import { RetirarMueble, retirarOReactivar } from "../components/taller/RetirarMueble";
 import { FotografoDeMuebles, dibujoDe, useFoto } from "../components/taller/VistaDeLaFicha";
 import { comoSeVendeDe, medidasDe, nombreCortoDe, porDentroDe } from "../components/taller/textos";
+import { ListaAMedida, FichaTecnica } from "../components/taller/TusMueblesAMedida";
+import { useDisenoNuevo } from "../store/disenoNuevo";
 import "../muebles.css";
 
 /**
@@ -64,8 +66,48 @@ export default function MisMuebles() {
   const alPlano = (colocar?: string) => navigate("/plano", { state: { delTaller: true, ...(colocar ? { colocar } : {}) } });
   const aLaLista = (texto?: string) => navigate(BASE, texto ? { state: { aviso: texto } } : undefined);
 
+  /** Con el diseño nuevo (MAPA §6.2, §6.5 y §6.6): «Tus muebles a medida», la
+   *  ficha técnica (`<clave>`), editar (`<clave>/editar`) y «Crear un mueble a
+   *  medida», que al crearlo lo pone en el plano. */
+  const nuevo = useDisenoNuevo((s) => s.nuevo);
   let pantalla;
-  if (resto === "nuevo") {
+  if (nuevo) {
+    const alPlanoNuevo = (state?: object) => navigate("/plano", state ? { state } : undefined);
+    const editar = resto.endsWith("/editar") ? resto.slice(0, -"/editar".length) : null;
+    const ficha = editar ?? (resto && resto !== "nuevo" ? resto : null);
+    const mueble = ficha ? propias.find((m) => m.clave === ficha) : undefined;
+    if (resto === "nuevo") {
+      pantalla = (
+        <AsistenteDeMueble key={vuelta} editando={null} desdePlano={desdePlano} disenoNuevo
+          entradaInicial={desdePlano ? entradaDelTipoDelPlano(params.get("tipo")) : undefined}
+          onGuardado={(f, para) => alPlanoNuevo({
+            colocar: f.id,
+            marcas: { rentable: para?.vende === false ? false : undefined, llevaPlanograma: para?.lleva ?? false },
+          })}
+          onSalir={() => alPlanoNuevo()} onVolverAlPlano={() => alPlanoNuevo()} onRetirado={aLaLista} />
+      );
+    } else if (ficha && !mueble) {
+      pantalla = (
+        <div className="mm"><div className="mm-vacio" role="status" data-mueble-no-esta>
+          <p>{propias.length || !esperando ? "Ese mueble no está en «Tus muebles a medida»." : "Buscando el mueble…"}</p>
+          <button type="button" className="mm-bt" onClick={() => aLaLista()}>Ver tus muebles a medida</button>
+        </div></div>
+      );
+    } else if (mueble && editar) {
+      pantalla = (
+        <AsistenteDeMueble key={`${mueble.clave}-${vuelta}`} editando={mueble} desdePlano={null} disenoNuevo
+          onGuardado={(f) => aLaLista(`Cambios guardados en «${f.nombre}». Lo ya puesto en los planos sigue igual.`)}
+          onSalir={() => navigate(`${BASE}/${encodeURIComponent(mueble.clave)}`)}
+          onVolverAlPlano={() => alPlanoNuevo()} onRetirado={aLaLista} />
+      );
+    } else if (mueble) {
+      pantalla = <FichaTecnica mueble={mueble} onVolver={() => aLaLista()} onEditar={() => navigate(`${BASE}/${encodeURIComponent(mueble.clave)}/editar`)} />;
+    } else {
+      pantalla = <ListaAMedida avisoInicial={aviso} onVolver={() => alPlanoNuevo()} onCrear={() => navigate(`${BASE}/nuevo`)}
+        onAbrir={(m) => navigate(`${BASE}/${encodeURIComponent(m.clave)}`)}
+        onEditar={(m) => navigate(`${BASE}/${encodeURIComponent(m.clave)}/editar`)} />;
+    }
+  } else if (resto === "nuevo") {
     pantalla = listo ? (
       <MuebleListo ficha={listo} sede={desdePlano?.sede || sedeActual}
         onColocar={() => alPlano(listo.id)}
