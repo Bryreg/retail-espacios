@@ -2405,9 +2405,10 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                     Hidden for types where orientation has no customer-facing meaning. */}
                 {item.type !== "metro" && item.type !== "columna" && (() => {
                   const steps = rotationSteps(item.rotY);
-                  const sw = Math.max(2.5, 4 / zoom);
+                  const sw = dn ? Math.max(2, 3 / zoom) : Math.max(2.5, 4 / zoom);
                   const inset = sw / 2;
-                  const stroke = "rgba(99,102,241,0.85)";
+                  // En Diseñar el plano (diseño nuevo) el frente va en gris: el color es de vender.
+                  const stroke = dn ? "var(--dn-texto-3, #9ca3af)" : "rgba(99,102,241,0.85)";
                   const lp = { stroke, strokeWidth: sw, strokeLinecap: "round" as const, style: { pointerEvents: "none" as const } };
                   switch (steps) {
                     case 0: return <line x1={px + inset} y1={py + ph - inset} x2={px + pw - inset} y2={py + ph - inset} {...lp} />;

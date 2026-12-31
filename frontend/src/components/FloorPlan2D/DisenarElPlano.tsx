@@ -276,7 +276,7 @@ export function PlanoVacio({ sede, ejemplo, onEmpezar, onCopiar }: { sede: strin
   );
 }
 
-export function GuiaDeLaSede({ hechos, total, estasAqui, falta }: { hechos: number; total: number; estasAqui: string; falta: string | null }) {
+export function GuiaDeLaSede({ hechos, total, estasAqui, sigue, falta }: { hechos: number; total: number; estasAqui: string | null; sigue?: string | null; falta: string | null }) {
   return (
     <section className="pv-tarjeta dp-guia" aria-label="Configuración inicial" data-guia-de-la-sede>
       <b>Configuración inicial</b>
@@ -284,7 +284,9 @@ export function GuiaDeLaSede({ hechos, total, estasAqui, falta }: { hechos: numb
       <span className="dp-progreso" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechos} aria-label="Pasos hechos">
         <i style={{ width: `${(hechos / Math.max(1, total)) * 100}%` }} />
       </span>
-      <span><span className="pv-rotulo dp-ins" data-estas-aqui>Estás aquí</span> {estasAqui}</span>
+      {estasAqui
+        ? <span><span className="pv-rotulo dp-ins" data-estas-aqui>Estás aquí</span> {estasAqui}</span>
+        : sigue ? <span>Sigue: {sigue}</span> : null}
       {falta && <span className="dp-empuja pv-chico pv-c2">Falta: {falta}</span>}
     </section>
   );
@@ -299,7 +301,10 @@ export function GuiaDelDiseno({ sede, vacia }: { sede: string; vacia: boolean })
   const conf = useConfiguracionInicial(true);
   const [cerrada, setCerrada] = useState(() => { try { return localStorage.getItem(LLAVE_TIRA) === "1"; } catch { return false; } });
   const pendientes = conf.pasos.filter((p) => !p.hecho);
-  const otros = pendientes.filter((p) => !(vacia && p.ir === "plano"));
+  // «Estás aquí» es el paso de esta sede (su plano); con el plano ya hecho, lo
+  // que sigue es el primer paso que falta.
+  const sigue = vacia ? null : pendientes[0] ?? null;
+  const otros = pendientes.filter((p) => !(vacia && p.ir === "plano") && p !== sigue);
   const enMinuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
   const falta = otros.length === 0 ? null
     : otros.length === 1 ? enMinuscula(otros[0].titulo)
@@ -308,7 +313,7 @@ export function GuiaDelDiseno({ sede, vacia }: { sede: string; vacia: boolean })
     <>
       {conf.visible && (
         <GuiaDeLaSede hechos={conf.hechos} total={conf.pasos.length}
-          estasAqui={vacia ? `dibuja el plano de ${sede}` : `el plano de ${sede} ya tiene muebles`} falta={falta} />
+          estasAqui={vacia ? `dibuja el plano de ${sede}` : null} sigue={sigue ? enMinuscula(sigue.titulo) : null} falta={falta} />
       )}
       {vacia && !cerrada && (
         <PrimeraVezAqui onCerrar={() => { try { localStorage.setItem(LLAVE_TIRA, "1"); } catch { /* sólo esta vez */ } setCerrada(true); }} />
