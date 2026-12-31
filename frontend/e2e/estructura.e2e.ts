@@ -189,9 +189,13 @@ test("D: quien monta ve «Tus sedes» sin plata y sólo sus dos paneles", async 
   await fila.locator(`[data-entrar="${sede}"]`).click();
   await expect(page).toHaveURL(/\/hoy$/);
   await expect(page.locator("[data-barra-de-la-sede] [data-pestana]")).toHaveText([/^Panel de ventas/, /^Panel de planogramas/]);
-  // Vender sigue siendo de quien administra: la dirección lleva a «Tus sedes».
+  // Vender sigue siendo de quien administra: con el diseño nuevo, la dirección
+  // lleva a «Vender lo hace quien administra» (etapa F9, MAPA §7.7).
   await page.goto("/contratos");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/monta\/no$/);
+  await expect(page.locator("[data-vender-lo-hace]")).toContainText("Vender lo hace quien administra");
+  await page.goto("/");
+  await expect(page.locator("[data-tus-sedes]")).toBeVisible();
   await sinFallasDeAxe(page, "Tus sedes, quien monta");
 });
 
