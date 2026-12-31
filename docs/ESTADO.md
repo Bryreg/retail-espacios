@@ -800,8 +800,9 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
   y el Panel de planogramas, y el cierre (*El rediseño, etapa 5 (A)*, *(B)*, *(C)*, *(D)*, *(E)* y *(F)*); sigue
   lo que la 5D, la 5E y la 5F dejaron para decidir con el dueño (*etapa 5 (D)*, *(E)* y *(F)* › *Lo que no es
   como en el dibujo*). Editar el contrato entero de un proveedor con varios muebles ya está (*El rediseño:
-  editar el contrato entero (2026-12-31)*). Falta
-  lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
+  editar el contrato entero (2026-12-31)*). La etapa de Planogramas y la app de quien monta (F9) también
+  (*El rediseño: Planogramas y la app de quien monta (2026-12-31)*, con su lista «Para decidir con el dueño»).
+  Falta lo de palabras de tienda (U2) y, después, la etapa 6 (muebles a medida, la primera vez) y la 7. Cada una con su dibujo aprobado
   antes de programar.
 - **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
   dibujo*): son cosas de las etapas que siguen, no arreglos pendientes de ésta.
@@ -2306,6 +2307,136 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El rediseño: Planogramas y la app de quien monta (2026-12-31)
+
+La etapa 5 de spec › sección 7 («Planogramas con todas sus herramientas y la vista de quien monta (F9)»),
+programada como el dibujo aprobado (rama del dibujo `claude/que-esperamos-179747428832610`,
+`features/usabilidad/prototipo/MAPA.md` §4 y §7, dibujos 13, 17 y 18, imprescindibles I-7 e I-8, conviene C-9
+y C-12, ronda 17 dibujos 09 y 17). **Lo visible, sólo con «Probar el diseño nuevo».** **La base no cambia**: lee
+y escribe con las rutas de planogramas y de montaje de siempre; lo único nuevo del servidor es una lectura.
+
+**Planogramas (quien administra; `components/Planogramas/`).** Las direcciones (`estructura.ts ›
+paginaDeLaHerramienta`): `/planogramas` (la primera cara con planograma), `/planogramas/K` (la cara; `K` es
+«GON-09-A», o «INT-01» si el mueble tiene una cara), `…/K/borrador`, `…/K/sugerir`, `…/K/guia` y
+`/planogramas/nuevo?tipo=&cara=`. La pestaña «Planogramas» lleva ahí, con las vistas **Planogramas | Caras**
+(«Caras» es Plano › Caras de hoy, con el editor de siempre). Apagado, esas direcciones van al Inicio.
+- **La página** (`PaginaDePlanogramas.tsx`, MAPA §4.1): arriba «Nuevo planograma»; a la izquierda «Dónde queda»
+  (el plano chico; tocar un mueble abre su cara y alterna A/B) y la lista de las caras que llevan planograma (las
+  del Panel de planogramas, con versión y etapa; las sin planograma con «Crear»); a la derecha la cara: versión y
+  estado, «Nueva versión de esta cara» (o «Abrir el borrador»), el «⋯» («Retirar el planograma publicado…», «Ver
+  la guía para imprimir», «Quién puede publicar»), las herramientas en una fila —**Agregar productos**, **Ubicar
+  en la cara**, **Sugerir el reparto**, **Guía numerada**, **Historial**—, el dibujo de la cara (la hoja de la guía,
+  `CaraDeLaGuia`, armada con lo que se ve) y la tabla **«Guía numerada»** (frentes por entrepaño, de la cara, de
+  las ventas con su «i», diferencia). Cara vacía: «Agrega los productos de esta cara» y «Copiar de otra cara».
+  «Ver cómo va en el Panel de planogramas». Espera la cara y lo del ERP antes de dibujar.
+- **Frentes** (`reparto.ts`): como dice el dibujo, **cada frente es el 5 % de la cara**; los frentes salen del %
+  guardado. «Ubicar en la cara» (`?ubicar=1`): − y + de un frente; el que sigue en la guía cede o recibe (nadie
+  queda con menos de 1 %). Cada cambio vuelve a acomodar las piezas **en franjas de izquierda a derecha, en el
+  orden de la guía, sin pisar lo vendido** (`acomodarSolas`, la cuenta exacta de siempre) y guarda el borrador.
+- **Agregar productos** (§4.1a): «Del ERP» (los productos de la sede, con su código del ERP primero; se buscan
+  por nombre o código) y «Escribir a mano» (Nombre, Qué es, Color en la guía y el código del ERP opcional). En una
+  cara vacía se reparten lo libre; si no, cada nuevo entra con 1 frente que cede el más grande.
+- **Lo que cambia el borrador no avisa a nadie y se deshace** (el aviso de abajo: vuelve el borrador de antes, o
+  lo descarta si no había). **«Publicar»** («Rige desde el 31 dic 2026» con «Cambiar»): publica y le manda la
+  guía a quien monta de la sede; el aviso dice «Publicaste la versión N: rige desde el … y a … le llega el armado»
+  (o por qué no salió la guía) y **«No se deshace»** (ronda 16). Si no se puede publicar, la lista de problemas del
+  servidor. **«Retirar»** (§4.1c) se deshace 10 minutos (el deshacer de «Datos por corregir»).
+- **«Sugerir el reparto según ventas»** (§4.2, `/K/sugerir`): «Qué se mide» —Unidades, Pesos, **Mitad unidades y
+  mitad pesos** (la de por defecto)— y «Margen» apagado («Hace falta que el ERP mande el costo…»); el periodo
+  («Últimas 13 semanas: del … al …, N de 91 días con datos»); la tabla Hoy · Sugerido · Diferencia · Por qué y
+  «Total de la cara»; «Cerrar» (o Esc) y **«Pasar al borrador»** (pone lo sugerido en el borrador, lo acomoda y
+  se deshace; lo publica una persona). **Sin el ERP**, «Sugerir el reparto» queda apagado: «Necesita las ventas
+  de tu ERP: conéctalo en Configuración › Conexiones.» (ronda 17, dibujo 17).
+- **«Guía numerada»** (§4.5) abre la guía de la versión publicada (la de siempre: «Imprimir», «Mandarla a quien
+  corresponde», «Copiar el enlace»). **«Historial»** (§4.1b), en un diálogo.
+- **«Nuevo planograma»** (§4.4, `NuevoPlanograma.tsx`): el plano con lo que lleva planograma, «¿De qué tipo de
+  mueble es la cara?», sus caras (las que ya tienen, con «Nueva versión»), «Elegida: …» y **«Crear el
+  planograma»**: crea el borrador vacío (se deshace) y abre la cara.
+
+**Quien monta, en el celular (`components/QuienMonta/AppDeQuienMonta.tsx`, MAPA §7).** Con el diseño nuevo,
+quien monta trabaja en `/monta` (`paginaDeQuienMonta`), con abajo **«Hoy (N) · Enviadas (N) · Avisar»**. Es la
+lista de Montajes de siempre (`MountView` con `app`), dibujada como el dibujo; `/montajes` lo lleva a `/monta`
+(la pestaña «Panel de planogramas» también). Quien administra que abre `/monta` vuelve a Montajes.
+- **Hoy** (§7.1): «Hoy armas N cosas», «31 dic 2026, en …», una tarjeta por tarea de los dos caminos
+  («Espacio vendido», con el proveedor; «Planograma», con la versión), la nota si piden otra foto o hay que
+  corregir, «Dónde:» en palabras (`describirUbicacion`), «Así debe quedar» (la planometría o la guía) y «Tomar la
+  foto». Cuenta lo sin montar que ya le toca (lo de más de 7 días no) y lo que hay que corregir.
+- **Una tarea de planograma** (§7.2): «Dónde queda» con el plano, «Cómo debe quedar» (la cara y la lista numerada
+  con los frentes), **«Tomar la foto»** (la foto y «quedó armada» con la sesión: `POST /guia/foto` y `/guia/aviso`)
+  → **«Foto enviada»** (§7.3), y **«No se pudo»** (§7.9: el motivo, una nota y «Avisar que no se pudo»). La de un
+  **espacio vendido** abre el formulario de montaje de siempre (la foto, el plano, «No pude» y lo de sin señal);
+  al mandarlo, «Foto enviada».
+- **Enviadas** (§7.4, ronda 17 dibujo 09): lo que espera revisión con «Enviada hoy a las …», lo guardado en el
+  teléfono como «Sin mandar», y **«Tus avisos»** (ronda 17) debajo.
+- **Avisar** (§7.5 y ronda 17): los tres avisos de la ronda 17, con «Volver a Hoy».
+- **«Vender lo hace quien administra»** (§7.7, `/monta/no`): toda dirección de administración que abre quien
+  monta (antes iba a «Tus sedes»), con «Avisar a quien administra» y «Volver a Hoy».
+- **Nunca ve plata**: lo que llega es lo mismo que ya veía en Montajes (sin precios, tarifas ni contratos).
+
+**Lo que la etapa 5 apuntaba a la herramienta de hoy ahora va a las páginas nuevas** (Panel de planogramas):
+«Crear» → «Nuevo planograma» con esa cara elegida; «Abrir el borrador», «Publicarlo» y «Agregar productos» → el
+borrador; «Abrir el planograma» y el nombre de la cara → la cara; «Revisar» de una sugerencia → «Sugerir el
+reparto». Lo mismo desde los botones de «Tus sedes».
+
+**Lo nuevo del servidor** (cambia para todos, sin que nadie lo vea con el interruptor apagado): `GET
+/api/planogramas/panel/sugerencias/cara?sede=&fixture_id=&cara=&medir=` (administración; **sólo lee**): por
+producto, lo de hoy, lo sugerido y su parte de las ventas; mira el borrador si lo hay, si no lo que rige
+(`services/ofrecer.py › reparto`, que ahora usa también `sugerencias`). **Las «Sugerencias de reparto» del panel
+miden ahora mitad unidades y mitad pesos** (el dibujo); sin las unidades de todos los productos, en pesos, como
+antes. `monta` entró a `RUTAS_DE_LA_APP` y a `robots.txt`.
+
+**Con el interruptor apagado no cambia nada en la pantalla**: `/planogramas…` y `/monta…` van al Inicio,
+Montajes y Plano › Caras son los de siempre.
+
+**Cómo se prueba.** `backend/tests/test_planogramas_paginas.py` (3: el reparto de una cara en pesos, unidades y
+mitad y mitad, que sólo lee; sin unidades mide en pesos y mira el borrador; es de administración),
+`test_ronda17` (sin cambios), `probar-estructura` (la barra de la sede no sale en la app) y
+`e2e/planogramas-y-quien-monta.e2e.ts` (A apagado; B la página, Ubicar con su Deshacer, Publicar sin Deshacer,
+Historial, Retirar con su Deshacer, Nuevo planograma y Agregar a mano; C quien monta a 390: Hoy, la tarea con la
+foto, Enviadas, No se pudo, Avisar, «Vender lo hace…», sin plata; D con el ERP: «De las ventas», Sugerir y Pasar
+al borrador). Corre en el quinto servidor, en su propio supermercado. Se ajustaron `e2e/estructura` (D:
+`/contratos` → «Vender lo hace quien administra»), `e2e/panel-de-planogramas` (B: «Crear» → «Nuevo planograma»;
+D: quien monta → `/monta`) y `e2e/ronda17` (B: «Tus avisos» en «Enviadas»). Con `CAPTURAS` deja las capturas.
+
+#### Lo que no es como en el dibujo
+
+- **«Del ERP» no busca en el ERP**: el ERP manda ventas por código, no nombres ni un catálogo. Salen los
+  productos que ya están en la sede; uno nuevo se escribe a mano con su código.
+- **No hay topes ni reserva para productos nuevos** («mínimo 10 %, máximo 35 %, reserva del 5 %» y «Cambiar en
+  Configuración»): no existen ni hay dónde guardarlos sin tocar la base. Por eso no sale esa línea ni la fila
+  «Reserva para productos nuevos»; lo sugerido es proporcional a lo vendido y nadie queda con menos de 1 % al
+  pasarlo al borrador. El «Por qué» dice su parte de las ventas («Vende el 30 % de lo de la cara: baja 2,5
+  puntos»), no unidades y pesos por separado.
+- **Los frentes salen del %** (cada frente, el 5 % de la cara, como el dibujo): no hay medidas de los productos.
+  Las piezas se dibujan como franjas de arriba a abajo; otras formas («Estantes», «A mano») siguen en la vista
+  «Caras» (el editor de hoy). «Ubicar» y «Pasar al borrador» vuelven a acomodar las franjas.
+- **«Rige desde»** es hoy, con «Cambiar» (el dibujo muestra una fecha fija); no hay «hasta» (en «Caras» sí).
+- **La guía para imprimir** es la de siempre (§4.5 la dibuja con «¿No se pudo armar?» y el plano chico).
+- **«Dónde queda» es el plano 2D chico de siempre** (no el isométrico de «Nuevo planograma» ni la ruta desde la
+  entrada de §7.2); el texto «Dónde:» sale sólo si el plano tiene una referencia cerca (cajas, entrada…).
+- **Las caras se nombran por su código** («GON-09·A»), como en toda la etapa 5 (U2).
+- **La barra de arriba de quien monta es la del diseño nuevo** (con el buscador y el menú de la cuenta, para
+  salir y apagar el interruptor), no la del dibujo (logo, sede y la inicial); la sede va en «… en EJEMPLO».
+- **«Es parte de un contrato de N muebles»** no sale en las tarjetas: la lista de montajes no sabe de ventas.
+- **«Tomar la foto» de un espacio vendido abre el formulario de montaje de siempre** (foto, plano y «No pude»),
+  no la página §7.2 de un toque. Los motivos de «No se pudo» son los de la app (los de planogramas y los de
+  contratos), no los cuatro del dibujo.
+- **Sin señal** (§7.11) vale para los espacios vendidos (el formulario de siempre guarda en el teléfono); la foto
+  de un planograma necesita señal.
+- **Quien monta conserva Tus sedes y el Panel de ventas › Hoy | Indicadores** (etapa 1); el dibujo lo deja sólo
+  con su app. Su app es la pestaña «Panel de planogramas».
+
+#### Para decidir con el dueño
+
+- **Los topes y la reserva para productos nuevos** de «Sugerir el reparto» (y dónde se cambian): hoy no hay.
+- **Qué se mide por defecto**: quedó «Mitad unidades y mitad pesos» (el dibujo); cambia también las
+  «Sugerencias de reparto» del panel (antes en pesos).
+- **Si «Del ERP» debe buscar en el catálogo del ERP** (habría que pedírselo a Siesa o a la API).
+- **Las otras formas de las piezas** («Estantes», «A mano») en la página nueva, o si basta con franjas.
+- **Si quien monta debe quedar sólo con su app** (sin Tus sedes ni Indicadores) y con la barra del dibujo.
+- **«Tomar la foto» de un espacio vendido de un toque**, como el dibujo, en lugar del formulario de siempre.
+- **La ruta desde la entrada y el isométrico** de «Dónde queda» / «Nuevo planograma».
+
 ### El rediseño: editar el contrato entero (2026-12-31)
 
 Lo que el dueño decidió el 25 dic 2026 (rama del dibujo `claude/que-esperamos-179747428832610`,
@@ -2537,7 +2668,8 @@ de todos los recorridos en la lista de sedes, que admite hasta 100 (con dos sede
   mismo»; no dice dónde está la raya).
 - Si quien monta debe poder avisar también desde el enlace del correo, sin cuenta.
 - La app de celular de quien monta del dibujo (§7, «Hoy | Enviadas | Avisar») y la página §4.2 de las
-  sugerencias: no son de esta ronda; hoy se usan Montajes y la herramienta de planogramas.
+  sugerencias: no son de esta ronda; hoy se usan Montajes y la herramienta de planogramas. (Hechas en «Planogramas y
+  la app de quien monta», arriba.)
 
 ### El rediseño: las decisiones de la ronda 19 (2026-12-30)
 
