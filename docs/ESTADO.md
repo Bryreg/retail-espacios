@@ -2306,6 +2306,37 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El rediseño: editar el contrato entero (2026-12-31)
+
+Lo que el dueño decidió el 25 dic 2026 (rama del dibujo `claude/que-esperamos-179747428832610`,
+`features/usabilidad/etapa5-plan.md` › «Decisión del dueño (25 dic 2026)»): editar de una vez el contrato
+entero de un proveedor con varios muebles, como está dibujado, en un PR aparte y chico. El dibujo: MAPA §2.2
+«Modo editar» (`venta/2?editar=ID` y `venta/4?editar=ID`), la ficha §3.2 («Editar» con varios: «El contrato
+con [proveedor]») y la ronda 16 (dibujo 11 y la tabla de «Deshacer», donde «Editar y reenviar» no se
+deshace). **Sólo con «Probar el diseño nuevo» y para quien administra. La base no cambia.**
+
+**El plan (escrito antes de programar):**
+- **La ruta:** `POST /api/ventas/{clave}/editar` (con `?validar=1` revisa todo y no deja nada escrito).
+  Recibe `proveedor_id` y `ediciones`: una por mueble que cambia, cada una el pedido de «Editar contrato» de
+  siempre (el de `POST /contratos/vender` con `edita`: el `lease_id` y la huella que la pantalla mostró).
+  Cada mueble tiene que ser un contrato vivo de esa venta y de ese proveedor (si no, 422).
+- **Todo o nada:** se toman juntos y en orden los candados de todos los muebles; después cada edición pasa
+  por `editar_contrato.editar` (sus reglas de siempre: la huella, el «Desde» de lo que ya arrancó, los
+  cortes, lo que choca), una tras otra en la misma transacción, y un solo commit. Si una no entra, no queda
+  nada escrito y el 409 dice cuál (`pedido`). Un mueble que pasaría a otro espacio o a otra forma de
+  venderse (un reemplazo) se rechaza con 409 `edita_forma`: el contrato nuevo no quedaría en la venta sin
+  tocar la base; eso se sigue editando mueble por mueble desde su «⋯».
+- **Los correos**, después del commit, **uno por rol para todo el contrato**: comercial, «Contrato
+  modificado», con antes → ahora de cada mueble; el proveedor, «Tu contrato cambió», sólo sus muebles; si un
+  mueble pasa a otro proveedor, a ése le llega sólo lo de ahora de ese mueble y el de antes no se entera de a
+  quién se le dio (la regla de siempre); quien monta, sin precios, los muebles que ya tienen su dibujo (lo
+  demás espera su planometría, como siempre). Lo que sólo cambió cómo se lee el precio no se reenvía. En la
+  sede de ejemplo no sale ningún correo.
+- **No se deshace** (ronda 16): el aviso de la ficha no trae «Deshacer» y «Hecho hoy» dice «No se deshace».
+  Bitácora: el `contrato.editado` de cada mueble (el de siempre) y `venta.editada`, nuevo, con su título.
+- **La pantalla:** el Vender nuevo en modo editar, con un motor por mueble (cada uno con su contrato y su
+  huella, como «Editar contrato» de hoy) y lo común arriba. «Guardar y reenviar» manda todo junto.
+
 ### El rediseño: las decisiones de la ronda 19 (2026-12-30)
 
 El dueño eligió la opción recomendada en las cinco decisiones que dejaron abiertas la 5 D y la 5 E (rama
