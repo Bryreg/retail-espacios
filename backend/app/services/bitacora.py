@@ -151,6 +151,9 @@ ACCIONES.update({
     # no se deshacen. Cada contrato terminado anota además su `contrato.baja`.
     "venta.terminada": "Contratos de una venta terminados",
     "venta.reenviada": "Contrato reenviado al proveedor",
+    # Editar el contrato entero de un proveedor (2026-12-31): reenvía, no se
+    # deshace. Cada mueble anota además su `contrato.editado`.
+    "venta.editada": "Contrato de una venta editado y reenviado",
     # Rediseño, etapa 5 (D): «Datos por corregir». Lo que no avisa se deshace
     # durante 10 minutos (`routers/corregir.py`).
     "contrato.importacion_deshecha": "Contrato pasado del plano a la base, deshecho",
