@@ -423,6 +423,55 @@ def sugerencias_de_reparto(
     return {"erp_conectado": True, **ofrecer.sugerencias(db, sede, con_siesa)}
 
 
+@router.get("/sugerencias/cara")
+def sugerencia_de_la_cara(
+    request: Request,
+    sede: str = Query(..., min_length=1, max_length=120),
+    fixture_id: str = Query(..., min_length=1, max_length=120),
+    cara: Literal["A", "B"] = Query("A"),
+    medir: Literal["unidades", "pesos", "mezcla"] = Query("mezcla"),
+    rol: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """«Sugerir el reparto según ventas» de UNA cara (MAPA §4.2): por producto,
+    lo de hoy, lo sugerido, su parte de las ventas y el porqué. Mira el
+    borrador si lo hay (lo que «Pasar al borrador» cambiaría), y si no, lo que
+    rige. **Sólo lee**: no guarda nada. Sin el ERP, ``erp_conectado`` en falso."""
+    from app.fechas import hoy as _hoy
+    from app.models.planogramas import PiezaDePlanograma
+    from app.services import ofrecer, siesa
+
+    s = sede.strip().upper()
+    c = pg.resolver(db, s, fixture_id, cara)
+    pg.exigir_lectura(rol, c)
+    desde, hasta = ofrecer.periodo_de_sugerencia()
+    base = {"sede": s, "fixture_id": fixture_id, "cara": cara, "desde": desde.isoformat(), "hasta": hasta.isoformat(),
+            "dias": (hasta - desde).days + 1, "semanas": ofrecer.SEMANAS_DE_SUGERENCIA}
+    slug = cliente_del_pedido(request).slug
+    if not servicio.erp_conectado(slug):
+        return {**base, "erp_conectado": False, "de": None, "reparto": None}
+    try:
+        con_siesa = siesa.conectado(slug)
+    except Exception:
+        con_siesa = False
+    pl = pg._planograma(db, c)
+    piezas, de = [], None
+    if pl is not None and pl.borrador_en is not None:
+        piezas, de = pg._piezas_de(db, pl, None), "borrador"
+    elif pl is not None:
+        vig, _e = pg._estados(servicio._versiones_por_planograma(db, [pl.id]).get(pl.id, []), _hoy())
+        if vig is not None:
+            vig_id = getattr(vig, "id", vig)
+            piezas = db.query(PiezaDePlanograma).filter(PiezaDePlanograma.version_id == vig_id).all()
+            de = "vigente"
+    hoy_pb: dict[int, int] = {}
+    for p in piezas:
+        hoy_pb[p.destino_id] = hoy_pb.get(p.destino_id, 0) + int(p.puntos_basicos or 0)
+    r = ofrecer.reparto(db, s, hoy_pb, con_siesa, medir, periodo=(desde, hasta)) if len(hoy_pb) >= 2 else None
+    return {**base, "erp_conectado": True, "de": de, "medir": medir, "reparto": r,
+            "productos": len(hoy_pb), "puntos_para_sugerir": ofrecer.PUNTOS_PARA_SUGERIR}
+
+
 class SugerenciaIn(_Estricto):
     sede: str = Field(min_length=1, max_length=120)
     planograma_id: StrictInt = Field(ge=1)
