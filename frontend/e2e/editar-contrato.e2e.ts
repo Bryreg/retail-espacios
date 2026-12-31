@@ -81,6 +81,16 @@ async function sembrar(api: APIRequestContext, sede: string) {
   return { admin, gon, pun6, pun4, g, p };
 }
 
+/** UNA sede para los tres recorridos (la lista de sedes del servidor admite
+ *  hasta 100: no se suman sedes de más). Con `CAPTURAS`, la fija de cada captura. */
+const sembradas = new Map<string, Awaited<ReturnType<typeof sembrar>>>();
+let sedeDeLaCorrida = "";
+async function laSede(api: APIRequestContext, fija: string) {
+  const sede = CAPTURAS ? fija : (sedeDeLaCorrida ||= sedeUnica("ED"));
+  if (!sembradas.has(sede)) sembradas.set(sede, await sembrar(api, sede));
+  return { sede, s: { ...sembradas.get(sede)!, admin: await entrar(api, "admin") } };
+}
+
 async function contrato(api: APIRequestContext, s: Sesion, leaseId: number) {
   const r = await api.get(`/api/contratos/${leaseId}/edicion`, { headers: conSesion(s) });
   expect(r.status(), await r.text()).toBe(200);
@@ -119,8 +129,7 @@ async function abrirLaEdicion(page: Page, gon: number, sede: string) {
 }
 
 test("A: con el interruptor apagado, la ficha no existe y no hay edición entera", async ({ page, request }) => {
-  const sede = sedeUnica("EDA");
-  const { admin, gon } = await sembrar(request, sede);
+  const { sede, s: { admin, gon } } = await laSede(request, "CENTRO");
   await sesionEnElNavegador(page, admin, sede);
   await sinPendientesDelDia(page);
   await page.goto(`/ventas/panel/contrato/c${gon}`);
@@ -131,8 +140,7 @@ test("A: con el interruptor apagado, la ficha no existe y no hay edición entera
 
 test("B: el contrato entero de un proveedor, de una vez: revisar, guardar y reenviar, y vuelve a la ficha", async ({ page, request }) => {
   test.setTimeout(240_000);
-  const sede = CAPTURAS ? "CENTRO" : sedeUnica("ED");
-  const { admin, gon, pun6, pun4, g } = await sembrar(request, sede);
+  const { sede, s: { admin, gon, pun6, pun4, g } } = await laSede(request, "CENTRO");
   await sesionEnElNavegador(page, admin, sede);
   await sinPendientesDelDia(page);
   await conDisenoNuevo(page);
@@ -224,8 +232,7 @@ test("B: el contrato entero de un proveedor, de una vez: revisar, guardar y reen
 
 test("C: a 390 nada se desborda y los botones de abajo quedan a mano", async ({ page, request }) => {
   test.setTimeout(240_000);
-  const sede = CAPTURAS ? "NORTE" : sedeUnica("EDC");
-  const { admin, gon } = await sembrar(request, sede);
+  const { sede, s: { admin, gon } } = await laSede(request, "NORTE");
   await sesionEnElNavegador(page, admin, sede);
   await sinPendientesDelDia(page);
   await conDisenoNuevo(page);
@@ -237,7 +244,7 @@ test("C: a 390 nada se desborda y los botones de abajo quedan a mano", async ({ 
   await expect(page.locator("[data-vn-siguiente]")).toBeVisible();
   await capturar(page, "app-390-editar-paso-2", true);
   await page.locator("[data-vender-nuevo]").getByRole("button", { name: "Cambiar PUN-06" }).click();
-  await page.locator(".vn-fm-editor").getByLabel("Marca (opcional)").fill("Agua Clara (ejemplo)");
+  await page.locator(".vn-fm-editor").getByLabel("Marca (opcional)").fill("Agua Serena (ejemplo)");
   await page.locator(".vn-fm-editor").getByRole("button", { name: "Listo" }).click();
   await page.locator("[data-vn-siguiente]").click();
   await expect(page.getByRole("heading", { level: 1, name: "Guardar y avisar" })).toBeVisible();
