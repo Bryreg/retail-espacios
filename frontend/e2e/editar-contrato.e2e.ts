@@ -172,7 +172,7 @@ test("B: el contrato entero de un proveedor, de una vez: revisar, guardar y reen
   const ed = vn.locator(".vn-fm-editor");
   await expect(ed.getByRole("button", { name: "Igual que los demás" })).toBeVisible();
   await ed.getByLabel("Marca (opcional)").fill("Agua Clara (ejemplo)");
-  await capturar(page, "app-1440-editar-lapiz-de-un-mueble", false);
+  await capturar(page, "app-1440-editar-lapiz-de-un-mueble", true);
   await ed.getByRole("button", { name: "Listo" }).click();
   await expect(vn.locator(".vn-fm-lista li").nth(1)).toContainText("Agua Clara (ejemplo)");
 
