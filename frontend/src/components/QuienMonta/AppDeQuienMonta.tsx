@@ -301,7 +301,7 @@ function TareaDelPlanograma({ t, fixtures, titulo, onListo }: {
       <section className="qm-seccion">
         <h2>Dónde queda</h2>
         {texto && <p className="pv-chico">{texto}.</p>}
-        {t.fixtureCode && <div className="qm-mapa"><MiniMapa fixtures={fixtures} targetCode={t.fixtureCode} cerca altoMax={260} /></div>}
+        {t.fixtureCode && <div className="qm-mapa"><MiniMapa fixtures={fixtures} targetCode={t.fixtureCode} altoMax={260} /></div>}
       </section>
       <section className="qm-seccion" data-como-debe-quedar>
         <h2>Cómo debe quedar</h2>

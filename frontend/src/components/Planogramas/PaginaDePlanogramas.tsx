@@ -190,6 +190,7 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
   const [problemas, setProblemas] = useState<string[]>([]);
   const ubicar = q.get("ubicar") === "1";
   const [rige, setRige] = useState<string>("");
+  const [cambiandoRige, setCambiandoRige] = useState(false);
   // Esc en «Sugerir el reparto» hace lo mismo que «Cerrar» (MAPA §0).
   useEffect(() => {
     if (pagina !== "sugerir" || dialogo) return;
@@ -293,11 +294,13 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
       if (v) {
         try {
           const dest = await destinatariosDeLaGuia(v.id);
-          if (dest.correo_listo && dest.montaje.length) {
+          if (!dest.montaje.length) a = `. Nadie recibe los avisos de montaje de ${sede}: la guía no salió (elige quién los recibe en Configuración › Equipo)`;
+          else if (!dest.correo_listo) a = ". El correo no está configurado: la guía no salió";
+          else {
             const m = await mandarLaGuia(v.id, dest.montaje);
-            if (m.ok) a = ` y a ${m.enviados.join(", ")} le llega el armado`;
+            a = m.ok ? ` y a ${m.enviados.join(", ")} le llega el armado` : `. La guía no salió: ${m.mensaje}`;
           }
-        } catch { /* la guía se manda desde «Guía numerada» */ }
+        } catch { a = ". La guía no salió: mándala desde «Guía numerada»"; }
       }
       avisarQueCambioElPanel(sede);
       releerPanel();
@@ -440,8 +443,14 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
 
   const accCara = enBorrador ? (
     <span className="pv-fila pg-publicar">
-      <label className="pv-chico pv-c2">Rige desde el{" "}
-        <input type="date" className="pg-fecha" min={hoy} value={rigeDesde} onChange={(e) => setRige(e.target.value)} aria-label="Rige desde" /></label>
+      {cambiandoRige ? (
+        <label className="pv-chico pv-c2">Rige desde el{" "}
+          <input type="date" className="pg-fecha" min={hoy} value={rigeDesde} onChange={(e) => setRige(e.target.value)} aria-label="Rige desde"
+            onBlur={() => setCambiandoRige(false)} autoFocus /></label>
+      ) : (
+        <span className="pv-chico pv-c2" data-rige-desde>Rige desde el <b>{fecha(rigeDesde)}</b>{" "}
+          <button type="button" className="pv-enlace pv-chico" onClick={() => setCambiandoRige(true)}>Cambiar</button></span>
+      )}
       <button type="button" className="pv-btn pv-btn-pri pv-btn-chico" data-publicar disabled={guardando} aria-disabled={vacia || undefined}
         title={vacia ? "Agrega al menos un producto." : undefined}
         onClick={() => (vacia ? avisar("Agrega al menos un producto.") : void publicar())}><Send {...IC} />Publicar</button>

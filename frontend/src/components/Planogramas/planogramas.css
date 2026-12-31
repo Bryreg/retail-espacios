@@ -67,7 +67,7 @@
 .pg-medir { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--dn-e-4); }
 @media (max-width: 767px) { .pg-medir { grid-template-columns: minmax(0, 1fr); } }
 .pg-puntos { padding-left: var(--dn-e-4) !important; list-style: disc !important; display: flex; flex-direction: column; gap: var(--dn-e-1); }
-.pg-no-se-deshace { color: var(--dn-texto-2); white-space: nowrap; }
+.pg-no-se-deshace { color: inherit; opacity: 0.85; white-space: nowrap; }
 
 /* El diálogo «Agregar productos» */
 .pg-pestanas { display: flex; gap: var(--dn-e-1); border-bottom: 1px solid var(--dn-separador); }

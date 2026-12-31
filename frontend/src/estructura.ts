@@ -295,8 +295,8 @@ export function vistasDe(p: Pestana | null, esAdmin: boolean): readonly { modulo
 export const DONDE_QUEDO: readonly { entrada: string; modulo?: Modulo; donde: string; quienMonta?: string }[] = [
   { entrada: "Inicio", modulo: "inicio", donde: "Tus sedes (todas las sedes) y, dentro de la sede, el Panel de ventas", quienMonta: "Panel de ventas › Hoy" },
   { entrada: "Contratos", modulo: "contratos", donde: "Vender (para vender) y Panel de ventas › Contratos (la tabla, la ficha del contrato, la planilla y el historial)" },
-  { entrada: "Montajes", modulo: "montajes", donde: "Panel de ventas y Panel de planogramas › «Revisar el armado»; la lista de hoy, en Panel de planogramas › Montajes", quienMonta: "Panel de planogramas › Montajes" },
-  { entrada: "Planogramas", modulo: "caras", donde: "Planogramas" },
+  { entrada: "Montajes", modulo: "montajes", donde: "Panel de ventas y Panel de planogramas › «Revisar el armado»; la lista de hoy, en Panel de planogramas › Montajes", quienMonta: "Su app, «Hoy · Enviadas · Avisar» (`/monta`, la pestaña Panel de planogramas)" },
+  { entrada: "Planogramas", modulo: "caras", donde: "Planogramas (las páginas nuevas; la lista de hoy, en la vista «Caras»)" },
   { entrada: "Indicadores", modulo: "indicadores", donde: "Panel de ventas › Indicadores (Mapa de oportunidades, Análisis, Mapa de decisión y Diccionario)" },
   { entrada: "Plano de la sede", modulo: "plano", donde: "Diseñar el plano › 2D" },
   { entrada: "Plano de la sede · 3D", modulo: "plano3d", donde: "Diseñar el plano › 3D" },

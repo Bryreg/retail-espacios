@@ -44,3 +44,4 @@
 .qm-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border: 0;
   border-top: 2px solid transparent; background: none; font: inherit; font-size: var(--dn-t-rotulo); color: var(--dn-texto-2); cursor: pointer; }
 .qm-nav button[aria-current="page"] { color: var(--dn-texto); font-weight: 600; border-top-color: var(--dn-accion); }
+.qm h1:focus, .qm h1:focus-visible, .qm h2:focus, .qm h2:focus-visible { outline: none; }

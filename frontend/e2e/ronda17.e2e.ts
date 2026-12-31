@@ -318,12 +318,14 @@ test("B y C: quien monta avisa y quien administra resuelve en su panel", async (
   // Quien monta ve qué pasó: descartado y por ver; nunca un precio.
   await page.locator('[data-pastilla="avisos"] button.pv-pastilla').click();
   await page.getByRole("dialog").locator('[data-aviso-de-quien-monta]', { hasText: "dañado" }).locator("[data-descartar]").click();
+  // Con el diseño nuevo «Tus avisos» vive en «Enviadas» de su app (etapa F9, MAPA §7.4).
   await p.goto("/montajes");
-  await p.locator("[data-abrir-mis-avisos]").click();
+  await expect(p).toHaveURL(/\/monta$/);
+  await p.locator("[data-seccion-enviadas]").click();
   await expect(p.locator('[data-mi-aviso="descartado"]')).toContainText("Lo vio quien administra");
   await expect(p.locator("body")).not.toContainText("$");
   await capturar(p, "app-390-09-tus-avisos");
-  expect(await sinDesborde(p, "[data-avisar]")).toEqual([]);
+  expect(await sinDesborde(p, "[data-app-de-quien-monta]")).toEqual([]);
 
   // «Venderla»: Vender con el espacio y el proveedor del aviso.
   await page.locator('[data-pastilla="avisos"] button.pv-pastilla').click();
