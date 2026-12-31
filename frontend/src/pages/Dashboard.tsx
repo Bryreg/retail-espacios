@@ -18,6 +18,7 @@ const FloorPlan2D = lazy(() => import("../components/FloorPlan2D/FloorPlan2D"));
 const DashboardView = lazy(() => import("./DashboardView"));
 const MountView = lazy(() => import("./MountView"));
 const PanelDePlanogramas = lazy(() => import("../components/PanelDePlanogramas/PanelDePlanogramas"));
+const PaginaDePlanogramas = lazy(() => import("../components/Planogramas/PaginaDePlanogramas"));
 import type { ModoComercial } from "./DashboardView";
 import type { ReactNode } from "react";
 import { LimiteDeError } from "../components/ErrorDeApp";
@@ -25,6 +26,7 @@ import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";
 // El diseño nuevo (etapa 1 del rediseño), detrás de «Probar el diseño nuevo»
 // del menú de la cuenta (`estructura.ts`). Apagado no se dibuja nada de esto.
 import { useDisenoNuevo } from "../store/disenoNuevo";
+import { RUTA_MONTA, paginaDeLaHerramienta } from "../estructura";
 import { RUTA_DE_LA_PAGINA, RUTA_HOY, RUTA_PANEL_DE_VENTAS, espacioDeLaRuta, esPanelDeVentas, esTusSedes, paginaDePlanogramas, fichaDeLaRuta, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, paginaDeLaRuta, pestanaDe, rutaDeCon, rutaDeLaFicha, rutaDeLaFichaDelEspacio } from "../estructura";
 import BarraDeLaSede from "../components/Estructura/BarraDeLaSede";
 import type { Entrar } from "../components/Estructura/TusSedes";
@@ -1960,6 +1962,9 @@ export default function Dashboard() {
    *  administra, `/planogramas/panel` (y sus «Datos por corregir»). Es el
    *  módulo «montajes»: Montajes sigue en `/montajes`, la otra vista. */
   const panelDePlanogramas = nuevo && isAdmin ? paginaDePlanogramas(location.pathname) : null;
+  /** Las páginas de Planogramas (etapa F9, MAPA §4): con el diseño nuevo y
+   *  para quien administra, `/planogramas`, `/planogramas/K…` y `…/nuevo`. */
+  const herramienta = nuevo && isAdmin ? paginaDeLaHerramienta(location.pathname) : null;
   // El enlace del correo de montaje abre Montajes, sobre ese espacio.
   useEffect(() => {
     if (mountCode) navigate(RUTA_DE.montajes, { replace: true });
@@ -1970,8 +1975,10 @@ export default function Dashboard() {
   // en la sede o en los montajes.
   const permitido = modulo !== null && puedeAbrir(modulo, isAdmin);
   useEffect(() => {
-    if (!permitido) navigate(RUTA_DE.inicio, { replace: true });
-  }, [permitido, navigate]);
+    // Con el diseño nuevo, quien monta que entra a algo de administración ve
+    // «Vender lo hace quien administra» (etapa F9, MAPA §7.7).
+    if (!permitido) navigate(nuevo && !isAdmin && modulo !== null ? `${RUTA_MONTA}/no` : RUTA_DE.inicio, { replace: true });
+  }, [permitido, navigate, nuevo, isAdmin, modulo]);
   const efectivo: Modulo = permitido ? modulo! : "inicio";
 
   const temaAjustes = useArmazon((s) => s.ajustes);
@@ -2351,6 +2358,10 @@ export default function Dashboard() {
               }>
                 <MisMuebles />
               </Suspense>
+            ) : efectivo === "caras" && herramienta ? (
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }} data-area-del-panel>
+                <PaginaDePlanogramas sede={sede} pagina={herramienta.pagina} clave={herramienta.clave} />
+              </div>
             ) : efectivo === "caras" ? (
               <Suspense fallback={
                 <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink-3)", fontSize: 13 }}>
