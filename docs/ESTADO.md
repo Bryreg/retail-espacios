@@ -2306,6 +2306,143 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El rediseño: la ronda 17 (2026-12-31)
+
+Lo que la etapa 5 dejó afuera, programado como el dibujo aprobado (rama del dibujo
+`claude/que-esperamos-179747428832610`, `features/usabilidad/prototipo/MAPA.md` §19 y `png/ronda17/`, 17
+dibujos) y las decisiones del dueño: los avisos de quien monta (sólo en el panel, sin correo) con su **tabla
+nueva**, el caso C-8 «El plano no coincide con la tienda», «A quién ofrecerle espacio» con «Rinde más que su
+espacio» adentro (sólo con el ERP) y «Sugerencias de reparto». **Lo visible, sólo con «Probar el diseño
+nuevo»**; lo de administración, sólo para quien administra.
+
+**La tabla nueva, aprobada por el dueño: `avisos_de_quien_monta`** (`backend/app/models/avisos.py`; la crea
+`create_all` al arrancar, sin migración, como `ventas` y `lineas_de_venta` en la 4 B). Columnas: `id`, `sede`,
+`tipo` (`quiere` · `puesto` · `plano`), `que` (`producto` · `danado` · `tienda`, o en el plano `falta` · `sobra`
+· `lugar` · `codigo`), `espacio` (el código completo, `EJEMPLO-PUN-06`), `proveedor` (como se tecleó),
+`nota`, `foto` y `foto_tipo` (la foto vive en la fila, como `fotos_de_guia`), `autor_id` y `autor` (la cuenta
+de quien avisó; sin cuenta, vacío), `creado_en`, `estado` (`por_ver` · `descartado` · `fuera`), `antes`
+(para el «Deshacer»), `resuelto_en`, `resuelto_por`, `ultimo_contrato` y `ultima_reserva` (el último id de
+`space_leases` y de `reservas_de_espacio` al llegar el aviso: lo vendido, registrado o apartado DESPUÉS en ese
+espacio lo cierra solo, sin tocar Vender ni ninguna tabla de antes). **Ninguna tabla ni columna que ya
+existía cambia** y la nueva no tiene claves foráneas (`test_ronda17` y `test_t22`). Está en
+`traspaso.TABLAS_DEL_CLIENTE` (y entre las que llevan archivos) y en `sede_de_ejemplo.TABLAS_POR_SEDE`. Vive en
+la base de cada supermercado: lo de un cliente no existe en la de otro, y cada lectura pide su sede.
+
+**Quien monta** (Montajes, con el diseño nuevo; `components/Montaje/AvisarALaAdministracion.tsx`): arriba,
+**«Avisar»** y **«Tus avisos»**. «¿Qué quieres avisar?» con las tres opciones del dibujo 05: «Un proveedor quiere
+un espacio» (el espacio, quién y la nota), «Algo pasa en un espacio libre» (el espacio, «¿Qué pasa?» —Tiene
+producto de un proveedor · Está dañado o no se puede usar · Lo está usando la tienda—, de quién es el producto,
+la nota y la foto) y «El plano no coincide con la tienda» (§7.10: qué pasa, «¿Cerca de qué?», la nota y la
+foto). Cada formulario con «← Otro aviso»; enviado, «Aviso enviado» con «Volver a Montajes» y «Ver mis
+avisos». «Tus avisos» (30 días) dice qué hizo quien administra: Por ver · Lo vio quien administra · La sacaron
+de venta · Se la apartaron al proveedor · Se vendió: te llegará el armado · Se registró su contrato: te llegará
+el armado. **Sin precios, tarifas ni contratos** (la ruta no los trae).
+
+**Quien administra, en el Panel de ventas:**
+- La pastilla **«N avisos de quien monta · Ver»** con su «i» (no cuenta en las columnas ni en «Tus sedes»; el
+  Panel de planogramas no tiene pastilla, como el dibujo). Espera, como el tablero, a tener todo.
+- El diálogo **«Avisos de quien monta (N)»** (dibujo 02): una tarjeta por aviso con la clase, quién y cuándo, el
+  título, la nota, cómo está en RECABRA (con la tarifa) y la foto. «Un proveedor quiere un espacio»: «Venderla»
+  (Vender con ese espacio y ese proveedor) · «Ver en el plano» (la ficha del espacio) · «Descartar». «Tiene
+  producto»: «Registrar su contrato» (Vender con el espacio y el proveedor) · «Descartar». «Dañado» / «Lo usa la
+  tienda»: «Sacarla de venta» (el espacio queda en «Mantenimiento», como en Plano › Estado: deja de contar como
+  libre, así bajan la pastilla de libres, «Valor contratado» y «A quién ofrecerle espacio») · «Descartar».
+  **«Descartar» y «Sacarla de venta» no avisan a nadie y se deshacen 10 minutos** (el aviso de abajo y «Hecho
+  hoy»: «Descartaste el aviso de … sobre PUN-06», «Sacaste de venta GON-04·B: no se ofrece en Vender hasta que
+  la devuelvas»). Al vender, registrar el contrato o apartar ese espacio, el aviso se cierra solo.
+- **«Datos por corregir»** suma arriba el caso **C-8 «El plano no coincide con la tienda»** («Marta avisó hoy:
+  «…» (cerca de PUN-06).»), con «Abrir Diseñar el plano» y «Descartar» (se deshace). La pastilla sube en uno.
+- **«A quién ofrecerle espacio»** (columna derecha, debajo de «Valor contratado»; `PanelDeVentas/ofrecer.ts`,
+  `AQuienOfrecer.tsx`): «N espacios con algo libre: $ … al mes, a tarifa.», hasta 5 filas con quién conviene
+  hablar y por qué, con la regla de la Ficha de negociación de Indicadores (quien ya está en el mueble, quien lo
+  tuvo —el historial de la sede—, quien está en la otra cara, quien renueva en 90 días), lo que vale a tarifa y
+  «Preparar propuesta»; un aviso de «quiere» se suma como razón («Marta avisó hoy que la quiere.») y sube la
+  fila. Al pie, «Ver los N en Vender». **Con el ERP**, la etiqueta **«Rinde más que su espacio»** en la fila del
+  proveedor al que le rinde («Desde que tiene su espacio vende 25 % más al día en la sede: $ 180.000 → $ 225.000,
+  según tu ERP.»). **Sin el ERP**, las filas igual y «Con tu ERP conectado verías también a quién le rinde su
+  espacio» con «Conectar el ERP».
+- **La propuesta** (§3.4, dibujos 11 a 13): «Propuesta para …», «Por qué a …» (las razones, lo que paga en la
+  sede y su % de lo que cobra la sede, la recomendación), «Sus ventas en la sede» (con el ERP: año anterior,
+  antes del espacio y con el espacio, por día; sin NIT, «Tu ERP no trae ventas de …» con «Poner su NIT»; sin
+  ERP, «Conectar el ERP») y «El espacio que se le puede ofrecer» (el % que quedaría, el precio de referencia a
+  3, 6 y 12 meses, «Precio que fijas tú, al mes» y «Venderle…», que abre Vender con el espacio, el proveedor y
+  ese precio). Esc o «← Panel de ventas» vuelven con el foco en «Preparar propuesta». Nunca compara lo que
+  ocupa con lo que vende (el ERP no dice en qué mueble se vendió).
+
+**En el Panel de planogramas: «Sugerencias de reparto»** (columna derecha, debajo de «Revisar el armado»;
+`PanelDePlanogramas/Sugerencias.tsx`): por cara con un planograma que rige, «3 de 4 productos cambian de tamaño.
+El que más, …: de 20 % a 14,4 %.», el periodo («Ventas del … al …», 13 semanas hasta ayer), «Revisar» y en «⋯»
+**«Ahora no»** (la esconde hasta el mes que viene; se deshace 10 minutos, también desde «Hecho hoy»). Al pie,
+«Los productos escritos a mano no tienen ventas del ERP: en la sugerencia quedan con lo que tienen hoy». Sin el
+ERP: «Con tu ERP conectado, RECABRA te sugiere cuánto espacio darle a cada producto según lo que vende» y
+«Conectar el ERP». La cuenta (`services/ofrecer.py › sugerencias`): las ventas en pesos de cada producto con su
+ID del ERP; lo escrito a mano conserva su %; lo demás se reparte según lo vendido; sale si alguno cambia 1 punto
+o más. **No guarda nada**: el planograma sigue igual.
+
+**Lo nuevo del servidor** (todo con su título en la bitácora):
+- `routers/avisos_de_quien_monta.py`: `POST /api/avisos-de-quien-monta` (quien monta o quien administra, con la
+  foto; cupo de archivos del plan gratis; `aviso_de_quien_monta.enviado`, sin el código en el detalle para que
+  no salga en «Hecho hoy»), `GET …/mios?sede=` (sin plata), y de administración `GET …?sede=`, `GET …/{id}/foto`,
+  `POST …/{id}/resolver` (`descartar` | `sacar_de_venta`; `aviso_de_quien_monta.descartado` /
+  `.sacado_de_venta`) y `POST …/{id}/deshacer` (10 minutos; `.deshecho`). Ninguna manda correo.
+- `routers/ofrecer.py`: `GET /api/a-quien-ofrecer/ventas?sede=` (administración; sólo lee; `services/ofrecer.py ›
+  ventas_por_proveedor`): por proveedor con contrato que corre en la sede, sus ventas por día (promedio de los
+  días que el ERP mandó) antes y desde que tiene su espacio (hasta 182 días; al menos 14 con el espacio) y el
+  mismo tramo un año antes; **le rinde si vende 10 % más al día o más**. Con Siesa conectado lee lo leído de
+  Siesa; si no, lo que llegó por la API (nunca los dos). Siesa sólo se lee.
+- `routers/panel_de_planogramas.py`: `GET /api/planogramas/panel/sugerencias?sede=` y `POST
+  …/sugerencias/ahora-no` (+ `/deshacer`): «Ahora no» vive en la bitácora (`planograma.sugerencia_pospuesta`),
+  como «Dejarlo». Sin compuerta del plan (no guardan un planograma: `test_compuerta_del_plan`).
+- «llegará» entró a `permitidas` de la prueba de neutro («te llegará el armado», del dibujo).
+
+**Con el interruptor apagado no cambia nada en la pantalla:** Montajes no trae «Avisar», y los paneles no
+existen. **Cambia para todos** (sin que nadie lo vea): la tabla nueva se crea vacía en la base de cada
+supermercado al arrancar, y las rutas nuevas existen.
+
+**Cómo se prueba.** `backend/tests/test_ronda17.py` (8: la tabla nueva no cambia ninguna existente ni apunta a
+ellas y está clasificada; quien monta avisa y sólo lo ve el panel, sin correo ni plata; descartar y sacar de
+venta se deshacen y pasados 10 minutos no; al vender el aviso se cierra solo; **un cliente no ve los avisos de
+otro** ni los resuelve; «Rinde más» sólo con el ERP; todo es de administración; las sugerencias y «Ahora no»),
+`npm run probar:ronda17` (8: la regla de «A quién ofrecerle», «Rinde más» sólo con el ERP, el aviso como razón,
+«Hecho hoy», el C-8 arriba, la fecha, quien monta sin plata, sin ámbar) y `e2e/ronda17.e2e.ts` (A apagado; B
+quien monta, en el celular, manda los tres avisos con la foto y ve «Tus avisos»; C la pastilla, el diálogo,
+«Descartar» y «Sacarla de venta» con su «Deshacer», los libres que bajan, la propuesta, el C-8, «Venderla»; D
+con el ERP: «Rinde más que su espacio» y «Sugerencias de reparto» con «Ahora no»). Con `CAPTURAS` deja las
+capturas (sede «EJEMPLO»). El recorrido B borra su sede al terminar y el A no dibuja plano: la app junta los planos
+de todos los recorridos en la lista de sedes, que admite hasta 100 (con dos sedes más, `sitio-publico` recibía 422).
+
+#### Lo que no es como en el dibujo
+
+- **Quien monta no tiene la app de celular del dibujo** («Hoy | Enviadas | Avisar», §7): avisa desde Montajes,
+  la pantalla de hoy, con los botones «Avisar» y «Tus avisos» arriba. «Tus avisos» es su propia vista (el dibujo
+  la pone dentro de «Enviadas»), «Aviso enviado» trae «Volver a Montajes» (no «Volver a Hoy») y la línea de
+  abajo dice «Ábrelo en «Montajes» y toca «Registrar montaje» → «No pude»» (no «Hoy» › «No se pudo»).
+- **Por el enlace del correo, sin cuenta, no se avisa** (§19.5 decía «también por enlace»): la página del enlace
+  es de una tarea y no tiene «Avisar». **Para decidir con el dueño.**
+- **Los espacios se nombran por su código** («Dulces (ejemplo) quiere PUN-06», «GON-04·B está dañado»), y quien
+  avisó, por su nombre o su correo (U2, como toda la etapa 5).
+- **Lo sacado de venta se devuelve** con su «Deshacer» (10 minutos) o en Diseñar el plano › Estado
+  («Disponible»); el dibujo dice «desde su ficha», y la ficha del espacio de hoy no tiene ese botón.
+- **«A quién ofrecerle espacio»** muestra hasta 5 filas. El % que ya tiene un proveedor («que ya tiene el 40 %»)
+  sale sólo en las caras por participación; en lo demás dice «que ya está en ese mueble». Un espacio sin tarifa
+  dice «Sin tarifa de referencia».
+- **La propuesta no tiene dirección propia** (vive dentro del panel; Esc vuelve) y **no tiene «Ver la lámina»**:
+  la lámina del proveedor (§3.5) no existe en la app. «Venderle el 30 %» abre Vender con el espacio y el
+  proveedor; el precio fijado pasa sólo a un espacio entero (en un % se escribe en Vender).
+- **«Revisar» de una sugerencia abre la herramienta de planogramas de hoy** de esa cara: la página §4.2
+  («Sugerir el reparto según ventas», con la tabla de hoy contra lo sugerido) no existe en la app (§4 no es de la
+  etapa 5). Por lo mismo **no están «Sugerir el reparto» del «⋯» de la cara ni el botón apagado de Planogramas
+  del dibujo 17**: la app no tiene ese botón. La sugerencia cuenta pesos (no unidades ni margen: el ERP no manda
+  el costo).
+- «Ahora no» vuelve el mes calendario que viene (el dibujo, «en enero»).
+
+**Para decidir con el dueño:**
+- El umbral de «Rinde más que su espacio»: quedó **10 % más al día** (el dibujo muestra 25 % y, con 2 %, «vende lo
+  mismo»; no dice dónde está la raya).
+- Si quien monta debe poder avisar también desde el enlace del correo, sin cuenta.
+- La app de celular de quien monta del dibujo (§7, «Hoy | Enviadas | Avisar») y la página §4.2 de las
+  sugerencias: no son de esta ronda; hoy se usan Montajes y la herramienta de planogramas.
+
 ### El rediseño: las decisiones de la ronda 19 (2026-12-30)
 
 El dueño eligió la opción recomendada en las cinco decisiones que dejaron abiertas la 5 D y la 5 E (rama
@@ -2550,7 +2687,8 @@ panel en sus listas).
 - **Las caras se nombran por su código** («GON-09·B», con el tipo al lado) y quien monta por su correo, como
   en ventas (U2).
 - **No salen** «Sugerencias de reparto» ni «Sugerir el reparto» del «⋯» (ronda 17, fuera de la etapa 5), ni
-  «y N más» (sin sugerencias no hay un segundo aviso por cara).
+  «y N más» (sin sugerencias no hay un segundo aviso por cara). (Desde la ronda 17
+  sale la tarjeta «Sugerencias de reparto».)
 - **«Armado bien» sin foto:** si quien monta avisó sin foto, el servidor pide haberla visto en la tienda
   (regla de siempre) y lo dice; eso se marca en Montajes («Lo vi en la tienda»).
 - **«Volver a mandarlo a armar»** deja la cara en «… lo corrige y manda otra foto» (es una revisión «no
@@ -2663,7 +2801,8 @@ Otras diferencias:
 - **«Volver a venderla por partes»** y **«Ubicarlo en el plano»** abren Diseñar el plano, no el mueble ya elegido.
 - **«Pedirle la foto»** no saca el caso de la lista (sale cuando llega la foto): el botón queda apagado con «Ya se
   la pediste hoy».
-- **El caso «El plano no coincide con la tienda»** (C-8) no sale: llega con los avisos de quien monta (ronda 17).
+- **El caso «El plano no coincide con la tienda»** (C-8) no sale: llega con los avisos de quien monta (ronda 17;
+  desde la ronda 17, sale).
 - **«Datos por corregir» del Panel de planogramas** (ronda 16, dibujos 05 y 06) es de la 5E.
 - **«Bajar en Excel»** del historial avisa «Se descargó historial-ejemplo.xlsx con N contratos.» (el de
   Indicadores, con sus columnas).
@@ -3006,7 +3145,8 @@ el contratado de «Tus sedes» y «Te toca a ti» = la insignia).
 - **«Hecho hoy» dice el título de la bitácora** («Contrato creado: PUN-08 · …») salvo en lo del armado
   («Aprobaste la foto de…», «Le recordaste a quien monta…», «Subiste la foto…»).
 - **No salen**: la pastilla «aviso de quien monta» (llega con la app de quien monta),
-  «Rinde más que su espacio» (F8) ni los estados de prueba del prototipo (`simular=`).
+  «Rinde más que su espacio» (F8) ni los estados de prueba del prototipo (`simular=`). (Desde la ronda 17 salen
+  la pastilla y «A quién ofrecerle espacio» con «Rinde más que su espacio».)
 - **La barra de la sede conserva «Pendientes»** y las vistas «Panel | Indicadores» (Indicadores guarda
   el Mapa de oportunidades, Análisis, el Mapa de decisión y el Diccionario, plan D-3).
 - **Los apartados de un % de la cara** (términos en reserva) no salen como mueble: sólo las reservas

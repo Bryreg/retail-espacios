@@ -208,6 +208,10 @@ const FileViewerModal = lazy(() => import("../components/FileViewerModal"));
 const MapaDeOportunidades = lazy(() => import("../components/Indicadores/MapaDeOportunidades"));
 const Analisis = lazy(() => import("../components/Indicadores/Analisis"));
 const FichaDeNegociacion = lazy(() => import("../components/Indicadores/FichaDeNegociacion"));
+import { avisosPorVer, ventasParaOfrecer, type AvisosPorVer, type VentasParaOfrecer } from "../api/avisosDeQuienMonta";
+import { QUE_EN_EL_PLANO, type QueEnElPlano } from "../api/avisosDeQuienMonta";
+import { aQuienOfrecer, type EspacioConAlgoLibre } from "../components/PanelDeVentas/ofrecer";
+import { fechaCorta as fechaDelAviso } from "../components/Montaje/fechaDelAviso";
 const TodasLasSedes = lazy(() => import("../components/Indicadores/TodasLasSedes"));
 const Diccionario = lazy(() => import("../components/Indicadores/Diccionario"));
 /** Indicadores › Historial (2026-11-13): los contratos que ya no están vivos. */
@@ -7548,6 +7552,28 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       .catch(() => { if (vivo) { setTerminados([]); marcarLeido("terminados", sede); } });
     return () => { vivo = false; };
   }, [panel, isAdmin, soloLaCuenta, sede, estadoComercial]);
+  /** Ronda 17: los avisos de quien monta que esperan (la pastilla y «Datos por
+   *  corregir») y las ventas del ERP para «A quién ofrecerle espacio». Sólo con
+   *  el panel (el diseño nuevo) y para quien administra. */
+  const [avisosQM, setAvisosQM] = useState<AvisosPorVer | null>(null);
+  const [vueltaDeAvisos, setVueltaDeAvisos] = useState(0);
+  const conAvisos = (panel || pagina === "corregir") && isAdmin && !soloLaCuenta;
+  useEffect(() => {
+    if (!conAvisos) return;
+    let vivo = true;
+    avisosPorVer(sede).then((a) => { if (vivo) setAvisosQM(a); })
+      .catch(() => { if (vivo) setAvisosQM({ sede, avisos: [], plano: [] }); });
+    return () => { vivo = false; };
+  }, [conAvisos, sede, vueltaDeAvisos]);
+  const [ventasERP, setVentasERP] = useState<VentasParaOfrecer | null>(null);
+  useEffect(() => {
+    if (!panel || !isAdmin || soloLaCuenta) return;
+    let vivo = true;
+    ventasParaOfrecer(sede).then((v) => { if (vivo) setVentasERP(v); })
+      .catch(() => { if (vivo) setVentasERP({ sede, erp_conectado: false, proveedores: [] }); });
+    return () => { vivo = false; };
+  }, [panel, isAdmin, soloLaCuenta, sede]);
+  const avisosDeLaSede = avisosQM && avisosQM.sede === sede.toUpperCase() ? avisosQM : null;
   const { lineasDelPanel, entradaDelPanel } = useMemo(() => {
     const entradas = new Map<string, FaceEntry>();
     if (!isAdmin) return { lineasDelPanel: null as LineaDelPanel[] | null, entradaDelPanel: entradas };
@@ -9065,7 +9091,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
   // cuentas de arriba (`kpis`, `montaje`, la tarifa, las participaciones):
   // nada nuevo se le pide al servidor. Sólo se arma en esas dos pestañas (o
   // con la ficha de negociación abierta).
-  const tableroB = enIndicadores && (pestanaInd === "mapa" || pestanaInd === "analisis" || negociarDe !== null) ? (() => {
+  const tableroB = ((enIndicadores && (pestanaInd === "mapa" || pestanaInd === "analisis" || negociarDe !== null)) || (panel && isAdmin && !soloLaCuenta)) ? (() => {
     const claveDe = (e: FaceEntry) => `${e.fixture.id}-${e.face}`;
     const enDias = (iso: string) => daysUntil(iso);
     // Los contratos de cada cara (la entera, sus partes, sus participaciones).
@@ -9567,9 +9593,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       hoy: hoyIso,
       deEjemplo: false,
       cargando: !estadoComercial || !montajesLeidos || !precioSinForma.leido || !faltaPlanometria.leido
-        || (isAdmin && importacion === null && !importacionSinLeer) || (hayParticipaciones && !resumen),
+        || (isAdmin && importacion === null && !importacionSinLeer) || (hayParticipaciones && !resumen) || (isAdmin && !avisosDeLaSede),
       entrada: {
         sede, hoy: hoyIso, quienMonta,
+        // Ronda 17 [C-8]: «El plano no coincide con la tienda», de quien monta.
+        planoNoCoincide: (avisosDeLaSede?.plano ?? []).map((a) => ({
+          id: a.id, codigo: codigoDelEspacio(a.espacio), que: QUE_EN_EL_PLANO[a.que as QueEnElPlano] ?? "El plano no coincide",
+          autor: a.autor, cuando: fechaDelAviso(a.creado_en).replace(/,.*$/, ""), nota: a.nota,
+        })),
         sinMueble: fantasmas.map((f) => ({ espacio: f.espacio, codigo: f.sede && f.sede !== sede ? `${f.code} (${f.sede})` : codigoDelEspacio(f.espacio), proveedor: f.supplierName, hasta: f.endDate })),
         soloEnElPlano: importacion ? [
           ...importacion.importables.map((x) => ({ espacio: x.espacio, codigo: codigoDelEspacio(x.espacio), proveedor: x.proveedor, desde: x.desde, hasta: x.hasta })),
@@ -9626,6 +9657,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         apartar: (espacio) => { const e = kpis.reservadoAMano.find((x) => fullSpaceCode(x.fixture.sede || sede, x.code) === espacio); if (e) void liberarReservadoAMano(e, () => negociar(e.fixture, e.face)); },
         recargar: () => {
           void refrescarComercial();
+          setVueltaDeAvisos((n) => n + 1);
           setVueltaDeImportacion((n) => n + 1);
           precioSinForma.recargar();
           cortesSinCargar.recargar();
@@ -9669,6 +9701,63 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     };
   }
 
+  /** Ronda 17: «A quién ofrecerle espacio», con lo que ya calcula el tablero
+   *  de Indicadores (`tableroB`), lo terminado de la sede, lo que vence y los
+   *  avisos de quien monta; con el ERP, las ventas de cada proveedor. */
+  function filasParaOfrecer(lineas: LineaDelPanel[]) {
+    if (!tableroB) return [];
+    const hoyIso = hoyEnColombia();
+    const dia = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    const espacios: EspacioConAlgoLibre[] = [];
+    for (const e of tableroB.espacios) {
+      if (!e.comercial || (e.estado !== "libre" && e.estado !== "parcial")) continue;
+      const f = fixtures.find((x) => x.id === e.fixtureId);
+      if (!f) continue;
+      const espacio = fullSpaceCode(f.sede || sede, e.cara === "B" ? `${f.code}-B` : f.code);
+      const tuvo = e.estado === "libre"
+        ? terminados.filter((t) => (t.espacio ?? "").toUpperCase() === espacio.toUpperCase() && t.hasta && t.proveedor)
+          .sort((a, b) => (b.hasta ?? "").localeCompare(a.hasta ?? ""))[0] : undefined;
+      const fin = ultimoFin[espacio] ?? tuvo?.hasta ?? null;
+      const pct = e.detalleParcial && /^(\d+) % libre$/.exec(e.detalleParcial);
+      espacios.push({
+        espacio, codigo: e.codigo, fixtureId: e.fixtureId, cara: e.cara, estado: e.estado, libreAlMes: e.libreAlMes ?? 0,
+        pctLibre: pct ? Number(pct[1]) : null, partesLibres: e.partes ? e.detalleParcial : null,
+        clientes: e.clientes,
+        vecinos: tableroB.espacios.filter((o) => o.fixtureId === e.fixtureId && o.clave !== e.clave && o.clientes.length)
+          .map((o) => ({ proveedor: o.clientes[0], codigo: o.codigo })),
+        libreDesde: e.estado === "libre" && fin ? dia(fin, 1) : null,
+        tuvo: tuvo ? { proveedor: tuvo.proveedor!, desde: tuvo.desde ?? "", hasta: tuvo.hasta!, alMes: tuvo.valor_al_mes ?? null } : null,
+      });
+    }
+    const vigentes = lineas.filter((l) => !l.apartado && l.desde <= hoyIso && hoyIso <= l.hasta);
+    const pagaAlMes: Record<string, number> = {};
+    for (const c of tableroB.cartera) if (c.alMes) pagaAlMes[c.nombre] = c.alMes;
+    const caraDe = (l: LineaDelPanel) => l.nombre.replace(/·PC\d+$/i, "");
+    const ventas = ventasERP?.erp_conectado
+      ? Object.fromEntries(ventasERP.proveedores.map((v) => [v.nombre, v])) : null;
+    return aQuienOfrecer(espacios, {
+      sede,
+      renuevan: tableroB.espacios.filter((o) => o.vence?.proveedor).map((o) => ({ proveedor: o.vence!.proveedor!, codigo: o.vence!.codigo, fecha: o.vence!.fecha, alMes: o.vence!.alMes })),
+      pctDe: (codigo, prov) => { const l = vigentes.find((x) => x.esParticipacion && caraDe(x) === codigo && x.proveedor.trim().toLowerCase() === prov.trim().toLowerCase()); return l?.pct ?? null; },
+      hastaDe: (codigo, prov) => vigentes.find((x) => (caraDe(x) === codigo || x.nombre === codigo) && x.proveedor.trim().toLowerCase() === prov.trim().toLowerCase())?.hasta ?? null,
+      pagaAlMes, canon: canonDelMes ?? 0,
+    }, (avisosDeLaSede?.avisos ?? []).filter((a) => a.tipo === "quiere" && a.proveedor).map((a) => ({
+      espacio: a.espacio, proveedor: a.proveedor!, autor: a.autor || "Quien monta", cuando: fechaDelAviso(a.creado_en).replace(/,.*$/, ""),
+    })), ventas);
+  }
+
+  /** Vender un espacio desde un aviso o desde «A quién ofrecerle espacio»: Vender
+   *  con ese espacio y, si se sabe, el proveedor (y el precio que se fijó). */
+  function venderElEspacio(espacio: string, proveedor: string | null, alMes?: number | null) {
+    const m = muebleDelEspacio(espacio);
+    if (!m) return;
+    const semilla = proveedor ? {
+      id: `ofrecer|${espacio}|${proveedor}|${Date.now()}`, proveedor, correo: "", marca: "", desde: "", hasta: "",
+      valores: alMes && !porParticipacion(m.fixture) ? { [claveDePrecio(espacio)]: alMes.toLocaleString("es-CO") } : {},
+    } : null;
+    negociar(m.fixture, m.cara, semilla);
+  }
+
   function datosDelPanel(lineas: LineaDelPanel[]): DatosDelPanel {
     const hoyIso = hoyEnColombia();
     const fixtureDe = (l: LineaDelPanel) => (l.fixtureId ? fixtures.find((x) => x.id === l.fixtureId) ?? null : null);
@@ -9686,7 +9775,23 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       onReintentar: reintentarRevision,
       quienMonta,
       libres: { enteros: libresSet.size, enParte: enParteSet.size },
-      datosPorCorregir: avisos.filter((a) => grupoDelAviso(a.seccion, a.dias) === "corregir" && a.seccion !== "bajo_tarifa").length,
+      datosPorCorregir: avisos.filter((a) => grupoDelAviso(a.seccion, a.dias) === "corregir" && a.seccion !== "bajo_tarifa").length
+        + (avisosDeLaSede?.plano.length ?? 0),
+      // Ronda 17: los avisos de quien monta (la pastilla) y «A quién ofrecerle espacio».
+      avisosDeQuienMonta: avisosDeLaSede?.avisos ?? null,
+      espacioDelAviso: (codigo) => {
+        const m = muebleDelEspacio(codigo);
+        const e = entradaDeCodigo(codigo) ?? (m ? facesOf(m.fixture).find((x) => x.face === m.cara) ?? null : null);
+        const est = (estadoComercial ?? {})[codigo.toUpperCase()];
+        const libre = !est || est.status === "free" || est.status === "expired";
+        const fin = ultimoFin[codigo.toUpperCase()];
+        return { libre, desde: libre && fin ? new Date(Date.parse(`${fin}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10) : null, tarifa: e ? tarifaDe(e) : null };
+      },
+      ofrecer: ventasERP === null || !tableroB ? null : {
+        erp: ventasERP.erp_conectado,
+        filas: filasParaOfrecer(lineas),
+        ventasDe: (prov) => ventasERP.proveedores.find((v) => v.nombre.trim().toLowerCase() === prov.trim().toLowerCase()) ?? null,
+      },
       valor: {
         contratado: canonDelMes ?? 0,
         apartado: lineas.filter((l) => l.apartado).reduce((a, l) => a + l.alMes, 0),
@@ -9753,6 +9858,10 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         verVencenEnElPlano: () => abrirPlanoDesde("expiring", "Vence en 30 días"),
         elegirQuienRecibe: () => useArmazon.getState().abrirAjustes("avisos"),
         recargarMontaje: () => setVueltaDeMontajes((n) => n + 1),
+        recargarAvisos: () => { setVueltaDeAvisos((n) => n + 1); void refrescarComercial(); },
+        venderElEspacio,
+        verElEspacio: (codigo) => { if (onAbrirEspacio) onAbrirEspacio(codigo); else { const m = muebleDelEspacio(codigo); if (m) revisar(m.fixture, m.cara); } },
+        conectarElErp: () => useArmazon.getState().abrirAjustes("cuenta"),
       },
     };
   }

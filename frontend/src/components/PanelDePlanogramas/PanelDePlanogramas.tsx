@@ -29,6 +29,9 @@ import {
   tableroDePlanogramas, textoDelBotonDeLaCara, type AccionDeLaCara, type CaraDelPanel, type OpcionDelMenuDeLaCara, type OrdenDeLaTabla, type TarjetaDeLaCara,
 } from "./planogramas";
 import DatosPorCorregir from "./DatosPorCorregir";
+import SugerenciasDeReparto, { nombreDeLaSugerencia } from "./Sugerencias";
+import { ahoraNo, deshacerAhoraNo, leerSugerencias, type SugerenciasDeReparto as DatosDeSugerencias } from "../../api/avisosDeQuienMonta";
+import "../Montaje/avisar.css";
 import { avisarQueCambioElPanel } from "./cuenta";
 import "../PanelDeVentas/panel-de-ventas.css";
 import "./panel-de-planogramas.css";
@@ -120,6 +123,15 @@ function ElPanel({ sede, datos, error, onRecargar }: {
   const [hecho, setHecho] = useState<LineaDeHechoHoy[] | null>(null);
   const [vueltaHecho, setVueltaHecho] = useState(0);
   const releer = useCallback(() => setVueltaHecho((x) => x + 1), []);
+  // ── Ronda 17: «Sugerencias de reparto» ──
+  const [sugerencias, setSugerencias] = useState<DatosDeSugerencias | null>(null);
+  const [vueltaSug, setVueltaSug] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    leerSugerencias(sede).then((d) => { if (vivo) setSugerencias(d); })
+      .catch(() => { if (vivo) setSugerencias({ sede, erp_conectado: false, sugerencias: [], dejadas: [] }); });
+    return () => { vivo = false; };
+  }, [sede, vueltaSug]);
   useEffect(() => {
     let vivo = true;
     hechoHoyDeLaSede(sede, inicioDelDia())
@@ -478,6 +490,21 @@ function ElPanel({ sede, datos, error, onRecargar }: {
             }}
             onError={(texto) => { avisar(texto); onRecargar(); }}
           />
+
+          {listo && sugerencias && (
+            <SugerenciasDeReparto sede={sede} datos={sugerencias}
+              onRevisar={(x) => void usePlanograma.getState().abrir({ sede, fixtureId: x.fixture_id, cara: x.cara })}
+              onAhoraNo={(x) => {
+                const nombre = x.nombre || nombreDeLaSugerencia(sede, x.codigo_cara);
+                ahoraNo(sede, x.planograma_id).then(() => {
+                  setVueltaSug((v) => v + 1); releer();
+                  avisar(`Dejaste para el mes que viene la sugerencia de reparto de ${nombre}.`, async () => {
+                    await deshacerAhoraNo(sede, x.planograma_id); setVueltaSug((v) => v + 1); releer();
+                  });
+                }).catch((e) => avisar(describeError(e, "No se pudo. Prueba de nuevo.")));
+              }}
+              onConectarElErp={() => useArmazon.getState().abrirAjustes("cuenta")} />
+          )}
         </div>
       </div>
 
@@ -515,6 +542,12 @@ function ElPanel({ sede, datos, error, onRecargar }: {
         await deshacerLoCorregido("dejar", sede, codigo, externo);
       } else if (l.accion === "planograma.retirado_sin_cara") {
         await deshacerLoCorregido("retirar", sede, codigo);
+      } else if (l.accion === "planograma.sugerencia_pospuesta") {
+        // Ronda 17: «Ahora no» de una sugerencia de reparto.
+        const x = sugerencias?.dejadas.find((d) => d.codigo_cara.toUpperCase() === codigo.toUpperCase());
+        if (!x) throw new Error("Esa sugerencia ya cambió: mira «Sugerencias de reparto».");
+        await deshacerAhoraNo(sede, x.planograma_id);
+        setVueltaSug((v) => v + 1);
       }
       onRecargar(); releer();
       avisar("Listo: se deshizo.");

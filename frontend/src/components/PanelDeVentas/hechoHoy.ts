@@ -65,11 +65,15 @@ const CON_DESHACER = new Set([
   "contrato.importado", "espacio.estado", "contrato.precio_corregido", "participacion.termino_puesto",
   // Etapa 5 E: «Armado bien» (la revisión que dice «coincide») y lo de «Datos por corregir».
   "planograma.revision", "planograma.producto_quitado", "planograma.producto_dejado", "planograma.retirado_sin_cara",
+  // Ronda 17: «Descartar» y «Sacarla de venta» de un aviso de quien monta, y
+  // «Ahora no» de una sugerencia de reparto. Ninguna avisa.
+  "aviso_de_quien_monta.descartado", "aviso_de_quien_monta.sacado_de_venta", "planograma.sugerencia_pospuesta",
 ]);
 /** Lo que deshace otra cosa: no trae nada. */
 const DESHACE = new Set([
   "reserva_espacio.deshecha", "cobro.corte_deshecho", "espacio.estado_deshecho", "participacion.termino_deshecho",
   "planograma.producto_quitado_deshecho", "planograma.producto_dejado_deshecho", "planograma.retiro_deshecho",
+  "aviso_de_quien_monta.deshecho",
 ]);
 
 /** Lo de cada panel (etapa 5 E): el de planogramas muestra lo de sus planogramas,
@@ -112,12 +116,16 @@ export function yaDeshechas(ls: readonly LineaDeLaBitacora[]): Set<number> {
     // Etapa 5 D.
     "contrato.importacion_deshecha": ["contrato.importado"], "espacio.estado_deshecho": ["espacio.estado"],
     "participacion.termino_deshecho": ["participacion.termino_puesto"],
+    // Ronda 17.
+    "aviso_de_quien_monta.deshecho": ["aviso_de_quien_monta.descartado", "aviso_de_quien_monta.sacado_de_venta"],
+    "planograma.sugerencia_pospuesta_deshecha": ["planograma.sugerencia_pospuesta"],
   };
   const periodo = (l: LineaDeLaBitacora) => /\d{4}-\d{2}-\d{2}→/.exec(l.detalle ?? "")?.[0] ?? "";
   // Lo de planogramas se reconoce por el detalle: la cara (su código completo)
   // y, si es un producto, su código del ERP. (La revisión de siempre anota la
   // cara con otro nombre en `entidad_id`.)
-  const de_ = (l: LineaDeLaBitacora) => (l.accion.startsWith("planograma.")
+  const de_ = (l: LineaDeLaBitacora) => (l.accion.startsWith("aviso_de_quien_monta.") ? avisoDe(l)
+    : l.accion.startsWith("planograma.")
     ? sinElCorreo(l.detalle).split(" · ").slice(0, l.accion.includes("producto") ? 2 : 1).join(" · ").toUpperCase()
     : l.entidad_id);
   const fuera = new Set<number>();
@@ -131,6 +139,12 @@ export function yaDeshechas(ls: readonly LineaDeLaBitacora[]): Set<number> {
     if (antes) fuera.add(antes.id);
   }
   return fuera;
+}
+
+/** El número del aviso de quien monta de la línea (ronda 17: «… · aviso 3 · …»), o null. */
+export function avisoDe(l: Pick<LineaDeLaBitacora, "detalle">): number | null {
+  const m = /·\s*aviso (\d+)\b/.exec(l.detalle ?? "");
+  return m ? Number(m[1]) : null;
 }
 
 /** El código del espacio de la línea, como se lee («PUN-08»): del texto, sin el correo. */
@@ -224,6 +238,21 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
     case "planograma.producto_dejado_deshecho": return de(`Deshiciste «Dejarlo» de «${parteDe(l, 2)}» en ${e}`, `deshizo «Dejarlo» de «${parteDe(l, 2)}» en ${e}`);
     case "planograma.retirado_sin_cara": return de(`Retiraste el planograma de ${e}: ya no rige`, `retiró el planograma de ${e}: ya no rige`);
     case "planograma.retiro_deshecho": return de(`Deshiciste el retiro del planograma de ${e}`, `deshizo el retiro del planograma de ${e}`);
+    // Ronda 17: los avisos de quien monta y «Ahora no» de una sugerencia de reparto.
+    case "aviso_de_quien_monta.descartado": {
+      const autor = parteDe(l, 3) || "quien monta";
+      return de(`Descartaste el aviso de ${autor} sobre ${codigoCorto(l.entidad_id)}`, `descartó el aviso de ${autor} sobre ${codigoCorto(l.entidad_id)}`);
+    }
+    case "aviso_de_quien_monta.sacado_de_venta":
+      return de(`Sacaste de venta ${codigoCorto(l.entidad_id)}: no se ofrece en Vender hasta que la devuelvas`, `sacó de venta ${codigoCorto(l.entidad_id)}: no se ofrece en Vender hasta que la devuelvan`);
+    case "aviso_de_quien_monta.deshecho":
+      return /maintenance → free/.test(l.detalle ?? "")
+        ? de(`Volviste a poner en venta ${codigoCorto(l.entidad_id)}`, `volvió a poner en venta ${codigoCorto(l.entidad_id)}`)
+        : de(`Deshiciste «Descartar» del aviso sobre ${codigoCorto(l.entidad_id)}`, `deshizo «Descartar» del aviso sobre ${codigoCorto(l.entidad_id)}`);
+    case "planograma.sugerencia_pospuesta":
+      return de(`Dejaste para el mes que viene la sugerencia de reparto de ${e}`, `dejó para el mes que viene la sugerencia de reparto de ${e}`);
+    case "planograma.sugerencia_pospuesta_deshecha":
+      return de(`Deshiciste «Ahora no» de la sugerencia de reparto de ${e}`, `deshizo «Ahora no» de la sugerencia de reparto de ${e}`);
     case "venta.reenviada": {
       const [esp, prov] = sinElCorreo(l.texto ?? l.detalle).split(" · ");
       return de(`Reenviaste el contrato de ${esp} a ${prov ?? "su proveedor"}`, `reenvió el contrato de ${esp} a ${prov ?? "su proveedor"}`);

@@ -61,6 +61,9 @@ export interface EntradaDeCorregir {
     sinArmado?: boolean }[];
   /** Quién recibe los avisos de montaje (correos); null mientras se pregunta. */
   quienMonta: string[] | null;
+  /** Ronda 17 [C-8]: «El plano no coincide con la tienda», lo que avisó quien
+   *  monta (sin correo). `cuando`: «hoy» o «el 11 dic 2026». */
+  planoNoCoincide?: { id: number; codigo: string; que: string; autor: string | null; cuando: string; nota: string | null }[];
 }
 
 /** «Pedirle la foto a …»: a quien monta, por su correo (U2), o «quien monta». */
@@ -72,6 +75,18 @@ export function casosDeVentas(e: EntradaDeCorregir): CasoPorCorregir[] {
   const sinAQuien = e.quienMonta !== null && e.quienMonta.length === 0;
   const motivoSinAQuien = `Nadie recibe los avisos de montaje de ${e.sede}: elige quién los recibe en Configuración › Equipo.`;
 
+  // Ronda 17 [C-8]: lo que avisó quien monta va arriba.
+  for (const x of e.planoNoCoincide ?? []) {
+    casos.push({
+      clave: `pn-${x.id}`, tipo: "El plano no coincide con la tienda",
+      linea: `${x.autor || "Quien monta"} avisó ${x.cuando}: «${x.nota || x.que}» (cerca de ${x.codigo}).`,
+      botones: [
+        { texto: "Abrir Diseñar el plano", accion: "abrir-diseno", pri: true },
+        { texto: "Descartar", accion: "descartar-aviso" },
+      ],
+      datos: { aviso: x.id, codigo: x.codigo, autor: x.autor },
+    });
+  }
   for (const x of e.sinMueble) {
     casos.push({
       clave: `fa-${x.espacio}`, tipo: "Contrato sin mueble en el plano",

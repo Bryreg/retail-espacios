@@ -163,11 +163,16 @@ TABLAS_DEL_CLIENTE = frozenset({
     # credenciales (ésas, en `conexiones_siesa`, del registro).
     "siesa_centros", "siesa_sedes", "siesa_terceros", "siesa_items", "siesa_extensiones", "siesa_compras",
     "productos_compartidos", "siesa_dias_leidos", "siesa_lectura",
+    # Los avisos de quien monta (ronda 17, `models/avisos.py`): lo que vio en
+    # la tienda, con la foto si la hay. Sin claves foráneas: nombra el espacio
+    # por su código y la sede por su nombre.
+    "avisos_de_quien_monta",
 })
 
 # Las que guardan archivos enteros: se copian de a pocas filas para no cargar
 # decenas de fotos en la memoria de una instancia de 512 MB.
-_TABLAS_CON_ARCHIVOS = frozenset({"space_files", "lease_files", "supplier_assets", "fotos_de_guia"})
+_TABLAS_CON_ARCHIVOS = frozenset({"space_files", "lease_files", "supplier_assets", "fotos_de_guia",
+                                  "avisos_de_quien_monta"})
 _LOTE_CON_ARCHIVOS = 10
 _LOTE = 500
 

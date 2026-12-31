@@ -15,6 +15,8 @@ from app.database import engine, Base
 from app.routers import spaces, suppliers, dashboard, layout, files, notifications, mounts, montaje, planograms, bulk_leases, catalogo, muebles
 from app.routers import bitacora as bitacora_routes
 from app.routers import corregir as corregir_routes
+from app.routers import avisos_de_quien_monta as avisos_routes
+from app.routers import ofrecer as ofrecer_routes
 from app.routers import auth as auth_routes
 from app.routers import usuarios as usuarios_routes
 from app.routers import alta as alta_routes
@@ -72,6 +74,9 @@ from app.models import integracion as integracion_models  # noqa: F401
 # El conector Siesa (una tabla del registro y nueve de la base del cliente,
 # `services/siesa.py`, apagado por defecto). Mismo propósito.
 from app.models import siesa as siesa_models  # noqa: F401
+# Los avisos de quien monta (ronda 17: una tabla nueva de la base del cliente,
+# aprobada por el dueño, sin columnas agregadas a nada existente). Mismo propósito.
+from app.models import avisos as avisos_models  # noqa: F401
 
 logger = logging.getLogger("retail.main")
 
@@ -974,6 +979,12 @@ app.include_router(montajes_routes.router, prefix="/api")
 # «Datos por corregir» del Panel de ventas (etapa 5 D): lo que no avisa y se
 # deshace 10 minutos. Sólo administración.
 app.include_router(corregir_routes.router, prefix="/api")
+# Los avisos de quien monta (ronda 17): los manda quien monta; los lee y los
+# resuelve quien administra, sólo en su panel (sin correo).
+app.include_router(avisos_routes.router, prefix="/api")
+# «A quién ofrecerle espacio» (ronda 17): las ventas de cada proveedor en la
+# sede según el ERP, antes y desde que tiene su espacio. Sólo lee; administración.
+app.include_router(ofrecer_routes.router, prefix="/api")
 # Quién hizo qué. Sólo la lee el administrador.
 app.include_router(bitacora_routes.router, prefix="/api")
 
