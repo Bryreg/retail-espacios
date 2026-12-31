@@ -9710,7 +9710,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
     const dia = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
     const espacios: EspacioConAlgoLibre[] = [];
     for (const e of tableroB.espacios) {
-      if (!e.comercial || (e.estado !== "libre" && e.estado !== "parcial") || !(e.libreAlMes && e.libreAlMes > 0)) continue;
+      if (!e.comercial || (e.estado !== "libre" && e.estado !== "parcial")) continue;
       const f = fixtures.find((x) => x.id === e.fixtureId);
       if (!f) continue;
       const espacio = fullSpaceCode(f.sede || sede, e.cara === "B" ? `${f.code}-B` : f.code);
@@ -9720,7 +9720,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       const fin = ultimoFin[espacio] ?? tuvo?.hasta ?? null;
       const pct = e.detalleParcial && /^(\d+) % libre$/.exec(e.detalleParcial);
       espacios.push({
-        espacio, codigo: e.codigo, fixtureId: e.fixtureId, cara: e.cara, estado: e.estado, libreAlMes: e.libreAlMes,
+        espacio, codigo: e.codigo, fixtureId: e.fixtureId, cara: e.cara, estado: e.estado, libreAlMes: e.libreAlMes ?? 0,
         pctLibre: pct ? Number(pct[1]) : null, partesLibres: e.partes ? e.detalleParcial : null,
         clientes: e.clientes,
         vecinos: tableroB.espacios.filter((o) => o.fixtureId === e.fixtureId && o.clave !== e.clave && o.clientes.length)

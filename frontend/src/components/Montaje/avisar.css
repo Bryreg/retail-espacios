@@ -66,6 +66,9 @@ textarea.av-entrada { resize: vertical; }
 .of-fila { display: flex; flex-direction: column; gap: var(--dn-e-3); padding: var(--dn-e-4); border-top: 1px solid var(--dn-separador); }
 .of-fila:first-child { border-top: 0; }
 .of-rinde { display: inline-flex; align-items: center; gap: var(--dn-e-1); align-self: flex-start; }
+/* La «i» va en el borde derecho: su globo se abre hacia adentro. */
+.of-cab .pv-globo { left: auto; right: 0; transform: none; max-width: min(300px, 80vw); }
+.of-pie-col { flex-direction: column; align-items: stretch; }
 .of-pie { align-self: center; }
 .of-propuesta { display: flex; flex-direction: column; gap: var(--dn-e-4); }
 .of-volver { align-self: flex-start; color: var(--dn-texto-2); }

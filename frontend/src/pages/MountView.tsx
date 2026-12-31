@@ -143,7 +143,10 @@ export default function MountView({
   /** Ronda 17: con el diseño nuevo, quien monta avisa desde acá («Avisar»). */
   const nuevo = useDisenoNuevo((s) => s.nuevo);
   const puedeAvisar = nuevo && !isAdmin;
-  const [avisando, setAvisando] = useState<"elegir" | "mios" | null>(null);
+  const [avisandoCon, setAvisandoCon] = useState<{ v: "elegir" | "mios"; n: number } | null>(null);
+  const avisando = avisandoCon?.v ?? null;
+  /** Cada toque en «Avisar» o «Tus avisos» empieza de nuevo (aunque ya estuviera abierto). */
+  const setAvisando = (v: "elegir" | "mios" | null) => setAvisandoCon((x) => (v ? { v, n: (x?.n ?? 0) + 1 } : null));
   /** Lo que se puede elegir en «¿Qué espacio?»: cada cara de la sede, por su código. */
   const paraAvisar = useMemo<EspacioParaAvisar[]>(() => {
     if (!puedeAvisar) return [];
@@ -557,7 +560,7 @@ export default function MountView({
         </span>
       </header>
       {puedeAvisar && avisando ? (
-        <AvisarALaAdministracion key={avisando} sede={activeSede} espacios={paraAvisar} inicial={avisando}
+        <AvisarALaAdministracion key={`${avisando}-${avisandoCon?.n}`} sede={activeSede} espacios={paraAvisar} inicial={avisando}
           onVolverAHoy={() => setAvisando(null)} />
       ) : (<>
       {!cargando && layoutListo && cuenta.sin_montar === 0 && sinConexion && (

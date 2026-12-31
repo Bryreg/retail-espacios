@@ -24,7 +24,7 @@ export function TarjetaAQuienOfrecer({ filas, erp, libres, libreAlMes, onPrepara
 }) {
   return (
     <section className="pv-tarjeta" aria-labelledby="pv-ofrecer-tit" data-a-quien-ofrecer>
-      <div className="pv-tarjeta-cab">
+      <div className="pv-tarjeta-cab of-cab">
         <div className="crece">
           <h2 id="pv-ofrecer-tit">A quién ofrecerle espacio</h2>
           <p className="pv-chico pv-c2">{plural(libres, "espacio", "espacios")} con algo libre: {pesos(libreAlMes)} al mes, a tarifa.</p>
@@ -45,14 +45,14 @@ export function TarjetaAQuienOfrecer({ filas, erp, libres, libreAlMes, onPrepara
                 {f.rinde && <EtiquetaRinde />}
                 <p className="pv-chico">{f.por}</p>
                 {f.rinde && <p className="pv-chico pv-c2">{f.rinde}</p>}
-                <p className="pv-chico pv-c2">{pesos(f.alMes)} al mes, a tarifa.</p>
+                <p className="pv-chico pv-c2">{f.alMes > 0 ? `${pesos(f.alMes)} al mes, a tarifa.` : "Sin tarifa de referencia: ponla en Configuración › Tarifas."}</p>
               </div>
               <div><button type="button" className="pv-btn pv-btn-chico" onClick={(e) => onPreparar(f, e.currentTarget)} data-preparar-propuesta>Preparar propuesta</button></div>
             </li>
           ))}
         </ul>
       )}
-      <div className="pv-tarjeta-pie pv-pila-2">
+      <div className="pv-tarjeta-pie of-pie-col">
         {!erp && (
           <p className="pv-linea-estado" data-sin-erp>
             <Info {...IC} />

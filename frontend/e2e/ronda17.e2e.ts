@@ -59,10 +59,19 @@ async function vender(api: APIRequestContext, s: Sesion, sede: string, cuerpo: R
 const entera = (espacio: string, valor: number) => ({ espacio, valor, modo_precio: "total", valor_tecleado: valor });
 const pct = (cara: string, pb: number, valor: number) => ({ participacion: { cara, puntos_basicos: pb, renueva: null }, valor, modo_precio: "total", valor_tecleado: valor });
 
+/** Las tarifas de ESTA sede (`by_sede`), las de la sede de ejemplo: las demás pruebas siguen sin tarifa. */
+async function tarifas(api: APIRequestContext, s: Sesion, sede: string) {
+  const actual = await (await api.get("/api/layout/rates", { headers: conSesion(s) })).json();
+  const r = await api.put("/api/layout/rates", { headers: conSesion(s), data: {
+    default: actual.default ?? {}, by_sede: { ...(actual.by_sede ?? {}), [sede]: { gondola: 450_000, punta: 600_000, nevera_puertas: 1_400_000 } } } });
+  expect(r.status(), await r.text()).toBe(200);
+}
+
 /** Lo comercial: Galletas y Snacks en GON-01 (40 % y 30 %), Dulces en PUN-05
  *  (vence pronto) y la PUN-06 que tuvo hasta hace 23 días, Aseo en GON-03·A. */
 async function sembrarVentas(api: APIRequestContext, s: Sesion, sede: string) {
   await plano(api, s, sede, sala(sede));
+  await tarifas(api, s, sede);
   const c = isoDentroDe;
   await vender(api, s, sede, { proveedor: "Galletas (ejemplo)", marca: "Galletas (ejemplo)", desde: c(-60), hasta: c(180), lineas: [pct(`${sede}-GON-01`, 4000, 720_000)] });
   await vender(api, s, sede, { proveedor: "Snacks (ejemplo)", marca: "Snacks (ejemplo)", desde: c(-30), hasta: c(118), lineas: [pct(`${sede}-GON-01`, 3000, 540_000)] });
@@ -187,12 +196,12 @@ test("B y C: quien monta avisa y quien administra resuelve en su panel", async (
   await conDisenoNuevo(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await alPanel(page);
-  const pastilla = page.locator('[data-pastilla="avisos"] button');
+  const pastilla = page.locator('[data-pastilla="avisos"] button.pv-pastilla');
   await expect(pastilla).toHaveText(/3\s*avisos de quien monta\s*Ver/);
-  const libres = page.locator('[data-pastilla="libres"] button');
+  const libres = page.locator('[data-pastilla="libres"] button.pv-pastilla');
   const nLibres = Number((await libres.locator("b").textContent()) ?? "0");
   // El caso C-8 sube «datos por corregir» y no cuenta en las columnas.
-  await expect(page.locator('[data-pastilla="corregir"] button')).toContainText("dato");
+  await expect(page.locator('[data-pastilla="corregir"] button.pv-pastilla')).toContainText("dato");
   // «A quién ofrecerle espacio», sin el ERP.
   const ofrecer = page.locator("[data-a-quien-ofrecer]");
   await expect(ofrecer).toContainText("A quién ofrecerle espacio");
@@ -267,7 +276,7 @@ test("B y C: quien monta avisa y quien administra resuelve en su panel", async (
   await expect(page.locator("[data-panel-de-ventas]")).toBeVisible();
 
   // C-8 en «Datos por corregir»: arriba, con «Abrir Diseñar el plano» y «Descartar» (se deshace).
-  await page.locator('[data-pastilla="corregir"] button').click();
+  await page.locator('[data-pastilla="corregir"] button.pv-pastilla').click();
   const caso = page.locator("[data-caso]", { hasText: "El plano no coincide con la tienda" }).first();
   await expect(caso).toBeVisible();
   await expect(caso).toContainText("avisó hoy: «Junto a la PUN-06 hay una nevera que el plano no tiene.» (cerca de PUN-06).");
@@ -282,7 +291,7 @@ test("B y C: quien monta avisa y quien administra resuelve en su panel", async (
   await expect(page.locator("[data-panel-de-ventas]")).toBeVisible();
 
   // Quien monta ve qué pasó: descartado y por ver; nunca un precio.
-  await page.locator('[data-pastilla="avisos"] button').click();
+  await page.locator('[data-pastilla="avisos"] button.pv-pastilla').click();
   await page.getByRole("dialog").locator('[data-aviso-de-quien-monta]', { hasText: "dañado" }).locator("[data-descartar]").click();
   await p.goto("/montajes");
   await p.locator("[data-abrir-mis-avisos]").click();
@@ -292,7 +301,7 @@ test("B y C: quien monta avisa y quien administra resuelve en su panel", async (
   expect(await sinDesborde(p, "[data-avisar]")).toEqual([]);
 
   // «Venderla»: Vender con el espacio y el proveedor del aviso.
-  await page.locator('[data-pastilla="avisos"] button').click();
+  await page.locator('[data-pastilla="avisos"] button.pv-pastilla').click();
   await page.getByRole("dialog").locator('[data-aviso-de-quien-monta]', { hasText: "quiere" }).getByRole("button", { name: "Venderla" }).click();
   await expect(page).toHaveURL(/\/contratos|\/vender/);
   await expect(page.locator("body")).toContainText("PUN-06");
@@ -313,6 +322,7 @@ test("D: con el ERP conectado, «Rinde más que su espacio» y «Sugerencias de 
   const duenia = await fundar(api, slug, CAPTURAS ? "Supermercado Ejemplo (ejemplo)" : `Mercado ${slug}`, `ana@${slug}.example`);
   const h = { headers: cabecera(duenia) };
   await plano(api, duenia, sede, sala(sede, true));
+  await tarifas(api, duenia, sede);
   const c = isoDentroDe;
   await vender(api, duenia, sede, { proveedor: "Galletas (ejemplo)", marca: "Galletas (ejemplo)", desde: c(-60), hasta: c(180), lineas: [pct(`${sede}-GON-01`, 4000, 720_000)] });
   await vender(api, duenia, sede, { proveedor: "Snacks (ejemplo)", marca: "Snacks (ejemplo)", desde: c(-30), hasta: c(118), lineas: [pct(`${sede}-GON-01`, 3000, 540_000)] });
@@ -374,7 +384,7 @@ test("D: con el ERP conectado, «Rinde más que su espacio» y «Sugerencias de 
   await expect(prop).toContainText("Vende 25 % más al día desde que tiene su espacio.");
   await expect(prop).toContainText("Quedaría con el 70 % de la cara.");
   await expect(prop.getByRole("button", { name: "Venderle el 30 %" })).toBeVisible();
-  await expect(prop).not.toContainText(/ocupa .* vende/i);
+  await expect(prop).not.toContainText(/Ocupa \d+ %|Vende \d+ % de la cara|metro de anaquel/);
   await capturar(page, "app-1440-11-propuesta-rinde-mas", false);
   // La de Dulces, sin NIT.
   await page.keyboard.press("Escape");
