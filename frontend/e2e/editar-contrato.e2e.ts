@@ -91,7 +91,15 @@ async function capturar(page: Page, nombre: string, completa = true) {
   if (!CAPTURAS) return;
   const v = page.viewportSize()!;
   if (completa) {
-    const alto = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
+    // El Vender es una hoja que rueda por dentro: se suma lo que esconde su área.
+    const alto = await page.evaluate(() => {
+      let extra = 0;
+      document.querySelectorAll<HTMLElement>("*").forEach((el) => {
+        const o = getComputedStyle(el).overflowY;
+        if ((o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight) extra = Math.max(extra, el.scrollHeight - el.clientHeight);
+      });
+      return Math.ceil(Math.max(document.documentElement.scrollHeight, innerHeight + extra));
+    });
     await page.setViewportSize({ width: v.width, height: Math.max(v.height, alto) });
     await page.waitForTimeout(250);
   }
@@ -180,7 +188,7 @@ test("B: el contrato entero de un proveedor, de una vez: revisar, guardar y reen
   await expect(rev.locator("[data-que-cambia]")).toContainText("PUN-06: marca sin marca → Agua Clara (ejemplo)");
   await expect(rev.locator("[data-aviso-correos]")).toContainText("Comercial: gerente y administrador de");
   await expect(rev.locator("[data-aviso-correos]")).toContainText("El proveedor: trade@bebidasdelnorte.ejemplo, solo su contrato, con el asunto «Tu contrato cambió».");
-  await expect(rev.locator("[data-aviso-correos]")).toContainText("Montaje:");
+  await expect(rev.locator("[data-aviso-correos]")).toContainText("Montaje: marta@supermercado.ejemplo, sin precios");
   await expect(rev.locator("[data-aviso-correos]")).toContainText("sin precios");
   await expect(rev.locator("[data-no-se-deshace]")).toHaveText("Avisa por correo: no se deshace.");
   await expect(vn.getByRole("button", { name: "No guardar" })).toBeVisible();

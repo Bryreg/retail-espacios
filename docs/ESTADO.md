@@ -799,8 +799,8 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
   etapa 5 el Panel de ventas, la ficha del contrato, las acciones de las tarjetas, las páginas del panel
   y el Panel de planogramas, y el cierre (*El rediseño, etapa 5 (A)*, *(B)*, *(C)*, *(D)*, *(E)* y *(F)*); sigue
   lo que la 5D, la 5E y la 5F dejaron para decidir con el dueño (*etapa 5 (D)*, *(E)* y *(F)* › *Lo que no es
-  como en el dibujo*) y, de la 5C, editar el contrato entero de
-  un proveedor con varios muebles (ver *etapa 5 (C)* › *Lo que no es como en el dibujo*). Falta
+  como en el dibujo*). Editar el contrato entero de un proveedor con varios muebles ya está (*El rediseño:
+  editar el contrato entero (2026-12-31)*). Falta
   lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
   antes de programar.
 - **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
@@ -2337,6 +2337,71 @@ deshace). **Sólo con «Probar el diseño nuevo» y para quien administra. La ba
 - **La pantalla:** el Vender nuevo en modo editar, con un motor por mueble (cada uno con su contrato y su
   huella, como «Editar contrato» de hoy) y lo común arriba. «Guardar y reenviar» manda todo junto.
 
+**Lo que se programó:**
+- **Se abre** desde la ficha del contrato («Editar» › «El contrato con [proveedor]») y desde el «⋯» de una
+  tarjeta del Panel de ventas cuando ese proveedor tiene más de un mueble firmado en la venta. Con un mueble
+  sigue el «Editar contrato» de siempre; «Editar este mueble» de «Muebles y fechas», también.
+  (`DashboardView › editarContratoEntero`: lee cada contrato con `GET /contratos/{id}/edicion` y el
+  proveedor de la ficha; `semillaDeEdicion` es la de siempre, ahora compartida.)
+- **Paso 2, «Editar el contrato con [proveedor]»** (dibujo 11 de la ronda 16): «Aplica a todos los muebles
+  salvo los que cambies», las fechas comunes con «Cambiar» y «Mostrar en 3D», «Proveedor común», «Marca
+  común», «El valor» (Total · Mensual · % de ventas), «¿Otro mueble?» con «Vender otro espacio», la lista de
+  muebles con lo propio en negrita y el lápiz de cada uno (desde, hasta, proveedor, marca, su precio,
+  «Listo», «Igual que los demás», Esc), «Dónde quedan», «Volver a la ficha», «Contrato completo» y
+  «Siguiente: revisar y avisar». Lo común es lo del primer mueble; lo que otro tiene distinto entra como
+  propio (`EdicionEntera.propios`). Un motor por mueble (`agrupar.ts › agruparPorMueble`;
+  `motores.tsx › semillaDe`), cada uno con su huella.
+- **Paso 4, «Guardar y avisar»:** «Cambia el contrato con [proveedor]:» y, mueble por mueble, lo de antes
+  tachado → lo de ahora; lo que choca o falta, en rojo; «Se envía de nuevo a» (comercial; el proveedor, su
+  correo, «solo su contrato, con el asunto «Tu contrato cambió»»; montaje, el correo de quien monta, sin
+  precios) y «Avisa por correo: no se deshace.». «Atrás», «No guardar» (vuelve a la ficha) y «Guardar y
+  reenviar» (apagado sin cambios, si choca o si falta el proveedor; «Guardar cambios» si sólo cambia cómo se
+  lee el precio). Una llamada: `POST /api/ventas/{clave}/editar` con lo que cambió de cada mueble.
+- **Después:** vuelve a la ficha con «Guardaste los cambios del contrato con …: N muebles. Les avisamos por
+  correo a …» (lo encolado, no lo supuesto), sin «Deshacer». Si algo no entra, «No se guardó nada» y cada
+  mueble marca lo suyo; si otro lo guardó entretanto, lo dice y pide volver a abrirlo.
+- **«Hecho hoy»:** UNA fila, «Editaste el contrato con …: N muebles. Les avisamos por correo a …», con «No se
+  deshace»; los `contrato.editado` de esa misma acción no salen aparte (`hechoHoy.ts`).
+
+#### Lo que no es como en el dibujo
+
+- **«Cambiar» las fechas comunes las abre ahí mismo** (como el «Editar contrato» de un mueble), no lleva al
+  paso 1: editando no se cambian los muebles. El «Desde» de lo que ya arrancó no se mueve y lo dice.
+- **El plegado es «Correo del proveedor (opcional)», sin la nota:** la nota interna no viaja al editar (la
+  regla de «Editar contrato»; Vender lo mira el proveedor).
+- **«Avisa por correo: no se deshace»** y el aviso sin «Deshacer»: el dibujo de §2.2 dice «con aviso y
+  «Deshacer»», pero la tabla de la ronda 16 (decisión del dueño) pone «Editar y reenviar» en lo que no se
+  deshace. Manda la decisión.
+- **El precio sin tarifa de referencia viene abierto** («Sin tarifa de referencia: escribe el precio»), como
+  en el Vender nuevo; con tarifa dice «Cambiado a mano. Cambiar», como el dibujo.
+- **No se cambia desde aquí cómo se vende un mueble** (por partes, un %), ni se quita uno: sería un contrato
+  nuevo que la venta no sabría leer sin tocar la base. Eso sigue mueble por mueble desde su «⋯» (y el
+  servidor lo rechaza con `edita_forma`).
+- **Queda apagado, con su motivo, cuando el dibujo no alcanza:** dos muebles en la misma cara, un mueble que
+  ya no está en el plano, o muebles que se cobran distinto (fijo y por %, otro % u otro corte, o «Total» y
+  «Mensual»): «El valor» es uno para todo el contrato y cambiarlo le cambiaría el cobro a otro. Dice
+  «edita cada mueble desde su «⋯» en la ficha».
+- **Los muebles se nombran por su código** y quien monta por su correo, como en el resto del panel.
+
+#### Para decidir con el dueño
+
+- **Un contrato cuyos muebles se cobran distinto** (uno fijo y otro por % de las ventas, o «Total» y
+  «Mensual»): hoy no se edita entero. El dibujo no lo muestra; habría que dibujar «El valor» por mueble.
+
+**Con el interruptor apagado no cambia nada en la pantalla:** la ficha y el Panel de ventas no existen y
+Supervisar edita un contrato por vez, como siempre. **En el servidor**, la ruta nueva existe para todos, pero
+sólo la llama la pantalla nueva; ninguna ruta de antes cambia (los correos de «Editar contrato» de un mueble
+siguen siendo los mismos).
+
+**Cómo se prueba.** `backend/tests/test_editar_contrato_entero.py` (5: los dos muebles de una vez y un correo
+por rol —el proveedor sólo lo suyo, quien monta sin dinero—; todo o nada si uno cambió entretanto o choca, y la
+vista previa no deja nada; un proveedor no edita ni ve lo de otro, y un mueble que pasa a otro proveedor sólo
+le cuenta lo de ahora; otra forma de venderse se rechaza; sólo administración, y `space_leases` sin columnas
+nuevas), `test_compuerta_del_plan` (la ruta lleva la compuerta de Contratos, con su vista previa: 29 rutas),
+`probar-paneles` (la frase y la fila única de «Hecho hoy», lo que queda apagado) y
+`e2e/editar-contrato.e2e.ts` (A apagado; B de la ficha a «Guardar y reenviar», una sola llamada, la base y
+«Hecho hoy»; C a 390). `e2e/acciones-de-las-tarjetas` ahora abre el contrato entero desde el «⋯».
+
 ### El rediseño: las decisiones de la ronda 19 (2026-12-30)
 
 El dueño eligió la opción recomendada en las cinco decisiones que dejaron abiertas la 5 D y la 5 E (rama
@@ -2791,12 +2856,8 @@ ficha»; C a 390 y los diálogos con sus botones a la vista a 1440×900, 1280×7
 
 #### Lo que no es como en el dibujo
 
-- **«Editar el contrato» de un proveedor con varios muebles no está.** El dibujo (ronda 16, 11) lo muestra
-  en el Vender en modo editar, con los dos muebles y «Siguiente: revisar y avisar», todo o nada (`POST
-  /api/ventas/{id}/editar` del plan). El Vender edita UN contrato por vez (su motor guarda la huella de un
-  contrato y valida contra ella); hacerlo para varios a la vez es cambiar ese motor y su ruta, y no cerró
-  en este PR. Queda apagado, en el «⋯» de la tarjeta y en la ficha, con «Editar el contrato entero todavía
-  no está: edita cada mueble desde su «⋯» en la ficha». Pendiente para decidir con el dueño.
+- ~~«Editar el contrato» de un proveedor con varios muebles no está~~: ya está (2026-12-31), en un PR
+  aparte, como decidió el dueño el 25 dic 2026. Ver *El rediseño: editar el contrato entero (2026-12-31)*.
 - **«Cerrar la venta» de un apartado vive dentro del Panel de ventas** (`/ventas/panel/firmar/r7`), no en
   Vender (`venta/4?ap=`): la pestaña marcada es «Panel de ventas». Los pasos 1 a 3 se ven hechos pero no son
   enlaces, y no trae «Cambiar los muebles o las fechas» (un apartado no se cambia: se suelta y se vende de
@@ -2892,9 +2953,8 @@ ruta de bajas más y «Reenviar» en `SIN_COMPUERTA`).
 
 - **Los muebles se nombran por su código** («GON-02·A, PUN-06 y PUN-04»), como en el panel (U2), y
   debajo va el tipo; quien monta, por su correo. «Hecho hoy» dice «quien monta».
-- **«Editar» del contrato entero con varios muebles no está** (es 5C, `POST /api/ventas/{id}/editar`):
-  la opción queda apagada y dice «edita cada mueble desde su «⋯»». Con un mueble, abre el «Editar
-  contrato» de hoy.
+- ~~«Editar» del contrato entero con varios muebles no está~~: ya está (2026-12-31, *El rediseño: editar el
+  contrato entero*). Con un mueble, abre el «Editar contrato» de hoy.
 - ~~El «⋯» de la ficha no trae «Soltarlo ya», «Ofrecérsela a otro» ni «Cancelar el apartado…», y un
   apartado no trae «Darle 7 días más»; «Firmar contrato» y «Anotar las ventas» abren Pendientes~~: los
   trae la etapa 5 C (arriba). «Ver en el plano» abre la ficha del espacio de hoy.

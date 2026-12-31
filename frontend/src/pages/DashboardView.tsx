@@ -6233,6 +6233,36 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  está —un contrato reemplazado—, al título de su sección). */
   const origenDeEdicion = useRef<{ leaseId: number; fixtureId: string; face: "A" | "B"; enFicha: boolean;
     seccion: string | null; vuelta: VueltaDeVender } | null>(null);
+  const editarContrato = useCallback(async (
+    f: UnifiedFixture, face: "A" | "B", leaseId: number,
+    mostrado: Pick<EsperadoDelContrato, "valor" | "desde" | "hasta"> & Partial<Pick<EsperadoDelContrato, "proveedor" | "marca">> | null,
+    origen: { enFicha: boolean; seccion?: string | null },
+  ) => {
+    setAbriendoEdicion(leaseId);
+    setAvisoDeEdicion(null);
+    try {
+      const d = await contratoParaEditar(leaseId);
+      if (!d.activo) {
+        setAvisoDeEdicion("Ese contrato ya no está vigente: recarga y vuelve a intentar.");
+        return;
+      }
+      const { semilla: s, espacio } = semillaDeEdicion(f, face, leaseId, d, mostrado);
+      origenDeEdicion.current = { leaseId, fixtureId: f.id, face, enFicha: origen.enFicha, seccion: origen.seccion ?? null,
+        vuelta: dondeEstoy.current ?? "indicadores" };
+      setSemilla(s);
+      setSelected(f);
+      setDetailFace(face);
+      setDetailFull(false);
+      setAnchor(null);
+      setCerrado(null);
+      setEnContrato([espacio]);
+      setModo("vender");
+    } catch (e) {
+      setAvisoDeEdicion(describeError(e, "No se pudo abrir el contrato para editarlo. Prueba de nuevo."));
+    } finally {
+      setAbriendoEdicion(null);
+    }
+  }, []);
   /** La semilla de «Editar contrato» de UN contrato, leído de
    *  `GET /contratos/{id}/edicion`, y su espacio en «Tu venta». */
   const semillaDeEdicion = (
@@ -6287,36 +6317,6 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       : d.parte ? { id: f.id, face, parte: d.parte } : { id: f.id, face };
     return { semilla, espacio };
   };
-  const editarContrato = useCallback(async (
-    f: UnifiedFixture, face: "A" | "B", leaseId: number,
-    mostrado: Pick<EsperadoDelContrato, "valor" | "desde" | "hasta"> & Partial<Pick<EsperadoDelContrato, "proveedor" | "marca">> | null,
-    origen: { enFicha: boolean; seccion?: string | null },
-  ) => {
-    setAbriendoEdicion(leaseId);
-    setAvisoDeEdicion(null);
-    try {
-      const d = await contratoParaEditar(leaseId);
-      if (!d.activo) {
-        setAvisoDeEdicion("Ese contrato ya no está vigente: recarga y vuelve a intentar.");
-        return;
-      }
-      const { semilla: s, espacio } = semillaDeEdicion(f, face, leaseId, d, mostrado);
-      origenDeEdicion.current = { leaseId, fixtureId: f.id, face, enFicha: origen.enFicha, seccion: origen.seccion ?? null,
-        vuelta: dondeEstoy.current ?? "indicadores" };
-      setSemilla(s);
-      setSelected(f);
-      setDetailFace(face);
-      setDetailFull(false);
-      setAnchor(null);
-      setCerrado(null);
-      setEnContrato([espacio]);
-      setModo("vender");
-    } catch (e) {
-      setAvisoDeEdicion(describeError(e, "No se pudo abrir el contrato para editarlo. Prueba de nuevo."));
-    } finally {
-      setAbriendoEdicion(null);
-    }
-  }, []);
   /** Editar el contrato ENTERO de un proveedor con varios muebles (decisión del
    *  dueño, 25 dic 2026; MAPA §2.2 «Modo editar»): el Vender nuevo con todos
    *  sus muebles, cada uno con su «Editar contrato» (su huella), y lo común
@@ -9605,6 +9605,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
           setAvisoDeLaFicha((a) => ({ n: (a?.n ?? 0) + 1, texto: aviso }));
           volverDeLaEdicion();
         },
+        quienMonta,
         rotuloDeSalir: edicionDesdeLaFicha.current ? "Volver a la ficha" : undefined,
         onCancelar: () => { setVueltaDeRenovar(null); closeDetail(); },
         onVolver: vueltaDeRenovar ? volverDeLaRenovacion : semilla?.edita ? volverDeLaEdicion : undefined,

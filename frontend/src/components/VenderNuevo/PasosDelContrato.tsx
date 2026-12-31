@@ -22,7 +22,7 @@ import type { DatosDeVenderNuevo } from "./tipos";
 import type { Motor } from "./motores";
 import { BotonPresentar, CabeceraDeLaVenta, type EstadoDeLaVenta, type Paso } from "./VenderNuevo";
 import { caraDe, cuentaDeLaVenta, fraseDeLaVenta } from "./agrupar";
-import { alMes, choqueDe, conPrecio, dia, meses, plata, plural } from "./util";
+import { alMes, choqueDe, conPrecio, conY, dia, meses, plata, plural } from "./util";
 import { CampoProveedor } from "../Contrato/CamposDelContrato";
 import { Avisos, carasDelVisorDe, Fila, QuePasaAhora } from "../Contrato/ModoVender";
 import ConfirmarEdicion from "../Contrato/ConfirmarEdicion";
@@ -313,7 +313,7 @@ export function PasosDelContrato({
     cuerpo = (
       <>
         {entero ? (
-          <EdicionEntera motores={motores} cambian={cambian} proveedor={entero.proveedor} sede={comunM?.c.sede ?? datos.sede} />
+          <EdicionEntera motores={motores} cambian={cambian} proveedor={entero.proveedor} sede={comunM?.c.sede ?? datos.sede} quienMonta={k.quienMonta ?? null} />
         ) : edita && comunM ? (
           <Edicion m={comunM} />
         ) : varios ? (
@@ -845,7 +845,9 @@ function QuienMonta({ sede, varios, desde }: { sede: string; varios: boolean; de
 
 /** Editando el contrato ENTERO (MAPA §2.2, `venta/4?editar=ID`): lo que cambia
  *  de cada mueble (antes → ahora) y a quién se le envía de nuevo. */
-function EdicionEntera({ motores, cambian, proveedor, sede }: { motores: Motor[]; cambian: Motor[]; proveedor: string; sede: string }) {
+function EdicionEntera({ motores, cambian, proveedor, sede, quienMonta }: {
+  motores: Motor[]; cambian: Motor[]; proveedor: string; sede: string; quienMonta: string[] | null;
+}) {
   const ejemplo = useEsSedeDeEjemplo(sede);
   const filas = cambian.flatMap((m) => (m.c.edicion?.cambios ?? []).map((x) => ({ cod: m.c.lineas[0]?.visible ?? "", ...x, id: m.id })));
   const ahora = (cambian[0] ?? motores[0])?.c.proveedor.trim() || proveedor;
@@ -869,7 +871,7 @@ function EdicionEntera({ motores, cambian, proveedor, sede }: { motores: Motor[]
           <ul className="vn-puntos vn-chico">
             <li><b>Comercial</b>: gerente y administrador de {sede}.</li>
             <li><b>El proveedor</b>: {correo || "sin correo: avísale tú"}, solo su contrato, con el asunto «Tu contrato cambió».</li>
-            <li><b>Montaje</b>: quien recibe los avisos de montaje de {sede}, sin precios{cambian.some((m) => m.c.edita?.montajePendiente) ? " (lo que todavía no tiene su dibujo, cuando lo tenga)" : ""}.</li>
+            <li><b>Montaje</b>: {quienMonta?.length ? conY(quienMonta) : quienMonta ? `nadie recibe los avisos de montaje de ${sede}` : `quien recibe los avisos de montaje de ${sede}`}, sin precios{cambian.some((m) => m.c.edita?.montajePendiente) ? " (lo que todavía no tiene su dibujo, cuando lo tenga)" : ""}.</li>
           </ul>
           {ejemplo && <p className="vn-chico">En la sede de ejemplo no sale ningún correo: es para practicar.</p>}
           <p className="vn-chico" data-no-se-deshace>Avisa por correo: no se deshace.</p>
