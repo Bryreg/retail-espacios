@@ -82,7 +82,9 @@ TABLAS_POR_SEDE = ("layout_snapshots", "mount_confirmations", "planogramas", "de
                    "siesa_sedes",
                    # Las ventas de varios muebles hechas en ella (etapa 4): sus
                    # líneas cuelgan de la venta y de sus contratos.
-                   "ventas")
+                   "ventas",
+                   # Los avisos de quien monta de la sede de ejemplo (ronda 17).
+                   "avisos_de_quien_monta")
 
 #: Las tarifas de referencia de la sede de ejemplo (sólo de ella: ``by_sede``;
 #: las generales del supermercado quedan vacías para que cargue las suyas).

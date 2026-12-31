@@ -397,3 +397,75 @@ def deshacer_el_retiro(
            detalle=f"{codigo} · " + ("versión " if len(numeros) == 1 else "versiones ") + ", ".join(map(str, numeros)))
     db.commit()
     return {"ok": True, "versiones": numeros}
+
+
+# ─── Sugerencias de reparto (ronda 17, MAPA §19.4) ───────────────────────────
+
+
+@router.get("/sugerencias")
+def sugerencias_de_reparto(
+    request: Request,
+    sede: str = Query(..., min_length=1, max_length=120),
+    _rol: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Las caras cuyas ventas de 13 semanas (según el ERP) piden otro reparto.
+    Sólo lee. Sin el ERP conectado, ``erp_conectado`` en falso y nada más."""
+    from app.services import ofrecer, siesa
+
+    slug = cliente_del_pedido(request).slug
+    if not servicio.erp_conectado(slug):
+        return {"sede": sede.strip().upper(), "erp_conectado": False, "sugerencias": [], "dejadas": []}
+    try:
+        con_siesa = siesa.conectado(slug)
+    except Exception:
+        con_siesa = False
+    return {"erp_conectado": True, **ofrecer.sugerencias(db, sede, con_siesa)}
+
+
+class SugerenciaIn(_Estricto):
+    sede: str = Field(min_length=1, max_length=120)
+    planograma_id: StrictInt = Field(ge=1)
+
+
+def _codigo_de_la_sugerencia(db: Session, e: SugerenciaIn) -> str:
+    from app.models.planogramas import Planograma
+
+    pl = db.get(Planograma, e.planograma_id)
+    if pl is None or pl.sede != e.sede.strip().upper():
+        raise _error(404, "sin_planograma", "Ese planograma ya no está.")
+    return (pl.codigo or pl.fixture_id).upper()
+
+
+@router.post("/sugerencias/ahora-no")
+def dejar_la_sugerencia(cuerpo: SugerenciaIn, request: Request, rol: str = Depends(require_admin),
+                        db: Session = Depends(get_db)):
+    """«Ahora no»: la sugerencia de esa cara se esconde hasta el mes que viene.
+    No cambia ningún planograma ni avisa a nadie: queda en la bitácora y se
+    deshace 10 minutos."""
+    from app.services.ofrecer import mes_de_hoy
+
+    codigo = _codigo_de_la_sugerencia(db, cuerpo)
+    anotar(db, request, rol, "planograma.sugerencia_pospuesta", entidad="planograma", entidad_id=codigo,
+           detalle=f"{codigo} · {mes_de_hoy()}")
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/sugerencias/ahora-no/deshacer")
+def deshacer_dejar_la_sugerencia(cuerpo: SugerenciaIn, request: Request, rol: str = Depends(require_admin),
+                                 db: Session = Depends(get_db)):
+    from app.services.corregir import _ultima, hace_menos_de_10
+    from app.services.ofrecer import mes_de_hoy
+
+    codigo = _codigo_de_la_sugerencia(db, cuerpo)
+    ultima = _ultima(db, acciones=("planograma.sugerencia_pospuesta", "planograma.sugerencia_pospuesta_deshecha"),
+                     entidad="planograma", entidad_id=codigo)
+    if ultima is None or ultima.accion != "planograma.sugerencia_pospuesta":
+        raise _error(409, "nada_que_deshacer", "No hay nada que deshacer de esa sugerencia.")
+    if not hace_menos_de_10(ultima.at):
+        raise _error(409, "ya_no", "Ya no se puede deshacer: pasaron más de 10 minutos.")
+    anotar(db, request, rol, "planograma.sugerencia_pospuesta_deshecha", entidad="planograma", entidad_id=codigo,
+           detalle=f"{codigo} · {mes_de_hoy()}")
+    db.commit()
+    return {"ok": True}

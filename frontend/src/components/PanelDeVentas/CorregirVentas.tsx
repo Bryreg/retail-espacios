@@ -5,6 +5,7 @@ import { dejarlaLibre, deshacerElEstado, deshacerPasarALaBase, deshacerSuPct, pa
 import { avisosAlTerminarVarios, terminarVarios, type AvisosAlTerminarVarios } from "../../api/fichaDelContrato";
 import { deshacerLaSubida, recordarElArmado, subirLaFotoTu } from "../../api/panelDeVentas";
 import { useFixtureStore } from "../../store/fixtureStore";
+import { deshacerElAviso, resolverElAviso } from "../../api/avisosDeQuienMonta";
 import { corregirPrecio, deshacerPrecio } from "../../api/precioSinForma";
 import { getSpaceByCode, updateSpaceStatus } from "../../api/spaces";
 import { Dialogo } from "./comunes";
@@ -108,6 +109,15 @@ export default function CorregirVentas({ datos }: { datos: DatosDeCorregir }) {
       case "apartarla-de-verdad": acciones.apartar(espacio); return;
       case "ponerle-su-pct": setDlg({ tipo: "pct", caso }); return;
       case "subir-la-foto-tu": setDlg({ tipo: "foto", caso }); return;
+      // Ronda 17 [C-8]: descartar el aviso de quien monta. No le avisa a nadie: se deshace.
+      case "descartar-aviso": {
+        const id = Number(d.aviso);
+        void correr(caso, b.accion, async () => {
+          await resolverElAviso(id, "descartar");
+          listo(`Descartaste el aviso de ${String(d.autor || "quien monta")} sobre ${codigo}.`, () => deshacerElAviso(id));
+        });
+        return;
+      }
       case "dejarla-libre": {
         const sedeDelPlano = String(d.sede ?? "");
         void correr(caso, b.accion, async () => {

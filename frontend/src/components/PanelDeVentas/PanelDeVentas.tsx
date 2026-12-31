@@ -26,6 +26,12 @@ import {
 } from "./ventas";
 import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, hechoALaVista, inicioDelDia, lineasDeHechoHoy, yaDeshechas } from "./hechoHoy";
 import { useArmazon } from "../../store/armazonStore";
+import { deshacerElAviso, type AvisoDeQuienMonta, type VentasDelProveedor } from "../../api/avisosDeQuienMonta";
+import AvisosDeQuienMontaDialogo, { type ComoEstaElEspacio } from "./AvisosDeQuienMonta";
+import { Propuesta, TarjetaAQuienOfrecer } from "./AQuienOfrecer";
+import type { FilaParaOfrecer } from "./ofrecer";
+import { avisoDe } from "./hechoHoy";
+import "../Montaje/avisar.css";
 import "./panel-de-ventas.css";
 
 const IC = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -52,6 +58,12 @@ export interface DatosDelPanel {
     porVentas: { proveedor: string; nombre: string; corte: { mes: string; monto: number } | null }[];
     bajo: { nombre: string; alMes: number; tarifa: number }[];
   };
+  /** Ronda 17: los avisos de quien monta que esperan (la pastilla); null mientras se leen. */
+  avisosDeQuienMonta?: AvisoDeQuienMonta[] | null;
+  /** Cómo está un espacio en RECABRA (por su código completo), para el diálogo de los avisos. */
+  espacioDelAviso?: (codigo: string) => ComoEstaElEspacio;
+  /** Ronda 17: «A quién ofrecerle espacio» (null mientras se lee). */
+  ofrecer?: { erp: boolean; filas: FilaParaOfrecer[]; ventasDe: (proveedor: string) => VentasDelProveedor | null } | null;
   /** Al volver de la ficha del contrato (etapa 5 B): el aviso de lo que se
    *  hizo allá y, con «Ver el armado», el mueble que hay que mostrar. */
   alVolver?: { n: number; aviso?: string; armado?: string; deshacer?: () => Promise<void> };
@@ -82,6 +94,14 @@ export interface DatosDelPanel {
     elegirQuienRecibe: () => void;
     /** Se aprobó, se pidió otra foto, se subió o se deshizo: se relee el montaje. */
     recargarMontaje: () => void;
+    /** Ronda 17: se resolvió o se deshizo un aviso de quien monta. */
+    recargarAvisos?: () => void;
+    /** Vender ese espacio (código completo), con el proveedor si se sabe (y el precio fijado). */
+    venderElEspacio?: (espacio: string, proveedor: string | null, alMes?: number | null) => void;
+    /** La ficha del espacio («Ver en el plano»). */
+    verElEspacio?: (codigo: string) => void;
+    /** Configuración › Cuenta, donde se conecta el ERP y se ponen los NIT. */
+    conectarElErp?: () => void;
   };
 }
 
@@ -136,6 +156,16 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     const id = ++n.current;
     setAvisos((a) => [...a.slice(-2), { id, texto, deshacer }]);
     window.setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), deshacer ? 12_000 : 6_000);
+  }, []);
+
+  // ── Ronda 17: los avisos de quien monta y la propuesta ──
+  const [verAvisos, setVerAvisos] = useState(false);
+  const pastillaAvisos = useRef<HTMLButtonElement>(null);
+  const [propuesta, setPropuesta] = useState<FilaParaOfrecer | null>(null);
+  const deLaPropuesta = useRef<HTMLButtonElement | null>(null);
+  const cerrarPropuesta = useCallback(() => {
+    setPropuesta(null);
+    window.setTimeout(() => deLaPropuesta.current?.focus(), 0);
   }, []);
 
   // ── «Hecho hoy» ──
@@ -435,6 +465,17 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
 
   const tu = verTodosTu ? tt.tu : tt.tu.slice(0, EN_LA_COLUMNA.tu);
   const libresN = datos.libres.enteros + datos.libres.enParte;
+  /** Ronda 17: espera a tenerlos (no salta la fila de pastillas). */
+  const nAvisos = datos.cargando ? 0 : datos.avisosDeQuienMonta?.length ?? 0;
+
+  if (propuesta && datos.ofrecer) {
+    return (
+      <Propuesta fila={propuesta} sede={sede} erp={datos.ofrecer.erp} ventas={datos.ofrecer.ventasDe(propuesta.proveedor)}
+        onVolver={cerrarPropuesta}
+        onVender={(alMes) => acciones.venderElEspacio?.(propuesta.espacio, propuesta.proveedor, alMes)}
+        onConectarElErp={() => acciones.conectarElErp?.()} onPonerSuNit={() => acciones.conectarElErp?.()} />
+    );
+  }
 
   return (
     <div className="pv" data-panel-de-ventas>
@@ -450,7 +491,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
         </div>
       </header>
 
-      {(libresN > 0 || datos.datosPorCorregir > 0) && (
+      {(libresN > 0 || datos.datosPorCorregir > 0 || nAvisos > 0) && (
         <ul className="pv-pastillas" aria-label="Fuera de las columnas">
           {libresN > 0 && (
             <li data-pastilla="libres">
@@ -458,6 +499,14 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
                 <b>{libresN}</b> {libresN === 1 ? "espacio libre" : "espacios libres"}<span className="pv-pastilla-verbo">Vender</span>
               </button>
               <Def titulo={`${libresN} espacios libres`}>{plural(datos.libres.enteros, "entero", "enteros")} y {plural(datos.libres.enParte, "con una parte libre", "con una parte libre")}.</Def>
+            </li>
+          )}
+          {nAvisos > 0 && (
+            <li data-pastilla="avisos">
+              <button type="button" className="pv-pastilla" ref={pastillaAvisos} aria-haspopup="dialog" onClick={() => setVerAvisos(true)}>
+                <b>{nAvisos}</b> {nAvisos === 1 ? "aviso de quien monta" : "avisos de quien monta"}<span className="pv-pastilla-verbo">Ver</span>
+              </button>
+              <Def titulo={`${nAvisos} ${nAvisos === 1 ? "aviso" : "avisos"} de quien monta`}>Lo que quien monta vio en la tienda y no es de una tarea suya. No cuenta en las columnas.</Def>
             </li>
           )}
           {datos.datosPorCorregir > 0 && (
@@ -772,8 +821,28 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
               )}
             </div>
           </section>
+
+          {datos.ofrecer && !datos.cargando && (
+            <TarjetaAQuienOfrecer filas={datos.ofrecer.filas} erp={datos.ofrecer.erp} libres={libresN} libreAlMes={datos.valor.libre}
+              onPreparar={(f, b) => { deLaPropuesta.current = b; setPropuesta(f); aLaVista(document.querySelector("[data-panel-de-ventas]")); }}
+              onVerEnVender={acciones.verLibres} onConectarElErp={() => acciones.conectarElErp?.()} />
+          )}
         </div>
       </div>
+
+      {verAvisos && datos.avisosDeQuienMonta && datos.espacioDelAviso && (
+        <AvisosDeQuienMontaDialogo sede={sede} avisos={datos.avisosDeQuienMonta} comoEsta={datos.espacioDelAviso}
+          onCerrar={() => { setVerAvisos(false); window.setTimeout(() => pastillaAvisos.current?.focus(), 0); }}
+          onVender={(e, p) => { setVerAvisos(false); acciones.venderElEspacio?.(e, p); }}
+          onVerEnElPlano={(e) => { setVerAvisos(false); acciones.verElEspacio?.(e); }}
+          onHecho={(texto, deshacer) => {
+            setVerAvisos(false);
+            acciones.recargarAvisos?.(); releer();
+            avisar(texto, async () => { await deshacer(); acciones.recargarAvisos?.(); releer(); });
+            window.setTimeout(() => pastillaAvisos.current?.focus(), 0);
+          }}
+          onError={(t) => avisar(t)} />
+      )}
 
       {dlg?.tipo === "soltar" && <SoltarDialogo l={dlg.l} onCerrar={() => setDlg(null)} onListo={(t, d) => { setDlg(null); listo(t, d); }} />}
       {dlg?.tipo === "cancelar" && <CancelarApartadoDialogo l={dlg.l} onCerrar={() => setDlg(null)} onListo={(t, d) => { setDlg(null); listo(t, d); }} />}
@@ -813,6 +882,21 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
 
   /** «Deshacer» desde «Hecho hoy»: la aprobación o la foto subida de ese espacio. */
   async function deshacerDeLaBitacora(l: LineaDeHechoHoy) {
+    // Ronda 17: «Descartar» y «Sacarla de venta» de un aviso de quien monta.
+    if (l.accion === "aviso_de_quien_monta.descartado" || l.accion === "aviso_de_quien_monta.sacado_de_venta") {
+      try {
+        const id = avisoDe(l);
+        if (id === null) throw new Error("Ese aviso ya no está.");
+        await deshacerElAviso(id);
+        acciones.recargarAvisos?.();
+        releer();
+        avisar("Listo: se deshizo.");
+      } catch (e) {
+        avisar(describeError(e, "No se pudo deshacer."));
+        releer();
+      }
+      return;
+    }
     // Etapa 5 D: lo de «Datos por corregir».
     if (["contrato.importado", "espacio.estado", "participacion.termino_puesto", "contrato.precio_corregido"].includes(l.accion)) {
       try {

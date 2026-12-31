@@ -196,20 +196,24 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await expect(page.getByRole("heading", { name: "Datos por corregir", level: 1 })).toBeFocused();
   // Lo que sólo vive en el plano sale de todas las sedes: otro recorrido que corre a la vez
   // (`decisiones-r19`) puede sumar o resolver uno suyo. Las cuentas que siguen, sólo de esta sede.
-  const deOtraSede = new RegExp(`\\b(?!${sede}\\b)[A-Z]+0[0-9A-Z]{4}\\b`);
+  // Sin `\b`: Playwright junta el título y la línea sin espacio («…planoNCO0QIG2-GON-01»),
+  // así que el código de otra sede no siempre empieza en un borde de palabra.
+  const deOtraSede = new RegExp(`(?<![A-Z0-9])(?!${sede}(?![0-9A-Za-z]))[A-Z]+0[0-9A-Z]{4}(?![0-9A-Za-z])`);
   const propios = page.locator("[data-caso]").filter({ hasNotText: deOtraSede });
+  // Los casos de esta sede: otra copia del recorrido (un reintento) siembra los mismos códigos.
+  const casoPropio = (tipo: string) => caso(page, tipo).filter({ hasNotText: deOtraSede });
   const p0 = await propios.count();
   await capturar(page, "app-1440-r16-01-datos-por-corregir");
 
   // Lo «Ocupado» a mano en el plano (PUN-09) es «Ocupado sin contrato» (ronda 19), con
   // «Dejarla libre» (lo recorre `decisiones-r19`), y no un contrato que pasar a la base.
-  const residuo = caso(page, "Ocupado sin contrato").filter({ hasText: /^Ocupado sin contratoPUN-09:/ });
+  const residuo = casoPropio("Ocupado sin contrato").filter({ hasText: /^Ocupado sin contratoPUN-09:/ });
   await expect(residuo).toContainText("PUN-09: el plano la muestra ocupada y no tiene contrato ni apartado.");
   await expect(residuo.getByRole("button", { name: "Dejarla libre" })).not.toHaveAttribute("aria-disabled", "true");
-  await expect(caso(page, "Contrato que solo vive en el plano").filter({ hasText: "PUN-09" })).toHaveCount(0);
+  await expect(casoPropio("Contrato que solo vive en el plano").filter({ hasText: "PUN-09" })).toHaveCount(0);
 
   // «Marcado reservado a mano» → «Liberarla»: el caso sale; «Deshacer» lo devuelve.
-  const aMano = caso(page, "Marcado reservado a mano");
+  const aMano = casoPropio("Marcado reservado a mano");
   await expect(aMano).toContainText("GON-04·B: alguien la marcó «reservada» a mano, sin proveedor ni fecha. Así no se suelta nunca.");
   await aMano.getByRole("button", { name: "Liberarla" }).click();
   await expect(ultimoAviso(page)).toContainText("Liberaste GON-04·B.");
@@ -220,7 +224,7 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await expect(propios).toHaveCount(p0);
 
   // «¿Al mes o el total?» → «Es al mes»: se deshace.
-  const precio = caso(page, "Contratos cargados antes: ¿el valor es al mes o el total?");
+  const precio = casoPropio("Contratos cargados antes: ¿el valor es al mes o el total?");
   await expect(precio).toContainText("2 contratos de la planilla vieja dicen «$ 1.800.000» sin decir si es al mes o por todo el periodo.");
   await precio.getByRole("button", { name: "Es al mes" }).click();
   await expect(ultimoAviso(page)).toContainText("Marcaste los 2 contratos como valor al mes.");
@@ -229,7 +233,7 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await expect(precio).toHaveCount(1);
 
   // «Contrato que solo vive en el plano» → «Pasarlo a la base»: se deshace.
-  const soloPlano = caso(page, "Contrato que solo vive en el plano").filter({ hasText: "NEV-04" });
+  const soloPlano = casoPropio("Contrato que solo vive en el plano").filter({ hasText: "NEV-04" });
   await expect(soloPlano).toContainText("NEV-04, Lácteos (ejemplo)");
   await soloPlano.getByRole("button", { name: "Pasarlo a la base" }).click();
   await expect(ultimoAviso(page)).toContainText("Pasaste a la base el contrato de NEV-04.");
@@ -238,7 +242,7 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await expect(soloPlano).toHaveCount(1);
 
   // «Contrato de participación sin término» → «Ponerle su %…» (el diálogo) y su «Deshacer».
-  const st = caso(page, "Contrato de participación sin término");
+  const st = casoPropio("Contrato de participación sin término");
   await expect(st).toContainText(/^Contrato de participación sin términoGON-02·B·PC3, Snacks \(ejemplo\).*: no dice qué % de la cara le toca, así que cuenta como la cara entera hasta que se aclare\. Por eso la GON-02·B se ve tomada\./);
   await st.getByRole("button", { name: "Ponerle su %…" }).click();
   const dlg = page.locator('[data-dialogo="ponerle-su-pct"]');
@@ -254,7 +258,7 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
   await expect(st).toHaveCount(1);
 
   // «Participación sin mueble» → «Terminar lo que queda…»: el diálogo del dibujo 03 (avisa, no se deshace).
-  const sinPartes = caso(page, "Participación sin mueble");
+  const sinPartes = casoPropio("Participación sin mueble");
   await expect(sinPartes).toContainText(/^Participación sin muebleGON-01·A: en Diseñar el plano ya no se vende por partes y tiene 1 participación viva de Lácteos .* hasta el /);
   await sinPartes.getByRole("button", { name: "Terminar lo que queda…" }).click();
   const fin = page.locator('[data-dialogo="terminar-lo-que-queda"]');
@@ -268,14 +272,14 @@ test("B: «Datos por corregir»: un caso por fila, lo que no avisa se deshace y 
 
   // «Contrato sin mueble en el plano» → «Cancelar el contrato de la base»: el diálogo de
   // terminar de siempre, con a quién se avisa y «No se deshace».
-  const sinMueble = caso(page, "Contrato sin mueble en el plano").filter({ hasText: "GON-05" });
+  const sinMueble = casoPropio("Contrato sin mueble en el plano").filter({ hasText: "GON-05" });
   await sinMueble.getByRole("button", { name: "Cancelar el contrato de la base" }).click();
   await expect(page.locator(".pv-velo, [role=dialog]").last()).toContainText(/No se deshace/);
   await page.keyboard.press("Escape");
 
   // «Montaje sin reporte»: «Subir la foto tú» (ronda 19, lo recorre `decisiones-r19`);
   // «Pedirle la foto» avisa y no se deshace.
-  const viejo = caso(page, "Montaje sin reporte").filter({ hasText: "PUN-01," });
+  const viejo = casoPropio("Montaje sin reporte").filter({ hasText: "PUN-01," });
   await expect(viejo).toContainText(/^Montaje sin reportePUN-01, Snacks .*: arrancó el .* y nadie mandó nunca la foto del armado\./);
   await expect(viejo.getByRole("button", { name: "Subir la foto tú" })).not.toHaveAttribute("aria-disabled", "true");
   await viejo.getByRole("button", { name: "Pedirle la foto a marta@supermercado.ejemplo" }).click();

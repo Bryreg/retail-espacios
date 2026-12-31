@@ -1,0 +1,93 @@
+/* «Avisar» de quien monta (ronda 17, dibujos 05 a 09). Con los tokens del
+   diseño nuevo (`.pv`): letra 12·13·14·16·20, botones de 40 y 48, radio 8 y
+   12. Para el celular: una columna de hasta 420 px. Sin ámbar, oro ni ocre. */
+.av-monta { display: flex; flex-direction: column; gap: var(--dn-e-4); max-width: 420px; padding: var(--dn-e-4) 0 var(--dn-e-8); }
+.av-monta h2 { font-size: var(--dn-t-titulo); line-height: 1.3; font-weight: 600; outline: none; }
+.av-opciones { display: flex; flex-direction: column; gap: var(--dn-e-2); }
+.av-opcion {
+  display: flex; align-items: center; gap: var(--dn-e-3); width: 100%; min-height: 64px; padding: var(--dn-e-4);
+  border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie);
+  color: var(--dn-texto); font: inherit; text-align: left; cursor: pointer;
+}
+.av-opcion:hover { background: var(--dn-hover); }
+.av-opcion-ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--dn-hover); flex: none; }
+.av-opcion-tit { display: block; }
+.av-opcion .crece { display: flex; flex-direction: column; gap: 2px; }
+.av-otro { align-self: flex-start; color: var(--dn-texto-2); }
+.av-form, .av-enviado, .av-mios { display: flex; flex-direction: column; gap: var(--dn-e-4); }
+.av-campo { display: flex; flex-direction: column; gap: var(--dn-e-1); font-size: var(--dn-t-chico); font-weight: 600; }
+.av-entrada {
+  min-height: 48px; padding: var(--dn-e-2) var(--dn-e-3); border: 1px solid var(--dn-borde-control); border-radius: var(--dn-r-control);
+  background: var(--dn-superficie); color: var(--dn-texto); font: inherit; font-size: var(--dn-t-tarjeta); font-weight: 400;
+}
+textarea.av-entrada { resize: vertical; }
+.av-radios { display: flex; flex-direction: column; gap: var(--dn-e-2); border: 0; padding: 0; margin: 0; }
+.av-leyenda { font-size: var(--dn-t-chico); font-weight: 600; margin-bottom: var(--dn-e-1); padding: 0; }
+.av-radio {
+  display: flex; align-items: center; gap: var(--dn-e-3); min-height: 48px; padding: 0 var(--dn-e-3);
+  border: 1px solid var(--dn-borde-control); border-radius: var(--dn-r-control); cursor: pointer; font-size: var(--dn-t-tarjeta);
+}
+.av-radio[data-marcada] { border: 2px solid var(--dn-texto); }
+.av-radio input { width: 20px; height: 20px; accent-color: var(--dn-texto); }
+.av-foto {
+  display: flex; align-items: center; gap: var(--dn-e-3); padding: var(--dn-e-4);
+  border: 1px dashed var(--dn-borde-control); border-radius: var(--dn-r-tarjeta);
+}
+.av-ancho { width: 100%; }
+.av-grande, .av-enviado .pv-btn { height: 48px; font-size: var(--dn-t-tarjeta); }
+.av-error { color: var(--dn-vendido); }
+.av-listo { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--dn-libre-tinte); color: var(--dn-libre); }
+.av-lista { display: flex; flex-direction: column; gap: var(--dn-e-2); }
+.av-tarea {
+  display: flex; flex-direction: column; gap: var(--dn-e-2); padding: var(--dn-e-4);
+  border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie);
+}
+.av-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dn-e-2); }
+.av-ins { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--dn-e-2); border-radius: 999px; background: var(--dn-hover); font-size: var(--dn-t-rotulo); font-weight: 600; }
+.av-punto { display: inline-flex; align-items: center; gap: 6px; }
+.av-punto::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dn-libre); }
+.av-punto.hueco::before { background: transparent; border: 2px solid var(--dn-texto-2); width: 6px; height: 6px; }
+.mj-avisar { display: inline-flex; gap: var(--dn-e-2, 8px); align-items: center; }
+
+/* ── Panel de ventas: el diálogo de los avisos (dibujo 02) ─────────────── */
+.av-admin-lista { gap: var(--dn-e-3); }
+.av-admin {
+  display: flex; gap: var(--dn-e-4); align-items: flex-start; padding: var(--dn-e-4);
+  border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta);
+}
+.av-botones { flex-wrap: wrap; gap: var(--dn-e-2); }
+.av-admin-foto { margin: 0; width: 144px; flex: none; border: 1px solid var(--dn-separador); border-radius: var(--dn-r-control); overflow: hidden; }
+.av-admin-foto img, .av-admin-foto-vacia { display: block; width: 100%; height: 96px; object-fit: cover; background: var(--dn-superficie-2); }
+.av-admin-foto figcaption { padding: var(--dn-e-2); }
+@media (max-width: 600px) { .av-admin { flex-direction: column; } .av-admin-foto { width: 100%; } }
+
+/* ── «A quién ofrecerle espacio» y la propuesta (dibujos 01, 10 a 13) ──── */
+.of-lista { display: flex; flex-direction: column; }
+.of-fila { display: flex; flex-direction: column; gap: var(--dn-e-3); padding: var(--dn-e-4); border-top: 1px solid var(--dn-separador); }
+.of-fila:first-child { border-top: 0; }
+.of-rinde { display: inline-flex; align-items: center; gap: var(--dn-e-1); align-self: flex-start; }
+/* La «i» va en el borde derecho: su globo se abre hacia adentro. */
+.of-cab .pv-globo { left: auto; right: 0; transform: none; max-width: min(300px, 80vw); }
+.of-pie-col { flex-direction: column; align-items: stretch; }
+.of-pie { align-self: center; }
+.of-propuesta { display: flex; flex-direction: column; gap: var(--dn-e-4); }
+.of-volver { align-self: flex-start; color: var(--dn-texto-2); }
+.of-propuesta h1 { outline: none; }
+.of-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--dn-e-4); align-items: start; }
+.of-puntos { list-style: disc !important; padding-left: var(--dn-e-6) !important; display: flex; flex-direction: column; gap: var(--dn-e-1); }
+.of-reco { padding: var(--dn-e-3); border-radius: var(--dn-r-control); background: var(--dn-superficie-2); }
+.of-barras { display: flex; flex-direction: column; gap: var(--dn-e-3); }
+.of-barras li { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; gap: var(--dn-e-3); align-items: center; }
+.of-b { height: 8px; border-radius: 4px; background: var(--dn-superficie-3); overflow: hidden; }
+.of-b i { display: block; height: 100%; background: var(--dn-trazo-suave); }
+.of-barras li.dest .of-b i { background: var(--dn-texto); }
+.of-partes { display: flex; height: 40px; border-radius: var(--dn-r-control); overflow: hidden; font-size: var(--dn-t-chico); font-weight: 600; }
+.of-partes > div { display: flex; align-items: center; padding: 0 var(--dn-e-2); white-space: nowrap; overflow: hidden; }
+.of-ya { background: var(--dn-apartado); color: var(--dn-texto-inverso); }
+.of-oferta { background: var(--dn-texto); color: var(--dn-texto-inverso); }
+.of-otro { background: var(--dn-superficie-3); color: var(--dn-texto-2); }
+.of-chips { display: flex; flex-wrap: wrap; gap: var(--dn-e-2); }
+.of-chip { display: inline-flex; gap: var(--dn-e-2); align-items: center; min-height: 32px; padding: 0 var(--dn-e-3); border: 1px solid var(--dn-borde-control); border-radius: 999px; font-size: var(--dn-t-chico); }
+.of-unidad { display: flex; align-items: center; gap: var(--dn-e-2); }
+.of-unidad .av-entrada { flex: 1; text-align: right; }
+@media (max-width: 600px) { .of-barras li { grid-template-columns: 1fr; } }

@@ -161,6 +161,15 @@ ACCIONES.update({
     "espacio.marca_borrada": "Marca «Ocupado» a mano borrada del plano",
     "participacion.termino_puesto": "% de la cara puesto a un contrato sin término",
     "participacion.termino_deshecho": "% de la cara puesto a un contrato sin término, deshecho",
+    # Ronda 17: los avisos de quien monta (sin correo) y lo que hace quien
+    # administra con ellos («Descartar» y «Sacarla de venta» se deshacen 10
+    # minutos), y «Ahora no» de una sugerencia de reparto (también se deshace).
+    "aviso_de_quien_monta.enviado": "Aviso de quien monta recibido",
+    "aviso_de_quien_monta.descartado": "Aviso de quien monta descartado",
+    "aviso_de_quien_monta.sacado_de_venta": "Espacio sacado de venta desde un aviso de quien monta",
+    "aviso_de_quien_monta.deshecho": "Aviso de quien monta, deshecho",
+    "planograma.sugerencia_pospuesta": "Sugerencia de reparto dejada para el mes que viene",
+    "planograma.sugerencia_pospuesta_deshecha": "Sugerencia de reparto dejada para el mes que viene, deshecha",
 })
 
 # Auditoría P2-14 (2026-10-30): las escrituras de administración que no

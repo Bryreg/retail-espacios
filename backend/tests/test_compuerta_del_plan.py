@@ -479,6 +479,11 @@ SIN_COMPUERTA_PLANOGRAMAS = {
         "retirar es dar de baja: lleva la compuerta de las bajas, no la de guardar",
     ("POST", "/api/planogramas/panel/corregir/retirar/deshacer"):
         "deshace un retiro de hace 10 minutos: lleva la compuerta de las bajas, como retirar",
+    # Ronda 17: «Ahora no» de una sugerencia de reparto. No guarda nada del planograma.
+    ("POST", "/api/planogramas/panel/sugerencias/ahora-no"):
+        "sólo anota en la bitácora que la sugerencia se deja para el mes que viene: no guarda nada del planograma",
+    ("POST", "/api/planogramas/panel/sugerencias/ahora-no/deshacer"):
+        "sólo anota en la bitácora: no guarda nada del planograma",
 }
 
 #: Las que el dueño nombró como «guardar un planograma», una por una.
