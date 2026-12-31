@@ -2184,6 +2184,7 @@ export default function Dashboard() {
     else if (paso === "ajustes-avisos") a.abrirAjustes("avisos");
     else if (paso === "ajustes-equipo") a.abrirAjustes("equipo");
     else if (paso === "tarifas") setModalDeAjuste("tarifas");
+    else if (paso === "planes") ir("planes");
     else if (s) entrarALaSede(s, paso === "plano" ? RUTA_DE.plano : RUTA_DE.contratos);
     else navigate(paso === "plano" ? RUTA_DE.plano : RUTA_DE.contratos);
   };

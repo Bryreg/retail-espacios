@@ -6,6 +6,8 @@ import { getContacts, getUsuarios, type ContactBook, type UsuariosResponse } fro
 export type { PasoInicial } from "../../utils/configuracionInicial";
 import { pasosIniciales, type PasoInicial } from "../../utils/configuracionInicial";
 import { useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
+import { usePlan } from "../Plan/usePlan";
+import { useDisenoNuevo } from "../../store/disenoNuevo";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -46,7 +48,12 @@ export function useConfiguracionInicial(esAdmin: boolean) {
   // sola, «Crear las sedes» y «Dibujar el plano» siguen pendientes.
   const ejemplo = useSedeDeEjemplo();
   const propias = useMemo(() => sedes.filter((s) => s !== ejemplo), [sedes, ejemplo]);
-  const pasos = useMemo(() => pasosIniciales({ sedes: propias, porSede, tarifas, contactos, usuarios }), [propias, porSede, tarifas, contactos, usuarios]);
+  const nuevo = useDisenoNuevo((s) => s.nuevo);
+  const planGratis = usePlan()?.plan === "gratis";
+  const pasos = useMemo(() => pasosIniciales({
+    sedes: propias, porSede, tarifas, contactos, usuarios,
+    ...(nuevo ? { disenoNuevo: { ejemplo, planGratis } } : {}),
+  }), [propias, porSede, tarifas, contactos, usuarios, nuevo, ejemplo, planGratis]);
   const hechos = pasos.filter((p) => p.hecho).length;
   const ocultar = () => { try { localStorage.setItem(claveOculta(cliente), "1"); } catch { /* queda en esta pestaña */ } setOculta(true); };
   return {

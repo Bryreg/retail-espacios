@@ -15,7 +15,7 @@ export interface PasoInicial {
   /** Lo que falta o lo ya hecho, con los datos de verdad. */
   detalle: string;
   /** Qué abre el botón del paso. */
-  ir: "ajustes-sede" | "plano" | "tarifas" | "ajustes-avisos" | "ajustes-equipo" | "contratos";
+  ir: "ajustes-sede" | "plano" | "tarifas" | "ajustes-avisos" | "ajustes-equipo" | "contratos" | "planes";
   boton: string;
 }
 
@@ -33,6 +33,10 @@ export function pasosIniciales(d: {
   tarifas: number;
   contactos: ContactBook | null;
   usuarios: UsuariosResponse | null;
+  /** Con el diseño nuevo (spec F3, «dice la verdad de lo que se ve»): el paso 1
+   *  pide la primera sede REAL (la de ejemplo es para practicar) y, en el plan
+   *  gratis, el último es activar el plan para registrar contratos. */
+  disenoNuevo?: { ejemplo: string | null; planGratis: boolean };
 }): PasoInicial[] {
   const conPlano = d.sedes.filter((s) => (d.porSede[s] ?? []).length > 0);
   const sinPlano = d.sedes.filter((s) => (d.porSede[s] ?? []).length === 0);
@@ -52,7 +56,8 @@ export function pasosIniciales(d: {
     const caras = [f, ...(f.faceB ? [f.faceB] : [])] as { status?: string; startDate?: string; endDate?: string }[];
     return caras.some((c) => { const fase = contractPhase({ status: (c.status ?? "free") as never, startDate: c.startDate ?? "", endDate: c.endDate ?? "" }); return fase === "vigente" || fase === "pendiente"; });
   }).length, 0);
-  return [
+  const dn = d.disenoNuevo;
+  const pasos: PasoInicial[] = [
     { n: 1, titulo: "Crear las sedes", hecho: d.sedes.length > 0, ir: "ajustes-sede", boton: "Crear las sedes",
       detalle: d.sedes.length ? `${d.sedes.length === 1 ? "La sede" : "Las sedes"}: ${d.sedes.join(", ")}.` : "Todavía no hay sedes." },
     { n: 2, titulo: "Dibujar el plano de cada sede", hecho: d.sedes.length > 0 && sinPlano.length === 0, ir: "plano", boton: "Dibujar el plano",
@@ -66,5 +71,19 @@ export function pasosIniciales(d: {
     { n: 6, titulo: "Registrar el primer contrato", hecho: contratos > 0, ir: "contratos", boton: "Registrar un contrato",
       detalle: contratos > 0 ? `${contratos} ${contratos === 1 ? "mueble tiene" : "muebles tienen"} contrato.` : "Regístralo, o carga los que ya existen desde una planilla." },
   ];
+  if (!dn) return pasos;
+  pasos[0] = {
+    ...pasos[0], titulo: "Crea tu primera sede real", boton: "Crear la sede",
+    detalle: d.sedes.length
+      ? pasos[0].detalle
+      : dn.ejemplo ? `${dn.ejemplo} es para practicar: todavía no tienes una sede tuya.` : "Todavía no tienes una sede tuya.",
+  };
+  if (dn.planGratis) {
+    pasos[5] = {
+      n: 6, titulo: "Activa el plan para registrar contratos", hecho: false, ir: "planes", boton: "Ver planes",
+      detalle: "En el plan gratis puedes dibujar y practicar; para registrar contratos hace falta el plan.",
+    };
+  }
+  return pasos;
 }
 

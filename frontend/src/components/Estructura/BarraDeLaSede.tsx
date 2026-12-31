@@ -8,6 +8,7 @@ import { hoyEnColombia } from "../../utils/canon";
 import { teTocaATi, type CuentaDeSede } from "../../utils/resumenDeSede";
 import { RotuloSinPagar, useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
 import CuentaDeLaSede from "./CuentaDeLaSede";
+import { useFixtureStore } from "../../store/fixtureStore";
 import "./estructura.css";
 
 const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -38,6 +39,7 @@ export default function BarraDeLaSede({ sede, modulo, esAdmin, alLado }: {
 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const sedeVacia = useFixtureStore((s) => (s.fixturesBySede[sede]?.length ?? 0) === 0 && s.lastSyncedAt != null);
   const ejemplo = useSedeDeEjemplo();
   const deEjemplo = !!ejemplo && ejemplo.trim().toUpperCase() === sede.trim().toUpperCase();
   const [cuenta, setCuenta] = useState<CuentaDeSede | null>(null);
@@ -69,7 +71,8 @@ export default function BarraDeLaSede({ sede, modulo, esAdmin, alLado }: {
         <span className="dn-sede-nombre" data-sede-de-la-barra>{sede}</span>
         {deEjemplo && <span className="dn-ins" title="Sus proveedores, marcas y contratos son inventados. Sirve para practicar.">De práctica</span>}
         <RotuloSinPagar sede={sede} />
-        <span className="dn-hoy">Hoy, {fechaCorta(hoyEnColombia())}</span>
+        {/* En una sede vacía la fecha todavía no dice nada (spec F3, H12). */}
+        {!sedeVacia && <span className="dn-hoy">Hoy, {fechaCorta(hoyEnColombia())}</span>}
       </div>
       <div className="dn-pestanas-fila">
         <nav className="dn-pestanas" aria-label="Secciones de la sede">

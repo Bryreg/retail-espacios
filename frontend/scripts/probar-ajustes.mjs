@@ -154,6 +154,23 @@ await prueba("la configuración inicial dice lo que falta y lo hecho", () => {
   assert.equal(pasos[4].detalle, "Sólo estás tú.");
 });
 
+await prueba("con el diseño nuevo, la configuración inicial dice la verdad (spec F3): primera sede real y, en el plan gratis, activar el plan", () => {
+  const base = { porSede: { EJEMPLO: [{ id: "G", code: "G", type: "gondola_doble" }] }, tarifas: 0, contactos: null, usuarios: null };
+  const sinNada = C.pasosIniciales({ ...base, sedes: [] });
+  assert.equal(sinNada[0].titulo, "Crear las sedes");
+  assert.equal(sinNada[5].ir, "contratos");
+  const nuevo = C.pasosIniciales({ ...base, sedes: [], disenoNuevo: { ejemplo: "EJEMPLO", planGratis: true } });
+  assert.equal(nuevo[0].titulo, "Crea tu primera sede real");
+  assert.equal(nuevo[0].hecho, false, "la sede de ejemplo no hace la primera sede");
+  assert.match(nuevo[0].detalle, /EJEMPLO es para practicar/);
+  assert.equal(nuevo[5].titulo, "Activa el plan para registrar contratos");
+  assert.deepEqual([nuevo[5].ir, nuevo[5].boton, nuevo[5].hecho], ["planes", "Ver planes", false]);
+  assert.ok(nuevo.every((p) => !p.hecho), "ningún paso aparece hecho si no lo está");
+  const pago = C.pasosIniciales({ ...base, sedes: ["CENTRO"], disenoNuevo: { ejemplo: "EJEMPLO", planGratis: false } });
+  assert.equal(pago[5].ir, "contratos");
+  assert.equal(pago[0].hecho, true);
+});
+
 const dash = sinComentarios(leer("pages/Dashboard.tsx"));
 const modal = dash.slice(dash.indexOf("function SettingsModal("), dash.indexOf("function iniciales("));
 
