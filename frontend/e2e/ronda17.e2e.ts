@@ -142,9 +142,9 @@ async function alPanel(page: Page) {
 }
 
 test("A: con el interruptor apagado, Montajes no trae «Avisar» y no hay panel", async ({ page, request }) => {
+  // Sin plano: el servidor de los recorridos junta los planos de todos y la
+  // lista de sedes admite hasta 100 (`schemas/layout.py`).
   const sede = sedeUnica("RA");
-  const admin = await entrar(request, "admin");
-  await plano(request, admin, sede, sala(sede));
   const worker = await entrar(request, "worker");
   await sesionEnElNavegador(page, worker, sede);
   await sinPendientesDelDia(page);
@@ -335,6 +335,9 @@ test("B y C: quien monta avisa y quien administra resuelve en su panel", async (
   const r = await request.get("/api/avisos-de-quien-monta", { headers: conSesion(worker), params: { sede } });
   expect(r.status()).toBe(403);
   await tel.close();
+  // La sede sale del servidor de los recorridos (va a la papelera): la lista de
+  // sedes admite hasta 100 y la app junta los planos de todos.
+  if (!CAPTURAS) expect((await request.delete(`/api/layout/${sede}`, { headers: conSesion(admin) })).status()).toBe(204);
 });
 
 test("D: con el ERP conectado, «Rinde más que su espacio» y «Sugerencias de reparto»", async ({ browser }) => {

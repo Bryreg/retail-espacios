@@ -2408,7 +2408,8 @@ otro** ni los resuelve; «Rinde más» sólo con el ERP; todo es de administraci
 quien monta, en el celular, manda los tres avisos con la foto y ve «Tus avisos»; C la pastilla, el diálogo,
 «Descartar» y «Sacarla de venta» con su «Deshacer», los libres que bajan, la propuesta, el C-8, «Venderla»; D
 con el ERP: «Rinde más que su espacio» y «Sugerencias de reparto» con «Ahora no»). Con `CAPTURAS` deja las
-capturas (sede «EJEMPLO»).
+capturas (sede «EJEMPLO»). El recorrido B borra su sede al terminar y el A no dibuja plano: la app junta los planos
+de todos los recorridos en la lista de sedes, que admite hasta 100 (con dos sedes más, `sitio-publico` recibía 422).
 
 #### Lo que no es como en el dibujo
 
