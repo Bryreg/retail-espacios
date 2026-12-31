@@ -118,6 +118,8 @@ export const ventasParaOfrecer = (sede: string): Promise<VentasParaOfrecer> =>
 /** «Sugerencias de reparto» del Panel de planogramas. */
 export interface SugerenciaDeReparto {
   planograma_id: number;
+  /** Como se lee: «GON-09·A». */
+  nombre?: string;
   fixture_id: string;
   cara: "A" | "B";
   codigo_cara: string;

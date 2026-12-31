@@ -281,7 +281,7 @@ def test_sugerencias_de_reparto_y_ahora_no(client, admin, monkeypatch):
     r = client.get("/api/planogramas/panel/sugerencias", headers=admin, params={"sede": "NAVE"}).json()
     (s,) = r["sugerencias"]
     # 80 % se reparte según lo vendido (1 a 3): 20 % y 60 %; la marca propia se queda con su 20 %.
-    assert (s["codigo_cara"], s["productos"], s["cambian"]) == ("NAVE-INT-01", 3, 2)
+    assert (s["codigo_cara"], s["nombre"], s["productos"], s["cambian"]) == ("NAVE-INT-01", "INT-01", 3, 2)
     assert (s["mas"]["hoy_pb"], s["mas"]["sugerido_pb"]) in ((4000, 2000), (4000, 6000))
     assert r["a_mano"] is True
     # Lo que sugiere no se guarda: el planograma sigue igual.

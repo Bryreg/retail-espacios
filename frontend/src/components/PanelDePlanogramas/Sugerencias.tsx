@@ -58,7 +58,7 @@ export default function SugerenciasDeReparto({ sede, datos, onRevisar, onAhoraNo
       {datos.sugerencias.length ? (
         <ul className="of-lista">
           {datos.sugerencias.map((s) => {
-            const nombre = nombreDeLaSugerencia(sede, s.codigo_cara);
+            const nombre = s.nombre || nombreDeLaSugerencia(sede, s.codigo_cara);
             return (
               <li key={s.planograma_id} className="of-fila pp-sug" data-sugerencia={s.codigo_cara}>
                 <div className="pv-fila" style={{ alignItems: "flex-start", gap: 12 }}>
@@ -78,7 +78,7 @@ export default function SugerenciasDeReparto({ sede, datos, onRevisar, onAhoraNo
       ) : (
         <div className="pv-tarjeta-cuerpo">
           <p className="pv-chico pv-c2">
-            Ninguna por revisar.{dejada ? ` La de ${nombreDeLaSugerencia(sede, dejada.codigo_cara)} vuelve el mes que viene si las ventas siguen igual.` : ""}
+            Ninguna por revisar.{dejada ? ` La de ${dejada.nombre || nombreDeLaSugerencia(sede, dejada.codigo_cara)} vuelve el mes que viene si las ventas siguen igual.` : ""}
           </p>
         </div>
       )}

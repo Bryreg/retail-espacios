@@ -61,8 +61,10 @@ export default function AvisosDeQuienMontaDialogo({ sede, avisos, comoEsta, onCe
   onError: (texto: string) => void;
 }) {
   const [ocupado, setOcupado] = useState<number | null>(null);
-  const autores = [...new Set(avisos.map((a) => a.autor || "Quien monta"))];
-  const quien = autores.length === 1 ? autores[0] : "Quien monta";
+  const autores = [...new Set(avisos.map((a) => a.autor || "quien monta"))];
+  /** En medio de la frase, «quien monta»; al empezarla, «Quien monta». */
+  const quien = autores.length === 1 ? autores[0] : "quien monta";
+  const Quien = quien.charAt(0).toUpperCase() + quien.slice(1);
   const resolver = async (a: AvisoDeQuienMonta, accion: "descartar" | "sacar_de_venta") => {
     setOcupado(a.id);
     try {
@@ -118,7 +120,7 @@ export default function AvisosDeQuienMontaDialogo({ sede, avisos, comoEsta, onCe
             );
           })}
         </ul>
-        <p className="pv-rotulo pv-c2">«Descartar» y «Sacarla de venta» se deshacen durante 10 minutos: no le avisan a nadie. {quien} ve en su teléfono qué pasó con cada aviso, sin precios.</p>
+        <p className="pv-rotulo pv-c2">«Descartar» y «Sacarla de venta» se deshacen durante 10 minutos: no le avisan a nadie. {Quien} ve en su teléfono qué pasó con cada aviso, sin precios.</p>
       </div>
     </Dialogo>
   );

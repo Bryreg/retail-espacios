@@ -127,6 +127,7 @@ def sugerencias(db: Session, sede: str, siesa: bool) -> dict:
     rige, si las ventas de 13 semanas piden mover algún producto 1 punto o más."""
     from app.models.planogramas import Destino, PiezaDePlanograma, Planograma
     from app.services import planogramas as pg
+    from app.services.layout_lookup import PlanoIndexado, caras_de, normalizar
     from app.services.panel_de_planogramas import _versiones_por_planograma
 
     s = (sede or "").strip().upper()
@@ -136,6 +137,7 @@ def sugerencias(db: Session, sede: str, siesa: bool) -> dict:
     pls = db.query(Planograma).filter(Planograma.sede == s).order_by(Planograma.id).all()
     por_planograma = _versiones_por_planograma(db, [p.id for p in pls])
     pospuestas = _pospuestas(db, mes_de_hoy())
+    muebles = {str(f.get("id")): f for f in PlanoIndexado(db).de_sede(s)}
     filas, dejadas, a_mano = [], [], False
     for pl in pls:
         vig, _estados = pg._estados(por_planograma.get(pl.id, []), dia)
@@ -174,7 +176,10 @@ def sugerencias(db: Session, sede: str, siesa: bool) -> dict:
             continue
         mas = max(cambian, key=lambda x: abs(x["sugerido_pb"] - x["hoy_pb"]))
         codigo = (pl.codigo or "").upper()
-        fila = {"planograma_id": pl.id, "fixture_id": pl.fixture_id, "cara": pl.cara, "codigo_cara": codigo,
+        f = muebles.get(str(pl.fixture_id)) or {}
+        corto = normalizar(f.get("code")) or (codigo[len(s) + 1:] if codigo.startswith(f"{s}-") else codigo)
+        nombre = f"{corto}·{pl.cara}" if f and caras_de(f) == 2 else corto
+        fila = {"planograma_id": pl.id, "nombre": nombre, "fixture_id": pl.fixture_id, "cara": pl.cara, "codigo_cara": codigo,
                 "productos": len(productos), "cambian": len(cambian), "mas": mas,
                 "desde": desde.isoformat(), "hasta": hasta.isoformat()}
         (dejadas if pospuestas.get(codigo, 0) > 0 else filas).append(fila)

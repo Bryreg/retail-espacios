@@ -17,13 +17,38 @@
  * Con `CAPTURAS=<carpeta>` deja las capturas (sede «EJEMPLO»).
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { deflateSync } from "node:zlib";
 import {
   URL_ERP, cabecera, conSesion, entrar, fundar, isoDentroDe, libretaDeLaSede, plano, sedeUnica, sesionDeCuenta, sesionEnElNavegador, slugUnico,
   type Mueble, type Sesion,
 } from "./sembrar";
 
 const CAPTURAS = process.env.CAPTURAS || "";
-const FOTO = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
+/** Un dibujo esquemático de un estante (un PNG de verdad): nada que parezca la foto de una tienda. */
+function pngDeEstante(): Buffer {
+  const W = 240, H = 160;
+  const crc = (b: Buffer) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; };
+  const trozo = (tipo: string, datos: Buffer) => {
+    const t = Buffer.concat([Buffer.from(tipo, "ascii"), datos]);
+    const l = Buffer.alloc(4); l.writeUInt32BE(datos.length);
+    const c = Buffer.alloc(4); c.writeUInt32BE(crc(t));
+    return Buffer.concat([l, t, c]);
+  };
+  const filas: Buffer[] = [];
+  for (let y = 0; y < H; y++) {
+    const f = Buffer.alloc(1 + W * 3);
+    for (let x = 0; x < W; x++) {
+      const estante = y % 40 >= 36 || y < 4 || y >= H - 4 || x < 4 || x >= W - 4;
+      const roto = y < 40 && x > 60 && x < 180;
+      const [r, g, b] = estante ? [55, 65, 81] : roto ? [229, 231, 235] : (Math.floor(x / 20) % 2 ? [99, 102, 241] : [129, 140, 248]);
+      f.set([r, g, b], 1 + x * 3);
+    }
+    filas.push(f);
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), trozo("IHDR", ihdr), trozo("IDAT", deflateSync(Buffer.concat(filas))), trozo("IEND", Buffer.alloc(0))]);
+}
+const ESTANTE = pngDeEstante();
 
 const sinPendientesDelDia = (page: Page) =>
   page.addInitScript(() => localStorage.setItem("recabra-pendientes-del-dia", new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date())));
@@ -81,7 +106,7 @@ async function sembrarVentas(api: APIRequestContext, s: Sesion, sede: string) {
 }
 
 async function avisar(api: APIRequestContext, s: Sesion, sede: string, campos: Record<string, string>, foto = false) {
-  const r = await api.post("/api/avisos-de-quien-monta", { headers: conSesion(s), multipart: { sede, ...campos, ...(foto ? { foto: { name: "aviso.jpg", mimeType: "image/jpeg", buffer: FOTO } } : {}) } });
+  const r = await api.post("/api/avisos-de-quien-monta", { headers: conSesion(s), multipart: { sede, ...campos, ...(foto ? { foto: { name: "aviso.png", mimeType: "image/png", buffer: ESTANTE } } : {}) } });
   expect(r.status(), await r.text()).toBe(201);
   return (await r.json()).id as number;
 }
@@ -168,7 +193,7 @@ test("B y C: quien monta avisa y quien administra resuelve en su panel", async (
   await f2.locator('select[name="espacio"]').selectOption(`${sede}-GON-04-B`);
   await f2.getByText("Está dañado o no se puede usar").click();
   await f2.locator('textarea[name="nota"]').fill("El entrepaño de arriba está partido.");
-  await f2.locator("[data-foto-del-aviso]").setInputFiles({ name: "aviso.jpg", mimeType: "image/jpeg", buffer: FOTO });
+  await f2.locator("[data-foto-del-aviso]").setInputFiles({ name: "aviso.png", mimeType: "image/png", buffer: ESTANTE });
   await expect(f2).toContainText("Foto tomada");
   await capturar(p, "app-390-06-algo-pasa", false);
   await f2.getByRole("button", { name: "Enviar el aviso" }).click();
@@ -319,7 +344,7 @@ test("D: con el ERP conectado, «Rinde más que su espacio» y «Sugerencias de 
   const api = contexto.request;
   const slug = slugUnico("r17");
   const sede = CAPTURAS ? "EJEMPLO" : "TIENDA";
-  const duenia = await fundar(api, slug, CAPTURAS ? "Supermercado Ejemplo (ejemplo)" : `Mercado ${slug}`, `ana@${slug}.example`);
+  const duenia = await fundar(api, slug, CAPTURAS ? "Supermercado Ejemplo Centro (ejemplo)" : `Mercado ${slug}`, `ana@${slug}.example`);
   const h = { headers: cabecera(duenia) };
   await plano(api, duenia, sede, sala(sede, true));
   await tarifas(api, duenia, sede);
@@ -403,8 +428,8 @@ test("D: con el ERP conectado, «Rinde más que su espacio» y «Sugerencias de 
   await capturar(page, "app-1440-14-sugerencias-de-reparto");
   await una.locator('[data-menu="sugerencia"] > button').click();
   await una.getByRole("menuitem", { name: "Ahora no" }).click();
-  await expect(page.locator(".pv-aviso").last()).toContainText("Dejaste para el mes que viene la sugerencia de reparto de GON-09");
-  await expect(sug).toContainText("Ninguna por revisar. La de GON-09 vuelve el mes que viene si las ventas siguen igual.");
+  await expect(page.locator(".pv-aviso").last()).toContainText("Dejaste para el mes que viene la sugerencia de reparto de GON-09·A");
+  await expect(sug).toContainText("Ninguna por revisar. La de GON-09·A vuelve el mes que viene si las ventas siguen igual.");
   await expect(page.locator('[data-hecho="planograma.sugerencia_pospuesta"]')).toContainText("Dejaste para el mes que viene");
   await capturar(page, "app-1440-15-ahora-no-se-deshace");
   await page.locator(".pv-aviso").last().getByRole("button", { name: "Deshacer" }).click();

@@ -495,7 +495,7 @@ function ElPanel({ sede, datos, error, onRecargar }: {
             <SugerenciasDeReparto sede={sede} datos={sugerencias}
               onRevisar={(x) => void usePlanograma.getState().abrir({ sede, fixtureId: x.fixture_id, cara: x.cara })}
               onAhoraNo={(x) => {
-                const nombre = nombreDeLaSugerencia(sede, x.codigo_cara);
+                const nombre = x.nombre || nombreDeLaSugerencia(sede, x.codigo_cara);
                 ahoraNo(sede, x.planograma_id).then(() => {
                   setVueltaSug((v) => v + 1); releer();
                   avisar(`Dejaste para el mes que viene la sugerencia de reparto de ${nombre}.`, async () => {
