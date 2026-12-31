@@ -43,3 +43,20 @@ export const conY = (xs: readonly string[]) =>
   xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** A quién le llegó «Tu contrato cambió» al guardar el contrato entero: lo
+ *  ENCOLADO por el servidor, nunca supuesto (sin correos ni dinero). */
+export function avisadosAlEditar(a: {
+  smtp_listo: boolean; comercial: string[]; proveedor: string[]; montaje: string[]; sede_de_ejemplo?: boolean;
+} | null | undefined, sinReenvio = false): string {
+  if (!a) return "";
+  if (sinReenvio) return "Solo cambió cómo se lee el precio: no salió ningún correo.";
+  if (a.sede_de_ejemplo) return "En la sede de ejemplo no salió ningún correo.";
+  if (!a.smtp_listo) return "No salió ningún correo: el envío no está configurado.";
+  const quienes = [
+    ...(a.comercial.length ? ["comercial"] : []),
+    ...(a.proveedor.length ? [a.proveedor.length === 1 ? "el proveedor" : "los proveedores"] : []),
+    ...(a.montaje.length ? ["quien monta"] : []),
+  ];
+  return quienes.length ? `Les avisamos por correo a ${conY(quienes)}.` : "No salió ningún correo.";
+}

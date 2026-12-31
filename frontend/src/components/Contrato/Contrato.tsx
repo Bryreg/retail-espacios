@@ -121,6 +121,22 @@ export interface SemillaContrato {
    *  renglón mostró, `esperado`) y lo que decía, para «Qué cambia». Nunca la
    *  nota interna: Vender lo mira el proveedor. */
   edita?: EdicionDeContrato;
+  /** Editar el contrato ENTERO de un proveedor con varios muebles (2026-12-31):
+   *  cada mueble con su semilla de «Editar contrato» (su `edita`). La semilla
+   *  de arriba trae lo común (el proveedor, la marca y las fechas del primero). */
+  entero?: EdicionEntera;
+}
+
+/** Editar el contrato ENTERO de un proveedor (decisión del dueño, 25 dic 2026). */
+export interface EdicionEntera {
+  /** La línea de la venta por la que se abrió: a su ficha se vuelve. */
+  clave: string;
+  proveedorId: number;
+  proveedor: string;
+  /** La semilla de cada mueble, por su cara (`fixtureId-face`). */
+  muebles: Record<string, SemillaContrato>;
+  /** Lo que cada mueble tiene distinto de lo común al abrir (va en negrita). */
+  propios: Record<string, { desde?: string; hasta?: string; proveedor?: string; marca?: string }>;
 }
 
 export interface ArgsContrato {

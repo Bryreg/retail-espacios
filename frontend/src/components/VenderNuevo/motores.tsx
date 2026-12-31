@@ -40,6 +40,9 @@ export interface AjustesComunes {
   caduca: string;
   /** Renovar o editar: lo de la semilla que no es de un pedido. */
   semilla: SemillaContrato | null;
+  /** Editar el contrato entero (2026-12-31): la semilla de CADA pedido (su
+   *  «Editar contrato»). Sin esto, la semilla va al pedido común. */
+  semillaDe?: (g: Grupo & { id: string }) => SemillaContrato | null;
 }
 
 export interface ArgsDeLosMotores {
@@ -68,7 +71,7 @@ function UnMotor(props: ArgsDeLosMotores & { i: number; antes: Motor[]; g: Grupo
   // La semilla se arma UNA vez, al montar: el motor la lee en su estado inicial.
   const semilla = useMemo((): SemillaContrato => {
     const m = memoria.current;
-    const s = g.comun ? ajustes.semilla : null;
+    const s = ajustes.semillaDe ? ajustes.semillaDe(g) : g.comun ? ajustes.semilla : null;
     return {
       ...(s ?? {}),
       id: s?.id ?? g.id,

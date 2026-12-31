@@ -17,7 +17,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Eye } from "lucide-react";
 import type { DatosDeVenderNuevo } from "./tipos";
 import type { ResumenContrato } from "../Contrato/Contrato";
-import { agrupar, caraDe, type Comun, type Propio } from "./agrupar";
+import { agrupar, agruparPorMueble, caraDe, type Comun, type Propio } from "./agrupar";
 import { Motores, type AjustesComunes, type Memoria, type Motor } from "./motores";
 import { PasoQueYCuando } from "./PasoQueYCuando";
 import { PasosDelContrato, type CierreDeLaVenta } from "./PasosDelContrato";
@@ -25,7 +25,9 @@ import { AbriendoEl3D, carasDelVisorDe, LimiteDelVisor } from "../Contrato/ModoV
 import type { CaraActiva, CaraDelVisor } from "../Contrato/VisorDeVenta";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { toISODate } from "../../types/seasons";
-import { filasRechazadas, guardarVenta, pedidoDeLaVenta, type ModoPrecio, type VentaDeVariosGuardada } from "../../api/vender";
+import { codigoDelRechazo, filasRechazadas, guardarVenta, pedidoDeLaVenta, type ModoPrecio, type VentaDeVariosGuardada } from "../../api/vender";
+import { editarElContratoEntero } from "../../api/fichaDelContrato";
+import { avisadosAlEditar } from "./util";
 import { describeError } from "../../api/client";
 import "./vender-nuevo.css";
 
@@ -60,6 +62,8 @@ export default function VenderNuevo({ datos }: { datos: DatosDeVenderNuevo }) {
   const k = datos.contrato;
   const semilla = k.semilla;
   const edita = semilla?.edita ?? null;
+  /** Editar el contrato ENTERO de un proveedor (2026-12-31): un motor por mueble. */
+  const entero = semilla?.entero ?? null;
   const desdeRango = toISODate(datos.rango.from);
   const hastaRango = toISODate(datos.rango.to);
 
@@ -85,7 +89,7 @@ export default function VenderNuevo({ datos }: { datos: DatosDeVenderNuevo }) {
     proveedor: semilla?.proveedor ?? "", marca: semilla?.marca ?? "", correo: semilla?.correo ?? "", nota: "",
   }));
   const [correos, setCorreos] = useState<Record<string, string>>({});
-  const [propios, setPropios] = useState<Record<string, Propio>>({});
+  const [propios, setPropios] = useState<Record<string, Propio>>(() => semilla?.entero?.propios ?? {});
   const [valor, setValor] = useState<ValorDeLaVenta>(() => (semilla?.cobro?.modo === "ventas" ? "ventas"
     : (Object.values(semilla?.modos ?? {})[0] ?? "mensual")));
   const modoPrecio = useRef<ModoPrecio>(valor === "total" ? "total" : "mensual");
@@ -108,7 +112,7 @@ export default function VenderNuevo({ datos }: { datos: DatosDeVenderNuevo }) {
     semillaVista.current = id;
     if (!semilla) return;
     setComunCrudo({ proveedor: semilla.proveedor, marca: semilla.marca, correo: semilla.correo, nota: "" });
-    setPropios({});
+    setPropios(semilla.entero?.propios ?? {});
     setCorreos({});
     setValor(semilla.cobro?.modo === "ventas" ? "ventas" : (Object.values(semilla.modos ?? {})[0] ?? "mensual"));
     if (semilla.cobro?.modo === "ventas") { setVentasTexto(semilla.cobro.texto); setCorte(semilla.cobro.corte); }
@@ -131,11 +135,13 @@ export default function VenderNuevo({ datos }: { datos: DatosDeVenderNuevo }) {
   const comun = useMemo(() => ({ ...comunCrudo, desde, hasta }), [comunCrudo, desde, hasta]);
 
   // ── Los pedidos ──────────────────────────────────────────────────────────
-  // Editando no hay pedidos propios: es UN contrato que se corrige.
+  // Editando UN contrato no hay pedidos propios: es uno que se corrige. El
+  // contrato ENTERO es un pedido por mueble (cada uno, su contrato).
   const grupos = useMemo(() => {
+    if (entero) return agruparPorMueble(k.espacios, comun, propios, correos).map((g) => ({ ...g, id: `m-${caraDe(g.espacios[0])}` }));
     const gs = agrupar(k.espacios, comun, edita ? {} : propios, correos);
     return gs.map((g) => ({ ...g, id: g.comun ? "comun" : `g-${caraDe(g.espacios[0])}` }));
-  }, [k.espacios, comun, propios, correos, edita]);
+  }, [k.espacios, comun, propios, correos, edita, entero]);
 
   const memoria = useRef<Memoria>({ valores: {}, modos: {}, porcentajes: {} });
   const guardados = useRef(new Map<string, ResumenContrato>());
@@ -162,6 +168,7 @@ export default function VenderNuevo({ datos }: { datos: DatosDeVenderNuevo }) {
     modoPrecio: modoPrecio.current,
     caduca,
     semilla,
+    semillaDe: entero ? (g) => entero.muebles[caraDe(g.espacios[0])] ?? null : undefined,
   };
 
   // Lo que se perdería al cambiar de sede (el aviso del armazón).
@@ -306,9 +313,44 @@ export default function VenderNuevo({ datos }: { datos: DatosDeVenderNuevo }) {
     setCierre(null);
     setComunCrudo({ proveedor: "", marca: "", correo: "", nota: "" });
     memoria.current = { valores: {}, modos: {}, porcentajes: {} };
-    if (edita) k.onSalirDeEdicion();
+    if (edita || entero) k.onSalirDeEdicion();
     else k.onCancelar();
     irA(1);
+  };
+
+  /** «Guardar y reenviar» del contrato ENTERO (MAPA §2.2, modo editar): lo que
+   *  cambió de cada mueble, todo junto (`POST /ventas/{clave}/editar`, todo o
+   *  nada). Vuelve a la ficha con el aviso, sin «Deshacer»: avisa por correo
+   *  (ronda 16). Si algo no entra, no se guarda nada y cada mueble marca lo suyo. */
+  const guardarEntero = async (motores: Motor[]) => {
+    if (!entero) return;
+    const cambian = motores.filter((m) => m.c.lineas.length > 0 && !!m.c.edicion && (m.c.edicion.cambios.length > 0 || m.c.edicion.reemplazo));
+    if (!cambian.length || cambian.some((m) => !m.c.puedeGuardar)) return;
+    if (!(await cambian[0].c.antesDeGuardar())) return;
+    const partes = cambian.map((m) => ({ m, parte: m.c.paraLaVenta("contrato") }));
+    setCierre({ estado: "firmando", texto: "" });
+    try {
+      const r = await editarElContratoEntero(entero.clave, entero.proveedorId, partes.map((x) => x.parte.pedido));
+      const n = partes.length;
+      const aviso = `Guardaste los cambios del contrato con ${entero.proveedor}: ${n} ${n === 1 ? "mueble" : "muebles"}. ${avisadosAlEditar(r.avisos, r.ediciones.every((e) => e.sin_reenvio))}`.trim();
+      k.alGuardarUno();
+      setCierre(null);
+      setPropios({});
+      setCorreos({});
+      memoria.current = { valores: {}, modos: {}, porcentajes: {} };
+      if (k.alEditarEntero) k.alEditarEntero(aviso);
+      else k.onSalirDeEdicion();
+    } catch (e) {
+      const filas = filasRechazadas(e);
+      if (filas) {
+        partes.forEach((x, i) => x.m.c.alRechazoEnLaVenta(filas.filter((f) => (f.pedido ?? 0) === i), x.parte));
+        setCierre({ estado: "error", texto: `No se guardó nada. ${[...new Set(filas.map((f) => f.mensaje).filter(Boolean))].join(" ")}` });
+      } else if (codigoDelRechazo(e) === "contrato_cambio") {
+        setCierre({ estado: "error", texto: "Uno de los muebles cambió mientras lo editabas (lo guardó otra pestaña o alguien más). No se guardó nada: vuelve a la ficha y ábrelo de nuevo." });
+      } else {
+        setCierre({ estado: "error", texto: describeError(e, "No se pudo guardar el contrato. No se guardó nada: vuelve a intentarlo.") });
+      }
+    }
   };
 
   return (
@@ -384,6 +426,7 @@ export default function VenderNuevo({ datos }: { datos: DatosDeVenderNuevo }) {
                   onFechas={cambiarFechas}
                   onAbrir3D={abrir3D}
                   onFirmar={(tipo) => void firmar(motores, tipo)}
+                  onGuardarEntero={() => void guardarEntero(motores)}
                   cierre={cierre}
                   firmados={firmados}
                   onTerminar={terminar}

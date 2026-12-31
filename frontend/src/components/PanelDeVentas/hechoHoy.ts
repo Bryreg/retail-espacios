@@ -36,6 +36,8 @@ const AVISA_O_BORRA = new Set([
   "reserva.baja",
   // La ficha del contrato (etapa 5 B): terminar varios y «Reenviar» avisan.
   "venta.terminada", "venta.reenviada",
+  // Editar el contrato entero de un proveedor (2026-12-31): reenvía.
+  "venta.editada",
   // Etapa 5 C: «Volver a mandarlo a armar» le escribe a quien monta.
   "montaje.rearmado",
   // Etapa 5 E (planogramas): «Recordarle» y «Volver a mandarlo a armar» le
@@ -187,6 +189,7 @@ export function fraseDeLoHecho(l: LineaDeLaBitacora): string {
     case "montaje.subida_deshecha": return de(`Deshiciste la foto que subiste de ${e}`, `deshizo la foto que subió de ${e}`);
     case "montaje.verificacion_deshecha": return de(`Deshiciste la aprobación de la foto de ${e}`, `deshizo la aprobación de la foto de ${e}`);
     case "venta.terminada": return fraseDeTerminar(l, quien);
+    case "venta.editada": return fraseDeEditar(l, quien);
     // Etapa 5 C: los apartados, el corte y volver a mandar el armado.
     case "reserva_espacio.prorrogada": {
       const f = fechasDe(l);
@@ -258,17 +261,32 @@ function fraseDeTerminar(l: LineaDeLaBitacora, quien: string): string {
   return l.tuyo ? `Terminaste ${que}.${a}` : `${quien} terminó ${que}.${a}`;
 }
 
+/** «Editaste el contrato con …: 2 muebles. Les avisamos por correo a …», del
+ *  detalle de `venta.editada`: «códigos · el contrato con … · N muebles · avisados: …». */
+function fraseDeEditar(l: LineaDeLaBitacora, quien: string): string {
+  const [, alcance = "", n = "", avisados = ""] = sinElCorreo(l.texto ?? l.detalle).split(" · ");
+  const cuantos = Number.parseInt(n, 10) || 1;
+  const que = `${alcance || "un contrato"}: ${cuantos === 1 ? "1 mueble" : `${cuantos} muebles`}`;
+  const a = avisados.startsWith("avisados: ") ? ` Les avisamos por correo a ${avisados.slice(10).replace(/, ([^,]*)$/, " y $1")}.`
+    : avisados.startsWith("sede de ejemplo") ? " En la sede de ejemplo no salió ningún correo." : avisados ? " No salió ningún correo." : "";
+  return l.tuyo ? `Editaste ${que}.${a}` : `${quien} editó ${que}.${a}`;
+}
+
 /** Terminar varios muebles de una venta anota su `venta.terminada` y una
  *  `contrato.baja` por mueble: «Hecho hoy» muestra una sola fila, como el
  *  dibujo. Las bajas de esa misma acción (mismos espacios, mismo momento) no
  *  salen aparte. */
 export function sinLasBajasDeUnaVenta<T extends LineaDeLaBitacora>(ls: readonly T[]): T[] {
-  const ventas = ls.filter((l) => l.accion === "venta.terminada");
+  // Lo mismo con editar el contrato entero (2026-12-31): `venta.editada` y un
+  // `contrato.editado` por mueble, una sola fila.
+  const de = { "contrato.baja": "venta.terminada", "contrato.editado": "venta.editada" } as Record<string, string>;
+  const ventas = ls.filter((l) => l.accion === "venta.terminada" || l.accion === "venta.editada");
   if (!ventas.length) return [...ls];
   return ls.filter((l) => {
-    if (l.accion !== "contrato.baja") return true;
+    const suya = de[l.accion];
+    if (!suya) return true;
     const esp = (l.detalle ?? "").split(" · ")[0].trim();
-    return !ventas.some((v) => Math.abs(Date.parse(v.at) - Date.parse(l.at)) < 10_000
+    return !ventas.some((v) => v.accion === suya && Math.abs(Date.parse(v.at) - Date.parse(l.at)) < 10_000
       && (v.detalle ?? "").split(" · ")[0].split(",").map((x) => x.trim()).includes(esp));
   });
 }

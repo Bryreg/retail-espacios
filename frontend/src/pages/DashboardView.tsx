@@ -167,6 +167,7 @@ import { espacioDeLaCara, leerCara } from "../api/participaciones";
 // Vender (administración, sin la nota). Vender no llega a este módulo
 // (`probar-vender`); la edición se guarda con `api/vender.ts` (`edita`).
 import { contratoParaEditar } from "../api/edicionDeContrato";
+import { fichaDeLaVenta } from "../api/fichaDelContrato";
 import type { EsperadoDelContrato, FotoDelContrato } from "../utils/edicionDeContrato";
 import { textoDePrecioExacto } from "../utils/precioDeLista";
 import type { OcupacionDeCara } from "../utils/participaciones";
@@ -6232,6 +6233,60 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  está —un contrato reemplazado—, al título de su sección). */
   const origenDeEdicion = useRef<{ leaseId: number; fixtureId: string; face: "A" | "B"; enFicha: boolean;
     seccion: string | null; vuelta: VueltaDeVender } | null>(null);
+  /** La semilla de «Editar contrato» de UN contrato, leído de
+   *  `GET /contratos/{id}/edicion`, y su espacio en «Tu venta». */
+  const semillaDeEdicion = (
+    f: UnifiedFixture, face: "A" | "B", leaseId: number, d: Awaited<ReturnType<typeof contratoParaEditar>>,
+    mostrado: Pick<EsperadoDelContrato, "valor" | "desde" | "hasta"> & Partial<Pick<EsperadoDelContrato, "proveedor" | "marca">> | null,
+  ): { semilla: SemillaContrato; espacio: EnContrato } => {
+    const forma = d.forma;
+    const visibleCara = codigoVisibleDe(f.code, face, forma === "pieza" ? false : isDoubleGondola(f), null);
+    // La clave del precio de la línea, como la arma Vender (`claveDePrecio`).
+    const clave = claveDePrecio(forma === "participacion" ? `${d.cara}-PC1` : d.espacio);
+    const tecleado = d.modo_precio === "mensual" && d.valor_tecleado ? d.valor_tecleado : d.valor;
+    const antes: FotoDelContrato = {
+      forma, visibleCara, partes: d.parte ? [d.parte] : [], proveedor: d.proveedor, marca: d.marca ?? "",
+      desde: d.desde, hasta: d.hasta, valor: d.valor, modoPrecio: d.modo_precio, valorTecleado: d.valor_tecleado,
+      cobro: d.cobro, pb: d.puntos_basicos,
+    };
+    /** La huella que se espera encontrar al guardar: lo que la FILA mostró
+     *  (valor, fechas, proveedor, marca) y, de lo que la fila no dice, lo que
+     *  se leyó al abrir (cómo se cobra, el %). El próximo contrato no tiene
+     *  fila: sale entero de lo leído. */
+    const esperado: EsperadoDelContrato = {
+      valor: mostrado?.valor ?? d.valor,
+      desde: mostrado?.desde ?? d.desde,
+      hasta: mostrado?.hasta ?? d.hasta,
+      proveedor: mostrado?.proveedor ?? d.proveedor,
+      marca: mostrado?.marca !== undefined ? mostrado.marca : d.marca,
+      cobro: d.cobro ? { modo: "ventas", porcentaje: d.cobro.porcentaje, corte: d.cobro.corte } : { modo: "fijo" },
+      puntos_basicos: d.puntos_basicos,
+    };
+    const semilla: SemillaContrato = {
+      id: `editar|${leaseId}|${Date.now()}`,
+      proveedor: d.proveedor,
+      correo: d.correo ?? "",
+      marca: d.marca ?? "",
+      desde: d.desde,
+      hasta: d.hasta,
+      // El valor EXACTO, con su coma («0,5»): redondearlo a pesos cambiaba
+      // el contrato sin que nadie lo tocara («$ 0,5 → $ 1»).
+      valores: d.cobro ? {} : { [clave]: textoDePrecioExacto(tecleado) },
+      modos: d.modo_precio ? { [clave]: d.modo_precio } : {},
+      porcentajes: forma === "participacion" && d.puntos_basicos ? { [d.cara]: d.puntos_basicos } : undefined,
+      cobro: d.cobro
+        ? { modo: "ventas", texto: String(d.cobro.porcentaje).replace(".", ","), corte: d.cobro.corte }
+        : { modo: "fijo" },
+      edita: {
+        leaseId, esperado, codigo: d.espacio, cara: d.cara, sede: d.sede, antes,
+        arranco: d.arranco, ultimoCorte: d.ultimo_corte, cortes: d.cortes, planometria: d.planometria,
+        correo: d.correo, montajePendiente: d.montaje_pendiente, hoy: d.hoy,
+      },
+    };
+    const espacio: EnContrato = forma === "participacion" ? { id: f.id, face, pc: true }
+      : d.parte ? { id: f.id, face, parte: d.parte } : { id: f.id, face };
+    return { semilla, espacio };
+  };
   const editarContrato = useCallback(async (
     f: UnifiedFixture, face: "A" | "B", leaseId: number,
     mostrado: Pick<EsperadoDelContrato, "valor" | "desde" | "hasta"> & Partial<Pick<EsperadoDelContrato, "proveedor" | "marca">> | null,
@@ -6245,59 +6300,16 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         setAvisoDeEdicion("Ese contrato ya no está vigente: recarga y vuelve a intentar.");
         return;
       }
-      const forma = d.forma;
-      const visibleCara = codigoVisibleDe(f.code, face, forma === "pieza" ? false : isDoubleGondola(f), null);
-      // La clave del precio de la línea, como la arma Vender (`claveDePrecio`).
-      const clave = claveDePrecio(forma === "participacion" ? `${d.cara}-PC1` : d.espacio);
-      const tecleado = d.modo_precio === "mensual" && d.valor_tecleado ? d.valor_tecleado : d.valor;
-      const antes: FotoDelContrato = {
-        forma, visibleCara, partes: d.parte ? [d.parte] : [], proveedor: d.proveedor, marca: d.marca ?? "",
-        desde: d.desde, hasta: d.hasta, valor: d.valor, modoPrecio: d.modo_precio, valorTecleado: d.valor_tecleado,
-        cobro: d.cobro, pb: d.puntos_basicos,
-      };
-      /** La huella que se espera encontrar al guardar: lo que la FILA mostró
-       *  (valor, fechas, proveedor, marca) y, de lo que la fila no dice, lo que
-       *  se leyó al abrir (cómo se cobra, el %). El próximo contrato no tiene
-       *  fila: sale entero de lo leído. */
-      const esperado: EsperadoDelContrato = {
-        valor: mostrado?.valor ?? d.valor,
-        desde: mostrado?.desde ?? d.desde,
-        hasta: mostrado?.hasta ?? d.hasta,
-        proveedor: mostrado?.proveedor ?? d.proveedor,
-        marca: mostrado?.marca !== undefined ? mostrado.marca : d.marca,
-        cobro: d.cobro ? { modo: "ventas", porcentaje: d.cobro.porcentaje, corte: d.cobro.corte } : { modo: "fijo" },
-        puntos_basicos: d.puntos_basicos,
-      };
+      const { semilla: s, espacio } = semillaDeEdicion(f, face, leaseId, d, mostrado);
       origenDeEdicion.current = { leaseId, fixtureId: f.id, face, enFicha: origen.enFicha, seccion: origen.seccion ?? null,
         vuelta: dondeEstoy.current ?? "indicadores" };
-      setSemilla({
-        id: `editar|${leaseId}|${Date.now()}`,
-        proveedor: d.proveedor,
-        correo: d.correo ?? "",
-        marca: d.marca ?? "",
-        desde: d.desde,
-        hasta: d.hasta,
-        // El valor EXACTO, con su coma («0,5»): redondearlo a pesos cambiaba
-        // el contrato sin que nadie lo tocara («$ 0,5 → $ 1»).
-        valores: d.cobro ? {} : { [clave]: textoDePrecioExacto(tecleado) },
-        modos: d.modo_precio ? { [clave]: d.modo_precio } : {},
-        porcentajes: forma === "participacion" && d.puntos_basicos ? { [d.cara]: d.puntos_basicos } : undefined,
-        cobro: d.cobro
-          ? { modo: "ventas", texto: String(d.cobro.porcentaje).replace(".", ","), corte: d.cobro.corte }
-          : { modo: "fijo" },
-        edita: {
-          leaseId, esperado, codigo: d.espacio, cara: d.cara, sede: d.sede, antes,
-          arranco: d.arranco, ultimoCorte: d.ultimo_corte, cortes: d.cortes, planometria: d.planometria,
-          correo: d.correo, montajePendiente: d.montaje_pendiente, hoy: d.hoy,
-        },
-      });
+      setSemilla(s);
       setSelected(f);
       setDetailFace(face);
       setDetailFull(false);
       setAnchor(null);
       setCerrado(null);
-      setEnContrato([forma === "participacion" ? { id: f.id, face, pc: true }
-        : d.parte ? { id: f.id, face, parte: d.parte } : { id: f.id, face }]);
+      setEnContrato([espacio]);
       setModo("vender");
     } catch (e) {
       setAvisoDeEdicion(describeError(e, "No se pudo abrir el contrato para editarlo. Prueba de nuevo."));
@@ -6305,6 +6317,70 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       setAbriendoEdicion(null);
     }
   }, []);
+  /** Editar el contrato ENTERO de un proveedor con varios muebles (decisión del
+   *  dueño, 25 dic 2026; MAPA §2.2 «Modo editar»): el Vender nuevo con todos
+   *  sus muebles, cada uno con su «Editar contrato» (su huella), y lo común
+   *  arriba. Se abre desde la ficha del contrato o el «⋯» del panel; vuelve a
+   *  la ficha. Lo que el dibujo no sabe editar junto se queda apagado y lo dice
+   *  (`motivoSinEditarEntero`). */
+  const editarContratoEntero = useCallback(async (lineas: LineaDelPanel[], clave: string): Promise<string | null> => {
+    try {
+      const filas = lineas.filter((l) => l.leaseId !== null && l.fixtureId);
+      const leidos = await Promise.all(filas.map((l) => contratoParaEditar(l.leaseId!)));
+      if (leidos.some((d) => !d.activo)) return "Uno de esos contratos ya no está vigente: recarga la ficha y vuelve a intentar.";
+      // Un solo «El valor» para todo el contrato (el dibujo): si sus muebles se
+      // cobran distinto, cambiar lo común le cambiaría el cobro a otro.
+      const cobros = new Set(leidos.map((d) => (d.cobro ? `${d.cobro.porcentaje}|${d.cobro.corte}` : "fijo")));
+      const modos = new Set(leidos.map((d) => d.modo_precio).filter(Boolean));
+      if (cobros.size > 1 || modos.size > 1) {
+        return "Sus muebles se cobran distinto: edita cada mueble desde su «⋯» en «Muebles y fechas».";
+      }
+      const muebles: Record<string, SemillaContrato> = {};
+      const espacios: EnContrato[] = [];
+      filas.forEach((l, i) => {
+        const f = fixtures.find((x) => x.id === l.fixtureId);
+        if (!f) return;
+        const { semilla: s, espacio } = semillaDeEdicion(f, l.cara, l.leaseId!, leidos[i], null);
+        muebles[`${f.id}-${l.cara}`] = s;
+        espacios.push(espacio);
+      });
+      const primero = leidos[0];
+      const ficha = await fichaDeLaVenta(clave);
+      const proveedorId = ficha.lineas.find((x) => x.lease_id === filas[0].leaseId)?.proveedor_id ?? 0;
+      // Lo común es lo del primer mueble; lo de cada uno que no es igual, propio.
+      const propios: Record<string, { desde?: string; hasta?: string; proveedor?: string; marca?: string }> = {};
+      for (const [cara, s] of Object.entries(muebles)) {
+        const p = {
+          ...(s.desde !== primero.desde ? { desde: s.desde } : {}),
+          ...(s.hasta !== primero.hasta ? { hasta: s.hasta } : {}),
+          ...((s.marca || "") !== (primero.marca || "") ? { marca: s.marca } : {}),
+        };
+        if (Object.keys(p).length) propios[cara] = p;
+      }
+      const comun = Object.values(muebles)[0];
+      if (!comun) return "Sus muebles ya no están en el plano: edita cada mueble desde su «⋯».";
+      edicionDesdeLaFicha.current = clave;
+      origenDeEdicion.current = null;
+      setSemilla({
+        ...comun,
+        id: `entero|${clave}|${Date.now()}`,
+        edita: undefined,
+        valores: Object.assign({}, ...Object.values(muebles).map((m) => m.valores)),
+        modos: Object.assign({}, ...Object.values(muebles).map((m) => m.modos ?? {})),
+        entero: { clave, proveedorId, proveedor: primero.proveedor, muebles, propios },
+      });
+      setSelected(fixtures.find((x) => x.id === filas[0].fixtureId) ?? null);
+      setDetailFace(filas[0].cara);
+      setDetailFull(false);
+      setAnchor(null);
+      setCerrado(null);
+      setEnContrato(espacios);
+      setModo("vender");
+      return null;
+    } catch (e) {
+      return describeError(e, "No se pudo abrir el contrato para editarlo. Prueba de nuevo.");
+    }
+  }, [fixtures]); // eslint-disable-line react-hooks/exhaustive-deps
   /** «Editar contrato» de una fila (de «Para revisar», de la ficha o de una
    *  parte): lo que la fila MUESTRA es lo que se espera encontrar. */
   const editarFila = useCallback((entry: FaceEntry, origen: { enFicha: boolean; seccion?: string | null }) => {
@@ -7526,6 +7602,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  había rodado el panel) y lo que el panel dice al volver. */
   const areaDelPanel = useRef<HTMLDivElement>(null);
   const origenDeLaFicha = useRef<{ el: HTMLElement | null; top: number } | null>(null);
+  /** El aviso con que se vuelve a la ficha del contrato (editar el contrato entero). */
+  const [avisoDeLaFicha, setAvisoDeLaFicha] = useState<{ n: number; texto: string } | null>(null);
   const [alVolverAlPanel, setAlVolverAlPanel] = useState<{ n: number; aviso?: string; armado?: string; deshacer?: () => Promise<void> } | undefined>(undefined);
   useLayoutEffect(() => {
     const area = areaDelPanel.current;
@@ -9522,6 +9600,11 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         },
         retomada: cerrado,
         onSalirDeEdicion: volverDeLaEdicion,
+        // Editar el contrato entero (2026-12-31): guardado, a la ficha con el aviso.
+        alEditarEntero: (aviso: string) => {
+          setAvisoDeLaFicha((a) => ({ n: (a?.n ?? 0) + 1, texto: aviso }));
+          volverDeLaEdicion();
+        },
         rotuloDeSalir: edicionDesdeLaFicha.current ? "Volver a la ficha" : undefined,
         onCancelar: () => { setVueltaDeRenovar(null); closeDetail(); },
         onVolver: vueltaDeRenovar ? volverDeLaRenovacion : semilla?.edita ? volverDeLaEdicion : undefined,
@@ -9717,11 +9800,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         },
         renovar: (l) => { const e = entradaDelPanel.get(l.clave); if (e) renovar(e); },
         ofrecer: (l) => { const e = entradaDelPanel.get(l.clave); if (e) ofrecer(e); },
-        editar: (l) => {
+        editar: (l, delContrato) => {
           const f = fixtureDe(l);
-          if (!f || l.leaseId === null) return;
+          if (!f || l.leaseId === null) return null;
+          // Con varios muebles del mismo proveedor, el contrato entero (2026-12-31).
+          if (delContrato.length > 1) return editarContratoEntero(delContrato, `c${l.leaseId}`);
           edicionDesdeLaFicha.current = `c${l.leaseId}`;
           void editarContrato(f, l.cara, l.leaseId, null, { enFicha: false });
+          return null;
         },
         // Etapa 5 D: también lo que cuenta «Datos por corregir» (el «Deshacer» de «Hecho hoy»).
         recargar: () => {
@@ -9767,7 +9853,8 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
       onVolverAlPanel?.();
     };
     return {
-      clave, sede, hoy: delPanel.hoy, lineas, quienMonta,
+      clave, sede, hoy: delPanel.hoy, lineas, quienMonta, aviso: avisoDeLaFicha,
+      alVerElAviso: () => setAvisoDeLaFicha(null),
       cobroDe: (id) => cortesSinCargar.cobros.find((c) => c.lease_id === id) ?? null,
       acciones: {
         volver: (aviso, deshacer) => volver(aviso, undefined, deshacer),

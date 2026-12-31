@@ -351,6 +351,27 @@ prueba("«Hecho hoy»: terminar varios es UNA fila («No se deshace»); sus baja
   assert.equal(H.fraseDeLoHecho(uno), "Terminaste el contrato con Dulces (ejemplo): quedó libre. En la sede de ejemplo no salió ningún correo.");
 });
 
+prueba("editar el contrato entero (2026-12-31): UNA fila en «Hecho hoy», «No se deshace», y lo que no se edita junto lo dice", () => {
+  const at = "2026-12-16T15:00:00Z";
+  const ls = [
+    { id: 5, at, accion: "venta.editada", titulo: "x", tuyo: true, detalle: "CENTRO-GON-01-A, CENTRO-PUN-06 · el contrato con Bebidas del Norte (ejemplo) · 2 muebles · avisados: comercial, Bebidas del Norte (ejemplo), quien monta" },
+    { id: 4, at, accion: "contrato.editado", titulo: "x", detalle: "CENTRO-GON-01-A · Fechas: 1 abr 2026 → 31 mar 2027 → 1 abr 2026 → 30 jun 2027" },
+    { id: 3, at, accion: "contrato.editado", titulo: "x", detalle: "CENTRO-PUN-06 · Cobro: …" },
+    { id: 2, at, accion: "contrato.editado", titulo: "x", detalle: "CENTRO-PUN-09 · Marca: — → Agua" },
+  ];
+  const h = H.lineasDeHechoHoy(ls);
+  assert.deepEqual(h.map((l) => l.id), [5, 2], "las ediciones de ese contrato no salen aparte; otra edición sí");
+  assert.equal(H.fraseDeLoHecho(ls[0]), "Editaste el contrato con Bebidas del Norte (ejemplo): 2 muebles. Les avisamos por correo a comercial, Bebidas del Norte (ejemplo) y quien monta.");
+  assert.equal(H.estadoDeLoHecho(ls[0], Date.parse(at) + 60_000), "no-se-deshace");
+  const otro = { ...ls[0], tuyo: false, quien: "Andrés (ejemplo)", detalle: ls[0].detalle.replace(/avisados: .*/, "sede de ejemplo: sin correo") };
+  assert.equal(H.fraseDeLoHecho(otro), "Andrés (ejemplo) editó el contrato con Bebidas del Norte (ejemplo): 2 muebles. En la sede de ejemplo no salió ningún correo.");
+  const l = (o) => ({ fixtureId: "f1", cara: "A", porVentas: false, ...o });
+  assert.equal(V.motivoSinEditarEntero([l({}), l({ fixtureId: "f2" })]), null);
+  assert.match(V.motivoSinEditarEntero([l({}), l({})]), /misma cara/);
+  assert.match(V.motivoSinEditarEntero([l({}), l({ fixtureId: "f2", porVentas: true })]), /se cobran distinto/);
+  assert.match(V.motivoSinEditarEntero([l({}), l({ fixtureId: null })]), /ya no está en el plano/);
+});
+
 prueba("la ficha del contrato: sólo con el diseño nuevo; la dirección dice la línea (`c12`, `r7`)", () => {
   assert.equal(E.fichaDeLaRuta("/ventas/panel/contrato/c12"), "c12");
   assert.equal(E.fichaDeLaRuta("/ventas/panel/contrato/R7/"), "r7");

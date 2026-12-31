@@ -21,7 +21,7 @@ import { ReenviarDialogo, TerminarDialogo } from "./FichaDelContrato";
 import { armarLaFicha, type Alcance, type ContratoDeLaFicha, type MuebleDeLaFicha } from "./ficha";
 import {
   POR_PAGINA, VISTAS, agrupar, csvDeLasLineas, dias, fecha, filasDeLaTabla, fraseDelPanel, pesos, plural, tablero,
-  textoDeLoQueNoSeSuma, textoDelBoton, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO, SIN_EDITAR_ENTERO, masDias, menuDeLaTarjeta,
+  textoDeLoQueNoSeSuma, textoDelBoton, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO, motivoSinEditarEntero, masDias, menuDeLaTarjeta,
   type Accion, type Grupo, type LineaDelPanel, type OpcionDelMenu, type Orden, type Tarjeta, type Vista,
 } from "./ventas";
 import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, hechoALaVista, inicioDelDia, lineasDeHechoHoy, yaDeshechas } from "./hechoHoy";
@@ -64,7 +64,8 @@ export interface DatosDelPanel {
     /** «Ofrecérsela a otro» (etapa 5 C): Vender desde el día siguiente, sin proveedor. */
     ofrecer: (l: LineaDelPanel) => void;
     /** «Editar el contrato» (etapa 5 C): el contrato con ese proveedor, entero. */
-    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[]) => void;
+    /** Con varios muebles, el contrato entero; si no se pudo abrir, por qué. */
+    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[]) => void | null | Promise<string | null>;
     /** Algo cambió un contrato o un apartado: se releen los de la sede. */
     recargar: () => void;
     /** Se anotó un corte (o se deshizo): se releen los cortes y los cobros. */
@@ -271,7 +272,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     if (id === "recordar") return void recordar(l);
     if (id === "cortes") return acciones.abrirFicha(l, "cobro");
     if (id === "cara") return acciones.ubicar(l);
-    if (id === "editar") return acciones.editar(l, delMismoContrato(l));
+    if (id === "editar") return void Promise.resolve(acciones.editar(l, delMismoContrato(l))).then((r) => { if (r) avisar(r); });
     if (id === "reenviar") return void conLaVenta(l, (clave, cs, m, ejemplo) => {
       const c = cs.find((x) => x.muebles.includes(m));
       if (c) setDlg({ tipo: "reenviar", clave, c, ejemplo });
@@ -287,7 +288,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
       <Menu texto="" icono={<MoreHorizontal {...IC} />} soloIcono etiqueta={`Más acciones: ${nombreDe(x.linea)}`} dataMenu="tarjeta"
         items={items.map((it) => ({
           texto: it.texto, peligro: it.peligro, data: it.id, onClick: () => opcion(it.id, x.linea),
-          deshabilitado: it.id === "editar" && delMismoContrato(x.linea).length > 1 ? SIN_EDITAR_ENTERO : it.deshabilitado,
+          deshabilitado: (it.id === "editar" && delMismoContrato(x.linea).length > 1 ? motivoSinEditarEntero(delMismoContrato(x.linea)) : null) ?? it.deshabilitado,
         }))} />
     );
   };
