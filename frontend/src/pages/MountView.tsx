@@ -30,7 +30,10 @@ import FormularioMontaje, {
 } from "../components/Montaje/FormularioMontaje";
 import type { UnifiedFixture } from "../types/fixtures";
 import { codigoParaLeer } from "../utils/codigoParaLeer";
-import { CAMBIARON_LOS_BORRADORES, claveDeBorrador, clavesDeBorradores } from "../utils/borradorDeMontaje";
+import {
+  CAMBIARON_LOS_BORRADORES, borrarBorrador, claveDeBorrador, clavesDeBorradores, esErrorDeRed, guardarBorrador, leerBorrador,
+} from "../utils/borradorDeMontaje";
+import { MAX_SUBIDA, prepararFoto } from "../utils/foto";
 // El tipo de cada espacio, como le dicen acá («tope de góndola»): la lista y el
 // formulario del montaje.
 import { conNombrePropio } from "../catalogo/nombresPropios";
@@ -218,6 +221,34 @@ export default function MountView({
     return () => { vivo = false; window.removeEventListener(CAMBIARON_LOS_BORRADORES, leer); };
   }, []);
 
+  /** La foto de un espacio vendido, de un toque (ronda 20, decisión 10 A):
+   *  lo guardado en el teléfono sin señal se manda solo al volver la señal.
+   *  Los pendientes se leen de un ref: el efecto se arma una vez. */
+  const pendientesRef = useRef<Pendiente[]>([]);
+  useEffect(() => {
+    if (!app) return;
+    let mandando = false;
+    const mandarLoGuardado = async () => {
+      if (mandando) return;
+      mandando = true;
+      try {
+        for (const p of pendientesRef.current) {
+          const clave = claveDeBorrador(p);
+          const b = await leerBorrador(clave);
+          if (!b) continue;
+          const foto = b.foto ? new File([b.foto], b.fotoNombre || "foto.jpg", { type: b.foto.type || "image/jpeg" }) : null;
+          try {
+            const m = await confirmMount({ spaceCode: p.code, sede: p.sede, estado: b.estado, motivo: b.motivo, nota: b.nota, reportadoPor: b.quien, foto });
+            await borrarBorrador(clave);
+            setMounts((prev) => [m, ...prev]);
+          } catch { /* sigue guardado: se intenta otra vez con la próxima señal */ }
+        }
+      } finally { mandando = false; }
+    };
+    window.addEventListener("online", mandarLoGuardado);
+    return () => window.removeEventListener("online", mandarLoGuardado);
+  }, [app]);
+
   const sedesALaVista = useMemo(
     () => (todasLasSedes && sedes.length ? sedes : [activeSede]).filter(Boolean),
     [todasLasSedes, sedes, activeSede],
@@ -370,6 +401,7 @@ export default function MountView({
       .map((e) => e.p)
       .sort((a, b) => tramo(a) - tramo(b) || a.desde.localeCompare(b.desde));
   }, [espacios]);
+  pendientesRef.current = pendientes;
 
   const mismaSede = (s: string) => sedesALaVista.some((x) => x.trim().toUpperCase() === (s ?? "").trim().toUpperCase());
 
@@ -519,7 +551,26 @@ export default function MountView({
       <AppDeQuienMonta pagina={app.pagina} id={app.id} sede={activeSede} hoy={hoy} tareas={deHoy} enviadas={lasEnviadas}
         fixtures={vecinos.length ? vecinos : fixtures} paraAvisar={paraAvisar} cargando={cargando || !layoutListo} sinConexion={sinConexion}
         fotoEnviada={fotoEnviada} onFotoVista={() => setFotoEnviada(null)}
-        onTomarLaFotoDelEspacio={(t) => { const f = filas.find((x) => aTarea(x).id === t.id); if (f?.pendiente) { setAbiertoNoPude(false); setAbierto(f.pendiente); } }}
+        onMandarFotoDelEspacio={async (t, original) => {
+          // «Mandar la foto» (ronda 20, decisión 10 A): queda como «Lo monté»,
+          // con su foto — el mismo `POST /mounts/` del formulario—, y sin
+          // señal se guarda en el teléfono, como el formulario.
+          const p = filas.find((x) => aTarea(x).id === t.id)?.pendiente;
+          if (!p) throw new Error("Esa tarea ya no está: la armó otra persona o la cambió quien administra.");
+          const foto = await prepararFoto(original);
+          if (foto.size > MAX_SUBIDA) throw new Error("No se pudo achicar esta foto y pesa más de lo que el servidor acepta. Tómala otra vez.");
+          try {
+            const m = await confirmMount({ spaceCode: p.code, sede: p.sede, estado: "montado", foto });
+            void borrarBorrador(claveDeBorrador(p));
+            setMounts((prev) => [m, ...prev]);
+            return "enviada";
+          } catch (e) {
+            if (!esErrorDeRed(e)) throw e;
+            const ok = await guardarBorrador(claveDeBorrador(p), { estado: "montado", foto, fotoNombre: foto.name, guardado: new Date().toISOString() });
+            if (ok) return "guardada";
+            throw new Error("Sin señal, y este teléfono no deja guardar la foto: no cierres esta página y vuelve a intentar.");
+          }
+        }}
         onNoSePudoDelEspacio={(t) => { const f = filas.find((x) => aTarea(x).id === t.id); if (f?.pendiente) { setAbiertoNoPude(true); setAbierto(f.pendiente); } }}
         onRecargar={() => setRecargar((n) => n + 1)} />
     );

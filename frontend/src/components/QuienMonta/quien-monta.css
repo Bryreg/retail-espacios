@@ -45,3 +45,10 @@
   border-top: 2px solid transparent; background: none; font: inherit; font-size: var(--dn-t-rotulo); color: var(--dn-texto-2); cursor: pointer; }
 .qm-nav button[aria-current="page"] { color: var(--dn-texto); font-weight: 600; border-top-color: var(--dn-accion); }
 .qm h1:focus, .qm h1:focus-visible, .qm h2:focus, .qm h2:focus-visible { outline: none; }
+
+/* «¿Quedó como el dibujo?» (ronda 20, decisión 10 A): la foto recién tomada y
+   «Mandar la foto» · «Tomar otra». */
+.qm-pila { display: flex; flex-direction: column; gap: var(--dn-e-4); }
+.qm-foto-tomada { display: flex; flex-direction: column; gap: var(--dn-e-2); margin: 0; padding: var(--dn-e-3);
+  border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie); }
+.qm-foto-tomada img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; border-radius: var(--dn-r-control); }

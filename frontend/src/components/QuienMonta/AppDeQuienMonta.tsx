@@ -12,6 +12,7 @@ import { CaraDeLaGuia, repisasDeLaGuia } from "../Guia/HojaDeGuia";
 import MiniMapa, { describirUbicacion } from "../MiniMapa/MiniMapa";
 import AvisarALaAdministracion, { TusAvisos, type EspacioParaAvisar } from "../Montaje/AvisarALaAdministracion";
 import { textoDeFrentes } from "../Planogramas/reparto";
+import { rutaDesdeLaEntrada } from "../../utils/rutaDesdeLaEntrada";
 import "../PanelDeVentas/panel-de-ventas.css";
 import "../Montaje/avisar.css";
 import "../Planogramas/planogramas.css";
@@ -70,7 +71,7 @@ function cuandoSeEnvio(iso: string | null | undefined, hoy: string): string {
 }
 
 export default function AppDeQuienMonta({
-  pagina, id, sede, hoy, tareas, enviadas, fixtures, paraAvisar, cargando, sinConexion, onTomarLaFotoDelEspacio, onNoSePudoDelEspacio, onRecargar,
+  pagina, id, sede, hoy, tareas, enviadas, fixtures, paraAvisar, cargando, sinConexion, onMandarFotoDelEspacio, onNoSePudoDelEspacio, onRecargar,
   fotoEnviada = null, onFotoVista,
 }: {
   /** Lo que dejó el formulario de montaje de un espacio vendido («Foto enviada»). */
@@ -86,8 +87,10 @@ export default function AppDeQuienMonta({
   paraAvisar: EspacioParaAvisar[];
   cargando: boolean;
   sinConexion: boolean;
-  /** La tarea de un espacio vendido: el formulario de montaje de siempre. */
-  onTomarLaFotoDelEspacio: (t: TareaDeQuienMonta) => void;
+  /** «Mandar la foto» de un espacio vendido (ronda 20, decisión 10 A): queda
+   *  como «Lo monté» con su foto; sin señal, guardada en el teléfono. */
+  onMandarFotoDelEspacio: (t: TareaDeQuienMonta, foto: File) => Promise<"enviada" | "guardada">;
+  /** «No se pudo» de un espacio vendido: el formulario de montaje de siempre, con «No pude». */
   onNoSePudoDelEspacio: (t: TareaDeQuienMonta) => void;
   onRecargar: () => void;
 }) {
@@ -100,10 +103,66 @@ export default function AppDeQuienMonta({
   useEffect(() => { if (fotoEnviada) setHecho(fotoEnviada); }, [fotoEnviada]);
   const ir = (p: string) => navigate(p === "hoy" ? RUTA_MONTA : `${RUTA_MONTA}/${p}`);
   const tarea = id ? tareas.find((t) => t.id === id) ?? null : null;
+  // «Tomar la foto» de un espacio vendido abre la cámara de una; con la foto,
+  // «¿Quedó como el dibujo?» con «Mandar la foto» y «Tomar otra» (10 A).
+  const camara = useRef<HTMLInputElement>(null);
+  const camaraPara = useRef<TareaDeQuienMonta | null>(null);
+  const [porMandar, setPorMandar] = useState<{ t: TareaDeQuienMonta; foto: File; url: string } | null>(null);
+  const [mandando, setMandando] = useState(false);
+  const [errorFoto, setErrorFoto] = useState<string | null>(null);
+  useEffect(() => () => { if (porMandar) URL.revokeObjectURL(porMandar.url); }, [porMandar]);
+  useEffect(() => { setPorMandar(null); setErrorFoto(null); }, [pagina, id]);
+  const abrirLaCamara = (t: TareaDeQuienMonta) => { camaraPara.current = t; camara.current?.click(); };
+  const conLaFoto = (f: File) => {
+    const t = camaraPara.current;
+    if (!t) return;
+    setErrorFoto(null);
+    setPorMandar({ t, foto: f, url: URL.createObjectURL(f) });
+  };
+  const mandarLaFoto = async () => {
+    if (!porMandar || mandando) return;
+    setMandando(true);
+    setErrorFoto(null);
+    try {
+      const r = await onMandarFotoDelEspacio(porMandar.t, porMandar.foto);
+      setPorMandar(null);
+      setHecho(r === "enviada"
+        ? { titulo: "Foto enviada", texto: "Quien administra la revisa y, si falta algo, te dice qué." }
+        : { titulo: "Foto guardada en el teléfono", texto: "No hay señal: se manda sola apenas vuelva. La ves en Enviadas, «Sin mandar».", guardada: true });
+      onRecargar();
+    } catch (e) {
+      setErrorFoto(describeError(e, "No se pudo mandar la foto. Prueba de nuevo."));
+    } finally {
+      setMandando(false);
+    }
+  };
 
   let cuerpo: ReactNode;
   let seccion: "hoy" | "enviadas" | "avisar" | null = "hoy";
-  if (hecho) {
+  if (porMandar && !hecho) {
+    const t = porMandar.t;
+    cuerpo = (
+      <div className="qm-pila" data-quedo-como-el-dibujo>
+        <button type="button" className="pv-enlace qm-volver" onClick={() => { setPorMandar(null); navigate(`${RUTA_MONTA}/${encodeURIComponent(t.id)}`); }}>
+          <ArrowLeft size={16} aria-hidden />Volver a la tarea</button>
+        <div>
+          <span className="av-ins">Espacio vendido</span>
+          <h1 tabIndex={-1} ref={titulo} className="qm-h1-tarea">¿Quedó como el dibujo?</h1>
+          <p className="pv-c2">{t.codigo} · {t.quien}</p>
+        </div>
+        <figure className="qm-foto-tomada">
+          <img src={porMandar.url} alt={`La foto que tomaste de ${t.codigo}`} />
+          <figcaption className="pv-chico pv-c2">La foto que tomaste</figcaption>
+        </figure>
+        {errorFoto && <p className="pv-chico av-error" role="alert">{errorFoto}</p>}
+        <button type="button" className="pv-btn pv-btn-pri qm-grande" disabled={mandando} onClick={() => void mandarLaFoto()} data-mandar-la-foto>
+          <Send {...IC} />{mandando ? "Mandando…" : "Mandar la foto"}</button>
+        <button type="button" className="pv-btn qm-grande" disabled={mandando} onClick={() => abrirLaCamara(t)} data-tomar-otra>
+          <Camera {...IC} />Tomar otra</button>
+        <p className="pv-chico pv-c2">Queda como «Lo monté», con tu foto. Sin señal, se guarda en el teléfono y se manda sola.</p>
+      </div>
+    );
+  } else if (hecho) {
     cuerpo = (
       <div className="qm-listo" data-foto-enviada>
         <span className="av-listo" aria-hidden="true">{hecho.guardada ? <WifiOff size={24} /> : <Check size={24} strokeWidth={2} />}</span>
@@ -151,6 +210,8 @@ export default function AppDeQuienMonta({
         <TusAvisos sede={sede} />
       </>
     );
+  } else if (pagina === "tarea" && tarea && tarea.clase === "contrato") {
+    cuerpo = <TareaDelEspacio t={tarea} fixtures={fixtures} titulo={titulo} onFoto={() => abrirLaCamara(tarea)} onNoSePudo={() => onNoSePudoDelEspacio(tarea)} />;
   } else if ((pagina === "tarea" || pagina === "no-se-pudo") && tarea && tarea.clase === "planograma") {
     cuerpo = pagina === "tarea"
       ? <TareaDelPlanograma t={tarea} fixtures={fixtures} titulo={titulo} onListo={(h) => { setHecho(h); onRecargar(); }} />
@@ -187,7 +248,7 @@ export default function AppDeQuienMonta({
                   <AsiDebeQuedar t={t} chica />
                   <span className="pv-chico pv-c2">Así debe quedar. Tócalo para verlo grande.</span>
                 </button>
-                <button type="button" className="pv-btn pv-btn-pri qm-grande" onClick={() => abrir(t)} data-tomar-la-foto>
+                <button type="button" className="pv-btn pv-btn-pri qm-grande" onClick={() => (t.clase === "contrato" ? abrirLaCamara(t) : abrir(t))} data-tomar-la-foto>
                   <Camera {...IC} />Tomar la foto</button>
               </li>
             ))}
@@ -198,20 +259,20 @@ export default function AppDeQuienMonta({
   }
 
   function abrir(t: TareaDeQuienMonta) {
-    if (t.clase === "contrato") onTomarLaFotoDelEspacio(t);
-    else navigate(`${RUTA_MONTA}/${encodeURIComponent(t.id)}`);
+    navigate(`${RUTA_MONTA}/${encodeURIComponent(t.id)}`);
   }
-  // La tarea de un espacio vendido abre el formulario de siempre (Montajes).
+  // «No se pudo» de un espacio vendido: el formulario de siempre, con «No pude».
   useEffect(() => {
     if (!tarea || tarea.clase !== "contrato") return;
-    if (pagina === "tarea") onTomarLaFotoDelEspacio(tarea);
-    else if (pagina === "no-se-pudo") onNoSePudoDelEspacio(tarea);
+    if (pagina === "no-se-pudo") onNoSePudoDelEspacio(tarea);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagina, tarea?.id]);
 
   return (
     <div className="pv qm" data-app-de-quien-monta data-seccion={seccion ?? "no"}>
       <main className="qm-cuerpo">{cuerpo}</main>
+      <input ref={camara} type="file" accept="image/*" capture="environment" hidden data-foto-del-espacio
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) conLaFoto(f); e.target.value = ""; }} />
       <nav className="qm-nav" aria-label="Secciones">
         <button type="button" aria-current={seccion === "hoy" ? "page" : undefined} onClick={() => ir("hoy")} data-seccion-hoy>
           <House {...IC} /><span>Hoy{tareas.length ? ` (${tareas.length})` : ""}</span></button>
@@ -257,6 +318,56 @@ function AsiDebeQuedar({ t, chica = false }: { t: TareaDeQuienMonta; chica?: boo
   return <span className={cls}><CaraDeLaGuia guia={guia} destinos={destinosDeLaGuia(guia, repisas)} repisas={repisas} /></span>;
 }
 
+/** El lado de la cara que dice el código de la tarea («GON-09·A», «GON-09 · cara B», «GON-09-B»), o null. */
+export function caraDeLaTarea(codigo: string): "A" | "B" | null {
+  const m = /(?:·|-|\s)\s*(?:cara |lado )?([AB])$/i.exec(codigo.trim());
+  return m ? (m[1].toUpperCase() as "A" | "B") : null;
+}
+
+/** «Dónde queda» (ronda 20, decisión 11 A; §7.2): el camino desde la entrada
+ *  hasta el mueble, punteado y con su flecha, y la frase que lo dice. Sin ruta
+ *  (el mueble no está en el plano, o no hay por dónde), el plano chico de
+ *  siempre con «Dónde:». */
+function DondeQueda({ t, fixtures }: { t: TareaDeQuienMonta; fixtures: UnifiedFixture[] }) {
+  const ruta = useMemo(() => (t.fixtureCode ? rutaDesdeLaEntrada(fixtures, t.fixtureCode, caraDeLaTarea(t.codigo)) : null), [fixtures, t.fixtureCode, t.codigo]);
+  const texto = t.fixtureCode ? describirUbicacion(fixtures, t.fixtureCode) : null;
+  return (
+    <section className="qm-seccion" data-donde-queda>
+      <h2>Dónde queda</h2>
+      {ruta ? <p className="pv-chico" data-frase-de-la-ruta>{ruta.frase}</p> : texto && <p className="pv-chico">{texto}.</p>}
+      {t.fixtureCode && <div className="qm-mapa"><MiniMapa fixtures={fixtures} targetCode={t.fixtureCode} altoMax={260} ruta={ruta?.puntos} /></div>}
+    </section>
+  );
+}
+
+/** Una tarea de un espacio vendido (ronda 20, decisión 10 A; §7.2): dónde
+ *  queda, cómo debe quedar, «Tomar la foto» (la cámara, después confirmar) y
+ *  «No se pudo» (el formulario de siempre, con «No pude»). */
+function TareaDelEspacio({ t, fixtures, titulo, onFoto, onNoSePudo }: {
+  t: TareaDeQuienMonta; fixtures: UnifiedFixture[]; titulo: React.RefObject<HTMLHeadingElement>;
+  onFoto: () => void; onNoSePudo: () => void;
+}) {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button type="button" className="pv-enlace qm-volver" onClick={() => navigate(RUTA_MONTA)}><ArrowLeft size={16} aria-hidden />Volver a Hoy</button>
+      <div>
+        <span className="av-ins">Espacio vendido</span>
+        <h1 tabIndex={-1} ref={titulo} className="qm-h1-tarea">{t.codigo}</h1>
+        <p className="pv-c2">{t.quien}{t.parte ? ` · ${t.parte}` : ""}{t.nota ? <>. <b className="qm-nota">{t.nota}</b></> : null}</p>
+      </div>
+      <DondeQueda t={t} fixtures={fixtures} />
+      <section className="qm-seccion" data-como-debe-quedar>
+        <h2>Cómo debe quedar</h2>
+        <AsiDebeQuedar t={t} />
+      </section>
+      <button type="button" className="pv-btn pv-btn-pri qm-grande" onClick={onFoto} data-tomar-la-foto>
+        <Camera {...IC} />Tomar la foto</button>
+      <button type="button" className="pv-btn qm-grande" onClick={onNoSePudo} data-no-se-pudo>No se pudo</button>
+    </>
+  );
+}
+
 /** Una tarea de planograma (§7.2): dónde queda, cómo debe quedar, la foto y «No se pudo». */
 function TareaDelPlanograma({ t, fixtures, titulo, onListo }: {
   t: TareaDeQuienMonta; fixtures: UnifiedFixture[]; titulo: React.RefObject<HTMLHeadingElement>;
@@ -275,7 +386,6 @@ function TareaDelPlanograma({ t, fixtures, titulo, onListo }: {
   }, [t.versionId]);
   const repisas = useMemo(() => (guia ? repisasDeLaGuia(guia) : []), [guia]);
   const destinos = useMemo(() => (guia ? destinosDeLaGuia(guia, repisas) : []), [guia, repisas]);
-  const texto = t.fixtureCode ? describirUbicacion(fixtures, t.fixtureCode) : null;
   const mandar = async (f: File) => {
     if (t.versionId === undefined) return;
     setEnviando(true);
@@ -298,11 +408,7 @@ function TareaDelPlanograma({ t, fixtures, titulo, onListo }: {
         <h1 tabIndex={-1} ref={titulo} className="qm-h1-tarea">{t.codigo}</h1>
         <p className="pv-c2">{t.quien}{t.nota ? <>. <b className="qm-nota">{t.nota}</b></> : null}</p>
       </div>
-      <section className="qm-seccion">
-        <h2>Dónde queda</h2>
-        {texto && <p className="pv-chico">{texto}.</p>}
-        {t.fixtureCode && <div className="qm-mapa"><MiniMapa fixtures={fixtures} targetCode={t.fixtureCode} altoMax={260} /></div>}
-      </section>
+      <DondeQueda t={t} fixtures={fixtures} />
       <section className="qm-seccion" data-como-debe-quedar>
         <h2>Cómo debe quedar</h2>
         {guia === null ? <p className="pv-chico pv-c2">Buscando la guía…</p> : (

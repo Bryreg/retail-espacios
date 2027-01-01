@@ -67,6 +67,10 @@ export interface MiniMapaProps {
    *  se lee. Sin esto, la tienda entera: en un celular el rótulo del destino
    *  quedaba de 9,5 px y una punta, de cuatro píxeles. */
   cerca?: boolean;
+  /** La ruta desde la entrada (ronda 20, decisión 11 A): los puntos en metros,
+   *  desde la entrada hasta el frente del mueble. Se dibuja punteada, con una
+   *  flecha al final y «Entrada» donde empieza. */
+  ruta?: readonly [number, number][];
 }
 
 /** Alto mínimo y máximo del dibujo.
@@ -146,6 +150,7 @@ export default function MiniMapa({
   colorDe,
   onElegir,
   cerca = false,
+  ruta,
 }: MiniMapaProps) {
   const escena = useMemo(() => {
     if (fixtures.length === 0) return null;
@@ -164,10 +169,12 @@ export default function MiniMapa({
       const fp = footprint2D(f);
       return { x0: f.cx - fp.w / 2, x1: f.cx + fp.w / 2, z0: f.cz - fp.d / 2, z1: f.cz + fp.d / 2 };
     });
-    let minX = Math.min(...cajas0.map((c) => c.x0)) - M;
-    let maxX = Math.max(...cajas0.map((c) => c.x1)) + M;
-    let minZ = Math.min(...cajas0.map((c) => c.z0)) - M;
-    let maxZ = Math.max(...cajas0.map((c) => c.z1)) + M;
+    // Con la ruta, la entrada tiene que entrar en el dibujo con su rótulo.
+    const MR = ruta?.length ? M + 0.6 : M;
+    let minX = Math.min(...cajas0.map((c) => c.x0)) - MR;
+    let maxX = Math.max(...cajas0.map((c) => c.x1)) + MR;
+    let minZ = Math.min(...cajas0.map((c) => c.z0)) - MR;
+    let maxZ = Math.max(...cajas0.map((c) => c.z1)) + MR;
     const iDestino = fixtures.findIndex((f) => f.code.toUpperCase() === code);
     if (cerca && iDestino >= 0) {
       // Unos metros alrededor del destino y, si está a mano, el pedazo más
@@ -284,7 +291,7 @@ export default function MiniMapa({
     const mz = (yPx: number) => minZ + (yPx - offY) / escala;
 
     return { cajas, destino: destino as Caja | null, etiquetas, height, px, py, mx, mz, escala, letra };
-  }, [fixtures, targetCode, ancho, altoMax, colorDe, cerca]);
+  }, [fixtures, targetCode, ancho, altoMax, colorDe, cerca, ruta]);
 
   if (!escena) return null;
   const { cajas, destino, etiquetas, height, px, py, mx, mz, letra } = escena;
@@ -401,6 +408,29 @@ export default function MiniMapa({
 
       {/* El destino: anillo, relleno y etiqueta. Todo el color del dibujo se
           gasta acá, que es lo único que hay que encontrar. */}
+      {/* La ruta desde la entrada (ronda 20, 11 A): punteada, con su flecha. */}
+      {ruta && ruta.length > 1 && (() => {
+        const pts = ruta.map(([x, z]) => [px(x), py(z)] as const);
+        const [ex, ey] = pts[0];
+        const [ux, uy] = pts[pts.length - 2], [vx, vy] = pts[pts.length - 1];
+        const largo = Math.hypot(vx - ux, vy - uy) || 1;
+        const dx = (vx - ux) / largo, dy = (vy - uy) / largo;
+        const punta = 7;
+        const flecha = `${vx},${vy} ${vx - dx * punta - dy * punta * 0.6},${vy - dy * punta + dx * punta * 0.6} ${vx - dx * punta + dy * punta * 0.6},${vy - dy * punta - dx * punta * 0.6}`;
+        const anchoT = 7 * 6.2 + 8;
+        const xT = centroQueEntra(ex, anchoT, ancho);
+        const yT = ey + 12 > height - 2 ? ey - 6 : ey + 12;
+        return (
+          <g data-ruta-desde-la-entrada>
+            <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="var(--ink-1)" strokeWidth={2}
+              strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round" />
+            <polygon points={flecha} fill="var(--ink-1)" />
+            <circle cx={ex} cy={ey} r={3} fill="var(--ink-1)" />
+            <text x={xT} y={yT} textAnchor="middle" style={{ fontSize: 10.5, fontWeight: 600, fill: "var(--ink-2)", paintOrder: "stroke", stroke: "var(--surface-2)", strokeWidth: 3 }}>Entrada</text>
+          </g>
+        );
+      })()}
+
       {destino && (
         <g>
           <circle
