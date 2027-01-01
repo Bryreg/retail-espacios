@@ -74,7 +74,9 @@ prueba("el Dashboard monta los módulos sin volver a montarse y manda lo descono
   assert.match(app, /<Route path="\/\*" element=\{plataforma \? <Navigate to="\/plataforma" replace \/> : <Dashboard \/>\} \/>/);
   for (const r of ["/plataforma", "/renumerar", "/taller", "/reporte-plataforma"]) assert.ok(app.includes(`path="${r}"`), `se perdió la ruta ${r}`);
   const dash = sinComentarios(leer("pages", "Dashboard.tsx"));
-  assert.match(dash, /const permitido = modulo !== null && puedeAbrir\(modulo, isAdmin\);\s*useEffect\(\(\) => \{\s*if \(!permitido\) navigate\(RUTA_DE\.inicio, \{ replace: true \}\);/);
+  // Con el diseño nuevo, quien monta que entra a algo de administración va a
+  // «/monta/no» (etapa F9, MAPA §7.7); apagado, al Inicio como siempre.
+  assert.match(dash, /const permitido = modulo !== null && puedeAbrir\(modulo, isAdmin\);\s*useEffect\(\(\) => \{\s*(?:\/\/[^\n]*\n\s*)*if \(!permitido\) navigate\(nuevo && !isAdmin && modulo !== null \? `\$\{RUTA_MONTA\}\/no` : RUTA_DE\.inicio, \{ replace: true \}\);/);
   assert.match(dash, /if \(mountCode\) navigate\(RUTA_DE\.montajes, \{ replace: true \}\);/, "el enlace del correo de montaje no abre Montajes");
   // Contratos, Indicadores e Inicio son la MISMA pantalla comercial (un solo
   // elemento). La otra es la que sólo cuenta los Pendientes, fuera de lo

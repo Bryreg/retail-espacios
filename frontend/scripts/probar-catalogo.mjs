@@ -980,7 +980,7 @@ await prueba("colocar un modelo estampa su ficha, y cambiar la ficha no mueve lo
   };
   // Desde 2026-10-28 el 3D no coloca: se coloca sólo en el plano 2D.
   assert.ok(!/\bplacingDef\b|\bnewFix\b/.test(ed3D), "el Editor 3D volvió a colocar muebles");
-  const coloca2D = entre(ed2D, "const placeItem = useCallback(", "[nextCode, sede]");
+  const coloca2D = entre(ed2D, "const placeItem = useCallback(", "[nextCode, sede");
   assert.match(entre(coloca2D, "const newItem: PlacedItem2D = {", "};"), /\.\.\.\(modelo \? \{ nace: modelo\.nace \} : \{\}\),\s*\};$/,
     "el plano 2D coloca sin `nace` (la ficha del modelo no llega al store)");
   assert.match(coloca2D, /const ancho = w \?\? modelo\?\.w \?\? def\.w;\s*const fondo = h \?\? modelo\?\.h \?\? def\.h;/,
