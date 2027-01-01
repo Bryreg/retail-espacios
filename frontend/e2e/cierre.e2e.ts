@@ -198,14 +198,18 @@ test("A: apagado, el buscador es el de siempre; quien monta no ve contratos", as
   await expect(b.locator('[data-resultado="contrato"]')).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  // Quien monta, con el diseño nuevo: ni contratos ni proveedores en el buscador.
+  // Quien monta, con el diseño nuevo, queda sólo con su app (ronda 20,
+  // decisión 9 A): sin «Tus sedes» y sin buscador, así que tampoco contratos
+  // ni proveedores.
   const p2 = await page.context().newPage();
   await abrir(p2, worker, sede);
-  await expect(p2.locator("[data-tus-sedes]")).toBeVisible();
+  await expect(p2).toHaveURL(/\/monta(\?|$)/);
+  await expect(p2.locator("[data-barra-de-quien-monta]")).toBeVisible();
+  await expect(p2.locator("[data-tus-sedes]")).toHaveCount(0);
   await p2.keyboard.press("Control+k");
-  await p2.locator("[data-buscador] input").fill("Lácteos");
   await p2.waitForTimeout(500);
-  await expect(p2.locator('[data-buscador] [data-resultado="contrato"], [data-buscador] [data-resultado="proveedor"]')).toHaveCount(0);
+  await expect(p2.locator("[data-buscador]")).toHaveCount(0);
+  await expect(p2.getByText("Lácteos (ejemplo)", { exact: false }).filter({ hasText: "$" })).toHaveCount(0);
   await p2.close();
 });
 
