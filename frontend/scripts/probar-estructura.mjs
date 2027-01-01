@@ -69,7 +69,8 @@ prueba("apagado por defecto, guardado en este navegador y sólo si dice «1»", 
 prueba("apagado, el armazón de siempre: menú lateral, barra de arriba y barra de abajo; nada nuevo se dibuja", () => {
   const d = sinComentarios(leer("src", "pages", "Dashboard.tsx"));
   assert.match(d, /\{!nuevo && <MenuLateral /);
-  assert.match(d, /\{nuevo \? \(\s*<BarraNueva [\s\S]*?\) : <Topbar/);
+  // Con el diseño nuevo, quien monta tiene sólo la barra de su app (ronda 20, 9 A).
+  assert.match(d, /\{nuevo && !isAdmin \? \(\s*<BarraDeQuienMonta [\s\S]*?\) : nuevo \? \(\s*<BarraNueva [\s\S]*?\) : <Topbar/);
   assert.match(d, /\{!nuevo && <BarraDeAbajo actual=\{efectivo\} esAdmin=\{isAdmin\} \/>\}/);
   // La app de quien monta (etapa F9) no lleva la barra de la sede: `!appMonta`.
   assert.match(d, /\{nuevo && !enSedes && !appMonta && pestanaDe\(efectivo\) && \(\s*<BarraDeLaSede /);

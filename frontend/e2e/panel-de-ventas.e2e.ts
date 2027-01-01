@@ -350,13 +350,15 @@ test("F: quien monta no ve el panel; nada se desborda a 1440 ni a 390", async ({
     expect(fuera, `a ${ancho}`).toEqual([]);
     await capturar(page, `app-${ancho}-panel-completo`);
   }
-  // Quien monta: /ventas/panel lo lleva a su Hoy, sin plata.
+  // Quien monta: /ventas/panel lo lleva a «Vender lo hace quien administra»,
+  // sin plata (ronda 20, decisión 9 A: sólo con su app; antes, su Hoy).
   const p2 = await page.context().newPage();
   await sesionEnElNavegador(p2, worker, sede);
   await conDisenoNuevo(p2);
   await sinPendientesDelDia(p2);
   await p2.goto("/ventas/panel");
-  await expect(p2).toHaveURL(/\/hoy$/);
+  await expect(p2).toHaveURL(/\/monta\/no$/);
   await expect(p2.locator("[data-panel-de-ventas]")).toHaveCount(0);
-  await expect(p2.locator('[data-vistas-de-la-pestana] [data-vista="inicio"]')).toHaveText("Hoy");
+  await expect(p2.locator("[data-vender-lo-hace]")).toBeVisible();
+  await expect(p2.locator("body")).not.toContainText("$");
 });

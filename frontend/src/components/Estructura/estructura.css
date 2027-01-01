@@ -193,6 +193,13 @@ html[data-tema="oscuro"] .dn-raiz {
 .dn-barra .cuenta-app > button { padding: 0; min-height: var(--dn-boton-chico); border-radius: 999px; }
 .dn-barra .avatar-app { width: var(--dn-boton-chico); height: var(--dn-boton-chico); }
 
+/* La barra de quien monta (ronda 20, decisión 9 A): el logo, la sede y su
+   inicial; nada más. */
+.qm-barra { justify-content: space-between; }
+.qm-barra .dn-der { gap: var(--dn-e-3); }
+.qm-sede { font-weight: 600; color: var(--dn-texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+select.qm-sede { height: var(--dn-boton-chico); padding: 0 var(--dn-e-2); border: 1px solid var(--dn-borde-control); border-radius: var(--dn-r-control); background: var(--dn-superficie); font: inherit; font-weight: 600; }
+
 /* ── La barra de la sede ───────────────────────────────────────────────── */
 .dn-sedebar {
   flex: none; min-width: 0;

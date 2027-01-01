@@ -27,7 +27,7 @@ import AvisoCambioDeSede from "../components/Armazon/AvisoCambioDeSede";
 // del menú de la cuenta (`estructura.ts`). Apagado no se dibuja nada de esto.
 import { useDisenoNuevo } from "../store/disenoNuevo";
 import { RUTA_MONTA, paginaDeLaHerramienta, paginaDeQuienMonta } from "../estructura";
-import { RUTA_DE_LA_PAGINA, RUTA_HOY, RUTA_PANEL_DE_VENTAS, espacioDeLaRuta, esPanelDeVentas, esTusSedes, paginaDePlanogramas, fichaDeLaRuta, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, paginaDeLaRuta, pestanaDe, rutaDeCon, rutaDeLaFicha, rutaDeLaFichaDelEspacio } from "../estructura";
+import { RUTA_DE_LA_PAGINA, RUTA_HOY, RUTA_PANEL_DE_VENTAS, espacioDeLaRuta, esPanelDeVentas, esTusSedes, paginaDePlanogramas, fichaDelContratoCon, llaveUltimaSede, moduloDeRutaCon, paginaDeLaRuta, pestanaDe, rutaDeCon, rutaDeLaFicha, rutaDeLaFichaDelEspacio } from "../estructura";
 import BarraDeLaSede from "../components/Estructura/BarraDeLaSede";
 import type { Entrar } from "../components/Estructura/TusSedes";
 const TusSedes = lazy(() => import("../components/Estructura/TusSedes"));
@@ -1834,6 +1834,66 @@ function Topbar({ modulo, ir, isAdmin, operador, onIrPlataforma, onAjustes, onLo
   );
 }
 
+/** La barra de quien monta con el diseño nuevo (ronda 20, decisión 9 A; MAPA
+ *  §7): el logo (lleva a Hoy), la sede y su inicial, que abre «Salir». Sin
+ *  buscador, «Tus sedes», el Panel de ventas ni Indicadores: abajo, su app
+ *  (Hoy · Enviadas · Avisar). Mientras dure la prueba, el menú de la inicial
+ *  también apaga «Probar el diseño nuevo». Con varias sedes, la sede se elige
+ *  ahí mismo (es lo único que hacía «Tus sedes» para quien monta). */
+function BarraDeQuienMonta({ onLogout }: { onLogout: () => void }) {
+  const sede = useFixtureStore((s) => s.sede);
+  const sedes = useFixtureStore((s) => s.sedes);
+  const setSede = useFixtureStore((s) => s.setSede);
+  const { clienteNombre, persona, rol } = useQuienSoy(false);
+  const disenoNuevo = useDisenoNuevo((s) => s.nuevo);
+  const ponerDisenoNuevo = useDisenoNuevo((s) => s.poner);
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent) => { if (caja.current && !caja.current.contains(e.target as Node)) setAbierto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierto(false); };
+    document.addEventListener("mousedown", fuera);
+    window.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("mousedown", fuera); window.removeEventListener("keydown", tecla); };
+  }, [abierto]);
+  const inicial = iniciales(persona ?? clienteNombre).slice(0, 1);
+  return (
+    <header className="dn-barra qm-barra" data-barra-de-quien-monta>
+      <Link to={RUTA_MONTA} className="dn-logo" aria-label="RECABRA: ir a Hoy"><LogoRecabra /></Link>
+      <div className="dn-der">
+        {sedes.length > 1 ? (
+          <select className="qm-sede" value={sede} aria-label="Sede" onChange={(e) => setSede(e.target.value)} data-sede-de-quien-monta>
+            {(sedes.includes(sede) ? sedes : [sede, ...sedes]).map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        ) : <span className="qm-sede" data-sede-de-quien-monta>{sede}</span>}
+        <div className="cuenta-app" ref={caja}>
+          <button type="button" aria-haspopup="menu" aria-expanded={abierto} aria-label={`Tu cuenta: ${persona ?? rol}`}
+            onClick={() => setAbierto((v) => !v)} data-inicial-de-quien-monta>
+            <span className="avatar-app" aria-hidden>{inicial}</span>
+          </button>
+          {abierto && (
+            <div className="menu-cuenta" role="menu">
+              <div className="quien">
+                {clienteNombre && <b>{clienteNombre}</b>}
+                <span>{persona ? `${persona} · ${rol}` : rol}</span>
+              </div>
+              <button type="button" role="menuitemcheckbox" aria-checked={disenoNuevo} className="fila" data-fila-diseno-nuevo
+                onClick={() => { setAbierto(false); ponerDisenoNuevo(!disenoNuevo); window.location.reload(); }}>
+                Probar el diseño nuevo
+                <span className="der">{disenoNuevo ? <Check {...ICONO_BARRA} /> : null}</span>
+              </button>
+              <button type="button" role="menuitem" className="fila" data-salir onClick={() => { setAbierto(false); onLogout(); }}>
+                <LogOut {...ICONO_BARRA} /> Salir
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
 /** La barra de arriba del diseño nuevo (etapa 1; dibujo `png/01-inicio.png`):
  *  el logo (lleva a «Tus sedes»), el supermercado, el buscador (Ctrl K) al
  *  centro y, a la derecha, lo de siempre —el guardado, «Más», la ayuda— más
@@ -1954,13 +2014,17 @@ export default function Dashboard() {
   useEffect(() => {
     const p = location.pathname.replace(/\/+$/, "") || "/";
     if (nuevo && isAdmin && p === RUTA_HOY) navigate(RUTA_PANEL_DE_VENTAS + location.search, { replace: true });
-    else if (nuevo && !isAdmin && (p === RUTA_PANEL_DE_VENTAS || fichaDeLaRuta(p) !== null || paginaDeLaRuta(p) !== null || espacioDeLaRuta(p) !== null)) navigate(RUTA_HOY, { replace: true });
     // El Panel de planogramas es de quien administra: quien monta sigue en Montajes.
     else if (nuevo && !isAdmin && paginaDePlanogramas(p) !== null) navigate(RUTA_MONTA, { replace: true });
     // La app de quien monta (etapa F9): con el diseño nuevo reemplaza a
     // Montajes para quien monta; quien administra sigue con Montajes.
     else if (nuevo && !isAdmin && p === RUTA_DE.montajes) navigate(RUTA_MONTA + location.search, { replace: true });
     else if (nuevo && isAdmin && paginaDeQuienMonta(p) !== null) navigate(RUTA_DE.montajes, { replace: true });
+    // Quien monta, sólo con su app (ronda 20, decisión 9 A): «Tus sedes» lleva
+    // a Hoy y cualquier otra dirección (el Panel de ventas y su ficha, Hoy e
+    // Indicadores de antes, lo de administración) a «Vender lo hace quien
+    // administra».
+    else if (nuevo && !isAdmin && paginaDeQuienMonta(p) === null) navigate(p === "/" || p === "/index.html" ? RUTA_MONTA : `${RUTA_MONTA}/no`, { replace: true });
   }, [nuevo, isAdmin, location.pathname, location.search, navigate]);
   /** El Panel de planogramas (etapa 5 E): con el diseño nuevo y para quien
    *  administra, `/planogramas/panel` (y sus «Datos por corregir»). Es el
@@ -2189,9 +2253,13 @@ export default function Dashboard() {
     else navigate(paso === "plano" ? RUTA_DE.plano : RUTA_DE.contratos);
   };
   // Ctrl K (⌘ K en Mac) abre el buscador desde cualquier pantalla.
+  const soloSuApp = useRef(false);
+  soloSuApp.current = nuevo && !isAdmin;
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        // Quien monta con el diseño nuevo no tiene buscador (ronda 20, 9 A).
+        if (soloSuApp.current) return;
         e.preventDefault();
         const a = useArmazon.getState();
         a.setBuscador(!a.buscador);
@@ -2233,7 +2301,7 @@ export default function Dashboard() {
         }}
       />
       {/* La franja «Ejemplo», mientras la sede elegida es la de ejemplo. */}
-      {!enSedes && <FranjaDeEjemplo esAdmin={isAdmin} />}
+      {!enSedes && !(nuevo && !isAdmin) && <FranjaDeEjemplo esAdmin={isAdmin} />}
 
       <div className={nuevo ? "armazon dn-armazon dn-raiz" : "armazon"} data-modulo={efectivo} data-diseno-nuevo={nuevo || undefined}>
         {!nuevo && <MenuLateral actual={efectivo} esAdmin={isAdmin} esDuenio={rolDeLaCuenta === "owner"} clienteNombre={clienteNombre}
@@ -2241,7 +2309,9 @@ export default function Dashboard() {
           onAbrirAjustes={ctx.abrirAjustes} onTarifas={isAdmin ? ctx.abrirTarifas : undefined} />}
 
         <div className="armazon-der">
-          {nuevo ? (
+          {nuevo && !isAdmin ? (
+            <BarraDeQuienMonta onLogout={logout} />
+          ) : nuevo ? (
             <BarraNueva modulo={efectivo} ir={ir} isAdmin={isAdmin} operador={operador}
               onIrPlataforma={() => navigate("/plataforma")} onAjustes={abrirAjustes} onLogout={logout} ctx={ctx} quien={quien} />
           ) : <Topbar
@@ -2429,7 +2499,7 @@ export default function Dashboard() {
       <Suspense fallback={null}>
       {modalDeAjuste === "tarifas" && isAdmin && <RatesModal onClose={() => setModalDeAjuste(null)} />}
       {modalDeAjuste === "temporadas" && isAdmin && <SeasonsModal onClose={() => setModalDeAjuste(null)} />}
-      {buscadorAbierto && <Buscador esAdmin={isAdmin} ctx={ctx} entrar={entrarALaSede} onCerrar={() => useArmazon.getState().setBuscador(false)} />}
+      {buscadorAbierto && !(nuevo && !isAdmin) && <Buscador esAdmin={isAdmin} ctx={ctx} entrar={entrarALaSede} onCerrar={() => useArmazon.getState().setBuscador(false)} />}
       {ayudaAbierta && (
         <Ayuda modulo={efectivo} esAdmin={isAdmin} onCerrar={() => useArmazon.getState().setAyuda(false)}
           onDiccionario={() => { useArmazon.getState().setAyuda(false); ctx.ir("indicadores"); ctx.pedir("diccionario"); }} />
