@@ -16,7 +16,7 @@ DEC = [
      [('2a', 'A · Solo el último aviso trae «Deshacer»'), ('2b', 'B · Cada aviso deshace lo suyo'), ('2c', 'C · Como el dibujo: 10 minutos')]),
     ('3', 'Decisión 3 · «Empezar copiando el plano de EJEMPLO»', 'Hoy copia sin nada comercial, pero un mueble sin modelo pierde alto, color, entrepaños, módulo y cómo se vende.',
      [('3a', 'A · La ficha física entera'), ('3b', 'B · Como está hoy')]),
-    ('4', 'Decisión 4 · «Editar este mueble» y el «⋯» de la tarjeta', 'El dibujo abre el contrato entero con ese mueble abierto. Hoy la ficha abre un solo mueble y la tarjeta, todo cerrado.',
+    ('4', 'Decisión 4 · «Editar este mueble» y los tres puntos («…») de la tarjeta', 'El dibujo abre el contrato entero con ese mueble abierto. Hoy la ficha abre un solo mueble y la tarjeta, todo cerrado.',
      [('4a', 'A · El contrato entero, con la Punta de góndola 2 abierta'), ('4b', 'B · Hoy, desde la ficha: solo ese mueble'), ('4b-tarjeta', 'B · Hoy, desde la tarjeta: todo cerrado')]),
     ('5', 'Decisión 5 · Sugerir el reparto: topes y reserva', 'El spec los pide; hoy no hay, ni dónde guardarlos sin tocar la base.',
      [('5a', 'A · Dos reglas fijas'), ('5b', 'B · Por cara, que se cambian (tabla nueva)'), ('5c', 'C · Sin topes, como hoy')]),
