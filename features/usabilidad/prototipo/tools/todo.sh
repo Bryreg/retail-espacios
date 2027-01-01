@@ -14,4 +14,5 @@ if [ -f ronda18.js ]; then node ronda18.js | tee ronda18.out | tail -2; fi
 if [ -f comparar18.js ]; then node comparar18.js antes > comparar18.out && node comparar18.js despues >> comparar18.out && python3 comparar18.py >> comparar18.out; fi
 if [ -f ronda19.js ]; then node ronda19.js | tee ronda19.out | tail -2; python3 comparar19.py >> ronda19.out; fi
 if [ -f ronda20.js ]; then node ronda20.js | tee ronda20.out | tail -2; python3 comparar20.py >> ronda20.out; fi
+if [ -f ronda21.js ]; then node ronda21.js | tee ronda21.out | tail -2; python3 comparar21.py >> ronda21.out; fi
 echo FIN
