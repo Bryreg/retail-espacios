@@ -213,7 +213,10 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
   const hayBorrador = !!pl.borrador;
   const enBorrador = pagina === "borrador" || (hayBorrador && !publicada);
   const destinos = destinosConocidos(d);
-  const fuente = enBorrador ? (pl.borrador?.piezas ?? publicada?.piezas ?? []) : (publicada?.piezas ?? pl.borrador?.piezas ?? []);
+  // Lo que se edita (Ubicar, Sugerir, Agregar) sale del borrador si hay uno:
+  // editar desde lo publicado pisaría el borrador con las piezas de antes.
+  const editaElBorrador = enBorrador || (hayBorrador && (ubicar || pagina === "sugerir"));
+  const fuente = editaElBorrador ? (pl.borrador?.piezas ?? publicada?.piezas ?? []) : (publicada?.piezas ?? pl.borrador?.piezas ?? []);
   const piezas: PiezaEnEdicion[] = enElOrdenDeLaGuia(fuente.map((p) => ({ destinoId: p.destino_id, pb: p.pb, vertices: p.vertices })));
   const vacia = piezas.length === 0;
   const siguiente = Math.max(0, ...pl.versiones.map((v) => v.numero)) + 1;
@@ -267,8 +270,10 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
         nuevos = [hecho.id];
       } catch (e) { avisar(describeError(e, "No se pudo agregar el producto.")); return; }
     }
-    const n = agregarAlReparto(piezas, nuevos, libre);
-    const cuantos = n.length - piezas.length;
+    const base: PiezaEnEdicion[] = editaElBorrador || !pl.borrador ? piezas
+      : enElOrdenDeLaGuia(pl.borrador.piezas.map((p) => ({ destinoId: p.destino_id, pb: p.pb, vertices: p.vertices })));
+    const n = agregarAlReparto(base, nuevos, libre);
+    const cuantos = n.length - base.length;
     setDialogo(null);
     await guardar(n, vacia
       ? (cuantos === 1 ? "Agregaste 1 producto: por ahora ocupa toda la cara." : `Agregaste ${cuantos} productos: por ahora se reparten la cara.`)
@@ -430,7 +435,7 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
     <div className="pg-herr" role="toolbar" aria-label="Herramientas del planograma">
       <button type="button" className="pv-btn pv-btn-chico" onClick={() => setDialogo("agregar")} aria-haspopup="dialog" data-herramienta="agregar"><Plus {...IC} />Agregar productos</button>
       <button type="button" className="pv-btn pv-btn-chico" aria-pressed={ubicar} data-herramienta="ubicar" disabled={vacia}
-        onClick={() => navigate(rutaDeLaHerramienta(clave, pagina === "borrador" ? "borrador" : "cara") + (ubicar ? "" : "?ubicar=1"))}><Move {...IC} />Ubicar en la cara</button>
+        onClick={() => navigate(rutaDeLaHerramienta(clave, pagina === "borrador" || hayBorrador ? "borrador" : "cara") + (ubicar ? "" : "?ubicar=1"))}><Move {...IC} />Ubicar en la cara</button>
       <button type="button" className="pv-btn pv-btn-chico" data-herramienta="sugerir" aria-current={pagina === "sugerir" ? "page" : undefined}
         aria-disabled={!conErp || vacia || undefined} title={!conErp ? sinErp : vacia ? "Agrega al menos dos productos." : undefined}
         onClick={() => { if (conErp && !vacia) navigate(rutaDeLaHerramienta(clave, "sugerir")); else avisar(!conErp ? sinErp : "Agrega al menos dos productos."); }}>

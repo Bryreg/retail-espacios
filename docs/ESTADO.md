@@ -1326,7 +1326,7 @@ conexiones, los clientes preparados y `main._con_correos` viven en memoria (se s
 proceso»). Ver *Varios supermercados (2026-11-23)*.
 
 **La compuerta del plan.** Toda ruta que crea, renueva, edita, confirma o cancela un contrato o
-una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `/contratos/vender`; o
+una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `/contratos/vender`, `POST /ventas` y `/ventas/{clave}/editar`; o
 `exige_plan_para_dar_de_baja`) de `app/plan.py`: en plan gratis contesta 402 con `X-Plan: gratis`.
 Toda ruta que GUARDA un planograma (borrador, publicar, destinos, quién publica) declara
 `exige_plan_pago_para_planogramas` (desde el 2026-11-26; pide `require_auth`, porque el equipo
@@ -2342,7 +2342,9 @@ siempre). Siempre está editando.
   vende nunca y una sin cara no lleva planograma, cada una con su porqué); **Mover 10 cm** (no se monta: si
   chocaría, lo dice); «Aquí no se vende nada…» y **Eliminar el mueble** → «¿Eliminar GON-10?» (§6.1a: «Se quita
   del plano y de Vender espacios. Se deshace con «Deshacer».», y si tiene contrato, que no se borra y queda en
-  Pendientes como «Contrato sin mueble en el plano»). Sin elegir: «Toca un mueble». Varios: rotar, duplicar o
+  Pendientes como «Contrato sin mueble en el plano» — **ojo:** esa frase no está en el dibujo y no es cierta:
+  `PUT /layout` rechaza con 409 `contratos_vivos` quitar un mueble con contrato vivo, así que no se guarda;
+  qué se muestra ahí queda para la ronda de dibujo, ver #173). Sin elegir: «Toca un mueble». Varios: rotar, duplicar o
   eliminar los N.
 - **Teclado** (§6.1b): flechas 10 cm, Mayús y flechas 50 cm, Supr pregunta antes, Ctrl D duplica con aviso,
   «?» abre los atajos; Ctrl Z / Ctrl Y como siempre.

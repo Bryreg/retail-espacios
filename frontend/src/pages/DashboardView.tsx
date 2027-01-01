@@ -6329,9 +6329,14 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  (`motivoSinEditarEntero`). */
   const editarContratoEntero = useCallback(async (lineas: LineaDelPanel[], clave: string): Promise<string | null> => {
     try {
-      const filas = lineas.filter((l) => l.leaseId !== null && l.fixtureId);
-      const leidos = await Promise.all(filas.map((l) => contratoParaEditar(l.leaseId!)));
-      if (leidos.some((d) => !d.activo)) return "Uno de esos contratos ya no está vigente: recarga la ficha y vuelve a intentar.";
+      const conContrato = lineas.filter((l) => l.leaseId !== null && l.fixtureId);
+      const todosLeidos = await Promise.all(conContrato.map((l) => contratoParaEditar(l.leaseId!)));
+      // Un mueble que ya terminó (con su fecha propia, o «Terminar solo este
+      // mueble») sigue en el panel unos días, pero no se edita: se editan los
+      // que siguen vivos.
+      const filas = conContrato.filter((_, i) => todosLeidos[i].activo);
+      const leidos = todosLeidos.filter((d) => d.activo);
+      if (!leidos.length) return "Uno de esos contratos ya no está vigente: recarga la ficha y vuelve a intentar.";
       // Un solo «El valor» para todo el contrato (el dibujo): si sus muebles se
       // cobran distinto, cambiar lo común le cambiaría el cobro a otro.
       const cobros = new Set(leidos.map((d) => (d.cobro ? `${d.cobro.porcentaje}|${d.cobro.corte}` : "fijo")));

@@ -8,8 +8,6 @@ edición es el pedido de «Editar contrato» de siempre (``test_editar_contrato`
 «Hoy» es el 17 de octubre de 2026 (``RELOJ``). Todo ``import app.*`` va adentro
 de las funciones (el fixture ``client`` purga ``sys.modules``).
 """
-import subprocess
-from pathlib import Path
 
 from tests import test_participaciones as tp
 from tests import test_ventas_ficha as tf
@@ -192,7 +190,7 @@ def test_solo_administracion_y_la_base_no_cambia(client, admin, worker):
     assert r.status_code == 403
     assert _lease(gon_a)["valor"] == 130_000
 
-    # `space_leases` no gana columnas y los modelos no cambian en este PR.
+    # `space_leases` no gana columnas.
     from sqlalchemy import inspect
 
     from app.models.models import SpaceLease
@@ -203,10 +201,6 @@ def test_solo_administracion_y_la_base_no_cambia(client, admin, worker):
     finally:
         db.close()
     assert en_la_base == {c.name for c in SpaceLease.__table__.columns}
-    raiz = Path(__file__).resolve().parents[1]
-    base = next((b for b in ("origin/main", "main") if subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", b], cwd=raiz, capture_output=True).returncode == 0), None)
-    if base is not None:
-        diff = subprocess.run(["git", "diff", "--stat", base, "--", "app/models/"], cwd=raiz,
-                              capture_output=True, text=True)
-        assert diff.returncode != 0 or diff.stdout.strip() == "", diff.stdout
+    # (Que `space_leases` no gane columnas lo cuida `test_t22`; que un modelo
+    # de antes no cambie, `test_ronda17`. Aquí no se compara contra `main`:
+    # frenaría a todo PR futuro que agregue una tabla.)

@@ -170,9 +170,10 @@ def exige_plan_pago_salvo_previa(
     cliente: Cliente = Depends(cliente_del_pedido),
     db: Session = Depends(get_db),
 ) -> None:
-    """SÓLO para ``POST /api/contratos/vender``: con ``?validar=1`` revisa y no
-    escribe nada, y en plan gratis tiene que seguir contestando —se arma el
-    contrato y se ve el total; lo que se frena es guardarlo—. La prueba
+    """SÓLO para ``POST /api/contratos/vender``, ``POST /api/ventas`` y
+    ``POST /api/ventas/{clave}/editar``: con ``?validar=1`` revisan sin que
+    quede nada escrito, y en plan gratis tienen que seguir contestando —se arma
+    el contrato y se ve el total; lo que se frena es guardarlo—. La prueba
     guardiana falla si otra ruta la usa: en cualquier otra, ``?validar=1`` sería
     una llave maestra."""
     crudo = (request.query_params.get("validar") or "").strip().lower()

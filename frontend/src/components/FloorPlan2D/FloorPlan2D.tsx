@@ -1719,6 +1719,13 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     navigate(location.pathname, { replace: true, state: null });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vieneDelTaller]);
+  // «Crear y ponerlo en el plano» llega sin `delTaller`: también se usa una
+  // vez, para que recargar o volver atrás no ponga el mueble otra vez.
+  useEffect(() => {
+    if (vieneDelTaller || !estadoDelTaller?.colocar) return;
+    navigate(location.pathname, { replace: true, state: null });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!porColocar || dn) return;
     const mio = misMuebles.find((x) => x.modelo.id === porColocar);
@@ -1988,7 +1995,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
       await st.flushPending();
       await st.syncFromServer();
       const despues = useFixtureStore.getState();
-      const rechazo = Object.values(despues.rechazos)[0];
+      const rechazo = despues.rechazos[sede];
       if (rechazo) avisarDn(rechazo.message);
       else if (despues.syncState === "error") avisarDn("No se pudo guardar: sin conexión. Se guarda solo apenas vuelva.");
       else avisarDn(`Guardaste el plano de ${sede}.`);
