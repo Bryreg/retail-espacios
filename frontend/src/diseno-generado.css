@@ -141,6 +141,9 @@ html[data-diseno="nuevo"] .fm-vista button { min-height: 40px; }
 html[data-diseno="nuevo"] .fm-pregunta button { font-size: 16px; min-height: 48px; }
 html[data-diseno="nuevo"] .fm-galeria { font-size: 14px; }
 
+/* components/QuienMonta/quien-monta.css */
+html[data-diseno="nuevo"] .qm-nav button { min-height: 48px; }
+
 /* components/errorDeApp.css */
 html[data-diseno="nuevo"] .error-app-titulo { font-size: 16px; }
 html[data-diseno="nuevo"] .error-app-detalle { font-size: 13px; }
