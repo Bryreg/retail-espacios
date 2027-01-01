@@ -1230,3 +1230,27 @@ body.presentando .barra-centro, body.presentando .barra-der, body.presentando .s
 .r19-linea { margin: var(--e-0); }
 .orto-mueble.tienda:not(.sel) { fill: var(--c-superficie); stroke: var(--c-borde-control); stroke-dasharray: var(--raya-punto); }
 .r19-muestra-tienda { background: var(--c-superficie); border: var(--b-medio) dotted var(--c-borde-control); }
+/* ── Ronda 20: las opciones de las 11 decisiones (solo con ?r20=…; el cartel, la raya y «Si eliges…» no son de la app) ── */
+.r20-cartel { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3) var(--e-4); margin-bottom: var(--e-4); border: var(--b-medio) dashed var(--c-texto); border-radius: var(--r-control); background: var(--c-superficie); }
+.r20-ops { list-style: none; margin: var(--e-0); padding: var(--e-0); display: flex; flex-direction: column; gap: var(--e-2); }
+.r20-op { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; }
+.r20-op .crece { min-width: var(--e-0); }
+.r20-reco { background: var(--c-accion); color: var(--c-texto-inverso); }
+.r20-cambia { outline: var(--b-medio) dashed var(--c-texto); outline-offset: calc(var(--e-1) * -1); }
+.r20-zona { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-2); border-radius: var(--r-tarjeta); }
+.r20-zona.r20-cambia { outline-offset: var(--e-0); }
+.r20-zona.r20-sin-relleno { padding: var(--e-1); gap: var(--e-0); border-radius: var(--e-0); outline-offset: calc(var(--b-medio) * -1); }
+.r20-si { flex-basis: 100%; padding: var(--e-2) var(--e-3); border-left: var(--b-grueso) solid var(--c-texto); border-radius: var(--r-chico); background: var(--c-superficie-3); color: var(--c-texto); }
+.r20-si b { font-weight: var(--peso-semi); }
+.r20-avisos { background: var(--c-superficie); width: min(calc(var(--panel-lateral) * 2), calc(100vw - var(--e-8))); align-items: stretch; }
+.r20-aviso-nota { font-size: var(--t-chico); }
+.r20-kv { margin: var(--e-0); }
+.r20-topes { display: flex; gap: var(--e-3); align-items: flex-end; flex-wrap: wrap; }
+.r20-topes .r20-num { width: calc(var(--e-12) * 2); }
+.r20-casilla { max-width: calc(var(--panel-lateral) * 2); }
+.r20-foto { margin: var(--e-0); }
+.r20-foto figcaption { padding: var(--e-0) var(--e-4) var(--e-3); }
+.r20-dos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+.cel-cuerpo > [data-r20-crop-fin] { display: flex; }
+.r20-zona .chip[role="radio"][aria-checked="true"] { background: var(--c-accion); border-color: var(--c-accion); color: var(--c-texto-inverso); }
+.r20-zona .chip[role="radio"][aria-checked="true"] .n { color: var(--c-texto-inverso); }
