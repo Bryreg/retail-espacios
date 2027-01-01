@@ -159,6 +159,9 @@ export interface ProductoDelReparto {
   sugerido_pb: number;
   /** Su parte de las ventas de la cara (null: escrito a mano). */
   ventas_pb: number | null;
+  /** La regla fija que lo dejó así (ronda 20, decisión 5 A): «nuevo», menos de
+   *  13 semanas de ventas, se queda con lo suyo; «minimo», no baja de 1 frente. */
+  regla?: "nuevo" | "minimo" | null;
 }
 export interface SugerenciaDeLaCara {
   sede: string;

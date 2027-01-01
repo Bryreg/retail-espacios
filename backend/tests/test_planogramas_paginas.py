@@ -19,7 +19,7 @@ def _ventas(filas):
 
     db = tp._bd()
     try:
-        for i in range(1, 30):
+        for i in range(1, 92):  # las 13 semanas: con menos, cada producto es «nuevo» (ronda 20, 5 A)
             dia = hoy() - timedelta(days=i)
             for producto, valor, unidades in filas:
                 db.add(VentaDelErp(sede="NAVE", fecha=dia, nit_proveedor="1", nit_normalizado="1", id_producto=producto,
@@ -66,7 +66,7 @@ def test_sugerir_el_reparto_de_una_cara(client, admin, monkeypatch):
     p = por(client.get(URL, headers=admin, params={**q, "medir": "unidades"}).json())
     assert (p[jugo]["sugerido_pb"], p[agua]["sugerido_pb"]) == (6000, 2000)
     r = client.get(URL, headers=admin, params=q).json()
-    assert r["reparto"]["medido"] == "mezcla" and r["reparto"]["dias_con_datos"] == 29
+    assert r["reparto"]["medido"] == "mezcla" and r["reparto"]["dias_con_datos"] == 91
     p = por(r)
     assert (p[jugo]["sugerido_pb"], p[agua]["sugerido_pb"]) == (4000, 4000)
     assert sum(x["sugerido_pb"] for x in r["reparto"]["productos"]) == 10000

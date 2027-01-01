@@ -107,11 +107,21 @@ export function acomodarEnFranjas(sup: { ancho: number; alto: number; exclusione
   });
 }
 
+/** Las dos reglas fijas de «Sugerir el reparto» (ronda 20, decisión 5 A), como
+ *  las dice la frase de arriba de la tabla. Las aplica el servidor
+ *  (`services/ofrecer.py › reparto`); no se configuran ni se guardan. */
+export const REGLAS_FIJAS = "Nadie baja de 1 frente (el 5 % de la cara). Un producto con menos de 13 semanas de ventas se queda con lo que tiene hoy.";
+
+/** La línea de «Qué se mide» (ronda 20, decisión 6 A). */
+export const SE_MIDE_ASI = "Se abre así cada vez. Si tu ERP no manda las unidades de todos los productos, mide en pesos y lo dice. Las «Sugerencias de reparto» del Panel de planogramas miden igual.";
+
 /** El porqué de un producto en «Sugerir el reparto» (§4.2). */
 export function porqueDe(p: ProductoDelReparto, umbral = 100): string {
   if (!p.con_erp) return "Escrito a mano: no tiene ventas del ERP, se queda con lo que tiene.";
+  if (p.regla === "nuevo") return "Tiene menos de 13 semanas de ventas: se queda con lo que tiene hoy.";
   const dif = p.sugerido_pb - p.hoy_pb;
   const vende = p.ventas_pb ?? 0;
+  if (p.regla === "minimo") return `Vende el ${pct(vende)} de lo de la cara: queda con 1 frente, el mínimo.`;
   if (vende === 0) return "No vendió en estas semanas.";
   if (Math.abs(dif) < umbral) return `Vende el ${pct(vende)} de lo de la cara: queda casi igual.`;
   return `Vende el ${pct(vende)} de lo de la cara: ${dif > 0 ? "sube" : "baja"} ${String(Math.abs(Math.round(dif) / 100)).replace(".", ",")} puntos.`;

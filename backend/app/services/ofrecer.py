@@ -126,6 +126,12 @@ def mes_de_hoy() -> str:
 MEDIDAS = ("unidades", "pesos", "mezcla")
 MEDIDA_POR_DEFECTO = "mezcla"
 
+#: Las dos reglas fijas de la sugerencia (ronda 20, decisión 5 A; nada que
+#: configurar y nada que guardar): nadie baja de 1 frente —el 5 % de la cara,
+#: 500 puntos básicos, como `PB_POR_FRENTE` en `Planogramas/reparto.ts`— y un
+#: producto con menos de 13 semanas de ventas se queda con lo que tiene hoy.
+PB_UN_FRENTE = 500
+
 
 def periodo_de_sugerencia() -> tuple[date, date]:
     """Las 13 semanas que mira una sugerencia: hasta ayer."""
@@ -171,29 +177,64 @@ def reparto(db: Session, sede: str, hoy_pb: dict[int, int], siesa: bool, medir: 
     if medido != "pesos" and not con_unidades:
         medido = "pesos"
 
-    def parte(c: str) -> float:
-        p = pesos.get(c, 0) / total_p
+    def parte(c: str, cuales=None) -> float:
+        cs = list(con_id.values()) if cuales is None else cuales
+        tp = sum(pesos.get(x, 0) for x in cs)
+        p = pesos.get(c, 0) / tp if tp > 0 else 0.0
         if medido == "pesos":
             return p
-        u = unidades.get(c, 0) / total_u
+        tu = sum(unidades.get(x, 0) for x in cs)
+        u = unidades.get(c, 0) / tu if tu > 0 else 0.0
         return u if medido == "unidades" else (p + u) / 2
 
-    repartible = sum(hoy_pb[k] for k in con_id)
+    # Regla 2: con menos de 13 semanas de ventas (su primera venta en la sede
+    # cae dentro del periodo, o nunca vendió), se queda con lo que tiene hoy.
+    primeras = dict(
+        db.query(VentaDelErp.id_producto, func.min(VentaDelErp.fecha))
+        .filter(filtro_de_origen(VentaDelErp.origen, siesa), VentaDelErp.sede == s,
+                VentaDelErp.id_producto.in_(set(con_id.values())), VentaDelErp.fecha <= hasta)
+        .group_by(VentaDelErp.id_producto).all())
+    nuevos = {k for k, c in con_id.items() if primeras.get(c) is None or primeras[c] > desde}
+    viejos = [k for k in con_id if k not in nuevos]
+    repartible = sum(hoy_pb[k] for k in viejos)
+    cuotas = {k: parte(con_id[k], [con_id[x] for x in viejos]) for k in viejos}
+    sug: dict[int, float] = {k: repartible * cuotas[k] for k in viejos}
+    # Regla 1: nadie baja de 1 frente. Los que quedarían abajo suben a 1 y lo
+    # que falta lo ceden los demás, en proporción a lo que venden.
+    minimo = min(PB_UN_FRENTE, repartible / len(viejos)) if viejos else 0
+    al_minimo: set[int] = set()
+    while True:
+        abajo = {k for k in viejos if k not in al_minimo and sug[k] < minimo - 1e-9}
+        if not abajo:
+            break
+        al_minimo |= abajo
+        resto = [k for k in viejos if k not in al_minimo]
+        queda = repartible - minimo * len(al_minimo)
+        total_c = sum(cuotas[k] for k in resto)
+        for k in al_minimo:
+            sug[k] = minimo
+        for k in resto:
+            sug[k] = queda * (cuotas[k] / total_c if total_c > 0 else 1 / len(resto))
+
     productos = []
     for k, pb in hoy_pb.items():
         d = destinos.get(k)
         if k in con_id:
-            cuota = parte(con_id[k])
-            sug, ventas = round(repartible * cuota), round(10000 * cuota)
+            ventas = round(10000 * parte(con_id[k]))
+            regla = "nuevo" if k in nuevos else ("minimo" if k in al_minimo else None)
+            sugerido = pb if k in nuevos else round(sug[k])
         else:
-            sug, ventas = pb, None
+            sugerido, ventas, regla = pb, None, None
         productos.append({"destino_id": k, "nombre": d.nombre if d else "", "con_erp": k in con_id,
-                          "hoy_pb": pb, "sugerido_pb": sug, "ventas_pb": ventas})
+                          "hoy_pb": pb, "sugerido_pb": sugerido, "ventas_pb": ventas, "regla": regla})
     # Que sumen lo mismo que hoy: el redondeo se lo lleva el que más vende.
     dif = sum(hoy_pb.values()) - sum(x["sugerido_pb"] for x in productos)
     if dif:
-        mayor = max((x for x in productos if x["con_erp"]), key=lambda x: x["sugerido_pb"])
-        mayor["sugerido_pb"] += dif
+        libres = [x for x in productos if x["con_erp"] and x["regla"] is None] or \
+                 [x for x in productos if x["con_erp"] and x["regla"] != "nuevo"]
+        if libres:
+            mayor = max(libres, key=lambda x: x["sugerido_pb"])
+            mayor["sugerido_pb"] += dif
     return {"productos": productos, "a_mano": a_mano, "medido": medido, "con_unidades": con_unidades,
             "desde": desde.isoformat(), "hasta": hasta.isoformat(), "dias_con_datos": int(dias),
             "dias": (hasta - desde).days + 1}

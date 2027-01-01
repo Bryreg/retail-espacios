@@ -25,7 +25,7 @@ import { AgregarProductos, HistorialDeLaCara, RetirarElPublicado, type ProductoA
 import NuevoPlanograma from "./NuevoPlanograma";
 import {
   PB_POR_FRENTE, acomodarEnFranjas, agregarAlReparto, cambiarUnFrente, conLoSugerido, enElOrdenDeLaGuia, frentesDe, pct, porqueDe, pp,
-  textoDeFrentes,
+  REGLAS_FIJAS, SE_MIDE_ASI, textoDeFrentes,
 } from "./reparto";
 import "../PanelDeVentas/panel-de-ventas.css";
 import "../PanelDeVentas/ficha-del-contrato.css";
@@ -544,6 +544,7 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
               <div className="pv-pila-2"><span className="pv-rotulo pv-semi">Periodo</span>
                 <span className="pv-chico" data-periodo>Últimas {sug.semanas} semanas: del {fecha(sug.desde)} al {fecha(sug.hasta)}{sug.reparto ? `, ${sug.reparto.dias_con_datos} de ${sug.reparto.dias} días con datos` : ""}</span></div>
             </div>
+            <p className="pv-chico pv-c2" data-se-mide-asi>{SE_MIDE_ASI}</p>
             {sug.reparto && sug.reparto.medido !== medir && (
               <p className="pv-linea-estado"><Info {...IC} /><span className="crece">Tu ERP no manda las unidades de todos estos productos: se mide en pesos.</span></p>
             )}
@@ -551,7 +552,8 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
               <p className="pv-chico pv-c2" data-sin-sugerencia>{(sug.productos ?? 0) < 2
                 ? "Hace falta al menos dos productos con su código del ERP para sugerir un reparto."
                 : "Tu ERP no trae ventas de estos productos en estas semanas: no hay qué sugerir."}</p>
-            ) : (
+            ) : (<>
+              <div className="pv-alerta" data-reglas-fijas><Info {...IC} /><div className="crece"><b>Dos reglas fijas</b> {REGLAS_FIJAS}</div></div>
               <div className="pv-tabla-env">
                 <table className="pv-tabla" data-tabla-sugerida>
                   <thead><tr><th>Producto</th><th className="num">Hoy</th><th className="num">Sugerido</th><th className="num">Diferencia</th><th>Por qué</th></tr></thead>
@@ -571,7 +573,7 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
                     <td className="num">{pct(sug.reparto.productos.reduce((s, x) => s + x.sugerido_pb, 0))}</td><td /><td /></tr></tfoot>
                 </table>
               </div>
-            )}
+            </>)}
             {sug.reparto?.a_mano && <p className="pv-rotulo pv-c2">Los productos escritos a mano no tienen ventas del ERP: en la sugerencia quedan con lo que tienen hoy.</p>}
           </>
         )}
