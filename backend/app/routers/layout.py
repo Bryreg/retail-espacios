@@ -2,9 +2,9 @@ import copy
 import json
 import logging
 from datetime import date, datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -38,6 +38,7 @@ from app.services.layout_lookup import (
     caras_por_participacion,
     choques_nuevos,
     contratos_que_quedarian_sin_mueble,
+    huerfanos_del_guardado,
     espacios_ofrecidos,
     medidas_imposibles,
     nombres_reservados_nuevos,
@@ -1974,6 +1975,49 @@ def delete_impact(sede: str, db: Session = Depends(get_db)):
     single segment and cannot swallow this path.
     """
     return count_commercial_rows(db, sede)
+
+
+@router.get("/{sede}/al-quitar", dependencies=[Depends(require_admin)])
+def contratos_al_quitar(
+    sede: str,
+    response: Response,
+    ids: str = Query(..., max_length=4000),
+    que: Literal["eliminar", "no_vende"] = "eliminar",
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    """«Eliminar y terminar el contrato» (ronda 20, decisión 1 B): qué
+    contratos vivos tienen estos muebles del plano GUARDADO —los mismos que
+    frenaría el guardado con 409 ``contratos_vivos``— y a quién se le avisaría
+    al terminar cada uno (``aviso_de_fin``, lo de «Terminar contrato»).
+    ``que``: ``eliminar`` (quitar los muebles) o ``no_vende`` (desmarcar «Se
+    vende»). Sólo lee. Las reservas van aparte: no son contratos y no se
+    terminan desde aquí. Sólo administración (lleva el correo del proveedor);
+    sin plata."""
+    from app.services import aviso_de_fin
+
+    _no_store(response)
+    quitar = {x.strip() for x in ids.split(",") if x.strip()}
+    snap = db.query(LayoutSnapshot).filter(LayoutSnapshot.sede == sede).first()
+    previas = [f for f in (json.loads(snap.fixtures_json or "[]") if snap else []) if isinstance(f, dict)]
+    if que == "eliminar":
+        nuevas = [f for f in previas if f.get("id") not in quitar]
+    else:
+        nuevas = [{**f, "rentable": False} if f.get("id") in quitar else f for f in previas]
+    contratos, reservas = [], []
+    for lease, space, corto in huerfanos_del_guardado(db, sede, previas, nuevas):
+        quien = lease.supplier.name if lease.supplier else None
+        if getattr(lease, "es_reserva", False):
+            reservas.append({"espacio": corto, "proveedor": quien, "hasta": lease.end_date.isoformat()})
+            continue
+        contratos.append({
+            "space_id": space.id, "lease_id": lease.id, "espacio": corto, "proveedor": quien,
+            "hasta": lease.end_date.isoformat(),
+            "avisos": aviso_de_fin.correos_de(db, lease, cliente.nombre).para_la_pantalla(),
+        })
+    contratos.sort(key=lambda c: (c["espacio"], c["lease_id"]))
+    reservas.sort(key=lambda r: r["espacio"])
+    return {"contratos": contratos, "reservas": reservas}
 
 
 @router.delete("/{sede}", status_code=204)

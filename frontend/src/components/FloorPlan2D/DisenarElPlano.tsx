@@ -5,6 +5,8 @@ import {
 } from "lucide-react";
 import type { FixType2D, PlacedItem2D } from "../../utils/convertirPlano";
 import type { LoQueLlegoDeEjemplo } from "./copiarEjemplo";
+import type { AlQuitar, ContratoAlQuitar } from "../../api/layout";
+import { fechaCorta } from "../Contrato/Contrato";
 import { isRentable, llevaPlanograma } from "../../types/fixtures";
 import { Def, Dialogo, Menu } from "../PanelDeVentas/comunes";
 import { ICONO, iconoDelTipo } from "./iconos";
@@ -349,20 +351,112 @@ export function PrimeraVezAqui({ onCerrar }: { onCerrar: () => void }) {
 
 // ─── Los diálogos ────────────────────────────────────────────────────────────
 
-export function EliminarElMueble({ nombres, donde, conContrato, onCancelar, onEliminar }: {
-  nombres: string[]; donde: string; conContrato: boolean; onCancelar: () => void; onEliminar: () => void;
+export function EliminarElMueble({ nombres, donde, revisando, onCancelar, onEliminar }: {
+  nombres: string[]; donde: string;
+  /** Todavía se está preguntando si tiene contrato (`contratosAlQuitar`). */
+  revisando?: boolean;
+  onCancelar: () => void; onEliminar: () => void;
 }) {
   const uno = nombres.length === 1;
   return (
     <Dialogo titulo={uno ? `¿Eliminar ${nombres[0]}?` : `¿Eliminar ${nombres.length} muebles?`} onCerrar={onCancelar} data="eliminar-mueble"
       pie={<>
         <button type="button" className="pv-btn pv-btn-fantasma" onClick={onCancelar}>Cancelar</button>
-        <button type="button" className="pv-btn dp-peligro" onClick={onEliminar} data-eliminar-ok><Trash2 {...ICONO} /> {uno ? "Eliminar el mueble" : `Eliminar los ${nombres.length}`}</button>
+        <button type="button" className="pv-btn dp-peligro" onClick={onEliminar} disabled={revisando} data-eliminar-ok><Trash2 {...ICONO} /> {uno ? "Eliminar el mueble" : `Eliminar los ${nombres.length}`}</button>
       </>}>
       <p>Se {uno ? "quita" : "quitan"} del plano{donde}. Se deshace con «Deshacer», arriba, o con Ctrl Z.</p>
-      {conContrato && <p className="pv-chico">El contrato que tiene no se borra: queda en Pendientes como «Contrato sin mueble en el plano» hasta que lo ubiques.</p>}
+      {revisando && <p className="pv-chico pv-c2" role="status">Revisando si tiene contrato…</p>}
     </Dialogo>
   );
+}
+
+/** «Eliminar y terminar el contrato» (ronda 20, decisión 1 B), y lo mismo al
+ *  desmarcar «Se vende» en un mueble vendido (`modo: "no_vende"`). Dice que el
+ *  contrato termina hoy, qué pasa con el mueble y a quién se le avisa (lo de
+ *  «Terminar contrato»: el proveedor, «Tu contrato terminó»; quien monta, sin
+ *  precios). No se deshace. Un apartado no se termina desde aquí: lo dice y el
+ *  botón queda apagado. */
+export function EliminarYTerminar({ modo, nombres, datos, hoy, trabajando, error, onCancelar, onConfirmar }: {
+  modo: "eliminar" | "no_vende";
+  nombres: string[];
+  datos: AlQuitar;
+  /** Hoy, ISO: el día en que termina. */
+  hoy: string;
+  trabajando: boolean;
+  error: string;
+  onCancelar: () => void;
+  onConfirmar: () => void;
+}) {
+  const { contratos, reservas } = datos;
+  const quien = nombres.length === 1 ? nombres[0] : `los ${nombres.length} muebles`;
+  const uno = contratos.length === 1;
+  const prov = (c: ContratoAlQuitar) => c.proveedor ?? "sin proveedor";
+  const monta = contratos.map((c) => c.avisos).find((a) => a.quien_monta);
+  const sinCorreo = contratos.length > 0 && contratos.every((c) => c.avisos.sede_de_ejemplo || !c.avisos.correo_listo);
+  const titulo = modo === "eliminar"
+    ? `¿Eliminar ${quien} y terminar ${uno ? "su contrato" : "sus contratos"}?`
+    : `¿Dejar de vender ${quien} y terminar ${uno ? "su contrato" : "sus contratos"}?`;
+  const boton = modo === "eliminar"
+    ? (uno ? "Eliminar y terminar el contrato" : "Eliminar y terminar los contratos")
+    : (uno ? "Dejar de venderla y terminar el contrato" : "Dejar de venderla y terminar los contratos");
+  return (
+    <Dialogo titulo={titulo} onCerrar={onCancelar} data="eliminar-y-terminar"
+      pie={<>
+        <button type="button" className="pv-btn pv-btn-fantasma" onClick={onCancelar} disabled={trabajando}>Cancelar</button>
+        <button type="button" className="pv-btn dp-peligro" onClick={onConfirmar} disabled={trabajando || reservas.length > 0 || contratos.length === 0}
+          data-eliminar-y-terminar-ok><Trash2 {...ICONO} /> {trabajando ? "Terminando…" : boton}</button>
+      </>}>
+      {contratos.length > 0 && (<>
+        <p>{uno
+          ? <>Tiene contrato con {prov(contratos[0])} hasta el {fechaCorta(contratos[0].hasta)}. Si sigues:</>
+          : <>Tiene {contratos.length} contratos vivos. Si sigues:</>}</p>
+        <ol className="fc-puntos pv-chico" data-lo-que-pasa>
+          {contratos.map((c) => (
+            <li key={c.lease_id}>Termina hoy, {fechaCorta(hoy)}, el contrato con {prov(c)}{uno ? "" : ` (${c.espacio}, hasta el ${fechaCorta(c.hasta)})`}.</li>
+          ))}
+          <li>{modo === "eliminar" ? `Se quita ${quien} del plano y de Vender espacios.` : `${quien} sale de Vender espacios; sigue en el plano.`}</li>
+        </ol>
+        <div className="dp-pila-2">
+          <span className="pv-medio">A quién le avisamos por correo</span>
+          <ul className="fc-puntos pv-chico" data-a-quien-avisamos>
+            {contratos.map((c) => (
+              <li key={c.lease_id}>{c.avisos.proveedor_correo
+                ? `${prov(c)}: «Tu contrato terminó», solo su espacio, sin precios.`
+                : `${prov(c)} no tiene correo: avísale tú.`}</li>
+            ))}
+            <li>{monta
+              ? `Quien monta (${monta.quien_monta_correos.join(", ")}), sin precios: «${monta.quien_monta}».`
+              : contratos.some((c) => c.avisos.quien_monta_por_que_no === "sin_correos")
+                ? "A quien monta no le llega nada: esta sede no tiene a quién avisar de montaje."
+                : "A quien monta no le llega nada: todavía no le había llegado el armado."}</li>
+          </ul>
+          {sinCorreo && <p className="pv-chico pv-c2">{contratos[0].avisos.sede_de_ejemplo
+            ? "En la sede de ejemplo no sale ningún correo: es para practicar."
+            : "El envío de correos no está configurado: no sale ninguno."}</p>}
+        </div>
+      </>)}
+      {reservas.map((r) => (
+        <p key={r.espacio} className="pv-chico" role="note" data-tiene-apartado>
+          {r.espacio} tiene un apartado de {r.proveedor ?? "un proveedor"} hasta el {fechaCorta(r.hasta)}: suéltalo primero en Vender espacios. Mientras lo tenga, no se puede {modo === "eliminar" ? "eliminar" : "dejar de vender"}.
+        </p>
+      ))}
+      <p className="pv-chico pv-c2" data-no-se-deshace>{modo === "eliminar"
+        ? "No se deshace. Si fue un error, vuelve a ponerla en el plano y a venderla desde Vender."
+        : "No se deshace. Si fue un error, vuelve a marcarla «Se vende» y a venderla desde Vender."}</p>
+      {error && <p role="alert" className="pv-chico dp-peligro">{error}</p>}
+    </Dialogo>
+  );
+}
+
+/** Quién quedó avisado al terminar varios contratos, para el aviso de
+ *  después: lo que dijo el diálogo, no lo supuesto. */
+export function quienesQuedaronAvisados(cs: ContratoAlQuitar[]): string {
+  if (!cs.length) return "";
+  if (cs.every((c) => c.avisos.sede_de_ejemplo)) return "En la sede de ejemplo no salió ningún correo.";
+  if (cs.every((c) => !c.avisos.correo_listo)) return "No salió ningún correo: el envío no está configurado.";
+  const quienes = [...new Set(cs.filter((c) => c.avisos.proveedor_correo).map((c) => c.proveedor ?? "el proveedor"))];
+  if (cs.some((c) => c.avisos.quien_monta)) quienes.push("quien monta");
+  return quienes.length ? `Les avisamos por correo a ${quienes.join(" y a ")}.` : "No salió ningún correo.";
 }
 
 const ATAJOS_DEL_DISENO: [string, string][] = [

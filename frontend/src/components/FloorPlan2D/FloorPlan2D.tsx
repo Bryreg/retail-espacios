@@ -62,8 +62,9 @@ import { TOLERANCIA_CONTACTO } from "../../utils/planta";
 import { buscarHuecoGrupo } from "../../utils/acomodar";
 import { detectarCorridas, pasilloPorMueble } from "../../utils/pasillos";
 import { useAuthStore, selectIsAdmin } from "../../store/authStore";
-import { findOrCreateSpace, getSpaceByCode, guardarNotaDelEspacio, updateSpaceStatus } from "../../api/spaces";
-import { fetchDeleteImpact } from "../../api/layout";
+import { cancelLease, findOrCreateSpace, getSpaceByCode, guardarNotaDelEspacio, updateSpaceStatus } from "../../api/spaces";
+import { describeError } from "../../api/client";
+import { contratosAlQuitar, fetchDeleteImpact, type AlQuitar } from "../../api/layout";
 import type { DeleteImpact } from "../../api/layout";
 import { avisoDelRenombre } from "../../utils/impactoDeSede";
 // Los diálogos de la sede viven aparte (auditoría P2-20): Ajustes › Sedes los
@@ -75,7 +76,7 @@ import { useDisenoNuevo } from "../../store/disenoNuevo";
 import { describirUbicacion } from "../MiniMapa/MiniMapa";
 import { useSedeDeEjemplo } from "../Plan/PlanEnPantalla";
 import {
-  AtajosDelDiseno, AvisosDelDiseno, BarraDelLienzo, CabeceraDelDiseno, CatalogoDelDiseno, COMUNES_DEL_DISENO, EliminarElMueble,
+  AtajosDelDiseno, AvisosDelDiseno, BarraDelLienzo, CabeceraDelDiseno, CatalogoDelDiseno, COMUNES_DEL_DISENO, EliminarElMueble, EliminarYTerminar, quienesQuedaronAvisados,
   GuiaDelDiseno, PanelDeVarios, PanelDelElegido, PanelSinElegir, PieDelLienzo, PlanoVacio, bordeDelUso, nombreDelTipo, usoDelMueble,
   type AvisoDelDiseno, type FichaDelElegido,
 } from "./DisenarElPlano";
@@ -587,10 +588,10 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
    *  vuelve un paso atrás, como Ctrl Z). */
   const [avisosDn, setAvisosDn] = useState<AvisoDelDiseno[]>([]);
   const nAvisoDn = useRef(0);
-  const avisarDn = useCallback((texto: string, deshacer = false) => {
+  const avisarDn = useCallback((texto: string, deshacer = false, ms?: number) => {
     const id = ++nAvisoDn.current;
     setAvisosDn((xs) => [...xs.slice(-2), { id, texto, deshacer }]);
-    window.setTimeout(() => setAvisosDn((xs) => xs.filter((x) => x.id !== id)), deshacer ? 10_000 : 6_000);
+    window.setTimeout(() => setAvisosDn((xs) => xs.filter((x) => x.id !== id)), ms ?? (deshacer ? 10_000 : 6_000));
   }, []);
   /** Lo que hacen las teclas en Diseñar el plano (lo llena cada dibujo). */
   const dnTeclasRef = useRef({ mover: (_dx: number, _dy: number) => {}, atajos: () => {}, eliminar: () => {}, duplicar: () => {} });
@@ -1988,20 +1989,96 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
     setEliminandoDn(null);
     avisarDn(nombres.length === 1 ? `Eliminaste ${nombres[0]}.` : `Eliminaste ${nombres.length} muebles.`, true);
   }
+  /** Sube lo pendiente y vuelve a leer: `null` si se guardó, o por qué no. */
+  async function subirElPlanoDn(): Promise<string | null> {
+    const st = useFixtureStore.getState();
+    await st.flushPending();
+    await st.syncFromServer();
+    const despues = useFixtureStore.getState();
+    const rechazo = despues.rechazos[sede];
+    if (rechazo) return rechazo.message;
+    if (despues.syncState === "error") return "No se pudo guardar: sin conexión. Se guarda solo apenas vuelva.";
+    return null;
+  }
   async function guardarDn() {
     if (guardandoDn) return;
     setGuardandoDn(true);
     try {
-      const st = useFixtureStore.getState();
-      await st.flushPending();
-      await st.syncFromServer();
-      const despues = useFixtureStore.getState();
-      const rechazo = despues.rechazos[sede];
-      if (rechazo) avisarDn(rechazo.message);
-      else if (despues.syncState === "error") avisarDn("No se pudo guardar: sin conexión. Se guarda solo apenas vuelva.");
-      else avisarDn(`Guardaste el plano de ${sede}.`);
+      const no = await subirElPlanoDn();
+      avisarDn(no ?? `Guardaste el plano de ${sede}.`);
     } finally {
       setGuardandoDn(false);
+    }
+  }
+  /** «Eliminar y terminar el contrato» (ronda 20, decisión 1 B): lo que
+   *  contestó el servidor de los muebles que se quitan (o que dejan de
+   *  venderse). `datos: null`, todavía preguntando; con contratos o apartados,
+   *  el diálogo B; sin nada, el de siempre. */
+  const [quitarDn, setQuitarDn] = useState<{
+    modo: "eliminar" | "no_vende"; ids: string[]; datos: AlQuitar | null; trabajando: boolean; error: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!dn || !eliminandoDn?.length) { setQuitarDn((q) => (q?.modo === "eliminar" ? null : q)); return; }
+    const ids = eliminandoDn;
+    let vivo = true;
+    setQuitarDn({ modo: "eliminar", ids, datos: null, trabajando: false, error: "" });
+    contratosAlQuitar(sede, ids, "eliminar")
+      .then((datos) => { if (vivo) setQuitarDn((q) => (q && q.ids === ids ? { ...q, datos } : q)); })
+      // Sin respuesta, el diálogo de siempre: el guardado igual frena lo que
+      // tenga contrato (409 `contratos_vivos`) y lo dice.
+      .catch(() => { if (vivo) setQuitarDn((q) => (q && q.ids === ids ? { ...q, datos: { contratos: [], reservas: [] } } : q)); });
+    return () => { vivo = false; };
+  }, [dn, eliminandoDn, sede]);
+  /** Desmarcar «Se vende»: si el mueble tiene contrato vivo, el diálogo B;
+   *  si no, como siempre. */
+  function dejarDeVenderDn(item: PlacedItem2D) {
+    const ids = [item.id];
+    contratosAlQuitar(sede, ids, "no_vende")
+      .then((datos) => {
+        if (datos.contratos.length || datos.reservas.length) setQuitarDn({ modo: "no_vende", ids, datos, trabajando: false, error: "" });
+        else marcarDn(item, "vende", false);
+      })
+      .catch(() => marcarDn(item, "vende", false));
+  }
+  /** Termina cada contrato («Terminar contrato», con sus correos) y después
+   *  quita el mueble (o lo deja de vender) y guarda el plano. Si el plano no
+   *  se guarda, lo dice: los contratos ya quedaron terminados. No se deshace. */
+  async function terminarYQuitarDn() {
+    const q = quitarDn;
+    if (!q?.datos || q.trabajando) return;
+    const { contratos } = q.datos;
+    setQuitarDn({ ...q, trabajando: true, error: "" });
+    const nombres = items.filter((i) => q.ids.includes(i.id)).map((i) => i.code);
+    const quien = nombres.length === 1 ? nombres[0] : `los ${nombres.length} muebles`;
+    const hechos: typeof contratos = [];
+    for (const c of contratos) {
+      try {
+        await cancelLease(c.space_id, c.lease_id);
+        hechos.push(c);
+      } catch (e) {
+        const motivo = describeError(e, "No se pudo terminar el contrato.");
+        if (!hechos.length) { setQuitarDn({ ...q, trabajando: false, error: motivo }); return; }
+        setQuitarDn(null); setEliminandoDn(null);
+        avisarDn(`Terminaste ${hechos.length} de ${contratos.length} contratos; el de ${c.proveedor ?? "sin proveedor"} (${c.espacio}) no: ${motivo} ${quien} sigue en el plano. ${quienesQuedaronAvisados(hechos)}`.trim(), false, 20_000);
+        return;
+      }
+    }
+    if (q.modo === "eliminar") {
+      setItems((prev) => prev.filter((i) => !q.ids.includes(i.id)));
+      setSelectedIds(new Set());
+    } else {
+      setItems((prev) => prev.map((i) => (q.ids.includes(i.id) ? { ...i, rentable: false, llevaPlanograma: llevaPlanograma(i) } : i)));
+    }
+    setQuitarDn(null); setEliminandoDn(null);
+    // El cambio llega al store con el paso de siempre (16 ms); después se sube.
+    await new Promise((r) => window.setTimeout(r, 120));
+    const con = [...new Set(hechos.map((c) => c.proveedor ?? "sin proveedor"))].join(" y con ");
+    const hecho = q.modo === "eliminar" ? `quitaste ${quien} del plano` : `${quien} ya no se vende`;
+    const no = await subirElPlanoDn().catch(() => "No se pudo guardar: sin conexión.");
+    if (no) {
+      avisarDn(`Terminaste el contrato con ${con}, pero el plano no se guardó: ${no} El contrato ya quedó terminado. Toca «Guardar el plano» para volver a intentarlo.`, false, 30_000);
+    } else {
+      avisarDn(`Terminaste el contrato con ${con} y ${hecho}. ${quienesQuedaronAvisados(hechos)} No se deshace.`, false, 10_000);
     }
   }
   /** «Empezar copiando el plano de EJEMPLO»: sus muebles, sin nada comercial
@@ -2834,7 +2911,7 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
                 <PanelDeVarios n={selectedIds.size} onRotar={rotarDn} onDuplicar={duplicarDn} onEliminar={() => setEliminandoDn([...selectedIds])} />
               ) : fichaDn ? (
                 <PanelDelElegido f={fichaDn}
-                  onVende={(v) => marcarDn(fichaDn.item, "vende", v)} onLleva={(v) => marcarDn(fichaDn.item, "lleva", v)}
+                  onVende={(v) => (v ? marcarDn(fichaDn.item, "vende", v) : dejarDeVenderDn(fichaDn.item))} onLleva={(v) => marcarDn(fichaDn.item, "lleva", v)}
                   onMover={moverDn} onEliminar={() => setEliminandoDn([fichaDn.item.id])} />
               ) : (
                 <PanelSinElegir />
@@ -2844,9 +2921,15 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
           )}
         </div>
         <AvisosDelDiseno avisos={avisosDn} onDeshacer={() => undo()} onQuitar={(id) => setAvisosDn((xs) => xs.filter((x) => x.id !== id))} />
-        {eliminandoDn && (
+        {quitarDn?.datos && (quitarDn.datos.contratos.length > 0 || quitarDn.datos.reservas.length > 0) ? (
+          <EliminarYTerminar modo={quitarDn.modo} nombres={items.filter((i) => quitarDn.ids.includes(i.id)).map((i) => i.code)}
+            datos={quitarDn.datos} hoy={quitarDn.datos.contratos[0]?.avisos.termina ?? new Date().toISOString().slice(0, 10)}
+            trabajando={quitarDn.trabajando} error={quitarDn.error}
+            onCancelar={() => { if (quitarDn.trabajando) return; setQuitarDn(null); setEliminandoDn(null); }}
+            onConfirmar={() => { void terminarYQuitarDn(); }} />
+        ) : eliminandoDn && (
           <EliminarElMueble nombres={items.filter((i) => eliminandoDn.includes(i.id)).map((i) => i.code)} donde={usoDe(eliminandoDn)}
-            conContrato={items.some((i) => eliminandoDn.includes(i.id) && (i.status === "occupied" || !!i.supplierName || !!i.faceB?.supplierName || i.faceB?.status === "occupied"))}
+            revisando={!quitarDn?.datos}
             onCancelar={() => setEliminandoDn(null)} onEliminar={confirmarEliminarDn} />
         )}
         {atajosDn && <AtajosDelDiseno onCerrar={() => setAtajosDn(false)} />}

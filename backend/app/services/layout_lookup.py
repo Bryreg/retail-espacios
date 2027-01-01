@@ -1461,6 +1461,34 @@ def _que_tiene(lease) -> str:
     return "una reserva" if getattr(lease, "es_reserva", False) else "un contrato"
 
 
+def huerfanos_del_guardado(
+    db: Session, sede: str, previas: list[dict], nuevas: list[dict],
+) -> list[tuple]:
+    """``[(lease, space, corto)]``: los contratos y reservas vivos que pasar de
+    ``previas`` a ``nuevas`` dejaría sin mueble (ver
+    ``contratos_que_quedarian_sin_mueble``, que los dice en frases). Lo usa
+    también «Eliminar y terminar el contrato» (ronda 20, decisión 1 B) para
+    saber, ANTES de guardar, qué contratos frenaría el guardado: son
+    exactamente los mismos."""
+    if not previas:
+        return []
+    ofrecidos_antes, ofrecidos_despues = espacios_ofrecidos(previas, sede), espacios_ofrecidos(nuevas, sede)
+    pc_antes, pc_despues = caras_por_participacion(previas, sede), caras_por_participacion(nuevas, sede)
+    if not (ofrecidos_antes - ofrecidos_despues) and not (pc_antes - pc_despues):
+        return []
+    salida = []
+    for lease, space in _vivos_de_la_sede(db, sede):
+        # Por la forma completa: una fila guardada sin la sede (`NEV-03-PU3`)
+        # es el mismo espacio que el plano ofrece como `NAVE-NEV-03-PU3`.
+        completo = _full_code(sin_prefijo_de_sede(normalizar(space.code), sede), sede)
+        if not ofrece(ofrecidos_antes, pc_antes, completo) or ofrece(ofrecidos_despues, pc_despues, completo):
+            continue
+        # Se nombra por el código CORTO: es el que está en el plano y en la
+        # cartelería de la tienda, y es el que la persona acaba de tocar.
+        salida.append((lease, space, sin_prefijo_de_sede(completo, sede)))
+    return salida
+
+
 def contratos_que_quedarian_sin_mueble(
     db: Session, sede: str, previas: list[dict], nuevas: list[dict],
 ) -> list[str]:
@@ -1483,25 +1511,8 @@ def contratos_que_quedarian_sin_mueble(
     sacar la división, cambiar el tipo, marcarlo no comercializable, borrar el
     mueble o pasar la doble a mural.
     """
-    if not previas:
-        return []
-    ofrecidos_antes, ofrecidos_despues = espacios_ofrecidos(previas, sede), espacios_ofrecidos(nuevas, sede)
-    pc_antes, pc_despues = caras_por_participacion(previas, sede), caras_por_participacion(nuevas, sede)
-    if not (ofrecidos_antes - ofrecidos_despues) and not (pc_antes - pc_despues):
-        return []
-
-    vivos = _vivos_de_la_sede(db, sede)
-
     frases = []
-    for lease, space in vivos:
-        # Por la forma completa: una fila guardada sin la sede (`NEV-03-PU3`)
-        # es el mismo espacio que el plano ofrece como `NAVE-NEV-03-PU3`.
-        completo = _full_code(sin_prefijo_de_sede(normalizar(space.code), sede), sede)
-        if not ofrece(ofrecidos_antes, pc_antes, completo) or ofrece(ofrecidos_despues, pc_despues, completo):
-            continue
-        # Se nombra por el código CORTO: es el que está en el plano y en la
-        # cartelería de la tienda, y es el que la persona acaba de tocar.
-        corto = sin_prefijo_de_sede(completo, sede)
+    for lease, _space, corto in huerfanos_del_guardado(db, sede, previas, nuevas):
         quien = lease.supplier.name if lease.supplier else "sin proveedor"
         if getattr(lease, "es_reserva", False):
             frases.append(
