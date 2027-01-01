@@ -1510,7 +1510,11 @@ En las tres, «Retirar» se deshace 10 minutos. **Por qué A:** ya está program
 
 `tools/ronda19.js` saca los 20 PNG y revisa en cada uno: axe 4.11.4 sin fallas, las 7 medidas de letra y las 3 alturas de botón, contraste, nada en ámbar, nada se desborda (también a 390), que esté el cartel, que «Recomendada» salga solo en la A, que esté la línea «Si eliges…», que los diálogos abran y que no haya palabras ni nombres prohibidos. Además guarda los recortes (`tools/cmp19-*.png`) que `tools/comparar19.py` junta en `png/comparar/r19.png`. `tools/revisar.js` sigue sin fallas y `tools/igual.js` da las capturas iguales a la ronda 18 sin `?r19`.
 
-## 22. Ronda 20: once decisiones que dejó la revisión final del rediseño (1 ene 2027, **para aprobar**)
+## 22. Ronda 20: once decisiones que dejó la revisión final del rediseño (1 ene 2027, **aprobada**)
+
+**Lo que eligió el dueño (1 ene 2027):**
+1. Eliminar un mueble que tiene contrato: **B, «Eliminar y terminar el contrato» en un paso** («un mueble sí se puede eliminar»). El diálogo dice que termina hoy el contrato, que se quita del plano y a quién se avisa (el proveedor; quien monta, sin precios). **No se deshace.** Desmarcar «Se vende» en un mueble vendido hace lo mismo.
+2. a 11. **La opción recomendada (A)** en todas: solo el último aviso trae «Deshacer»; copiar EJEMPLO copia la ficha física entera; «Editar este mueble» abre el contrato entero con ese mueble abierto; dos reglas fijas al sugerir; mitad unidades y mitad pesos; «Del ERP» busca en el catálogo del ERP; un enlace a «Caras» para Estantes y A mano; quien monta solo con la barra de su app; «Tomar la foto» abre la cámara y confirma; la tarea dibuja la ruta desde la entrada.
 
 La rama que programó el rediseño (`claude/rediseno-etapas-1798754810`, PR 174, sin unir) terminó con una revisión final (issue #173: el comentario «Revisión final» y el de la fase F9, «Planogramas y la app de quien monta»). Dejó once cosas que cambian lo que se ve o que el código no puede hacer como está dibujado. Esta ronda dibuja cada una con 2 o 3 opciones, **en su pantalla real**, la recomendada primero. Antes de dibujar se leyó en esa rama cómo funciona hoy cada caso (abajo, «Lo que hay hoy», con sus archivos), para que todas las opciones se puedan programar.
 
