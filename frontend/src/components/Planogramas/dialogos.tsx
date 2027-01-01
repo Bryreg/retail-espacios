@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CaraDelPlanograma, ColorDeDestino, DestinoOut, TipoDeDestino } from "../../api/planogramas";
 import { buscarProductos, type ProductoDelErp } from "../../api/integracion";
+import { filasDelCatalogo } from "./catalogoDelErp";
 import { useDisponible } from "../../store/integracionStore";
 import { Dialogo } from "../PanelDeVentas/comunes";
 import { fecha } from "../PanelDeVentas/ventas";
@@ -25,26 +26,6 @@ const QUE_ES: { tipo: TipoDeDestino; texto: string }[] = [
 const COLORES: { c: ColorDeDestino; texto: string }[] = [
   { c: "d1", texto: "Violeta" }, { c: "d2", texto: "Cian" }, { c: "d3", texto: "Fucsia" }, { c: "d4", texto: "Pervinca" },
 ];
-
-/** Una fila de «Del ERP» con el catálogo de tu ERP (ronda 20, decisión 7 A):
- *  el producto del catálogo, y el de la sede que ya lo usa (si lo hay). */
-export interface FilaDelCatalogo {
-  producto: ProductoDelErp;
-  /** El producto de la sede con ese código del ERP. */
-  deLaSede: DestinoOut | null;
-  enLaCara: boolean;
-}
-
-/** Cruza lo que contestó el catálogo con los productos de la sede: cada uno
- *  sabe si ya está en la cara, si ya es de la sede o si es nuevo aquí. Puro:
- *  lo prueba `probar-ronda20`. */
-export function filasDelCatalogo(productos: readonly ProductoDelErp[], biblioteca: readonly DestinoOut[], yaEnLaCara: ReadonlySet<number>): FilaDelCatalogo[] {
-  const porCodigo = new Map(biblioteca.filter((d) => d.codigo_externo).map((d) => [String(d.codigo_externo).trim().toUpperCase(), d]));
-  return productos.map((producto) => {
-    const deLaSede = porCodigo.get(producto.id_externo.trim().toUpperCase()) ?? null;
-    return { producto, deLaSede, enLaCara: !!deLaSede && yaEnLaCara.has(deLaSede.id) };
-  });
-}
 
 export function AgregarProductos({ nombreDeLaCara, sede, biblioteca, yaEnLaCara, onCerrar, onAgregar }: {
   nombreDeLaCara: string;

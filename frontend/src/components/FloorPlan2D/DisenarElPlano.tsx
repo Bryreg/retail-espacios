@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import type { FixType2D, PlacedItem2D } from "../../utils/convertirPlano";
 import type { LoQueLlegoDeEjemplo } from "./copiarEjemplo";
+import { ultimoQueSeDeshace, type AvisoDelDiseno } from "./avisosDelDiseno";
 import type { AlQuitar, ContratoAlQuitar } from "../../api/layout";
 import { fechaCorta } from "../Contrato/Contrato";
 import { isRentable, llevaPlanograma } from "../../types/fixtures";
@@ -481,15 +482,7 @@ function FilaDeAtajo({ k, d }: { k: string; d: string }) {
 
 // ─── Los avisos de abajo ─────────────────────────────────────────────────────
 
-export interface AvisoDelDiseno { id: number; texto: string; deshacer?: boolean }
-
-/** El aviso que trae «Deshacer» (ronda 20, decisión 2 A): sólo el último que
- *  se puede deshacer. «Deshacer» vuelve UN paso atrás (como Ctrl Z y el de
- *  arriba), así que en un aviso de antes desharía otra cosa que la que dice. */
-export function ultimoQueSeDeshace(avisos: AvisoDelDiseno[]): number | null {
-  for (let i = avisos.length - 1; i >= 0; i--) if (avisos[i].deshacer) return avisos[i].id;
-  return null;
-}
+export type { AvisoDelDiseno } from "./avisosDelDiseno";
 
 export function AvisosDelDiseno({ avisos, onDeshacer, onQuitar }: { avisos: AvisoDelDiseno[]; onDeshacer: () => void; onQuitar: (id: number) => void }) {
   const conBoton = ultimoQueSeDeshace(avisos);

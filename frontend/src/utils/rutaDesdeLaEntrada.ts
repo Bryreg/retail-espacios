@@ -99,7 +99,7 @@ class Monticulo {
 const DIRS: Punto[] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const VUELTA = 3;
 
-const metros = (m: number) => `unos ${Math.max(1, Math.round(m))} m`;
+const metros = (m: number) => (m < 1.5 ? "1 m" : `unos ${Math.round(m)} m`);
 
 /** La ruta desde la entrada hasta el mueble `code` (y, en una doble, su lado
  *  `cara`). null si no hay plano, no está el mueble o no hay por dónde llegar. */
@@ -202,7 +202,13 @@ export function rutaDesdeLaEntrada(fixtures: readonly UnifiedFixture[], code: st
     const hacia = { dx: destino.cx - fin2[0], dz: destino.cz - fin2[1] };
     const adelante = (ult.dx * hacia.dx + ult.dz * hacia.dz) / (ult.largo * (Math.hypot(hacia.dx, hacia.dz) || 1));
     const donde = adelante > 0.7 ? "al frente" : `a tu ${lado(ult, hacia)}`;
-    frase = `${partes.join(", ")}: ${nombre} queda ${donde}.`;
+    frase = `${partes.join(", ")}: ${nombre}${cara ? "," : ""} queda ${donde}.`;
   }
   return { entrada, puntos, frase };
+}
+
+/** El lado de la cara que dice el código de la tarea («GON-09·A», «GON-09 · cara B», «GON-09-B»), o null. */
+export function caraDeLaTarea(codigo: string): "A" | "B" | null {
+  const m = /(?:·|-|\s)\s*(?:cara |lado )?([AB])$/i.exec(codigo.trim());
+  return m ? (m[1].toUpperCase() as "A" | "B") : null;
 }

@@ -12,7 +12,7 @@ import { CaraDeLaGuia, repisasDeLaGuia } from "../Guia/HojaDeGuia";
 import MiniMapa, { describirUbicacion } from "../MiniMapa/MiniMapa";
 import AvisarALaAdministracion, { TusAvisos, type EspacioParaAvisar } from "../Montaje/AvisarALaAdministracion";
 import { textoDeFrentes } from "../Planogramas/reparto";
-import { rutaDesdeLaEntrada } from "../../utils/rutaDesdeLaEntrada";
+import { caraDeLaTarea, rutaDesdeLaEntrada } from "../../utils/rutaDesdeLaEntrada";
 import "../PanelDeVentas/panel-de-ventas.css";
 import "../Montaje/avisar.css";
 import "../Planogramas/planogramas.css";
@@ -316,12 +316,6 @@ function AsiDebeQuedar({ t, chica = false }: { t: TareaDeQuienMonta; chica?: boo
   if (!guia) return <span className={cls} aria-hidden="true" />;
   const repisas = repisasDeLaGuia(guia);
   return <span className={cls}><CaraDeLaGuia guia={guia} destinos={destinosDeLaGuia(guia, repisas)} repisas={repisas} /></span>;
-}
-
-/** El lado de la cara que dice el código de la tarea («GON-09·A», «GON-09 · cara B», «GON-09-B»), o null. */
-export function caraDeLaTarea(codigo: string): "A" | "B" | null {
-  const m = /(?:·|-|\s)\s*(?:cara |lado )?([AB])$/i.exec(codigo.trim());
-  return m ? (m[1].toUpperCase() as "A" | "B") : null;
 }
 
 /** «Dónde queda» (ronda 20, decisión 11 A; §7.2): el camino desde la entrada
