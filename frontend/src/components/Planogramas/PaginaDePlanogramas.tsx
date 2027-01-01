@@ -23,6 +23,8 @@ import { NOMBRE_DE_LA_ETAPA, nombreDeLaCara } from "../PanelDePlanogramas/planog
 import { avisarQueCambioElPanel } from "../PanelDePlanogramas/cuenta";
 import { AgregarProductos, HistorialDeLaCara, RetirarElPublicado, type ProductoAMano } from "./dialogos";
 import NuevoPlanograma from "./NuevoPlanograma";
+import { usePlanograma } from "../../store/planogramaStore";
+import { RUTA_DE } from "../../modulos";
 import type { ProductoDelErp } from "../../api/integracion";
 import {
   PB_POR_FRENTE, acomodarEnFranjas, agregarAlReparto, cambiarUnFrente, conLoSugerido, enElOrdenDeLaGuia, frentesDe, pct, porqueDe, pp,
@@ -625,9 +627,14 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
             </div>
             {herramientas}
             <div className="pv-tarjeta-cuerpo pv-pila">
-              {ubicar && !vacia && (
+              {ubicar && !vacia && (<>
                 <p className="pv-linea-estado" data-ayuda-ubicar><Move {...IC} /><span className="crece">Cambia los frentes de cada producto con − y +. Cada frente es el {PB_POR_FRENTE / 100} % de la cara; el que sigue en la guía cede o recibe el espacio.</span></p>
-              )}
+                {/* Las otras formas («Estantes», «A mano») siguen en «Caras», el
+                    editor de siempre (ronda 20, decisión 8 A). */}
+                <p className="pv-linea-estado" data-otras-formas><Info {...IC} /><span>¿Un producto a lo ancho de un entrepaño, o con otra forma? Dibújalo en la vista «Caras».</span>
+                  <button type="button" className="pv-enlace" data-abrir-en-caras
+                    onClick={() => { navigate(RUTA_DE.caras); void usePlanograma.getState().abrir({ sede, fixtureId: c.fixture_id, cara: c.cara }); }}>Abrir esta cara en «Caras»</button></p>
+              </>)}
               {problemas.length > 0 && (
                 <div className="pv-alerta pv-alerta-error" role="alert" data-problemas>
                   <div className="crece"><b>No se publicó: corrige esto primero.</b><ul className="pg-puntos">{problemas.map((t) => <li key={t}>{t}</li>)}</ul></div>
