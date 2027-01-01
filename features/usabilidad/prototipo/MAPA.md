@@ -1659,3 +1659,145 @@ No se dibujó una C («las medidas sí, cómo se vende no»): dejaría cada mueb
 ### 22.12 Las verificaciones
 
 `tools/ronda20.js` saca los 32 PNG (deviceScaleFactor 2, Chromium en español de Colombia para que las fechas de los campos salgan 16/11/2026) y revisa en cada uno: axe 4.11.4 sin fallas, las 7 medidas de letra y las 3 alturas de botón, contraste, nada en ámbar, nada se desborda (y cada pantalla de 1440 otra vez a 390), que esté el cartel, que «Recomendada» salga solo en la A, que esté la línea «Si eliges…», que los diálogos abran, que quien monta no vea «$» y que no haya palabras prohibidas, nombres reales ni voseo. Guarda los recortes (`tools/cmp20-*.png`) que `tools/comparar20.py` junta en `png/comparar/r20.png` y `r20-1/2/3.png`. Resultado: 32 de 32 sin nada por corregir. `tools/revisar.js` sigue sin fallas y `tools/igual.js` da 4 de 4 capturas iguales a la ronda 19 sin `?r20` (y otras 8, de las pantallas que esta ronda toca, también iguales).
+
+## 23. Ronda 21: Diseñar el plano, muebles a medida y la primera vez (1 ene 2027, **para aprobar**)
+
+La fase 6 del rediseño (rama `claude/rediseno-etapas-1798754810`, PR 174, sin unir; issue #173, comentario «Fase: Diseñar el plano, muebles a medida y la primera vez»; `docs/ESTADO.md` › «El rediseño: Diseñar el plano, muebles a medida y la primera vez (2026-12-31)» › «Lo que no es como en el dibujo») dejó diez cosas para decidir. Esta ronda dibuja cada una con 2 o 3 opciones, **en su pantalla real**, la recomendada primero, y un tablero **«¿Así está bien?»** con lo que ya se programó distinto al dibujo, para aceptarlo en bloque o elegir cuál cambiar. Antes de dibujar se leyó en esa rama cómo funciona hoy cada caso («Lo que hay hoy», con sus archivos), para que todas las opciones se puedan programar. «Deshacer» de 10 minutos, que también estaba en la lista del issue, ya lo decidió la ronda 20 (decisión 2, A).
+
+El código está en `src/vistas14.js` (y unas reglas al final de `src/app.css`). Es solo del prototipo: `?r21=1a` (o varias, `?r21=1a,8a`) dibuja esa opción con un cartel arriba («Decisión N de 10», «Opción X de K», con «Recomendada» solo en la A), lo que cambia marcado con raya y debajo la línea **«Si eliges X: …»** (qué ves, qué se guarda y si se deshace). `?r21=tablero` dibuja el tablero. **Sin el parámetro, el prototipo es el aprobado** (`tools/igual.js` lo comprueba contra la ronda 20).
+
+PNG: `png/ronda21/` (33 pantallas con deviceScaleFactor 2: 30 a 1440 y 3 a 390). Hojas, cada una por debajo de 8000 px de alto: `png/comparar/r21.png` (las 10 decisiones y el tablero, de conjunto) y, nítidas, `r21-1.png` (decisiones 1 a 3), `r21-2.png` (4 y 5), `r21-3.png` (6 a 8) y `r21-4.png` (9, 10 y el tablero).
+
+Reglas de todas las opciones: nada comercial en el JSON del plano; ninguna tabla de hoy gana columnas (lo que necesita guardar algo nuevo lo dice: **tabla nueva**); quien monta nunca ve dinero; un nombre por mueble.
+
+**Lo que salió al leer el código:**
+- **Decisión 4:** la recomendada es **como quedó** (el asistente de «Mis muebles»), así que pasa a ser la A y «como el dibujo» la B (como la decisión 7 de la ronda 20). Es lo que se programa sin tocar la base: el dibujo deja seis familias fuera, «Isla» no tiene familia, y la ficha exige «de dónde salen las medidas», que el dibujo no pregunta.
+- **Decisión 10** es nueva y aparte de la 6: el spec (F3) esconde en una sede vacía la fecha, la planilla y **las tarifas**. La fecha y la planilla ya se esconden; las tarifas no. El prototipo aprobado ya las escondía (Configuración › Tarifas solo lista sedes con plano); la app las muestra.
+- **El tablero, punto 3, no es una decisión:** el panel dibujado (§6.1) tampoco traía medidas exactas, partes, archivos ni nota; lo que sí falta decidir es **dónde se cambian**, y eso es la decisión 2. En el tablero sale como «Va en la decisión 2», sin opciones.
+- **El tablero, punto 1** (el código como nombre) es la regla «el código es el nombre» (ESTADO › «Un solo nombre (fase 13)»): cambiarlo sería un segundo nombre. Se deja para aceptar, con la razón escrita.
+
+### 23.1 «Cómo le dicen aquí»: un segundo nombre para cada mueble
+
+**Lo que hay hoy:** no se programó. `frontend/src/components/FloorPlan2D/DisenarElPlano.tsx › PanelDelElegido` (~l. 182) trae código y tipo, Tipo, Medidas, Caras, Dónde, Posición, «Para qué sirve», Mover y Eliminar. ESTADO › «Un solo nombre por mueble (2026-11-24)»: un contrato cayó en el mueble equivocado por tener dos nombres. Lo que existe es el nombre propio de cada **tipo** (Configuración; MAPA §1.4 «Cómo se llaman tus muebles»). El panel de siempre tenía la «Nota del espacio» (`FloorPlan2D.tsx`, ~l. 4338: `spaces.notes`, por cara, que con contrato es la nota del contrato), por eso la B no la usa. Se dibuja con la Punta de góndola 6.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** no se agrega | «Se llama PUN-06 en todas las pantallas. ¿En la tienda le dicen distinto a este tipo de mueble?» y el enlace a «Cómo se llaman tus muebles» | No se guarda nada nuevo; el nombre por tipo ya existe | `1-A-…`, `00-un-solo-nombre-390-…` |
+| B · Una nota que solo se ve en el panel | «Nota de este mueble»: «Le dicen «la punta de los dulces».», con «Solo se ve aquí. No es un nombre…» | Un campo de texto en el mueble, en el JSON del plano (no comercial). El buscador no lo lee; no sale en Vender, contratos, correos ni en la app de quien monta. Se deshace hasta guardar el plano | `1-B-…` |
+| C · Como el dibujo | El campo «Cómo le dicen aquí» de la ronda 12 | Un segundo nombre guardado en el plano: justo lo que la regla quitó | `1-C-…` |
+
+**Por qué A:** la regla nació de un error con contratos, y el nombre por tipo ya cubre «en esta tienda le dicen cabecera». Si el dueño quiere anotar algo, B lo deja como nota y no como nombre.
+
+### 23.2 Dónde se cambian las medidas exactas, las partes y los archivos
+
+**Lo que hay hoy:** el panel nuevo (`PanelDelElegido`) no los trae. Siguen en el panel de siempre (`FloorPlan2D.tsx › AssignmentPanel`, ~l. 4140), en sus pestañas: **Venta** (`PartesDelMueble`, «Cómo se vende», ~l. 4670), **Medidas** (ancho y fondo del plano más `GeometriaDelMueble`, con su aviso «tiene algo vendido», ~l. 4805) y **Documentos** (`FilesSection` y la nota, ~l. 4863). Con el diseño nuevo se llega solo apagando «Probar el diseño nuevo». Se dibuja con la Góndola 2 (el lado A tiene contrato con Café (ejemplo)).
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** «Más del mueble» | Un plegado en el panel: Medidas exactas (ancho, fondo, alto, entrepaños), el aviso de lo vendido, «Cómo se vende el lado B» (Entera · Por entrepaños · Por participación) y «Archivos y nota del lado B» | Reusa `GeometriaDelMueble`, `PartesDelMueble` y `FilesSection`, con sus guardas. Medidas y partes en el plano, archivos y nota en el espacio: la base no cambia. Medidas y partes se deshacen | `2-A-…` |
+| B · «Abrir en el editor de siempre» | Una línea con el enlace | Abre el plano de antes con el mueble elegido en Medidas; «Volver al diseño nuevo». Nada nuevo que programar, dos pantallas para un mueble | `2-B-…` |
+| C · Como hoy | Nada en el panel | Hay que apagar el diseño nuevo | `2-C-…` |
+
+**Por qué A:** todo lo de un mueble en un solo lugar, con piezas que ya existen y ya cuidan lo vendido.
+
+### 23.3 «Para qué sirve» en la ficha de un mueble a medida
+
+**Lo que hay hoy:** `frontend/src/components/taller/AsistenteDeMueble.tsx` (~l. 52-73 y 243-258, `ParaQueSirve`): se marca en el mueble que se pone al crear la ficha (`pages/MisMuebles.tsx`, ~l. 85, `marcas: { rentable, llevaPlanograma }`). La ficha (`ModeloPropio`, su tabla) no lo guarda: poner después la misma ficha desde el catálogo nace «Se vende». Se dibuja en el paso 3 del asistente («Exhibidor de café») y en la ficha técnica de la Isla de temporada.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** como hoy, y lo dice | Debajo de las casillas: «Se marca en este mueble, el que se pone ahora. Si después pones otro igual desde el catálogo, nace «Se vende» y lo cambias en su panel.» | Nada nuevo que guardar. Se cambia en el panel de cada mueble | `3-A-…` |
+| B · Se guarda en la ficha | «Queda en la ficha: cada «Exhibidor de café» que pongas nace así.» y en la ficha técnica la fila «Para qué sirve» | **Tabla nueva** (para qué sirve cada ficha): la tabla de las fichas no gana columnas. Lo ya colocado no cambia | `3-B-…`, `3-B-la-ficha-tecnica-…` |
+
+**Por qué A:** sin tabla nueva, y la marca ya vive donde importa (en cada mueble del plano); la frase evita la sorpresa.
+
+### 23.4 El asistente «Crear un mueble a medida»
+
+**Lo que hay hoy:** el asistente de «Mis muebles» con la cabecera y los pasos del dibujo (`AsistenteDeMueble.tsx`, `disenoNuevo`). Paso 1 (`PasoQueEs`, ~l. 341): las familias de `utils/formularioDeFicha.ts › FAMILIAS_DEL_FORMULARIO` (~l. 100; 11 con la góndola central y la de pared) y «Empezar desde». Paso 2 (`PasoMedidas`): ancho, fondo, alto, entrepaños y módulo con − y +, sin deslizadores ni «Módulos». Paso 3 (`PasoNombre`): nombre, cómo se vende, **¿De dónde salieron las medidas?** (`ORIGENES`, ~l. 491; el servidor lo pide) y «Más opciones»; no pregunta «Una cara / Dos caras» (lo da la familia). **Las letras van al revés que en el encargo:** la recomendada es como quedó.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** como quedó | Paso 1: las 11 familias y «Empezar desde»; paso 2: medidas de la Punta de góndola con − y +; paso 3: cómo se vende (Entera · Por entrepaños), de dónde salen las medidas, «Más opciones» y «Para qué sirve» | Ya está. Las reglas son las del servidor; la base no cambia | `4-A-paso-1/2/3-…`, `00-asistente-paso-1-390-…` |
+| B · Como el dibujo (§6.2) | Paso 1: 5 bases; paso 2: deslizadores y «Módulos»; paso 3: «Una cara / Dos caras» | Hay que rehacer el asistente. Caja, columna, impulsador, puesto de impulso y neveras de bebidas y de vegetales ya no se crean a medida; «Isla» no tiene familia; nace entera y «Las medí en la tienda» porque el servidor pide un origen | `4-B-paso-1/2/3-…` |
+
+**Por qué A:** es lo que se programa sin tocar la base y sin inventar datos que el servidor exige; y no deja fuera seis tipos de mueble.
+
+### 23.5 ¿Hay que marcar al menos una casilla al crear?
+
+**Lo que hay hoy:** se permite ninguna, con la frase «Ni se vende ni lleva planograma…» (`AsistenteDeMueble.tsx`, ~l. 255), como decidió la ronda 19 para el mueble ya puesto. El §6.2 apagaba «Crear y ponerlo en el plano» sin ninguna.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** se permite ninguna | Las dos sin marcar, la frase y «Crear y ponerlo en el plano» encendido | Así está | `5-A-…` |
+| B · Al menos una | «Marca si se vende, si lleva planograma o las dos cosas.» y el botón apagado | Se crea con una y se desmarca en el panel (que sí deja ninguna) | `5-B-…` |
+
+**Por qué A:** la misma regla en el asistente y en el panel (ronda 19); una caja o una columna a medida no se venden ni llevan planograma.
+
+### 23.6 La fecha de la barra en una sede sin plano
+
+**Lo que hay hoy:** `frontend/src/components/Estructura/BarraDeLaSede.tsx` (~l. 42 y 75): sin muebles, no sale «Hoy, …» (spec F3, H12). Tampoco «Cargar de una planilla» (`PanelDeVentas.tsx`, ~l. 149 y 492). El dibujo de la sede sin plano la mostraba. Se dibuja en Sede Norte.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** se esconde (así está) | La barra sin la fecha | Sale sola con el primer mueble. Nada que guardar | `6-A-…` |
+| B · Se ve, como el dibujo | «Hoy, 16 dic 2026» | Un cambio de una línea | `6-B-…` |
+
+**Por qué A:** lo pide el spec y ya está; sin plano no hay nada que venza.
+
+### 23.7 «Revisar el plano» y «Ordenar los códigos»
+
+**Lo que hay hoy:** el «⋯» de la cabecera abre el panel de siempre (`FloorPlan2D.tsx › RevisionPanel`, ~l. 3633: hallazgos de `revisarPlano` como botones «Toca para ir» y «Contratos para revisar uno por uno», con `contratosConNombreAjeno`) en la columna de la derecha; «Ordenar los códigos» navega a `/renumerar` (~l. 2749; `pages/Renumerar.tsx`: «Renumerar el plano», fuera de la sede, «Alcance» con la sede activa o todas, «Volver a calcular», «Imprimir» y «Aplicar: renombrar N muebles», que pregunta con «Entiendo que no se puede deshacer»). No son las páginas §6.3 y §6.4.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** las páginas del dibujo | §6.3 con los hallazgos, «Marcar en el plano» y, sumado, «Contratos para revisar uno por uno»; §6.4 con Hoy → Pasa a ser, el plano, «Qué cambia», «Qué no cambia solo» y «Entiendo» | Solo cambia la pantalla: la cuenta (`revisarPlano`) y el previo y el cambio de la renumeración son los de hoy. Ordenar solo toca esta sede. No se deshace | `7-A-revisar-…`, `7-A-ordenar-…` |
+| B · Como hoy | El panel «Revisión del plano» en la columna derecha; «Renumerar el plano» fuera de la sede | Nada cambia | `7-B-como-hoy-panel-…`, `7-B-como-hoy-renumerar-…` |
+
+**Por qué A:** lo aprobado, dentro de la sede y con la barra nueva; la página de Revisar conserva lo único que el panel tenía de más (los contratos para revisar), y ordenar los códigos de una sede no ofrece «todas las sedes» al lado del botón que no se deshace.
+
+### 23.8 Los 5 más usados del catálogo (D8)
+
+**Lo que hay hoy:** `DisenarElPlano.tsx › COMUNES_DEL_DISENO` (~l. 24): góndola doble, punta de góndola, nevera de puertas, góndola mural y exhibidor de piso, fijos (`FloorPlan2D.tsx`, ~l. 2733).
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** los 5 que más usas | «Los que más usas en EJEMPLO», cada uno con cuántos hay: punta de góndola 8, góndola doble 6, nevera de puertas 3, góndola mural 1, isla 1; el exhibidor de piso pasa a «Ver los demás» | Se cuentan al abrir (no se mueven mientras dibujas). Sede sin plano: los de tus otras sedes; sin ningún plano, los fijos. Nada que guardar | `8-A-…` |
+| B · Fijos (así está) | Los 5 de siempre | Nada cambia | `8-B-…` |
+
+**Por qué A:** cada supermercado ve arriba lo que de verdad pone, y la primera vez (sin plano) ve los mismos de hoy.
+
+### 23.9 «Viniste desde Nuevo planograma»
+
+**Lo que hay hoy:** `components/Planogramas/NuevoPlanograma.tsx` (~l. 95 y 128): «¿No está tu mueble? Márcalo en Diseñar el plano» hace `navigate("/plano")`, sin `?para=plan`, sin aviso ni resaltado.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** como el dibujo | Arriba, «Viniste desde Nuevo planograma», las góndolas resaltadas y «Volver a Nuevo planograma» | Se lee de la dirección; nada que guardar | `9-A-…` |
+| B · Sin el aviso (así está) | Diseñar el plano como siempre | Para volver, otra vez Planogramas › Nuevo planograma y el tipo | `9-B-…` |
+
+**Por qué A:** es un ida y vuelta corto; sin el aviso, quien marca el mueble pierde el camino de vuelta.
+
+### 23.10 Las tarifas de una sede sin plano
+
+**Lo que hay hoy:** `components/RatesModal/RatesModal.tsx` (~l. 43, `useState(sede)`, y ~l. 156-169, «Ajustar sede:» con todas las `sedes`): la sede vacía sale como las demás, y abrir Tarifas estando en ella abre con su columna. El spec (F3) pide esconderlas; el prototipo aprobado ya lo hacía. El paso «Definir las tarifas» de la Configuración inicial (`utils/configuracionInicial.ts`, ~l. 67) es aparte y no cambia.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** se esconden | En Configuración › Tarifas, sin Sede Norte, y «Sede Norte no sale aquí: todavía no tiene plano…» | Filtrar las sedes sin muebles. La general ya vale para ella. Nada que guardar | `10-A-…` |
+| B · Como hoy | Sede Norte entre las sedes, con su columna | Se le pueden poner precios antes de su primer mueble | `10-B-…` |
+
+**Por qué A:** lo pide el spec; una tarifa de sede para una sede sin muebles no se usa y confunde.
+
+### 23.11 «¿Así está bien?»: lo que ya se programó distinto al dibujo
+
+El tablero (`?r21=tablero`, `11-asi-esta-bien-tablero`, `00-asi-esta-bien-390`) pone lado a lado «En el dibujo» y «Así quedó programado», con «Así está bien» (marcado) o «Prefiero el dibujo» en cada uno, y «Aceptar las 3 así»:
+1. **Los muebles se llaman por su código** («PUN-06», debajo «Punta de góndola»): la regla «el código es el nombre» (fase 13).
+2. **La guía de la primera vez tiene los 6 pasos de la app** («2 de 6 pasos», `configuracionInicial.ts › pasosIniciales`), no «4 de 5».
+3. **El panel sin medidas exactas, partes, archivos ni nota:** no es distinto al dibujo (el §6.1 tampoco los traía). Va en la decisión 2.
+4. **La barra de la sede conserva 2D · 3D · Mis muebles** (`estructura.ts`, ~l. 222 y 249-251): el 3D es donde se recorre la tienda y se distribuyen las caras; quitarlas lo dejaría sin entrada.
+
+«Prefiero el dibujo» en uno de ellos lo convierte en una decisión aparte, con sus opciones.
+
+### 23.12 Las verificaciones
+
+`tools/ronda21.js` saca los 33 PNG (deviceScaleFactor 2, Chromium en español de Colombia) y revisa en cada uno: axe 4.11.4 sin fallas, las 7 medidas de letra y las 3 alturas de botón, contraste, nada en ámbar, nada se desborda (y cada pantalla de 1440 otra vez a 390), que esté el cartel, que «Recomendada» salga solo en la A (y en ninguna en el tablero), que esté la línea «Si eliges…» y que no haya palabras prohibidas, nombres reales ni voseo. Guarda los recortes (`tools/cmp21-*.png`) que `tools/comparar21.py` junta en `png/comparar/r21.png` y `r21-1.png` a `r21-4.png`. Resultado: 33 de 33 sin nada por corregir. `tools/revisar.js` sigue sin fallas. `tools/igual.js` (que ahora acepta `RUTAS='…'`) da 4 de 4 iguales a la ronda 20 sin `?r21`, otras 10 iguales en las pantallas que esta ronda toca, y 7 iguales con opciones de la ronda 20 (`?r20=…`).

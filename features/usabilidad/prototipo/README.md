@@ -80,7 +80,11 @@ Decisiones del dueño:
   **«$ 0 · todavía sin corte»**. «Vigentes hoy» suma lo mismo. Pantallas 12 a 15.
 - **Un apartado de varios muebles se firma junto**, con «¿Uno ya no va? Suéltalo antes desde la ficha». Pantalla 11.
 
-## Ronda 20 (para decidir, 1 ene 2027)
+## Ronda 21 (para decidir, 1 ene 2027)
+
+Diez decisiones que dejó la fase de Diseñar el plano, muebles a medida y la primera vez (issue #173), cada una con 2 o 3 opciones dibujadas en su pantalla real, la recomendada primero y con lo que pasa si se elige: «Cómo le dicen aquí», dónde se cambian las medidas exactas, las partes y los archivos, «Para qué sirve» en la ficha a medida, el asistente a medida y sus casillas, la fecha y las tarifas de una sede sin plano, «Revisar el plano» y «Ordenar los códigos», los 5 más usados y «Viniste desde Nuevo planograma». Además, el tablero «¿Así está bien?» con lo que ya se programó distinto al dibujo, para aceptarlo en bloque. Pantallas en `png/ronda21/`, la hoja en `png/comparar/r21.png` (y por grupos, `r21-1.png` a `r21-4.png`, cada una de menos de 8000 px de alto) y el detalle en MAPA.md §23. Se ven en el prototipo con `?r21=1a` (o `?r21=1a,8a`, o `?r21=tablero`); sin eso, el prototipo es el aprobado.
+
+## Ronda 20 (aprobada por el dueño, 1 ene 2027)
 
 Once decisiones que dejó la revisión final del rediseño (issue #173), cada una con 2 o 3 opciones dibujadas en su pantalla real, la recomendada primero y con lo que pasa si se elige: eliminar un mueble con contrato, «Deshacer» en los avisos y copiar el plano de EJEMPLO (Diseñar el plano); «Editar este mueble»; topes y reserva, qué se mide, «Del ERP» y las formas de las piezas (Planogramas); y quien monta: solo su app, la foto de un toque y la ruta desde la entrada. Pantallas en `png/ronda20/`, la hoja en `png/comparar/r20.png` (y por grupos, `r20-1.png` a `r20-3.png`) y el detalle en MAPA.md §22. Se ven en el prototipo con `?r20=1a` (o `?r20=5a,6a`); sin eso, el prototipo es el aprobado.
 
