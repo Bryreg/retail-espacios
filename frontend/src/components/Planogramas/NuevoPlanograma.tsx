@@ -8,7 +8,7 @@ import type { UnifiedFixture } from "../../types/fixtures";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { conNombrePropio, familiaDe, rotuloDeRecabra } from "../../catalogo/nombresPropios";
 import { rutaDeLaHerramienta } from "../../estructura";
-import MiniMapa from "../MiniMapa/MiniMapa";
+import PlanoIsometricoDeCaras from "./PlanoIsometricoDeCaras";
 import { nombreDeLaCara } from "../PanelDePlanogramas/planogramas";
 
 /**
@@ -70,10 +70,6 @@ export default function NuevoPlanograma({ sede, caras, fixtures, tipo, cara, onC
   };
 
   const delTipo = elTipo ? caras.filter((c) => tipoDe(c) === elTipo).sort((a, b) => Number(a.etapa !== "sin") - Number(b.etapa !== "sin")) : [];
-  const idsDelTipo = new Set(delTipo.map((c) => c.fixture_id));
-  const conPlan = new Set(caras.filter((c) => c.etapa !== "sin").map((c) => c.fixture_id));
-  const lleva = new Set(caras.map((c) => c.fixture_id));
-  const fElegido = laCara ? fixtures.find((f) => f.id === laCara.fixture_id) : null;
 
   const col = !elTipo ? (
     <section className="pv-tarjeta pg-col-nuevo" aria-labelledby="pg-tipo-tit">
@@ -169,17 +165,16 @@ export default function NuevoPlanograma({ sede, caras, fixtures, tipo, cara, onC
             {laCara && <li><span className="pg-forma-elegida" aria-hidden="true" />Elegida</li>}
           </ul>
           <div className="pg-plano-nuevo">
-            <MiniMapa fixtures={fixtures} targetCode={fElegido?.code} altoMax={460}
-              colorDe={(f) => (!lleva.has(f.id) ? null : elTipo && !idsDelTipo.has(f.id) ? null : conPlan.has(f.id) ? "rgb(var(--ink-2-rgb))" : "rgb(var(--ink-3-rgb))")}
-              onElegir={(code) => {
-                const f = fixtures.find((x) => x.code === code);
-                const sin = caras.filter((c) => c.fixture_id === f?.id && c.etapa === "sin");
-                const cualquiera = caras.find((c) => c.fixture_id === f?.id);
-                if (!cualquiera) return;
-                ir(tipoDe(cualquiera), sin.length ? claveDe(sin[laCara && sin.length > 1 && claveDe(laCara) === claveDe(sin[0]) ? 1 : 0]) : null);
+            {/* El plano isométrico, el de Vender (ronda 20, decisión 11). */}
+            <PlanoIsometricoDeCaras fixtures={fixtures} caras={caras}
+              delTipo={elTipo ? new Set(delTipo.map((c) => `${c.fixture_id}-${c.cara}`)) : null}
+              elegida={laCara ? `${laCara.fixture_id}-${laCara.cara}` : null}
+              onTocar={(c) => {
+                const k = claveDe(c);
+                ir(tipoDe(c), c.etapa === "sin" && !(laCara && claveDe(laCara) === k) ? k : null);
               }} />
           </div>
-          <p className="pv-rotulo pv-c2 pg-plano-pie">{elTipo ? `Marcado: ${nombreDelTipo(elTipo).toLowerCase()}. Toca una cara sin planograma para elegirla.` : "Solo los muebles que llevan planograma. Toca uno para ver su tipo."}</p>
+          <p className="pv-rotulo pv-c2 pg-plano-pie">{elTipo ? `Iluminado: ${nombreDelTipo(elTipo).toLowerCase()}. Toca una cara sin planograma para elegirla.` : "Solo los muebles que llevan planograma. Toca uno para ver su tipo."}</p>
         </section>
         {col}
       </div>

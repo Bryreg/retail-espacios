@@ -101,3 +101,22 @@
 .pg-otro { padding: 0 var(--dn-e-4) var(--dn-e-2); }
 .pg-pie-nuevo { display: flex; flex-direction: column; gap: var(--dn-e-2); padding: var(--dn-e-4); border-top: 1px solid var(--dn-separador); margin-top: var(--dn-e-2); }
 .pg-ancho { inline-size: 100%; height: var(--dn-boton-grande); }
+
+/* El plano isométrico de «Nuevo planograma» (ronda 20, decisión 11): el de
+   Vender, con lo que lleva planograma. Sin planograma, punteado; con
+   planograma, lleno; la elegida, con su borde fuerte. */
+.pg-iso { display: block; inline-size: 100%; block-size: auto; max-block-size: 560px; }
+.pg-iso-piso { fill: var(--dn-superficie-2); stroke: var(--dn-separador); stroke-width: 1; }
+.pg-iso-ctx .tapa { fill: var(--dn-superficie); stroke: var(--dn-separador); stroke-width: 1; }
+.pg-iso-ctx .lado { fill: var(--dn-superficie-3); }
+.pg-iso-con .tapa { fill: var(--dn-superficie-3); stroke: var(--dn-texto-2); stroke-width: 1.5; }
+.pg-iso-con .lado { fill: var(--dn-texto-2); opacity: 0.55; }
+.pg-iso-sin .tapa { fill: var(--dn-superficie); stroke: var(--dn-texto); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.pg-iso-sin .lado { fill: var(--dn-superficie-2); stroke: var(--dn-texto-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.pg-iso-apagada { opacity: 0.35; }
+.pg-iso-elegida .tapa { stroke: var(--dn-texto); stroke-width: 3; stroke-dasharray: none; }
+.pg-iso-ref { font-size: 12px; fill: var(--dn-texto-2); }
+.pg-iso-rotulo line { stroke: var(--dn-texto-2); stroke-width: 1; }
+.pg-iso-rotulo rect { fill: var(--dn-superficie); stroke: var(--dn-separador); }
+.pg-iso-rotulo .cod { font-size: 12px; font-weight: 600; fill: var(--dn-texto); }
+.pg-iso-rotulo .est { font-size: 12px; fill: var(--dn-texto-2); }
