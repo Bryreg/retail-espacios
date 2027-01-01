@@ -232,8 +232,11 @@ export default function MountView({
       if (mandando) return;
       mandando = true;
       try {
+        const guardadas = await clavesDeBorradores();
+        if (!guardadas.size || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
         for (const p of pendientesRef.current) {
           const clave = claveDeBorrador(p);
+          if (!guardadas.has(clave)) continue;
           const b = await leerBorrador(clave);
           if (!b) continue;
           const foto = b.foto ? new File([b.foto], b.fotoNombre || "foto.jpg", { type: b.foto.type || "image/jpeg" }) : null;
@@ -245,8 +248,11 @@ export default function MountView({
         }
       } finally { mandando = false; }
     };
+    // Al volver la señal y, por si la app se abrió ya con señal, cada minuto.
     window.addEventListener("online", mandarLoGuardado);
-    return () => window.removeEventListener("online", mandarLoGuardado);
+    const cada = window.setInterval(() => { void mandarLoGuardado(); }, 60_000);
+    const primera = window.setTimeout(() => { void mandarLoGuardado(); }, 5_000);
+    return () => { window.removeEventListener("online", mandarLoGuardado); window.clearInterval(cada); window.clearTimeout(primera); };
   }, [app]);
 
   const sedesALaVista = useMemo(
