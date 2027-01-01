@@ -57,7 +57,7 @@ export default function PlanoIsometricoDeCaras({ fixtures, caras, delTipo, elegi
     const todos = [...piso, ...piezas.flatMap(({ caja: c }) => [c.x0, c.x1].flatMap((x) => [c.z0, c.z1].flatMap((z) => [P(x, 0, z), P(x, c.h, z)])))];
     const minX = Math.min(...todos.map((q) => q[0])), maxX = Math.max(...todos.map((q) => q[0]));
     const minY = Math.min(...todos.map((q) => q[1])), maxY = Math.max(...todos.map((q) => q[1]));
-    const W = 640, aire = 48;
+    const W = 960, aire = 56;
     const k = (W - 2 * aire) / (maxX - minX || 1);
     const sx = (q: [number, number]) => (q[0] - minX) * k + aire, sy = (q: [number, number]) => (q[1] - minY) * k + aire;
     const pts = (qs: [number, number][]) => qs.map((q) => `${sx(q).toFixed(1)},${sy(q).toFixed(1)}`).join(" ");
@@ -73,11 +73,12 @@ export default function PlanoIsometricoDeCaras({ fixtures, caras, delTipo, elegi
     const cajas = fixtures.filter((f) => f.type === "checkout");
     const rotulos: { x: number; y: number; texto: string }[] = [];
     if (cajas.length) {
-      const q = P(cajas.reduce((a, f) => a + f.cx, 0) / cajas.length, 0, Math.max(...cajas.map((f) => f.cz + footprint2D(f).d / 2)) + 0.6);
-      rotulos.push({ x: sx(q), y: sy(q) + 12, texto: "Cajas" });
+      // Encima de las cajas: la entrada queda abajo, en el borde del piso.
+      const q = P(cajas.reduce((a, f) => a + f.cx, 0) / cajas.length, Math.max(...cajas.map((f) => (f.h || 1) * ALTURA)), cajas.reduce((a, f) => a + f.cz, 0) / cajas.length);
+      rotulos.push({ x: sx(q), y: sy(q) - 10, texto: "Cajas" });
     }
     const ent = entradaDelPlano(fixtures);
-    if (ent) { const q = P(ent[0], 0, ent[1]); rotulos.push({ x: sx(q), y: sy(q) + 14, texto: "Entrada" }); }
+    if (ent) { const q = P(ent[0], 0, ent[1]); rotulos.push({ x: sx(q), y: sy(q) + 18, texto: "Entrada" }); }
     return { W, H, piso: pts(piso), prismas, rotulos };
   }, [fixtures, caras]);
 
@@ -98,7 +99,9 @@ export default function PlanoIsometricoDeCaras({ fixtures, caras, delTipo, elegi
     const codigo = c.caras === 2 ? `${c.codigo}·${c.cara}` : c.codigo;
     const estado = c.etapa === "sin" ? "Sin planograma" : `Ya tiene, versión ${c.version?.numero ?? 1}`;
     const ancho = Math.max(codigo.length * 7.4, estado.length * 6.1) + 16;
-    let x = Math.min(Math.max(p.ax, ancho / 2 + 4), dibujo.W - ancho / 2 - 4), y = p.ay - 34;
+    // Al costado de su cara (la A a la izquierda, la B a la derecha), con su línea.
+    const lado = c.cara === "B" ? 1 : -1;
+    let x = Math.min(Math.max(p.ax + lado * (ancho / 2 + 28), ancho / 2 + 4), dibujo.W - ancho / 2 - 4), y = p.ay - 40;
     for (let n = 0; n < 6 && puestos.some((q) => Math.abs(q.x - x) < ancho && Math.abs(q.y - y) < 34); n++) y += n % 2 ? -40 * n : 40 * n;
     y = Math.min(Math.max(y, 4), dibujo.H - 36);
     puestos.push({ x, y });
@@ -121,7 +124,7 @@ export default function PlanoIsometricoDeCaras({ fixtures, caras, delTipo, elegi
       ))}
       {rotulosDeCaras.map((r) => (
         <g key={r.clave} className="pg-iso-rotulo" data-rotulo-de-cara={r.codigo}>
-          <line x1={r.ax} y1={r.ay} x2={r.x} y2={r.y + 30} />
+          <line x1={r.ax} y1={r.ay} x2={r.x} y2={r.y + 32} />
           <rect x={r.x - r.ancho / 2} y={r.y} width={r.ancho} height={32} rx={4} />
           <text x={r.x - r.ancho / 2 + 8} y={r.y + 13} className="cod">{r.codigo}</text>
           <text x={r.x - r.ancho / 2 + 8} y={r.y + 26} className="est">{r.estado}</text>

@@ -103,7 +103,7 @@ test("B: la sede vacía, la guía y la primera vez", async ({ page, request }) =
   if (ejemplo) {
     await expect(page.locator("[data-copiar-ejemplo]")).toHaveText(`Empezar copiando el plano de ${ejemplo}`);
     await page.locator("[data-copiar-ejemplo]").click();
-    await expect(ultimoAviso(page)).toContainText(new RegExp(`Copiaste el plano de ${ejemplo}: \\d+ muebles, sin sus contratos\\.`));
+    await expect(ultimoAviso(page)).toContainText(new RegExp(`Copiaste el plano de ${ejemplo}: \\d+ muebles, con sus medidas y cómo se vende cada uno, sin sus contratos\\.`));
     await expect(page.locator("svg rect[data-codigo]").first()).toBeVisible();
     await ultimoAviso(page).getByRole("button", { name: "Deshacer" }).click();
     await expect(page.locator("svg rect[data-codigo]")).toHaveCount(0);

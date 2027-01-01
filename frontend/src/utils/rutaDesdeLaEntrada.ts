@@ -177,8 +177,13 @@ export function rutaDesdeLaEntrada(fixtures: readonly UnifiedFixture[], code: st
   for (let s = fin; s >= 0; s = antes[s]) celdas.push(Math.floor(s / 5));
   celdas.reverse();
 
+  // La puerta, frente a la primera celda libre: así el primer tramo entra
+  // derecho a la tienda y no arranca con un paso de lado.
+  const c0 = centro(celdas[0]);
+  const puerta: Punto = Math.abs(entrada[1] - piso.z1) < 1e-6 || Math.abs(entrada[1] - piso.z0) < 1e-6
+    ? [c0[0], entrada[1]] : [entrada[0], c0[1]];
   // Los puntos: la entrada, las esquinas y la llegada (sin los del medio de un tramo recto).
-  const crudos: Punto[] = [entrada, ...celdas.map(centro)];
+  const crudos: Punto[] = [puerta, ...celdas.map(centro)];
   const puntos: Punto[] = [crudos[0]];
   for (let i = 1; i < crudos.length - 1; i++) {
     const [a, b, c2] = [puntos[puntos.length - 1], crudos[i], crudos[i + 1]];
@@ -204,7 +209,7 @@ export function rutaDesdeLaEntrada(fixtures: readonly UnifiedFixture[], code: st
     const donde = adelante > 0.7 ? "al frente" : `a tu ${lado(ult, hacia)}`;
     frase = `${partes.join(", ")}: ${nombre}${cara ? "," : ""} queda ${donde}.`;
   }
-  return { entrada, puntos, frase };
+  return { entrada: puerta, puntos, frase };
 }
 
 /** El lado de la cara que dice el código de la tarea («GON-09·A», «GON-09 · cara B», «GON-09-B»), o null. */
