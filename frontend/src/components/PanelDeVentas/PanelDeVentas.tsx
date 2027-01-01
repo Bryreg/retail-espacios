@@ -78,7 +78,8 @@ export interface DatosDelPanel {
     ofrecer: (l: LineaDelPanel) => void;
     /** «Editar el contrato» (etapa 5 C): el contrato con ese proveedor, entero. */
     /** Con varios muebles, el contrato entero; si no se pudo abrir, por qué. */
-    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[]) => void | null | Promise<string | null>;
+    /** `abrir`: el contrato entero con el lápiz de `l` ya abierto (ronda 20, 4 A). */
+    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[], abrir?: boolean) => void | null | Promise<string | null>;
     /** Algo cambió un contrato o un apartado: se releen los de la sede. */
     recargar: () => void;
     /** Se anotó un corte (o se deshizo): se releen los cortes y los cobros. */
@@ -305,7 +306,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     if (id === "recordar") return void recordar(l);
     if (id === "cortes") return acciones.abrirFicha(l, "cobro");
     if (id === "cara") return acciones.ubicar(l);
-    if (id === "editar") return void Promise.resolve(acciones.editar(l, delMismoContrato(l))).then((r) => { if (r) avisar(r); });
+    if (id === "editar") return void Promise.resolve(acciones.editar(l, delMismoContrato(l), true)).then((r) => { if (r) avisar(r); });
     if (id === "reenviar") return void conLaVenta(l, (clave, cs, m, ejemplo) => {
       const c = cs.find((x) => x.muebles.includes(m));
       if (c) setDlg({ tipo: "reenviar", clave, c, ejemplo });

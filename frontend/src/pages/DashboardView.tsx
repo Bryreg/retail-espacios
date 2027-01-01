@@ -6327,7 +6327,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
    *  arriba. Se abre desde la ficha del contrato o el «⋯» del panel; vuelve a
    *  la ficha. Lo que el dibujo no sabe editar junto se queda apagado y lo dice
    *  (`motivoSinEditarEntero`). */
-  const editarContratoEntero = useCallback(async (lineas: LineaDelPanel[], clave: string): Promise<string | null> => {
+  const editarContratoEntero = useCallback(async (lineas: LineaDelPanel[], clave: string, abrir?: string): Promise<string | null> => {
     try {
       const conContrato = lineas.filter((l) => l.leaseId !== null && l.fixtureId);
       const todosLeidos = await Promise.all(conContrato.map((l) => contratoParaEditar(l.leaseId!)));
@@ -6376,7 +6376,7 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         edita: undefined,
         valores: Object.assign({}, ...Object.values(muebles).map((m) => m.valores)),
         modos: Object.assign({}, ...Object.values(muebles).map((m) => m.modos ?? {})),
-        entero: { clave, proveedorId, proveedor: primero.proveedor, muebles, propios },
+        entero: { clave, proveedorId, proveedor: primero.proveedor, muebles, propios, ...(abrir && muebles[abrir] ? { abrir } : {}) },
       });
       setSelected(fixtures.find((x) => x.id === filas[0].fixtureId) ?? null);
       setDetailFace(filas[0].cara);
@@ -9911,11 +9911,12 @@ export default function DashboardView({ onDisenarPlano, modo: modoPedido, onModo
         },
         renovar: (l) => { const e = entradaDelPanel.get(l.clave); if (e) renovar(e); },
         ofrecer: (l) => { const e = entradaDelPanel.get(l.clave); if (e) ofrecer(e); },
-        editar: (l, delContrato) => {
+        editar: (l, delContrato, abrir) => {
           const f = fixtureDe(l);
           if (!f || l.leaseId === null) return null;
-          // Con varios muebles del mismo proveedor, el contrato entero (2026-12-31).
-          if (delContrato.length > 1) return editarContratoEntero(delContrato, `c${l.leaseId}`);
+          // Con varios muebles del mismo proveedor, el contrato entero (2026-12-31);
+          // desde un mueble, con su lápiz abierto (ronda 20, decisión 4 A).
+          if (delContrato.length > 1) return editarContratoEntero(delContrato, `c${l.leaseId}`, abrir ? `${f.id}-${l.cara}` : undefined);
           edicionDesdeLaFicha.current = `c${l.leaseId}`;
           void editarContrato(f, l.cara, l.leaseId, null, { enFicha: false });
           return null;

@@ -126,6 +126,17 @@ export function PasosDelContrato({
 
   // ── El lápiz de cada fila ────────────────────────────────────────────────
   const [abierta, setAbierta] = useState<string | null>(null);
+  // Editando el contrato entero desde un mueble («Editar este mueble» o el
+  // «⋯» de su tarjeta): ese mueble empieza con su lápiz abierto (ronda 20, 4 A).
+  const abrioElSuyo = useRef<string | null>(null);
+  useEffect(() => {
+    const quiere = entero?.abrir;
+    if (!quiere || abrioElSuyo.current === k.semilla?.id) return;
+    const f = filas.find(({ l }) => `${l.fixture.id}-${l.face}` === quiere);
+    if (!f) return;
+    abrioElSuyo.current = k.semilla?.id ?? null;
+    setAbierta(f.l.clave);
+  }, [entero?.abrir, k.semilla?.id, filas.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [confirmando, setConfirmando] = useState(false);
   const ocupado = cierre?.estado === "revisando" || cierre?.estado === "firmando" || motores.some((m) => m.c.estado === "guardando");
 

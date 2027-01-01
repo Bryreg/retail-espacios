@@ -56,7 +56,8 @@ export interface DatosDeLaFicha {
     /** Vuelve al panel con el aviso de lo hecho (y su «Deshacer», si no avisó a nadie). */
     volver: (aviso?: string, deshacer?: () => Promise<void>) => void;
     /** Con varios muebles, el contrato entero; si no se pudo abrir, por qué. */
-    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[]) => void | null | Promise<string | null>;
+    /** `abrir`: el contrato entero con el lápiz de `l` ya abierto (ronda 20, 4 A). */
+    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[], abrir?: boolean) => void | null | Promise<string | null>;
     renovar: (l: LineaDelPanel) => void;
     /** «Ofrecérsela a otro» (etapa 5 C). */
     ofrecer: (l: LineaDelPanel) => void;
@@ -188,8 +189,18 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
   const uno = contratos.length === 1;
   const apartado = todos.every((m) => m.linea.apartado);
   const porVencer = todos.find((m) => m.etapa === "porvencer" && !m.linea.siguienteFirmado) ?? todos.find((m) => porRenovar(m.linea, hoy));
-  const editar = (l: LineaDelPanel, del: LineaDelPanel[]) => {
-    void Promise.resolve(acciones.editar(l, del)).then((r) => { if (r) avisar(r); });
+  const editar = (l: LineaDelPanel, del: LineaDelPanel[], abrir?: boolean) => {
+    void Promise.resolve(acciones.editar(l, del, abrir)).then((r) => { if (r) avisar(r); });
+  };
+  /** «Editar este mueble» (ronda 20, decisión 4 A; MAPA §3.2): el contrato
+   *  ENTERO de su proveedor con el lápiz de ese mueble abierto. Lo que la app
+   *  no sabe editar junto (muebles que se cobran distinto, dos en la misma
+   *  cara) sigue abriendo sólo ese mueble, como antes. */
+  const editarEsteMueble = (l: LineaDelPanel) => {
+    const c = contratos.find((x) => x.muebles.some((m) => m.linea === l));
+    const vivos = (c?.muebles ?? []).filter((m) => !m.linea.apartado && m.linea.leaseId !== null).map((m) => m.linea);
+    if (vivos.length > 1 && !motivoSinEditarEntero(vivos)) editar(l, vivos, true);
+    else editar(l, [l]);
   };
   const editarItems = contratos.map((c) => {
     const vivos = c.muebles.filter((m) => !m.linea.apartado && m.linea.leaseId !== null).map((m) => m.linea);
@@ -317,7 +328,7 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
                     <span className="pv-chico pv-c2 fc-etapa">{estadoDelMueble(m)}</span>
                     {todos.length > 1 && (
                       <Menu texto="" icono={<MoreHorizontal {...IC} />} soloIcono etiqueta={`Más acciones: ${l.nombre}`} dataMenu="fila" items={[
-                        { texto: "Editar este mueble", onClick: () => editar(l, [l]), deshabilitado: l.apartado || l.leaseId === null ? "Un apartado se edita al firmarlo." : undefined },
+                        { texto: "Editar este mueble", onClick: () => editarEsteMueble(l), deshabilitado: l.apartado || l.leaseId === null ? "Un apartado se edita al firmarlo." : undefined },
                         ...(seTermina(m) ? [{ texto: "Terminar solo este mueble…", peligro: true, data: "terminar-solo", onClick: () => setTerminar({ desde: m, alcance: "linea" as const }) }] : []),
                       ]} />
                     )}

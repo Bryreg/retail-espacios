@@ -137,6 +137,10 @@ export interface EdicionEntera {
   muebles: Record<string, SemillaContrato>;
   /** Lo que cada mueble tiene distinto de lo común al abrir (va en negrita). */
   propios: Record<string, { desde?: string; hasta?: string; proveedor?: string; marca?: string }>;
+  /** El mueble que se abre con su lápiz ya abierto (`fixtureId-face`): el que
+   *  se tocó en «Editar este mueble» o en el «⋯» de su tarjeta (ronda 20,
+   *  decisión 4 A; MAPA §2.2 y §3.2, `&linea=K`). */
+  abrir?: string;
 }
 
 export interface ArgsContrato {
