@@ -27,7 +27,8 @@ import {
 } from "../../utils/nomenclatura";
 import type { RechazoDeNombre } from "../../utils/nomenclatura";
 import { revisarPlano, contratosConNombreAjeno, type ContratoDelPlano } from "../../utils/revision";
-import { storeToItems, itemsToStore, type FixType2D, type PlacedItem2D } from "../../utils/convertirPlano";
+import { fichaDe, storeToItems, itemsToStore, type FixType2D, type PlacedItem2D } from "../../utils/convertirPlano";
+import { loQueLlegoDeEjemplo, type LoQueLlegoDeEjemplo } from "./copiarEjemplo";
 import { CATALOG, CATALOGO_2D, H_DEFAULTS, misMueblesDelPlano, type ModeloDelPlano } from "../../catalogo/plano2D";
 import { modeloPorId, nombreDeModelo, textoDeFuente } from "../../catalogo/catalogo";
 import { useFichasPropias } from "../../store/fichasPropias";
@@ -2005,22 +2006,30 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
   }
   /** «Empezar copiando el plano de EJEMPLO»: sus muebles, sin nada comercial
    *  (ni proveedores, ni fechas, ni valores: el plano no guarda eso). */
+  /** Lo que llegó de EJEMPLO de cada mueble copiado (por id), para la ficha
+   *  del mueble elegido. Sólo en esta pantalla: no se guarda en el plano. */
+  const copiadosDn = useRef<Map<string, LoQueLlegoDeEjemplo>>(new Map());
   function copiarEjemploDn() {
     if (!ejemploDn) return;
     const de = useFixtureStore.getState().fixturesBySede[ejemploDn] ?? [];
     if (!de.length) { avisarDn(`No se pudo leer el plano de ${ejemploDn}: ábrelo una vez y vuelve.`); return; }
     const limpio = { status: "free" as const, supplierName: "", brandCategory: "", negotiatedValue: 0, startDate: "", endDate: "", observation: "" };
     const base = Date.now();
+    // La ficha física ENTERA de cada mueble (ronda 20, decisión 3 A): alto,
+    // color, entrepaños, módulo y cómo se vende (`partes`, también por
+    // participación), tenga o no modelo. Lo comercial no viaja.
     const copia = storeToItems(de, CATALOGO_2D).map((i, n) => ({
       ...i, ...limpio, id: `${i.type}-${base}-${n}`, sede,
       faceB: i.faceB ? { ...i.faceB, ...limpio } : undefined,
       nomenclatura: undefined, nombreAnterior: undefined,
+      nace: { h: de[n].h, color: de[n].color, ...fichaDe(de[n]) },
     }));
+    copiadosDn.current = new Map(copia.map((c, n) => [c.id, loQueLlegoDeEjemplo(de[n])]));
     setItems(copia);
     setEmpezarDn(true);
     SEDES_ENCUADRADAS.delete(sede);
     window.setTimeout(() => centrarEnTodo(), 150);
-    avisarDn(`Copiaste el plano de ${ejemploDn}: ${copia.length} muebles, sin sus contratos. Ajústalo a ${sede}.`, true);
+    avisarDn(`Copiaste el plano de ${ejemploDn}: ${copia.length} muebles, con sus medidas y cómo se vende cada uno, sin sus contratos. Ajústalo a ${sede}.`, true);
   }
   /** «Para qué sirve»: cambiar una casilla deja la otra como se ve. */
   function marcarDn(item: PlacedItem2D, que: "vende" | "lleva", v: boolean) {
@@ -2057,6 +2066,8 @@ export default function FloorPlan2D({ defaultEditMode = false }: FloorPlan2DProp
       aMedida: typeof modelo === "string" && modelo.startsWith("cli:"),
       nuncaSeVende: NUNCA_ALQUILABLE.has(selectedItem.type) ? textoDeLoQueNuncaSeAlquila(selectedItem.type) : null,
       sinCara: f ? !tieneSuperficie(f.type) : true,
+      deEjemplo: ejemploDn ? copiadosDn.current.get(selectedItem.id) ?? null : null,
+      ejemplo: ejemploDn ?? "",
     };
   })();
 

@@ -4,6 +4,7 @@ import {
   Maximize2, Minus, Pencil, Plus, RotateCcw, RotateCw, Ruler, Trash2, Undo2, X,
 } from "lucide-react";
 import type { FixType2D, PlacedItem2D } from "../../utils/convertirPlano";
+import type { LoQueLlegoDeEjemplo } from "./copiarEjemplo";
 import { isRentable, llevaPlanograma } from "../../types/fixtures";
 import { Def, Dialogo, Menu } from "../PanelDeVentas/comunes";
 import { ICONO, iconoDelTipo } from "./iconos";
@@ -177,6 +178,10 @@ export interface FichaDelElegido {
   nuncaSeVende: string | null;
   /** Sin superficie (una caja, una columna): no hay planograma que armar. */
   sinCara: boolean;
+  /** Lo que llegó de EJEMPLO, si se copió de ahí en esta pantalla (ronda 20, 3 A). */
+  deEjemplo?: LoQueLlegoDeEjemplo | null;
+  /** El nombre de la sede de ejemplo. */
+  ejemplo?: string;
 }
 
 export function PanelDelElegido({ f, onVende, onLleva, onMover, onEliminar }: {
@@ -194,12 +199,19 @@ export function PanelDelElegido({ f, onVende, onLleva, onMover, onEliminar }: {
         {f.aMedida && <span className="pv-rotulo dp-ins">A medida</span>}
       </div>
       <div className="pv-tarjeta-cuerpo dp-pila">
+        {f.deEjemplo && <p className="pv-chico pv-semi" data-lo-que-llego>Lo que llegó de {f.ejemplo}</p>}
         <dl className="dp-kv">
           <dt>Tipo</dt><dd>{f.tipo}</dd>
           <dt>Medidas</dt><dd>{f.medidas}</dd>
           <dt>Caras</dt><dd>{f.caras}</dd>
           <dt>Dónde</dt><dd>{f.donde}</dd>
           <dt>Posición</dt><dd>{pos}</dd>
+          {f.deEjemplo && (<>
+            <dt>Alto</dt><dd>{f.deEjemplo.alto}, como en {f.ejemplo}</dd>
+            {f.deEjemplo.entrepanos !== null && <><dt>Entrepaños</dt><dd>{f.deEjemplo.entrepanos}, como en {f.ejemplo}</dd></>}
+            <dt>Color</dt><dd>El de {f.ejemplo}</dd>
+            <dt>Cómo se vende</dt><dd data-como-se-vende>{f.deEjemplo.como}, como en {f.ejemplo}</dd>
+          </>)}
         </dl>
         <fieldset className="dp-uso" data-para-que-sirve>
           <legend className="pv-medio">Para qué sirve <Def titulo="Para qué sirve">Decide en cuál camino aparece: Vender espacios, Planogramas o los dos.</Def></legend>
@@ -347,7 +359,7 @@ export function EliminarElMueble({ nombres, donde, conContrato, onCancelar, onEl
         <button type="button" className="pv-btn pv-btn-fantasma" onClick={onCancelar}>Cancelar</button>
         <button type="button" className="pv-btn dp-peligro" onClick={onEliminar} data-eliminar-ok><Trash2 {...ICONO} /> {uno ? "Eliminar el mueble" : `Eliminar los ${nombres.length}`}</button>
       </>}>
-      <p>Se {uno ? "quita" : "quitan"} del plano{donde}. Se deshace con «Deshacer».</p>
+      <p>Se {uno ? "quita" : "quitan"} del plano{donde}. Se deshace con «Deshacer», arriba, o con Ctrl Z.</p>
       {conContrato && <p className="pv-chico">El contrato que tiene no se borra: queda en Pendientes como «Contrato sin mueble en el plano» hasta que lo ubiques.</p>}
     </Dialogo>
   );
@@ -377,14 +389,23 @@ function FilaDeAtajo({ k, d }: { k: string; d: string }) {
 
 export interface AvisoDelDiseno { id: number; texto: string; deshacer?: boolean }
 
+/** El aviso que trae «Deshacer» (ronda 20, decisión 2 A): sólo el último que
+ *  se puede deshacer. «Deshacer» vuelve UN paso atrás (como Ctrl Z y el de
+ *  arriba), así que en un aviso de antes desharía otra cosa que la que dice. */
+export function ultimoQueSeDeshace(avisos: AvisoDelDiseno[]): number | null {
+  for (let i = avisos.length - 1; i >= 0; i--) if (avisos[i].deshacer) return avisos[i].id;
+  return null;
+}
+
 export function AvisosDelDiseno({ avisos, onDeshacer, onQuitar }: { avisos: AvisoDelDiseno[]; onDeshacer: () => void; onQuitar: (id: number) => void }) {
+  const conBoton = ultimoQueSeDeshace(avisos);
   return (
     <div className="pv-avisos" aria-live="polite">
       {avisos.map((a) => (
         <div key={a.id} className="pv-aviso" role="status" data-aviso>
           <CircleCheck {...ICONO} />
           <span className="crece">{a.texto}</span>
-          {a.deshacer && (
+          {a.id === conBoton && (
             <button type="button" className="pv-btn" onClick={() => { onQuitar(a.id); onDeshacer(); }} data-deshacer-aviso>
               <RotateCcw {...ICONO} /> Deshacer
             </button>

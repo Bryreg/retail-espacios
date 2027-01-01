@@ -187,7 +187,7 @@ test("C: con muebles: catálogo, leyenda, para qué sirve, mover, poner, elimina
   await page.locator("[data-eliminar-mueble]").click();
   const dlg = page.locator('[data-dialogo="eliminar-mueble"]');
   await expect(dlg).toContainText(`¿Eliminar ${puesta}?`);
-  await expect(dlg).toContainText("Se quita del plano y de Vender espacios. Se deshace con «Deshacer».");
+  await expect(dlg).toContainText("Se quita del plano y de Vender espacios. Se deshace con «Deshacer», arriba, o con Ctrl Z.");
   await capturar(page, "app-1440-05-eliminar");
   await dlg.locator("[data-eliminar-ok]").click();
   await expect(ultimoAviso(page)).toContainText(`Eliminaste ${puesta}.`);
