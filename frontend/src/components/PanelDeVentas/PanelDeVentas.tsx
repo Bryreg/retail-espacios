@@ -1,3 +1,4 @@
+import { useFixtureStore } from "../../store/fixtureStore";
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, Camera, Check, CircleCheck, Clock, Download, History, Info, MapPin,
@@ -21,7 +22,7 @@ import { ReenviarDialogo, TerminarDialogo } from "./FichaDelContrato";
 import { armarLaFicha, type Alcance, type ContratoDeLaFicha, type MuebleDeLaFicha } from "./ficha";
 import {
   POR_PAGINA, VISTAS, agrupar, csvDeLasLineas, dias, fecha, filasDeLaTabla, fraseDelPanel, pesos, plural, tablero,
-  textoDeLoQueNoSeSuma, textoDelBoton, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO, SIN_EDITAR_ENTERO, masDias, menuDeLaTarjeta,
+  textoDeLoQueNoSeSuma, textoDelBoton, venceTexto, vigentesHoy, EN_LA_COLUMNA, DIAS_DE_ATRASO, motivoSinEditarEntero, masDias, menuDeLaTarjeta,
   type Accion, type Grupo, type LineaDelPanel, type OpcionDelMenu, type Orden, type Tarjeta, type Vista,
 } from "./ventas";
 import { cuandoYQuien, estadoDeLoHecho, fraseDeLoHecho, hechoALaVista, inicioDelDia, lineasDeHechoHoy, yaDeshechas } from "./hechoHoy";
@@ -76,7 +77,9 @@ export interface DatosDelPanel {
     /** «Ofrecérsela a otro» (etapa 5 C): Vender desde el día siguiente, sin proveedor. */
     ofrecer: (l: LineaDelPanel) => void;
     /** «Editar el contrato» (etapa 5 C): el contrato con ese proveedor, entero. */
-    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[]) => void;
+    /** Con varios muebles, el contrato entero; si no se pudo abrir, por qué. */
+    /** `abrir`: el contrato entero con el lápiz de `l` ya abierto (ronda 20, 4 A). */
+    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[], abrir?: boolean) => void | null | Promise<string | null>;
     /** Algo cambió un contrato o un apartado: se releen los de la sede. */
     recargar: () => void;
     /** Se anotó un corte (o se deshizo): se releen los cortes y los cobros. */
@@ -143,6 +146,8 @@ function aLaVista(el: HTMLElement | null, suave = false) {
 
 export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
   const { sede, hoy, lineas, acciones } = datos;
+  /** La sede todavía no tiene plano (spec F3, H12): se esconde lo que no sirve. */
+  const sedeVacia = useFixtureStore((s) => (s.fixturesBySede[sede]?.length ?? 0) === 0 && s.sede === sede && s.lastSyncedAt != null);
   /** Quien monta, por su correo (la libreta guarda correos): uno, o «quien monta». */
   const quienMonta = datos.quienMonta && datos.quienMonta.length === 1 ? datos.quienMonta[0] : "quien monta";
   const sinAQuien = datos.quienMonta !== null && datos.quienMonta.length === 0;
@@ -301,7 +306,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
     if (id === "recordar") return void recordar(l);
     if (id === "cortes") return acciones.abrirFicha(l, "cobro");
     if (id === "cara") return acciones.ubicar(l);
-    if (id === "editar") return acciones.editar(l, delMismoContrato(l));
+    if (id === "editar") return void Promise.resolve(acciones.editar(l, delMismoContrato(l), true)).then((r) => { if (r) avisar(r); });
     if (id === "reenviar") return void conLaVenta(l, (clave, cs, m, ejemplo) => {
       const c = cs.find((x) => x.muebles.includes(m));
       if (c) setDlg({ tipo: "reenviar", clave, c, ejemplo });
@@ -317,7 +322,7 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
       <Menu texto="" icono={<MoreHorizontal {...IC} />} soloIcono etiqueta={`Más acciones: ${nombreDe(x.linea)}`} dataMenu="tarjeta"
         items={items.map((it) => ({
           texto: it.texto, peligro: it.peligro, data: it.id, onClick: () => opcion(it.id, x.linea),
-          deshabilitado: it.id === "editar" && delMismoContrato(x.linea).length > 1 ? SIN_EDITAR_ENTERO : it.deshabilitado,
+          deshabilitado: (it.id === "editar" && delMismoContrato(x.linea).length > 1 ? motivoSinEditarEntero(delMismoContrato(x.linea)) : null) ?? it.deshabilitado,
         }))} />
     );
   };
@@ -484,7 +489,8 @@ export default function PanelDeVentas({ datos }: { datos: DatosDelPanel }) {
           <p data-frase-del-panel aria-busy={datos.cargando || undefined}>{datos.cargando ? "Contando lo vendido…" : fraseDelPanel(tt, contratos)}</p>
         </div>
         <div className="pv-cab-acc">
-          <button type="button" className="pv-btn" onClick={acciones.cargarPlanilla}><Upload {...IC} /> Cargar de una planilla</button>
+          {/* En una sede vacía, la planilla todavía no sirve (spec F3, H12). */}
+          {!sedeVacia && <button type="button" className="pv-btn" onClick={acciones.cargarPlanilla}><Upload {...IC} /> Cargar de una planilla</button>}
           <button type="button" className="pv-btn" onClick={exportar} data-exportar-csv><Download {...IC} /> Exportar CSV</button>
           <button type="button" className="pv-btn pv-btn-pri" onClick={acciones.venderUnEspacio}><Plus {...IC} /> Vender un espacio</button>
         </div>

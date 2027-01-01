@@ -31,7 +31,7 @@ from app.plan import exige_plan_pago, exige_plan_pago_salvo_previa, exige_plan_p
 from app.models.models import SpaceLease
 from app.routers.bulk_leases import _avisar
 from app.routers.participaciones import fila_de_participacion
-from app.routers.vender import CobroIn, LineaIn, _previa_rechazada
+from app.routers.vender import CobroIn, LineaIn, VenderIn, _previa_rechazada
 from app.services import ventas as servicio
 from app.services.bitacora import anotar
 from app.services.ciclo_participaciones import actor_de
@@ -343,3 +343,66 @@ def reenviar_el_contrato(
     db.commit()
     avisos = _avisar(db, background_tasks, sede, _filas_para_correo(db, suyos), cliente).model_dump()
     return {"avisos": avisos}
+
+
+# ─── Editar el contrato entero de un proveedor (2026-12-31) ──────────────────
+# ``services/editar_contrato_entero.py``. Sólo administración.
+
+
+class EditarEnteroIn(_Estricto):
+    """El contrato con UN proveedor de esta venta: una edición por mueble que
+    cambia, cada una el pedido de «Editar contrato» de siempre (con ``edita``)."""
+    proveedor_id: StrictInt
+    ediciones: list[VenderIn] = Field(min_length=1, max_length=MAX_LINEAS_A_TERMINAR)
+
+
+@router.post("/{clave}/editar", dependencies=[Depends(exige_plan_pago_salvo_previa)])
+def editar_el_contrato(
+    clave: str,
+    cuerpo: EditarEnteroIn,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    validar: bool = False,
+    rol: str = Depends(require_admin),
+    cliente: Cliente = Depends(cliente_del_pedido),
+    db: Session = Depends(get_db),
+):
+    """«Guardar y reenviar» (MAPA §2.2, modo editar): todos los muebles del
+    contrato con ese proveedor, todo o nada. ``?validar=1`` revisa todo junto
+    (cada edición ve a las otras) y no deja nada. Los correos —uno por rol para
+    todo el contrato— se arman antes y salen después del commit. Avisa: no se
+    deshace."""
+    from app.services import editar_contrato_entero as servicio_entero
+    from app.services.aviso_de_edicion import armar_ediciones, encolar_ediciones
+
+    ediciones = [e.model_dump() for e in cuerpo.ediciones]
+    actor = actor_de(request, rol)
+    if validar:
+        try:
+            servicio_entero.validar_entero(db, clave, cuerpo.proveedor_id, ediciones, actor)
+        except HTTPException as e:
+            return _previa_rechazada(e)
+        finally:
+            db.rollback()
+        return {"ok": True, "filas": []}
+    try:
+        hecho = servicio_entero.editar_entero(db, clave, cuerpo.proveedor_id, ediciones, actor)
+        avisos, correos, nombres = armar_ediciones(db, cliente, hecho.hechos, actor)
+        for h in hecho.hechos:
+            for accion, entidad, entidad_id, detalle in h.bitacora:
+                anotar(db, request, rol, accion, entidad=entidad, entidad_id=entidad_id, detalle=detalle)
+        n = len(hecho.hechos)
+        anotar(db, request, rol, "venta.editada", entidad="contrato", entidad_id=hecho.hechos[0].lease_id,
+               detalle=f"{', '.join(hecho.codigos)} · el contrato con {hecho.proveedor} · "
+                       f"{n} mueble{'' if n == 1 else 's'} · {servicio_entero.avisados(avisos, nombres)}")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    encolar_ediciones(db, background_tasks, correos)
+    return {
+        "contratos": [c for h in hecho.hechos for c in h.contratos],
+        "participaciones": [x for h in hecho.hechos for x in h.participaciones],
+        "avisos": avisos.model_dump(),
+        "ediciones": [{"lease_id": h.lease_id, "modo": h.modo, "sin_reenvio": h.sin_reenvio} for h in hecho.hechos],
+    }

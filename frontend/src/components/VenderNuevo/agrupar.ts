@@ -69,6 +69,23 @@ export function agrupar(espacios: readonly CaraElegida[], comun: Comun, propios:
   return [...grupos.values()].sort((a, b) => Number(b.comun) - Number(a.comun));
 }
 
+/** Editar el contrato ENTERO de un proveedor (2026-12-31): un pedido por
+ *  mueble, porque cada uno es SU contrato (su huella). Lo común y lo propio,
+ *  como `agrupar`; el orden, el de los muebles. */
+export function agruparPorMueble(espacios: readonly CaraElegida[], comun: Comun, propios: Readonly<Record<string, Propio>>,
+  correos: Readonly<Record<string, string>> = {}): Grupo[] {
+  const delComun = `${norm(comun.proveedor)}|${norm(comun.marca)}|${comun.desde}|${comun.hasta}`;
+  return espacios.map((e) => {
+    const p = propios[caraDe(e)] ?? {};
+    const proveedor = (p.proveedor ?? comun.proveedor).trim();
+    const marca = (p.marca ?? comun.marca).trim();
+    const desde = p.desde || comun.desde;
+    const hasta = p.hasta || comun.hasta;
+    const clave = `${norm(proveedor)}|${norm(marca)}|${desde}|${hasta}`;
+    return { clave, proveedor, marca, correo: correoDe(proveedor, comun, correos), desde, hasta, comun: clave === delComun, espacios: [e] };
+  });
+}
+
 /** Cuántos muebles (caras) y cuántos proveedores tiene la venta. */
 export function cuentaDeLaVenta(grupos: readonly Grupo[]): { muebles: number; proveedores: number } {
   const caras = new Set<string>();

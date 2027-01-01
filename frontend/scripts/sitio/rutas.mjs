@@ -29,6 +29,9 @@ export const RUTAS_DE_LA_APP = [
   // de Vender con el diseño nuevo y para quien administra. Apagado lleva al Inicio.
   "vender",
   "montajes",
+  // La app de quien monta (etapa F9, `/monta`): con el diseño nuevo. Apagado
+  // lleva al Inicio.
+  "monta",
   "plano",
   "planes",
   "pago-en-linea",
@@ -57,6 +60,7 @@ export const CERRADAS_EN_ROBOTS = [
   "/planogramas",
   "/vender",
   "/montajes",
+  "/monta",
   "/plano",
   "/planes",
   "/pago-en-linea",

@@ -271,7 +271,7 @@ def test_sugerencias_de_reparto_y_ahora_no(client, admin, monkeypatch):
 
     db = tp._bd()
     try:
-        for i in range(1, 30):
+        for i in range(1, 92):  # las 13 semanas: con menos, cada producto es «nuevo» (ronda 20, 5 A)
             dia = hoy() - timedelta(days=i)
             db.add(VentaDelErp(sede="NAVE", fecha=dia, nit_proveedor="1", nit_normalizado="1", id_producto="J-1", valor_cop=1000))
             db.add(VentaDelErp(sede="NAVE", fecha=dia, nit_proveedor="2", nit_normalizado="2", id_producto="A-600", valor_cop=3000))

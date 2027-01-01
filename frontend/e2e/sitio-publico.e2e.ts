@@ -18,7 +18,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { enlaceDeMontaje, entrar, gondola, plano, sedeUnica, sesionEnElNavegador, venderEntera } from "./sembrar";
+import { URL_CHAT, enlaceDeMontaje, entrar, fundar, gondola, plano, sedeUnica, sesionDeCuenta, slugUnico, venderEntera } from "./sembrar";
 
 const PAGINAS = [
   { ruta: "/que-es-recabra", h1: "Qué es RECABRA" },
@@ -163,11 +163,18 @@ test("la portada se hidrata sin errores y sigue viva: ingreso, tema y plano", as
   expect(errores, "errores de consola en la portada (¿la hidratación no coincide?)").toEqual([]);
 });
 
+// En un supermercado propio: el de los recorridos junta más de 100 sedes (una
+// por recorrido) y la lista de sedes que la app guarda tiene ese tope, así que
+// esta prueba dependía de cuántos recorridos corrieron antes que ella. En el
+// servidor con el chat encendido, porque la app lo consulta con sesión.
+test.describe("con sesión, en un supermercado propio", () => {
+test.use({ baseURL: URL_CHAT });
 test("con sesión, «/» muestra la aplicación sin un parpadeo de la portada", async ({ page, request }) => {
-  const admin = await entrar(request, "admin");
-  const sede = sedeUnica("SPU");
+  const slug = slugUnico("spu");
+  const admin = await fundar(request, slug, `Mercado ${slug}`, `ana@${slug}.example`);
+  const sede = "NORTE";
   await plano(request, admin, sede, [gondola(sede, "GON-01", 3)]);
-  await sesionEnElNavegador(page, admin, sede);
+  await sesionDeCuenta(page, admin, sede);
   await vigilarLaPortada(page);
   const errores = escucharErrores(page);
   // Qué pedidos contestaron con error, para que la falla diga de quién es.
@@ -211,6 +218,7 @@ test("con sesión, «/» muestra la aplicación sin un parpadeo de la portada", 
   const deLaConsola = errores.filter((e) => !/favicon/.test(e)
     && !(rechazos.includes(AJUSTES_A_LA_VEZ) && /status of 409 \(Conflict\)/.test(e)));
   expect(deLaConsola, "errores de consola con sesión").toEqual([]);
+});
 });
 
 test("el enlace de montaje abre su pantalla, no la portada, también en el celular", async ({ browser, request }) => {

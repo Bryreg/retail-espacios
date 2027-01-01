@@ -399,8 +399,18 @@ export function csvDeLasLineas(ls: readonly LineaDelPanel[], sede: string): stri
 
 // ─── El menú «⋯» de cada tarjeta (etapa 5 C; MAPA §3.1, ronda 15 dibujo 09) ──
 
-/** Editar el contrato entero de un proveedor con varios muebles no está todavía (ver ESTADO, 5 C). */
-export const SIN_EDITAR_ENTERO = "Editar el contrato entero todavía no está: edita cada mueble desde su «⋯» en la ficha.";
+/** Editar el contrato entero de un proveedor con varios muebles (2026-12-31):
+ *  lo que el dibujo no muestra editar junto queda apagado y dice por qué. Con
+ *  `null`, se puede. `lineas`: los muebles firmados de ese contrato. */
+export function motivoSinEditarEntero(lineas: readonly LineaDelPanel[]): string | null {
+  if (lineas.some((l) => !l.fixtureId)) return "Uno de sus muebles ya no está en el plano: edita cada mueble desde su «⋯» en la ficha.";
+  const caras = new Set(lineas.map((l) => `${l.fixtureId}-${l.cara}`));
+  if (caras.size < lineas.length) return "Dos de sus muebles están en la misma cara: edita cada mueble desde su «⋯» en la ficha.";
+  if (new Set(lineas.map((l) => l.porVentas)).size > 1) {
+    return "Sus muebles se cobran distinto (fijo y por % de las ventas): edita cada mueble desde su «⋯» en la ficha.";
+  }
+  return null;
+}
 
 export type OpcionDelMenu =
   | "ficha" | "dias" | "soltar" | "renovar" | "ofrecer" | "armado" | "recordar" | "anotar" | "cortes" | "cara"

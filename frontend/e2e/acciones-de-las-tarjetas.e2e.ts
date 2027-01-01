@@ -11,7 +11,7 @@
  *     armar» avisa y no se deshace; «Anotar las ventas» se deshace; «Terminar el
  *     contrato…» y «Reenviar el contrato» abren su diálogo sobre el panel;
  *     «Ofrecérsela a otro» abre Vender sin proveedor; «Editar el contrato» de
- *     uno trae «¿Otro mueble?»; el de varios dice por qué no está.
+ *     uno trae «¿Otro mueble?»; el de varios abre el contrato entero (2026-12-31).
  *  C. A 390: la tarjeta con su menú no se desborda, y los diálogos dejan a mano
  *     sus botones (1440×900, 1280×720 y 390).
  *
@@ -310,12 +310,17 @@ test("B: el «⋯» de las tarjetas y lo que hace cada opción", async ({ page, 
   await expect(tarjeta(page, "PUN-08").getByRole("button", { name: "Anotar las ventas" })).toBeVisible();
   await capturar(page, "app-1440-hecho-hoy-con-deshacer", true);
 
-  // «Editar el contrato» de un contrato de varios muebles: dice por qué no está.
+  // «Editar el contrato» de un contrato de varios muebles (2026-12-31): el
+  // contrato entero, en el Vender en modo editar (lo prueba `editar-contrato`).
   items = await abrirMenu(page, "GON-01");
   const editarVarios = items.filter({ hasText: "Editar el contrato" });
-  await expect(editarVarios).toHaveAttribute("aria-disabled", "true");
-  await expect(editarVarios).toContainText("edita cada mueble desde su «⋯» en la ficha");
-  await page.keyboard.press("Escape");
+  await expect(editarVarios).not.toHaveAttribute("aria-disabled", "true");
+  await editarVarios.click();
+  await expect(page.locator("[data-vender-nuevo] h1")).toHaveText(`Editar el contrato con ${P("Bebidas del Norte", sede)}`);
+  await page.locator("[data-salir-de-la-edicion]").click();
+  await expect(page.locator("[data-ficha-del-contrato]")).toBeVisible();
+  await page.goto("/ventas/panel");
+  await verTodos(page);
 
   // «Ofrecérsela a otro»: Vender con el mismo espacio, sin proveedor.
   items = await abrirMenu(page, "PUN-03");

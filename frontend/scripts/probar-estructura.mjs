@@ -69,9 +69,11 @@ prueba("apagado por defecto, guardado en este navegador y sólo si dice «1»", 
 prueba("apagado, el armazón de siempre: menú lateral, barra de arriba y barra de abajo; nada nuevo se dibuja", () => {
   const d = sinComentarios(leer("src", "pages", "Dashboard.tsx"));
   assert.match(d, /\{!nuevo && <MenuLateral /);
-  assert.match(d, /\{nuevo \? \(\s*<BarraNueva [\s\S]*?\) : <Topbar/);
+  // Con el diseño nuevo, quien monta tiene sólo la barra de su app (ronda 20, 9 A).
+  assert.match(d, /\{nuevo && !isAdmin \? \(\s*<BarraDeQuienMonta [\s\S]*?\) : nuevo \? \(\s*<BarraNueva [\s\S]*?\) : <Topbar/);
   assert.match(d, /\{!nuevo && <BarraDeAbajo actual=\{efectivo\} esAdmin=\{isAdmin\} \/>\}/);
-  assert.match(d, /\{nuevo && !enSedes && pestanaDe\(efectivo\) && \(\s*<BarraDeLaSede /);
+  // La app de quien monta (etapa F9) no lleva la barra de la sede: `!appMonta`.
+  assert.match(d, /\{nuevo && !enSedes && !appMonta && pestanaDe\(efectivo\) && \(\s*<BarraDeLaSede /);
   assert.match(d, /\{enSedes \? \(\s*<TusSedes /, "«Tus sedes» se dibuja sin mirar el interruptor");
   assert.match(d, /className=\{nuevo \? "armazon dn-armazon dn-raiz" : "armazon"\}/);
   // El interruptor está en el menú de la cuenta.

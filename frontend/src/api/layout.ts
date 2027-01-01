@@ -2,6 +2,7 @@ import client from "./client";
 import type { ReferenceRates, UnifiedFixture } from "../types/fixtures";
 import type { SeasonWindows } from "../types/seasons";
 import type { Renumeracion } from "../utils/renumeracion";
+import type { AvisosAlTerminar } from "./spaces";
 
 export interface LayoutEntry {
   sede: string;
@@ -316,3 +317,29 @@ export const revisarImportacion = (): Promise<Importacion> =>
  *  Idempotente: lo que ya tiene contrato vivo no se toca. */
 export const aplicarImportacion = (): Promise<Importacion> =>
   client.post<Importacion>("/layout/importacion/aplicar").then((r) => r.data);
+
+/** Un contrato vivo que quitar un mueble del plano dejaría sin mueble
+ *  (`GET /layout/{sede}/al-quitar`, ronda 20, decisión 1 B), con lo que se le
+ *  avisaría al terminarlo (lo de «Terminar contrato»). Sólo administración. */
+export interface ContratoAlQuitar {
+  space_id: number;
+  lease_id: number;
+  /** El código corto: `PUN-01`, `GON-01-B`, `GON-01-PC2`. */
+  espacio: string;
+  proveedor: string | null;
+  /** ISO. */
+  hasta: string;
+  avisos: AvisosAlTerminar;
+}
+
+export interface AlQuitar {
+  contratos: ContratoAlQuitar[];
+  /** Los apartados vivos: no son contratos y no se terminan desde el plano. */
+  reservas: { espacio: string; proveedor: string | null; hasta: string }[];
+}
+
+/** Qué contratos vivos tienen estos muebles del plano guardado: los mismos que
+ *  frenaría el guardado con `contratos_vivos`. `que`: quitarlos o dejar de
+ *  venderlos. Sólo lee. */
+export const contratosAlQuitar = (sede: string, ids: string[], que: "eliminar" | "no_vende"): Promise<AlQuitar> =>
+  client.get<AlQuitar>(`/layout/${encodeURIComponent(sede)}/al-quitar`, { params: { ids: ids.join(","), que } }).then((r) => r.data);

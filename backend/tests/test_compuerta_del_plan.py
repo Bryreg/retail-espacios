@@ -293,8 +293,11 @@ def test_las_rutas_del_encargo_llevan_compuerta(client):
     # la misma vista previa de Vender): las únicas con vista previa.
     assert con.get(("POST", "/api/contratos/vender")) == {exige_plan_pago_salvo_previa}
     assert con.get(("POST", "/api/ventas")) == {exige_plan_pago_salvo_previa}
+    # Editar el contrato entero de un proveedor (2026-12-31): es «Editar
+    # contrato» de varios muebles, con la misma vista previa.
+    assert con.get(("POST", "/api/ventas/{clave}/editar")) == {exige_plan_pago_salvo_previa}
     assert sorted(r for r, c in con.items() if exige_plan_pago_salvo_previa in c) == [
-        ("POST", "/api/contratos/vender"), ("POST", "/api/ventas")], \
+        ("POST", "/api/contratos/vender"), ("POST", "/api/ventas"), ("POST", "/api/ventas/{clave}/editar")], \
         "`exige_plan_pago_salvo_previa` deja pasar `?validar=1`: en otra ruta sería una llave maestra"
     bajas = {
         ("DELETE", "/api/spaces/{space_id}/leases/{lease_id}"),
@@ -337,7 +340,8 @@ def test_en_gratis_cada_ruta_con_compuerta_contesta_402_y_con_el_plan_activo_no(
     # corregir»: «Pasarlo a la base» y «Ponerle su %» con su «Deshacer» (la del
     # plan pago) y el «Deshacer» de pasarlo a la base (la de las bajas). Etapa 5 E:
     # «Retirar el planograma» de una cara que ya no está y su «Deshacer» (la de las bajas).
-    assert len(rutas) == 28, rutas
+    # 2026-12-31: editar el contrato entero de un proveedor (la de Contratos).
+    assert len(rutas) == 29, rutas
 
     for metodo, path in rutas:
         r = gratis.request(metodo, _url(path), headers=duena)
@@ -366,7 +370,7 @@ def test_la_vista_previa_no_es_una_llave_maestra(gratis):
 
     duena = fundar(gratis, "uid-a", "ana@mercado.example", "mercadonuevo", "Mercado Nuevo")
     for metodo, path in sorted(_con_compuerta(app)):
-        if path in ("/api/contratos/vender", "/api/ventas"):
+        if path in ("/api/contratos/vender", "/api/ventas", "/api/ventas/{clave}/editar"):
             continue
         for valor in ("1", "true", "on"):
             r = gratis.request(metodo, _url(path), headers=duena, params={"validar": valor})
@@ -380,9 +384,11 @@ def test_la_vista_previa_no_es_una_llave_maestra(gratis):
             assert valor == ""
     r = gratis.post("/api/contratos/vender", headers=duena, params={"validar": "0"}, json={})
     assert r.status_code == 402
-    # La venta de varios muebles, igual.
+    # La venta de varios muebles, igual, y editar el contrato entero.
     for valor in ("0", "false", "no"):
         r = gratis.post("/api/ventas", headers=duena, params={"validar": valor}, json={})
+        assert r.status_code == 402, (valor, r.status_code)
+        r = gratis.post("/api/ventas/c1/editar", headers=duena, params={"validar": valor}, json={})
         assert r.status_code == 402, (valor, r.status_code)
 
 

@@ -74,7 +74,9 @@ prueba("el Dashboard monta los módulos sin volver a montarse y manda lo descono
   assert.match(app, /<Route path="\/\*" element=\{plataforma \? <Navigate to="\/plataforma" replace \/> : <Dashboard \/>\} \/>/);
   for (const r of ["/plataforma", "/renumerar", "/taller", "/reporte-plataforma"]) assert.ok(app.includes(`path="${r}"`), `se perdió la ruta ${r}`);
   const dash = sinComentarios(leer("pages", "Dashboard.tsx"));
-  assert.match(dash, /const permitido = modulo !== null && puedeAbrir\(modulo, isAdmin\);\s*useEffect\(\(\) => \{\s*if \(!permitido\) navigate\(RUTA_DE\.inicio, \{ replace: true \}\);/);
+  // Con el diseño nuevo, quien monta que entra a algo de administración va a
+  // «/monta/no» (etapa F9, MAPA §7.7); apagado, al Inicio como siempre.
+  assert.match(dash, /const permitido = modulo !== null && puedeAbrir\(modulo, isAdmin\);\s*useEffect\(\(\) => \{\s*(?:\/\/[^\n]*\n\s*)*if \(!permitido\) navigate\(nuevo && !isAdmin && modulo !== null \? `\$\{RUTA_MONTA\}\/no` : RUTA_DE\.inicio, \{ replace: true \}\);/);
   assert.match(dash, /if \(mountCode\) navigate\(RUTA_DE\.montajes, \{ replace: true \}\);/, "el enlace del correo de montaje no abre Montajes");
   // Contratos, Indicadores e Inicio son la MISMA pantalla comercial (un solo
   // elemento). La otra es la que sólo cuenta los Pendientes, fuera de lo
@@ -89,7 +91,15 @@ prueba("el Dashboard monta los módulos sin volver a montarse y manda lo descono
 
 prueba("la sede se elige en un solo lugar de la aplicación", () => {
   const archivos = [["pages", "Dashboard.tsx"], ["pages", "DashboardView.tsx"], ["components", "FloorPlan2D", "FloorPlan2D.tsx"], ["components", "StoreEditor3D", "StoreEditor3D.tsx"]];
-  const selects = archivos.map((a) => (sinComentarios(leer(...a)).match(/aria-label="Sede"/g) ?? []).length);
+  // Ronda 20 (decisión 9 A): quien monta, con el diseño nuevo, tiene sólo la
+  // barra de su app, y ahí elige la sede si tiene varias. Esa barra reemplaza
+  // a la de administración: en pantalla sigue habiendo un solo selector.
+  const dash = sinComentarios(leer("pages", "Dashboard.tsx"));
+  const barraQm = dash.match(/<header className="dn-barra qm-barra" data-barra-de-quien-monta>[\s\S]*?<\/header>/);
+  assert.ok(barraQm, "no se encontró la barra de quien monta");
+  assert.equal((barraQm[0].match(/aria-label="Sede"/g) ?? []).length, 1, "la barra de quien monta tiene más de un selector de sede");
+  const sinBarraQm = dash.replace(barraQm[0], "");
+  const selects = archivos.map((a, i) => (i === 0 ? sinBarraQm : sinComentarios(leer(...a))).match(/aria-label="Sede"/g)?.length ?? 0);
   assert.deepEqual(selects, [1, 0, 0, 0], "hay más de un selector de sede");
 });
 

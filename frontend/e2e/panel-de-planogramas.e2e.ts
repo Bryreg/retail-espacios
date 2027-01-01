@@ -344,11 +344,11 @@ test("B: las columnas, la tabla, «Revisar el armado» y lo que hace cada botón
   await expect(tarjeta(page, "GON-09·A")).toHaveAttribute("data-grupo", "otros");
   await expect(hecho.locator('[data-hecho="planograma.rearmado"] [data-no-se-deshace]')).toHaveText("No se deshace");
 
-  // «Crear» abre el planograma de esa cara (la herramienta de hoy).
+  // «Crear» lleva a «Nuevo planograma» con esa cara elegida (etapa F9, MAPA §4.4).
   await tarjeta(page, "NEV-03").locator('[data-accion="crear"]').click();
-  const editor = page.getByText("NEV-03 · cara A").first();
-  await expect(editor).toBeVisible();
-  await page.getByRole("button", { name: "Salir" }).click();
+  await expect(page).toHaveURL(/\/planogramas\/nuevo\?/);
+  await expect(page.locator("[data-nuevo-planograma]")).toContainText("Elegida: NEV-03");
+  await page.locator('[data-pestana="panel-planogramas"]').click();
   await expect(page.locator("[data-panel-de-planogramas]")).toBeVisible();
 
   // «Panel | Montajes»: la lista de hoy sigue a mano.
@@ -411,7 +411,8 @@ test("D: quien monta va a Montajes; a 390 el panel no se desborda y el diálogo 
   await sinPendientesDelDia(page);
   await conDisenoNuevo(page);
   await page.goto("/planogramas/panel");
-  await expect(page).toHaveURL(/\/montajes$/);
+  // Con el diseño nuevo quien monta trabaja en su app (etapa F9, MAPA §7).
+  await expect(page).toHaveURL(/\/monta$/);
   await expect(page.locator("[data-panel-de-planogramas]")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("$");
   const r = await request.get("/api/planogramas/panel", { headers: conSesion(worker), params: { sede } });

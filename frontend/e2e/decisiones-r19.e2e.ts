@@ -273,18 +273,18 @@ test("C: «Lleva planograma»: lo desmarcado no sale y «Volver a marcarla» abr
   await ultimoAviso(page).getByRole("button", { name: "Deshacer" }).click();
   await expect(c).toBeVisible();
 
-  // «Volver a marcarla»: Diseñar el plano, con NEV-06 elegido y su marca a mano.
+  // «Volver a marcarla»: Diseñar el plano (el del diseño nuevo, etapa F3·F4),
+  // con NEV-06 elegido y su casilla «Lleva planograma» a mano.
   await c.locator("[data-volver-a-marcarla]").click();
   await expect(page).toHaveURL(/\/plano$/);
-  const marca = page.locator("[data-lleva-planograma]");
-  await expect(marca).toBeVisible();
-  await expect(page.locator("[data-codigo-del-mueble]")).toContainText("NEV-06");
-  await expect(marca).toHaveAttribute("aria-checked", "false");
+  await expect(page.locator('[data-panel-del-mueble="NEV-06"]')).toBeVisible();
+  const marca = page.locator('[data-casilla="planograma"] input');
+  await expect(marca).not.toBeChecked();
   await expect(page.locator("[data-ni-se-vende-ni-lleva]")).toHaveText("Ni se vende ni lleva planograma: queda en el plano para ubicarte, sin tarjeta en Vender ni en Planogramas.");
-  await page.locator('[data-campo="lleva-planograma"]').scrollIntoViewIfNeeded();
+  await page.locator("[data-para-que-sirve]").scrollIntoViewIfNeeded();
   await capturar(page, "app-1440-r19-4-disenar-el-plano-lleva-planograma", false);
-  await marca.click();
-  await expect(marca).toHaveAttribute("aria-checked", "true");
+  await marca.check();
+  await expect(marca).toBeChecked();
   await expect(page.locator("[data-ni-se-vende-ni-lleva]")).toHaveCount(0);
   // Se guarda en el plano (la base no cambia).
   await expect.poll(async () => {

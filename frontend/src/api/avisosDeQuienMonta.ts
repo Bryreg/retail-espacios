@@ -147,3 +147,48 @@ export const ahoraNo = (sede: string, planogramaId: number) =>
 
 export const deshacerAhoraNo = (sede: string, planogramaId: number) =>
   client.post("/planogramas/panel/sugerencias/ahora-no/deshacer", { sede, planograma_id: planogramaId }).then((r) => r.data);
+
+/** «Sugerir el reparto según ventas» de UNA cara (etapa F9, MAPA §4.2): sólo lee. */
+export type QueSeMide = "unidades" | "pesos" | "mezcla";
+export interface ProductoDelReparto {
+  destino_id: number;
+  nombre: string;
+  /** Tiene su ID del ERP: lo escrito a mano se queda con lo suyo. */
+  con_erp: boolean;
+  hoy_pb: number;
+  sugerido_pb: number;
+  /** Su parte de las ventas de la cara (null: escrito a mano). */
+  ventas_pb: number | null;
+  /** La regla fija que lo dejó así (ronda 20, decisión 5 A): «nuevo», menos de
+   *  13 semanas de ventas, se queda con lo suyo; «minimo», no baja de 1 frente. */
+  regla?: "nuevo" | "minimo" | null;
+}
+export interface SugerenciaDeLaCara {
+  sede: string;
+  fixture_id: string;
+  cara: "A" | "B";
+  desde: string;
+  hasta: string;
+  dias: number;
+  semanas: number;
+  erp_conectado: boolean;
+  /** Sobre qué se sugiere: el borrador si lo hay, si no lo que rige. */
+  de: "borrador" | "vigente" | null;
+  medir?: QueSeMide;
+  productos?: number;
+  puntos_para_sugerir?: number;
+  reparto: null | {
+    productos: ProductoDelReparto[];
+    a_mano: boolean;
+    /** Lo que se midió de verdad: sin las unidades de todos, en pesos. */
+    medido: QueSeMide;
+    con_unidades: boolean;
+    desde: string;
+    hasta: string;
+    dias_con_datos: number;
+    dias: number;
+  };
+}
+
+export const leerSugerenciaDeLaCara = (sede: string, fixtureId: string, cara: "A" | "B", medir: QueSeMide = "mezcla"): Promise<SugerenciaDeLaCara> =>
+  client.get<SugerenciaDeLaCara>("/planogramas/panel/sugerencias/cara", { params: { sede, fixture_id: fixtureId, cara, medir } }).then((r) => r.data);

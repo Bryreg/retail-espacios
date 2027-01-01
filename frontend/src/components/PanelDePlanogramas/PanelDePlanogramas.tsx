@@ -17,7 +17,7 @@ import { CaraDeLaGuia, repisasDeLaGuia } from "../Guia/HojaDeGuia";
 import { useArmazon } from "../../store/armazonStore";
 import { useFixtureStore } from "../../store/fixtureStore";
 import { usePlanograma } from "../../store/planogramaStore";
-import { RUTA_CORREGIR_PLANOGRAMAS, RUTA_PANEL_DE_PLANOGRAMAS } from "../../estructura";
+import { RUTA_CORREGIR_PLANOGRAMAS, RUTA_PANEL_DE_PLANOGRAMAS, RUTA_PLANOGRAMAS, rutaDeLaHerramienta } from "../../estructura";
 import { Def, Dialogo, Menu } from "../PanelDeVentas/comunes";
 import { fecha, plural } from "../PanelDeVentas/ventas";
 import {
@@ -173,8 +173,18 @@ function ElPanel({ sede, datos, error, onRecargar }: {
     window.setTimeout(() => { armadoRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }); armadoRef.current?.focus(); }, 0);
   };
 
-  // ── Abrir el planograma de una cara (las pantallas de hoy) ──
-  const abrirLaCara = (c: CaraDelPanel) => void usePlanograma.getState().abrir({ sede, fixtureId: c.fixture_id, cara: c.cara });
+  // ── Abrir el planograma de una cara: las páginas de Planogramas (etapa F9,
+  //    MAPA §4). «Crear» lleva a «Nuevo planograma» con esa cara elegida; lo
+  //    del borrador («Abrir el borrador», «Publicarlo», «Agregar productos»),
+  //    al borrador. ──
+  const claveDe = (c: Pick<CaraDelPanel, "codigo" | "cara" | "caras">) => (c.caras === 2 ? `${c.codigo}-${c.cara}` : c.codigo).toUpperCase();
+  const abrirLaCara = (c: CaraDelPanel, que: "cara" | "borrador" | "crear" | "sugerir" = "cara") => {
+    if (que === "crear" || c.etapa === "sin") {
+      navigate(`${RUTA_PLANOGRAMAS}/nuevo?tipo=${encodeURIComponent(`${c.tipo_de_mueble ?? ""}:${c.caras}`)}&cara=${encodeURIComponent(claveDe(c))}`);
+      return;
+    }
+    navigate(rutaDeLaHerramienta(claveDe(c), que));
+  };
   const verDondeQueda = (c: CaraDelPanel) => useFixtureStore.getState().pedirEnfoque3D(c.fixture_id, c.cara);
 
   // ── Recordarle ──
@@ -199,7 +209,8 @@ function ElPanel({ sede, datos, error, onRecargar }: {
   // ── El «⋯» y los botones de las tarjetas ──
   const [historial, setHistorial] = useState<CaraDelPanel | null>(null);
   const opcion = (id: OpcionDelMenuDeLaCara, c: CaraDelPanel) => {
-    if (id === "abrir" || id === "crear") return abrirLaCara(c);
+    if (id === "abrir") return abrirLaCara(c);
+    if (id === "crear") return abrirLaCara(c, "crear");
     if (id === "armado" || id === "resolver") return verArmado(c);
     if (id === "historial") return setHistorial(c);
     if (id === "donde") return verDondeQueda(c);
@@ -215,7 +226,8 @@ function ElPanel({ sede, datos, error, onRecargar }: {
   const hacer = (a: AccionDeLaCara, c: CaraDelPanel) => {
     if (a === "revisar-foto" || a === "resolver" || a === "ver-armado") return verArmado(c);
     if (a === "recordar") return void recordar(c);
-    return abrirLaCara(c);
+    if (a === "crear") return abrirLaCara(c, "crear");
+    return abrirLaCara(c, "borrador");
   };
   // El botón de una tarjeta pedido desde «Tus sedes» (etapa 5 F): lo mismo que
   // en el tablero, y sólo si esa cara sigue pidiendo eso.
@@ -493,7 +505,10 @@ function ElPanel({ sede, datos, error, onRecargar }: {
 
           {listo && sugerencias && (
             <SugerenciasDeReparto sede={sede} datos={sugerencias}
-              onRevisar={(x) => void usePlanograma.getState().abrir({ sede, fixtureId: x.fixture_id, cara: x.cara })}
+              onRevisar={(x) => {
+                const c = caras.find((y) => y.fixture_id === x.fixture_id && y.cara === x.cara);
+                if (c) abrirLaCara(c, "sugerir");
+              }}
               onAhoraNo={(x) => {
                 const nombre = x.nombre || nombreDeLaSugerencia(sede, x.codigo_cara);
                 ahoraNo(sede, x.planograma_id).then(() => {

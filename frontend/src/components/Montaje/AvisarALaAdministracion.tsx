@@ -32,11 +32,13 @@ export interface EspacioParaAvisar {
 
 type Vista = { v: "elegir" } | { v: TipoDeAviso } | { v: "enviado"; tipo: TipoDeAviso } | { v: "mios" };
 
-export default function AvisarALaAdministracion({ sede, espacios, inicial = "elegir", onVolverAHoy }: {
+export default function AvisarALaAdministracion({ sede, espacios, inicial = "elegir", onVolverAHoy, enLaApp = false }: {
   sede: string;
   espacios: EspacioParaAvisar[];
   inicial?: "elegir" | "mios";
   onVolverAHoy: () => void;
+  /** En la app de quien monta (etapa F9, MAPA §7.5): «Volver a Hoy» y «No se pudo». */
+  enLaApp?: boolean;
 }) {
   const [vista, setVista] = useState<Vista>({ v: inicial });
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -56,7 +58,9 @@ export default function AvisarALaAdministracion({ sede, espacios, inicial = "ele
             <Opcion icono={<TriangleAlert {...IC} />} titulo={TIPO_DEL_AVISO.puesto} texto="Tiene producto de alguien, está dañado o lo usa la tienda." onClick={() => setVista({ v: "puesto" })} />
             <Opcion icono={<MapPin {...IC} />} titulo={TIPO_DEL_AVISO.plano} texto="Falta un mueble, sobra uno o el código no es el del plano." onClick={() => setVista({ v: "plano" })} />
           </nav>
-          <p className="pv-chico pv-c2">¿Es de algo que te tocaba armar? Ábrelo en «Montajes» y toca «Registrar montaje» → «No pude».</p>
+          <p className="pv-chico pv-c2">{enLaApp
+            ? "¿Es de algo que te tocaba armar? Ábrelo en «Hoy» y toca «No se pudo»."
+            : "¿Es de algo que te tocaba armar? Ábrelo en «Montajes» y toca «Registrar montaje» → «No pude»."}</p>
           <button type="button" className="pv-enlace" onClick={() => setVista({ v: "mios" })} data-ver-mis-avisos>Ver mis avisos</button>
         </>
       )}
@@ -73,7 +77,7 @@ export default function AvisarALaAdministracion({ sede, espacios, inicial = "ele
               ? "Le llegó a quien administra, en «Datos por corregir» de su Panel de ventas. Si hay que cambiar el plano, lo cambia ahí."
               : "Le llegó a quien administra, en su Panel de ventas. En «Tus avisos» ves qué pasó con tu aviso."}
           </p>
-          <button type="button" className="pv-btn pv-btn-pri av-ancho" onClick={onVolverAHoy}>Volver a Montajes</button>
+          <button type="button" className="pv-btn pv-btn-pri av-ancho" onClick={onVolverAHoy}>{enLaApp ? "Volver a Hoy" : "Volver a Montajes"}</button>
           <button type="button" className="pv-btn av-ancho" onClick={() => setVista({ v: "mios" })}>Ver mis avisos</button>
         </div>
       )}
@@ -203,7 +207,7 @@ export function tituloDelAviso(a: { tipo: TipoDeAviso; que: string | null; prove
   return `La tienda está usando ${espacio}`;
 }
 
-function TusAvisos({ sede, titulo, onOtro }: { sede: string; titulo: React.RefObject<HTMLHeadingElement>; onOtro: () => void }) {
+export function TusAvisos({ sede, titulo, onOtro }: { sede: string; titulo?: React.RefObject<HTMLHeadingElement>; onOtro?: () => void }) {
   const [avisos, setAvisos] = useState<AvisoMio[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -214,7 +218,7 @@ function TusAvisos({ sede, titulo, onOtro }: { sede: string; titulo: React.RefOb
   const corto = (codigo: string) => (codigo.startsWith(`${sede}-`) ? codigo.slice(sede.length + 1) : codigo).replace(/-([AB])$/, "·$1");
   return (
     <section className="av-mios" aria-labelledby="av-mios-tit" data-tus-avisos>
-      <button type="button" className="pv-enlace av-otro" onClick={onOtro}><ArrowLeft size={16} strokeWidth={1.75} aria-hidden /> Avisar</button>
+      {onOtro && <button type="button" className="pv-enlace av-otro" onClick={onOtro}><ArrowLeft size={16} strokeWidth={1.75} aria-hidden /> Avisar</button>}
       <div>
         <h2 id="av-mios-tit" tabIndex={-1} ref={titulo}>Tus avisos</h2>
         <p className="pv-chico pv-c2">Los de los últimos 30 días y qué hizo quien administra.</p>

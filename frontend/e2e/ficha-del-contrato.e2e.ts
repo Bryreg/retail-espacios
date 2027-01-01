@@ -378,6 +378,7 @@ test("D: quien monta no entra a la ficha; a 390 no se desborda", async ({ page, 
   await conDisenoNuevo(p2);
   await sinPendientesDelDia(p2);
   await p2.goto(`/ventas/panel/contrato/c${gon}`);
-  await expect(p2).toHaveURL(/\/hoy$/);
+  // Ronda 20, decisión 9 A: quien monta sólo tiene su app (antes, su Hoy).
+  await expect(p2).toHaveURL(/\/monta\/no$/);
   await expect(p2.locator("[data-ficha-del-contrato]")).toHaveCount(0);
 });

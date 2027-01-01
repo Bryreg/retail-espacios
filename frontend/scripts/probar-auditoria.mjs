@@ -499,8 +499,14 @@ prueba("el servidor decide lo mismo: `ofrece`, con las caras por participación 
   assert.ok(o, "no se encontró `ofrece` en layout_lookup.py, o dejó de mirar la cara de la participación");
   assert.match(o[0], /\n    c = normalizar\(codigo\)\n    if c in ofrecidos:\n        return True\n    p = partir_codigo\(c\)\n/,
     "`ofrece` dejó de mirar primero el texto tal cual (un mueble de antes que ya se llamaba `GON-07-PC1`)");
-  const g = servidor.match(/def contratos_que_quedarian_sin_mueble[\s\S]*?\n    return sorted\(frases\)/);
-  assert.ok(g, "no se encontró `contratos_que_quedarian_sin_mueble`");
+  // Desde la ronda 20 la cuenta vive en `huerfanos_del_guardado` (la usa
+  // también «Eliminar y terminar el contrato»); las frases salen de ahí.
+  const frases = servidor.match(/def contratos_que_quedarian_sin_mueble[\s\S]*?\n    return sorted\(frases\)/);
+  assert.ok(frases, "no se encontró `contratos_que_quedarian_sin_mueble`");
+  assert.match(frases[0], /in huerfanos_del_guardado\(db, sede, previas, nuevas\):/,
+    "las frases del guardarraíl no salen de `huerfanos_del_guardado`");
+  const g = servidor.match(/def huerfanos_del_guardado[\s\S]*?\n    return salida/);
+  assert.ok(g, "no se encontró `huerfanos_del_guardado`");
   assert.match(g[0], /caras_por_participacion\(previas, sede\), caras_por_participacion\(nuevas, sede\)/,
     "el guardarraíl de contratos vivos no mira las caras por participación");
   assert.match(g[0], /if not ofrece\(ofrecidos_antes, pc_antes, completo\) or ofrece\(ofrecidos_despues, pc_despues, completo\):/,

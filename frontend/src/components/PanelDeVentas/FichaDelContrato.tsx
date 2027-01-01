@@ -19,7 +19,7 @@ import {
   muebles as mueblesDe, nombreDelMueble, opcionesParaTerminar, pestanaDe, quienesAvisados, seTermina, tituloDeLaFicha,
   tituloDeTerminar, type Alcance, type ContratoDeLaFicha, type MuebleDeLaFicha, type Pestana,
 } from "./ficha";
-import { SIN_EDITAR_ENTERO, fecha, masDias, plural, pesos, porRenovar, type LineaDelPanel } from "./ventas";
+import { motivoSinEditarEntero, fecha, masDias, plural, pesos, porRenovar, type LineaDelPanel } from "./ventas";
 import { horaDe, sinElCorreo } from "./hechoHoy";
 import { Def, Dialogo, Menu } from "./comunes";
 import { AnotarLasVentasDialogo, CancelarApartadoDialogo, SoltarDialogo } from "./dialogos";
@@ -47,10 +47,17 @@ export interface DatosDeLaFicha {
   /** Quién recibe los avisos de montaje (sus correos); null mientras se pregunta. */
   quienMonta: string[] | null;
   cobroDe: (leaseId: number) => CobroPorVentas | null;
+  /** Lo hecho afuera que vuelve a esta ficha con su aviso (editar el contrato
+   *  entero, 2026-12-31): avisa por correo, sin «Deshacer». */
+  aviso?: { n: number; texto: string } | null;
+  /** Ya se mostró: no vuelve a salir al abrir otra ficha. */
+  alVerElAviso?: () => void;
   acciones: {
     /** Vuelve al panel con el aviso de lo hecho (y su «Deshacer», si no avisó a nadie). */
     volver: (aviso?: string, deshacer?: () => Promise<void>) => void;
-    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[]) => void;
+    /** Con varios muebles, el contrato entero; si no se pudo abrir, por qué. */
+    /** `abrir`: el contrato entero con el lápiz de `l` ya abierto (ronda 20, 4 A). */
+    editar: (l: LineaDelPanel, delContrato: LineaDelPanel[], abrir?: boolean) => void | null | Promise<string | null>;
     renovar: (l: LineaDelPanel) => void;
     /** «Ofrecérsela a otro» (etapa 5 C). */
     ofrecer: (l: LineaDelPanel) => void;
@@ -125,6 +132,14 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
   }, []);
   const [dlg, setDlg] = useState<{ tipo: "soltar" | "cancelar" | "anotar"; l: LineaDelPanel } | null>(null);
   const [dandoDias, setDandoDias] = useState(false);
+  const avisoVisto = useRef(0);
+  useEffect(() => {
+    const a = datos.aviso;
+    if (!a || a.n === avisoVisto.current) return;
+    avisoVisto.current = a.n;
+    avisar(a.texto);
+    datos.alVerElAviso?.();
+  }, [datos.aviso, avisar]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Lo que no avisa: se relee todo y el aviso trae «Deshacer». */
   const listo = (texto: string, deshacer?: () => Promise<void>) => {
     acciones.recargar(); setVuelta((x) => x + 1);
@@ -174,12 +189,27 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
   const uno = contratos.length === 1;
   const apartado = todos.every((m) => m.linea.apartado);
   const porVencer = todos.find((m) => m.etapa === "porvencer" && !m.linea.siguienteFirmado) ?? todos.find((m) => porRenovar(m.linea, hoy));
+  const editar = (l: LineaDelPanel, del: LineaDelPanel[], abrir?: boolean) => {
+    void Promise.resolve(acciones.editar(l, del, abrir)).then((r) => { if (r) avisar(r); });
+  };
+  /** «Editar este mueble» (ronda 20, decisión 4 A; MAPA §3.2): el contrato
+   *  ENTERO de su proveedor con el lápiz de ese mueble abierto. Lo que la app
+   *  no sabe editar junto (muebles que se cobran distinto, dos en la misma
+   *  cara) sigue abriendo sólo ese mueble, como antes. */
+  const editarEsteMueble = (l: LineaDelPanel) => {
+    const c = contratos.find((x) => x.muebles.some((m) => m.linea === l));
+    const vivos = (c?.muebles ?? []).filter((m) => !m.linea.apartado && m.linea.leaseId !== null).map((m) => m.linea);
+    if (vivos.length > 1 && !motivoSinEditarEntero(vivos)) editar(l, vivos, true);
+    else editar(l, [l]);
+  };
   const editarItems = contratos.map((c) => {
-    const vivos = c.muebles.filter((m) => !m.linea.apartado && m.linea.leaseId !== null);
+    const vivos = c.muebles.filter((m) => !m.linea.apartado && m.linea.leaseId !== null).map((m) => m.linea);
+    const sin = vivos.length === 0 ? "No tiene un contrato firmado." : vivos.length > 1
+      ? motivoSinEditarEntero(vivos)?.replace("en la ficha", "en «Muebles y fechas»") ?? null : null;
     return {
       texto: `El contrato con ${c.proveedor}`,
-      onClick: vivos.length === 1 ? () => acciones.editar(vivos[0].linea, [vivos[0].linea]) : undefined,
-      deshabilitado: vivos.length === 1 ? undefined : vivos.length === 0 ? "No tiene un contrato firmado." : SIN_EDITAR_ENTERO.replace("en la ficha", "en «Muebles y fechas»"),
+      onClick: sin ? undefined : () => editar(vivos[0], vivos),
+      deshabilitado: sin ?? undefined,
     };
   });
   const terminarItems = menuDeTerminar(contratos);
@@ -298,7 +328,7 @@ export default function FichaDelContrato({ datos }: { datos: DatosDeLaFicha }) {
                     <span className="pv-chico pv-c2 fc-etapa">{estadoDelMueble(m)}</span>
                     {todos.length > 1 && (
                       <Menu texto="" icono={<MoreHorizontal {...IC} />} soloIcono etiqueta={`Más acciones: ${l.nombre}`} dataMenu="fila" items={[
-                        { texto: "Editar este mueble", onClick: () => acciones.editar(l, [l]), deshabilitado: l.apartado || l.leaseId === null ? "Un apartado se edita al firmarlo." : undefined },
+                        { texto: "Editar este mueble", onClick: () => editarEsteMueble(l), deshabilitado: l.apartado || l.leaseId === null ? "Un apartado se edita al firmarlo." : undefined },
                         ...(seTermina(m) ? [{ texto: "Terminar solo este mueble…", peligro: true, data: "terminar-solo", onClick: () => setTerminar({ desde: m, alcance: "linea" as const }) }] : []),
                       ]} />
                     )}

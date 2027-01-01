@@ -9,7 +9,7 @@
  *     que dice la sede por dentro (el canon del mes del Inicio, «Por vencer» y
  *     la pastilla de Pendientes). La sede se entra y se sale por «Tus sedes».
  *  C. Las direcciones de hoy siguen llevando a su pantalla, en su pestaña.
- *  D. Quien monta no ve plata y sólo ve sus dos paneles.
+ *  D. Quien monta no ve plata y sólo tiene su app (ronda 20, decisión 9 A).
  *  E. axe: cero violaciones serias o críticas en «Tus sedes» y en la sede.
  */
 import AxeBuilder from "@axe-core/playwright";
@@ -167,7 +167,10 @@ test("B y C: «Tus sedes» dice lo mismo que la sede por dentro, y las direccion
   await expect(page.locator("[data-buscador]")).toBeVisible();
 });
 
-test("D: quien monta ve «Tus sedes» sin plata y sólo sus dos paneles", async ({ page, request }) => {
+test("D: quien monta, sólo con su app: sin «Tus sedes», sin paneles y sin plata", async ({ page, request }) => {
+  // Ronda 20, decisión 9 A (1 ene 2027): con el diseño nuevo quien monta tiene
+  // sólo la barra de su app (el logo, la sede y su inicial con «Salir») y abajo
+  // Hoy · Enviadas · Avisar. Antes veía «Tus sedes» y los dos paneles.
   const admin = await entrar(request, "admin");
   const worker = await entrar(request, "worker");
   const sede = sedeUnica("ESD");
@@ -177,22 +180,25 @@ test("D: quien monta ve «Tus sedes» sin plata y sólo sus dos paneles", async 
   await sinPendientesDelDia(page);
   await conDisenoNuevo(page);
   await page.goto("/");
-
-  const fila = page.locator(`[data-sede-fila="${sede}"]`);
-  await fila.scrollIntoViewIfNeeded();
-  await expect(fila.locator('[data-estado-sede="vendido"] b')).toHaveText("1");
-  await expect(fila.locator("[data-contratado-sede]")).toHaveCount(0);
-  await expect(page.locator("[data-tus-sedes]")).not.toContainText("$");
+  await expect(page).toHaveURL(/\/monta$/);
+  await expect(page.locator("[data-barra-de-quien-monta]")).toBeVisible();
+  await expect(page.locator("[data-barra-nueva]")).toHaveCount(0);
+  await expect(page.locator("[data-tus-sedes]")).toHaveCount(0);
+  await expect(page.locator("[data-barra-de-la-sede]")).toHaveCount(0);
   await expect(page.locator("[data-configuracion]")).toHaveCount(0);
-  await expect(page.locator("[data-agregar-sede]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("$");
 
-  await fila.locator(`[data-entrar="${sede}"]`).click();
-  await expect(page).toHaveURL(/\/hoy$/);
-  await expect(page.locator("[data-barra-de-la-sede] [data-pestana]")).toHaveText([/^Panel de ventas/, /^Panel de planogramas/]);
-  // Vender sigue siendo de quien administra: la dirección lleva a «Tus sedes».
-  await page.goto("/contratos");
-  await expect(page).toHaveURL(/\/$/);
-  await sinFallasDeAxe(page, "Tus sedes, quien monta");
+  // Hoy e Indicadores de antes, y Vender: «Vender lo hace quien administra».
+  for (const ruta of ["/hoy", "/indicadores", "/contratos", "/ventas/panel"]) {
+    await page.goto(ruta);
+    await expect(page).toHaveURL(/\/monta\/no$/);
+    await expect(page.locator("[data-vender-lo-hace]")).toContainText("Vender lo hace quien administra");
+    await expect(page.locator("body")).not.toContainText("$");
+  }
+  // Sin buscador: Ctrl K no abre nada.
+  await page.keyboard.press("Control+k");
+  await expect(page.locator("[data-buscador]")).toHaveCount(0);
+  await sinFallasDeAxe(page, "La app de quien monta");
 });
 
 test("E: nada se desborda de 1024 a 1920 ni a 390, y axe sin fallas también en oscuro", async ({ page, request }) => {

@@ -73,6 +73,51 @@ export function esPanelDePlanogramas(pathname: string, nuevo: boolean): boolean 
   return nuevo && paginaDePlanogramas(pathname) !== null;
 }
 
+/** Las páginas de Planogramas (etapa F9, MAPA §4): para quien administra, con
+ *  el diseño nuevo, la pestaña «Planogramas». `K` es la cara por su código
+ *  sin la sede («GON-09-A»; la de un mueble de una cara, «INT-01»):
+ *    /planogramas              la primera cara (o «Nuevo planograma»)
+ *    /planogramas/K            la cara
+ *    /planogramas/K/borrador   su borrador
+ *    /planogramas/K/sugerir    «Sugerir el reparto según ventas» (§4.2)
+ *    /planogramas/K/guia       la guía para imprimir (§4.5)
+ *    /planogramas/nuevo        «Nuevo planograma» (§4.4)
+ *  `/planogramas/panel…` es el Panel de planogramas (otra pestaña). */
+export const RUTA_PLANOGRAMAS = "/planogramas";
+export type PaginaDeLaHerramienta = "lista" | "cara" | "borrador" | "sugerir" | "guia" | "nuevo";
+export function paginaDeLaHerramienta(pathname: string): { pagina: PaginaDeLaHerramienta; clave: string | null } | null {
+  const p = normal(pathname);
+  if (paginaDePlanogramas(p) !== null) return null;
+  if (p.toLowerCase() === RUTA_PLANOGRAMAS) return { pagina: "lista", clave: null };
+  if (p.toLowerCase() === `${RUTA_PLANOGRAMAS}/nuevo`) return { pagina: "nuevo", clave: null };
+  const m = /^\/planogramas\/([^/]{1,80})(?:\/(borrador|sugerir|guia))?$/i.exec(p);
+  if (!m || m[1].toLowerCase() === "panel") return null;
+  let clave: string;
+  try { clave = decodeURIComponent(m[1]).trim().toUpperCase(); } catch { return null; }
+  return { pagina: (m[2]?.toLowerCase() as PaginaDeLaHerramienta | undefined) ?? "cara", clave };
+}
+export const rutaDeLaHerramienta = (clave: string | null, pagina: Exclude<PaginaDeLaHerramienta, "lista" | "nuevo"> = "cara") =>
+  clave ? `${RUTA_PLANOGRAMAS}/${encodeURIComponent(clave)}${pagina === "cara" ? "" : `/${pagina}`}` : RUTA_PLANOGRAMAS;
+
+/** La app de quien monta (etapa F9, MAPA §7): con el diseño nuevo, quien monta
+ *  trabaja en `/monta` (Hoy), `/monta/enviadas`, `/monta/aviso`, `/monta/ID`
+ *  (una tarea), `/monta/ID/no-se-pudo` y `/monta/no` («Vender lo hace quien
+ *  administra»). Reemplaza a Montajes para quien monta; quien administra
+ *  sigue con Montajes. */
+export const RUTA_MONTA = "/monta";
+export type PaginaDeQuienMonta = "hoy" | "enviadas" | "aviso" | "no" | "tarea" | "no-se-pudo";
+export function paginaDeQuienMonta(pathname: string): { pagina: PaginaDeQuienMonta; id: string | null } | null {
+  const p = normal(pathname);
+  if (p.toLowerCase() === RUTA_MONTA) return { pagina: "hoy", id: null };
+  const m = /^\/monta\/([^/]{1,160})(?:\/(no-se-pudo))?$/i.exec(p);
+  if (!m) return null;
+  const a = m[1].toLowerCase();
+  if (!m[2] && (a === "enviadas" || a === "aviso" || a === "no")) return { pagina: a as PaginaDeQuienMonta, id: null };
+  let id: string;
+  try { id = decodeURIComponent(m[1]); } catch { return null; }
+  return { pagina: m[2] ? "no-se-pudo" : "tarea", id };
+}
+
 /** Las páginas del panel (etapa 5 D, MAPA §3.6 a §3.8): «Cargar de una
  *  planilla», «Datos por corregir» y el historial de contratos («Terminados y
  *  cancelados»). Como la ficha del contrato, viven dentro del panel: «← Panel
@@ -122,6 +167,10 @@ export function moduloDeRutaCon(pathname: string, nuevo: boolean): Modulo | null
   if (espacioDeLaRuta(p) !== null) return nuevo ? "contratos" : null;
   // El Panel de planogramas (etapa 5 E): apagado no es de nadie (va al Inicio).
   if (paginaDePlanogramas(p) !== null) return nuevo ? "montajes" : null;
+  // Las páginas de Planogramas (etapa F9): apagado no son de nadie.
+  if (paginaDeLaHerramienta(p) !== null) return nuevo ? "caras" : null;
+  // La app de quien monta (etapa F9): es Montajes.
+  if (paginaDeQuienMonta(p) !== null) return nuevo ? "montajes" : null;
   return moduloDeRuta(pathname);
 }
 
@@ -223,6 +272,14 @@ export function vistasDe(p: Pestana | null, esAdmin: boolean): readonly { modulo
       { modulo: "montajes", texto: "Montajes", para: "La lista de montajes de hoy: contratos y planogramas, con sus fotos", ruta: RUTA_DE.montajes },
     ];
   }
+  // Planogramas (etapa F9): para quien administra, las páginas nuevas y, como
+  // otra vista, Plano › Caras de hoy (todo lo que hace sigue con camino).
+  if (p === "planogramas" && esAdmin) {
+    return [
+      { modulo: "caras", texto: "Planogramas", para: "Hacer los planogramas de las caras que lo llevan: productos, ubicación, sugerencias, guía y publicar", ruta: RUTA_PLANOGRAMAS },
+      { modulo: "caras", texto: "Caras", para: "La lista de caras de hoy, con el editor de siempre", ruta: RUTA_DE.caras },
+    ];
+  }
   return VISTAS_DE[p];
 }
 
@@ -233,13 +290,14 @@ export function vistasDe(p: Pestana | null, esAdmin: boolean): readonly { modulo
  * pestaña, o queda en Configuración o en el menú del avatar.
  *
  * Al cierre de la etapa 5 (5 F) dice dónde quedó para quien administra, ya con
- * los dos paneles; quien monta sigue con Hoy, Indicadores y Montajes (`quienMonta`).
+ * los dos paneles. Quien monta, desde la ronda 20 (decisión 9 A), sólo tiene su
+ * app (`/monta`): lo suyo dice dónde le quedó (`quienMonta`).
  */
 export const DONDE_QUEDO: readonly { entrada: string; modulo?: Modulo; donde: string; quienMonta?: string }[] = [
-  { entrada: "Inicio", modulo: "inicio", donde: "Tus sedes (todas las sedes) y, dentro de la sede, el Panel de ventas", quienMonta: "Panel de ventas › Hoy" },
+  { entrada: "Inicio", modulo: "inicio", donde: "Tus sedes (todas las sedes) y, dentro de la sede, el Panel de ventas", quienMonta: "Su app, Hoy (`/monta`)" },
   { entrada: "Contratos", modulo: "contratos", donde: "Vender (para vender) y Panel de ventas › Contratos (la tabla, la ficha del contrato, la planilla y el historial)" },
-  { entrada: "Montajes", modulo: "montajes", donde: "Panel de ventas y Panel de planogramas › «Revisar el armado»; la lista de hoy, en Panel de planogramas › Montajes", quienMonta: "Panel de planogramas › Montajes" },
-  { entrada: "Planogramas", modulo: "caras", donde: "Planogramas" },
+  { entrada: "Montajes", modulo: "montajes", donde: "Panel de ventas y Panel de planogramas › «Revisar el armado»; la lista de hoy, en Panel de planogramas › Montajes", quienMonta: "Su app, «Hoy · Enviadas · Avisar» (`/monta`), con sólo su barra" },
+  { entrada: "Planogramas", modulo: "caras", donde: "Planogramas (las páginas nuevas; la lista de hoy, en la vista «Caras»)" },
   { entrada: "Indicadores", modulo: "indicadores", donde: "Panel de ventas › Indicadores (Mapa de oportunidades, Análisis, Mapa de decisión y Diccionario)" },
   { entrada: "Plano de la sede", modulo: "plano", donde: "Diseñar el plano › 2D" },
   { entrada: "Plano de la sede · 3D", modulo: "plano3d", donde: "Diseñar el plano › 3D" },
@@ -251,7 +309,7 @@ export const DONDE_QUEDO: readonly { entrada: string; modulo?: Modulo; donde: st
   { entrada: "Cuenta y suscripción", donde: "Configuración › Cuenta" },
   { entrada: "Reporte de transparencia, copia, tus datos y bitácora", donde: "Configuración › Cuenta, como hoy" },
   { entrada: "Selector de sede", donde: "Tus sedes: cambiar de sede es volver ahí («← Todas las sedes» o el logo)" },
-  { entrada: "Pendientes", donde: "«Te toca a ti», las pastillas y «Datos por corregir» de cada panel (y el botón «Pendientes» de la barra)", quienMonta: "Panel de ventas (botón «Pendientes» y la insignia de la pestaña)" },
+  { entrada: "Pendientes", donde: "«Te toca a ti», las pastillas y «Datos por corregir» de cada panel (y el botón «Pendientes» de la barra)", quienMonta: "Su app: Hoy dice lo que le toca armar" },
   { entrada: "Buscar (Ctrl K), Más, Ayuda y el estado del guardado", donde: "La barra de arriba; el buscador también encuentra proveedores y contratos, y cada contrato abre su ficha" },
   { entrada: "Servicio al cliente (chat)", donde: "Abajo a la derecha, como hoy" },
 ];

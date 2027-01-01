@@ -142,7 +142,7 @@ prueba("el buscador: proveedores y contratos (a la ficha), sólo con el diseño 
 prueba("`DONDE_QUEDO` dice dónde quedó cada entrada con los dos paneles (y lo de quien monta)", () => {
   const d = Object.fromEntries(E.DONDE_QUEDO.map((x) => [x.entrada, x]));
   assert.match(d.Inicio.donde, /Panel de ventas$/);
-  assert.equal(d.Inicio.quienMonta, "Panel de ventas › Hoy");
+  assert.equal(d.Inicio.quienMonta, "Su app, Hoy (`/monta`)"); // ronda 20, decisión 9 A
   assert.match(d.Contratos.donde, /ficha del contrato/);
   assert.match(d.Montajes.donde, /Revisar el armado/);
   assert.match(d.Montajes.donde, /Panel de planogramas › Montajes/);

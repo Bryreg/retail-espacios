@@ -122,6 +122,124 @@ def mes_de_hoy() -> str:
     return hoy().strftime("%Y-%m")
 
 
+#: Qué se mide (MAPA §4.2): unidades, pesos o mitad y mitad (lo de siempre).
+MEDIDAS = ("unidades", "pesos", "mezcla")
+MEDIDA_POR_DEFECTO = "mezcla"
+
+#: Las dos reglas fijas de la sugerencia (ronda 20, decisión 5 A; nada que
+#: configurar y nada que guardar): nadie baja de 1 frente —el 5 % de la cara,
+#: 500 puntos básicos, como `PB_POR_FRENTE` en `Planogramas/reparto.ts`— y un
+#: producto con menos de 13 semanas de ventas se queda con lo que tiene hoy.
+PB_UN_FRENTE = 500
+
+
+def periodo_de_sugerencia() -> tuple[date, date]:
+    """Las 13 semanas que mira una sugerencia: hasta ayer."""
+    hasta = hoy() - timedelta(days=1)
+    return hasta - timedelta(days=SEMANAS_DE_SUGERENCIA * 7 - 1), hasta
+
+
+def reparto(db: Session, sede: str, hoy_pb: dict[int, int], siesa: bool, medir: str = MEDIDA_POR_DEFECTO,
+            periodo: Optional[tuple[date, date]] = None) -> Optional[dict]:
+    """El reparto según ventas de unas piezas (``{destino_id: pb}``): lo que
+    le tocaría a cada producto con su ID del ERP según lo vendido en el
+    periodo; los escritos a mano se quedan con lo suyo. Mide en ``pesos``, en
+    ``unidades`` o mitad y mitad (``mezcla``); sin las unidades de todos los
+    productos, en pesos (y lo dice ``medido``). None si no hay con qué
+    sugerir (menos de dos productos con su ID, o sin ventas). Sólo lee."""
+    from app.models.planogramas import Destino
+
+    s = (sede or "").strip().upper()
+    desde, hasta = periodo or periodo_de_sugerencia()
+    destinos = {d.id: d for d in db.query(Destino).filter(Destino.id.in_(list(hoy_pb) or [-1])).all()}
+    con_id = {k: str(d.codigo_externo).strip() for k, d in destinos.items() if d.codigo_externo and str(d.codigo_externo).strip()}
+    a_mano = len(con_id) < len(hoy_pb)
+    if len(con_id) < 2:
+        return None
+    filas = (db.query(VentaDelErp.id_producto, func.sum(VentaDelErp.valor_cop), func.sum(VentaDelErp.unidades),
+                      func.count(VentaDelErp.unidades), func.count(func.distinct(VentaDelErp.fecha)))
+             .filter(filtro_de_origen(VentaDelErp.origen, siesa), VentaDelErp.sede == s,
+                     VentaDelErp.id_producto.in_(set(con_id.values())),
+                     VentaDelErp.fecha >= desde, VentaDelErp.fecha <= hasta)
+             .group_by(VentaDelErp.id_producto).all())
+    pesos = {r[0]: float(r[1] or 0) for r in filas}
+    unidades = {r[0]: float(r[2] or 0) for r in filas if r[3]}
+    dias = (db.query(func.count(func.distinct(VentaDelErp.fecha)))
+            .filter(filtro_de_origen(VentaDelErp.origen, siesa), VentaDelErp.sede == s,
+                    VentaDelErp.id_producto.in_(set(con_id.values())),
+                    VentaDelErp.fecha >= desde, VentaDelErp.fecha <= hasta).scalar() or 0)
+    total_p = sum(pesos.get(c, 0) for c in con_id.values())
+    if total_p <= 0:
+        return None
+    total_u = sum(unidades.get(c, 0) for c in con_id.values())
+    con_unidades = total_u > 0 and all(c in unidades for c in con_id.values() if pesos.get(c, 0) > 0)
+    medido = medir if medir in MEDIDAS else MEDIDA_POR_DEFECTO
+    if medido != "pesos" and not con_unidades:
+        medido = "pesos"
+
+    def parte(c: str, cuales=None) -> float:
+        cs = list(con_id.values()) if cuales is None else cuales
+        tp = sum(pesos.get(x, 0) for x in cs)
+        p = pesos.get(c, 0) / tp if tp > 0 else 0.0
+        if medido == "pesos":
+            return p
+        tu = sum(unidades.get(x, 0) for x in cs)
+        u = unidades.get(c, 0) / tu if tu > 0 else 0.0
+        return u if medido == "unidades" else (p + u) / 2
+
+    # Regla 2: con menos de 13 semanas de ventas (su primera venta en la sede
+    # cae dentro del periodo, o nunca vendió), se queda con lo que tiene hoy.
+    primeras = dict(
+        db.query(VentaDelErp.id_producto, func.min(VentaDelErp.fecha))
+        .filter(filtro_de_origen(VentaDelErp.origen, siesa), VentaDelErp.sede == s,
+                VentaDelErp.id_producto.in_(set(con_id.values())), VentaDelErp.fecha <= hasta)
+        .group_by(VentaDelErp.id_producto).all())
+    nuevos = {k for k, c in con_id.items() if primeras.get(c) is None or primeras[c] > desde}
+    viejos = [k for k in con_id if k not in nuevos]
+    repartible = sum(hoy_pb[k] for k in viejos)
+    cuotas = {k: parte(con_id[k], [con_id[x] for x in viejos]) for k in viejos}
+    sug: dict[int, float] = {k: repartible * cuotas[k] for k in viejos}
+    # Regla 1: nadie baja de 1 frente. Los que quedarían abajo suben a 1 y lo
+    # que falta lo ceden los demás, en proporción a lo que venden.
+    minimo = min(PB_UN_FRENTE, repartible / len(viejos)) if viejos else 0
+    al_minimo: set[int] = set()
+    while True:
+        abajo = {k for k in viejos if k not in al_minimo and sug[k] < minimo - 1e-9}
+        if not abajo:
+            break
+        al_minimo |= abajo
+        resto = [k for k in viejos if k not in al_minimo]
+        queda = repartible - minimo * len(al_minimo)
+        total_c = sum(cuotas[k] for k in resto)
+        for k in al_minimo:
+            sug[k] = minimo
+        for k in resto:
+            sug[k] = queda * (cuotas[k] / total_c if total_c > 0 else 1 / len(resto))
+
+    productos = []
+    for k, pb in hoy_pb.items():
+        d = destinos.get(k)
+        if k in con_id:
+            ventas = round(10000 * parte(con_id[k]))
+            regla = "nuevo" if k in nuevos else ("minimo" if k in al_minimo else None)
+            sugerido = pb if k in nuevos else round(sug[k])
+        else:
+            sugerido, ventas, regla = pb, None, None
+        productos.append({"destino_id": k, "nombre": d.nombre if d else "", "con_erp": k in con_id,
+                          "hoy_pb": pb, "sugerido_pb": sugerido, "ventas_pb": ventas, "regla": regla})
+    # Que sumen lo mismo que hoy: el redondeo se lo lleva el que más vende.
+    dif = sum(hoy_pb.values()) - sum(x["sugerido_pb"] for x in productos)
+    if dif:
+        libres = [x for x in productos if x["con_erp"] and x["regla"] is None] or \
+                 [x for x in productos if x["con_erp"] and x["regla"] != "nuevo"]
+        if libres:
+            mayor = max(libres, key=lambda x: x["sugerido_pb"])
+            mayor["sugerido_pb"] += dif
+    return {"productos": productos, "a_mano": a_mano, "medido": medido, "con_unidades": con_unidades,
+            "desde": desde.isoformat(), "hasta": hasta.isoformat(), "dias_con_datos": int(dias),
+            "dias": (hasta - desde).days + 1}
+
+
 def sugerencias(db: Session, sede: str, siesa: bool) -> dict:
     """Las sugerencias de reparto de la sede: una por cara con planograma que
     rige, si las ventas de 13 semanas piden mover algún producto 1 punto o más."""
@@ -132,8 +250,7 @@ def sugerencias(db: Session, sede: str, siesa: bool) -> dict:
 
     s = (sede or "").strip().upper()
     dia = hoy()
-    hasta = dia - timedelta(days=1)
-    desde = hasta - timedelta(days=SEMANAS_DE_SUGERENCIA * 7 - 1)
+    desde, hasta = periodo_de_sugerencia()
     pls = db.query(Planograma).filter(Planograma.sede == s).order_by(Planograma.id).all()
     por_planograma = _versiones_por_planograma(db, [p.id for p in pls])
     pospuestas = _pospuestas(db, mes_de_hoy())
@@ -150,31 +267,18 @@ def sugerencias(db: Session, sede: str, siesa: bool) -> dict:
             hoy_pb[p.destino_id] = hoy_pb.get(p.destino_id, 0) + int(p.puntos_basicos or 0)
         if len(hoy_pb) < 2:
             continue
-        destinos = {d.id: d for d in db.query(Destino).filter(Destino.id.in_(list(hoy_pb))).all()}
-        con_id = {k: str(d.codigo_externo).strip() for k, d in destinos.items() if d.codigo_externo and str(d.codigo_externo).strip()}
-        if len(con_id) < len(hoy_pb):
-            a_mano = True
-        if len(con_id) < 2:
+        r = reparto(db, s, hoy_pb, siesa, periodo=(desde, hasta))
+        if r is None:
+            if any(not (d.codigo_externo or "").strip() for d in db.query(Destino).filter(Destino.id.in_(list(hoy_pb))).all()):
+                a_mano = True
             continue
-        ventas = dict(db.query(VentaDelErp.id_producto, func.sum(VentaDelErp.valor_cop))
-                      .filter(filtro_de_origen(VentaDelErp.origen, siesa), VentaDelErp.sede == s,
-                              VentaDelErp.id_producto.in_(set(con_id.values())),
-                              VentaDelErp.fecha >= desde, VentaDelErp.fecha <= hasta)
-                      .group_by(VentaDelErp.id_producto).all())
-        total = sum(float(ventas.get(c) or 0) for c in con_id.values())
-        if total <= 0:
-            continue
-        repartible = sum(hoy_pb[k] for k in con_id)
-        productos = []
-        for k, pb in hoy_pb.items():
-            d = destinos.get(k)
-            sug = round(repartible * float(ventas.get(con_id[k]) or 0) / total) if k in con_id else pb
-            productos.append({"destino_id": k, "nombre": d.nombre if d else "", "con_erp": k in con_id,
-                              "hoy_pb": pb, "sugerido_pb": sug})
+        a_mano = a_mano or r["a_mano"]
+        productos = r["productos"]
         cambian = [x for x in productos if x["con_erp"] and abs(x["sugerido_pb"] - x["hoy_pb"]) >= PUNTOS_PARA_SUGERIR]
         if not cambian:
             continue
         mas = max(cambian, key=lambda x: abs(x["sugerido_pb"] - x["hoy_pb"]))
+        mas = {k: mas[k] for k in ("destino_id", "nombre", "hoy_pb", "sugerido_pb", "con_erp")}
         codigo = (pl.codigo or "").upper()
         f = muebles.get(str(pl.fixture_id)) or {}
         corto = normalizar(f.get("code")) or (codigo[len(s) + 1:] if codigo.startswith(f"{s}-") else codigo)

@@ -82,6 +82,10 @@ export interface DatosDeVenderNuevo {
     onBorrador: (t: string | null) => void;
     onFechas: (desde: string, hasta: string) => void;
     alGuardarUno: () => void;
+    /** Editar el contrato entero (2026-12-31): guardado, vuelve a la ficha con este aviso. */
+    alEditarEntero?: (aviso: string) => void;
+    /** Quién recibe los avisos de montaje de la sede (sus correos), si se sabe. */
+    quienMonta?: string[] | null;
     alTerminar: () => void;
     onVerFicha: (fixtureId: string, face: "A" | "B") => void;
     onDistribuir: (resumen: ResumenContrato, fixtureId: string, cara: "A" | "B") => void;

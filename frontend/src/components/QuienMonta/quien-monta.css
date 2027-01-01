@@ -1,0 +1,54 @@
+/* =========================================================================
+   La app de quien monta (etapa F9 del rediseño; MAPA §7, dibujo 17). Para el
+   celular: una columna de hasta 420 px y, abajo, la barra «Hoy · Enviadas ·
+   Avisar». Tokens de `.dn-raiz`; botones de 48 para la mano. Sin ámbar.
+   ========================================================================= */
+.qm { display: flex; flex-direction: column; min-height: 100%; padding: 0 !important; background: var(--dn-fondo); }
+.qm-cuerpo { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--dn-e-4); width: 100%; max-width: 420px; margin: 0 auto;
+  padding: var(--dn-e-4) var(--dn-e-4) calc(72px + var(--dn-e-6)); }
+.qm h1 { font-size: var(--dn-t-titulo); line-height: var(--dn-l-titulo); font-weight: 600; outline: none; }
+.qm h2 { font-size: var(--dn-t-tarjeta); line-height: var(--dn-l-tarjeta); font-weight: 600; }
+.qm .av-monta { padding: 0; }
+.qm-lista { display: flex; flex-direction: column; gap: var(--dn-e-3); }
+.qm-tarea { display: flex; flex-direction: column; gap: var(--dn-e-3); padding: var(--dn-e-4); border: 1px solid var(--dn-separador);
+  border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie); }
+.qm-tarea > .av-ins { align-self: flex-start; }
+.qm-vacio { align-items: center; text-align: center; color: var(--dn-texto-2); }
+.qm-titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--dn-e-2); padding: 0; border: 0; background: none;
+  font: inherit; font-size: var(--dn-t-tarjeta); font-weight: 600; color: var(--dn-texto); text-align: left; cursor: pointer; min-height: 44px; }
+.qm-nombre { font-size: var(--dn-t-tarjeta); }
+.qm-nota { color: var(--dn-texto); font-weight: 600; }
+.qm-prev { display: flex; align-items: center; gap: var(--dn-e-3); padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.qm-asi { display: block; border: 1px solid var(--dn-separador); border-radius: var(--dn-r-control); background: #fff; padding: var(--dn-e-2); overflow: hidden; }
+.qm-asi svg { display: block; width: 100%; height: auto; }
+.qm-asi img { display: block; width: 100%; height: auto; }
+.qm-asi-chica { width: 120px; min-height: 72px; flex: none; }
+.qm-asi-sin { display: grid; place-items: center; font-size: var(--dn-t-rotulo); color: var(--dn-texto-2); }
+.qm-grande { width: 100%; height: var(--dn-boton-grande) !important; font-size: var(--dn-t-tarjeta) !important; }
+.qm-fila { display: flex; align-items: center; gap: var(--dn-e-2); flex-wrap: wrap; }
+.qm-punto { display: inline-flex; align-items: center; gap: var(--dn-e-1); color: var(--dn-vendido); font-weight: 600; }
+.qm-punto::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--dn-vendido); }
+.qm-alerta { display: flex; gap: var(--dn-e-2); align-items: flex-start; padding: var(--dn-e-3); border: 1px solid var(--dn-separador);
+  border-radius: var(--dn-r-control); background: var(--dn-superficie); font-size: var(--dn-t-chico); }
+.qm-listo { display: flex; flex-direction: column; gap: var(--dn-e-4); padding-top: var(--dn-e-6); }
+.qm-volver { align-self: flex-start; color: var(--dn-texto-2); }
+.qm-h1-tarea { margin-top: var(--dn-e-2) !important; }
+.qm-seccion { display: flex; flex-direction: column; gap: var(--dn-e-2); }
+.qm-mapa { border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie); padding: var(--dn-e-2); overflow: hidden; }
+.qm-guia { display: flex; flex-direction: column; gap: var(--dn-e-3); padding: var(--dn-e-3); border: 1px solid var(--dn-separador);
+  border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie); }
+.qm-productos { display: flex; flex-direction: column; gap: var(--dn-e-2); font-size: var(--dn-t-chico); }
+.qm-productos li { display: flex; align-items: center; gap: var(--dn-e-2); }
+.qm-nav { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--dn-separador);
+  background: var(--dn-superficie); z-index: 5; }
+.qm-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border: 0;
+  border-top: 2px solid transparent; background: none; font: inherit; font-size: var(--dn-t-rotulo); color: var(--dn-texto-2); cursor: pointer; }
+.qm-nav button[aria-current="page"] { color: var(--dn-texto); font-weight: 600; border-top-color: var(--dn-accion); }
+.qm h1:focus, .qm h1:focus-visible, .qm h2:focus, .qm h2:focus-visible { outline: none; }
+
+/* «¿Quedó como el dibujo?» (ronda 20, decisión 10 A): la foto recién tomada y
+   «Mandar la foto» · «Tomar otra». */
+.qm-pila { display: flex; flex-direction: column; gap: var(--dn-e-4); }
+.qm-foto-tomada { display: flex; flex-direction: column; gap: var(--dn-e-2); margin: 0; padding: var(--dn-e-3);
+  border: 1px solid var(--dn-separador); border-radius: var(--dn-r-tarjeta); background: var(--dn-superficie); }
+.qm-foto-tomada img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; border-radius: var(--dn-r-control); }

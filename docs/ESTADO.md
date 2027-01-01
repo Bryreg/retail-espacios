@@ -4,7 +4,13 @@ Documento de referencia para retomar el trabajo sin tener que reconstruir el con
 **Para retomar sin el chat anterior, leer primero *Lanzamiento comercial: dónde quedó y qué sigue
 (2026-11-23)*, en «Dónde retomar»: qué está hecho, qué quedó en pausa y qué le toca al dueño.**
 
-Última actualización: 2026-12-23: **la etapa 4 del rediseño, segunda parte (PR B, la base)**:
+Última actualización: 2027-01-01: **la ronda 20 del rediseño**, las once decisiones de la revisión final,
+programadas detrás de «Probar el diseño nuevo»: «Eliminar y terminar el contrato» en un paso, sólo el
+último aviso deshace, copiar EJEMPLO con su ficha, «Editar este mueble» con el contrato entero, dos reglas
+fijas al sugerir, «Del ERP» con el catálogo, quien monta sólo con su app, la foto de un toque y la ruta
+desde la entrada. Ver *El rediseño: la ronda 20 (2027-01-01)* en «Qué está hecho».
+
+Antes, el 2026-12-23: **la etapa 4 del rediseño, segunda parte (PR B, la base)**:
 - **La venta de varios muebles se firma de una sola vez:** `POST /api/ventas` firma todo o nada. La
   base suma dos tablas nuevas, `ventas` y `lineas_de_venta`; `space_leases` no gana ninguna columna.
 - **El Vender nuevo manda toda «Tu venta» en una sola llamada:** si una línea no entra, no se firma
@@ -799,10 +805,12 @@ cambiarle la app a nadie. Qué hay y cómo se cuenta cada número: *El rediseño
   etapa 5 el Panel de ventas, la ficha del contrato, las acciones de las tarjetas, las páginas del panel
   y el Panel de planogramas, y el cierre (*El rediseño, etapa 5 (A)*, *(B)*, *(C)*, *(D)*, *(E)* y *(F)*); sigue
   lo que la 5D, la 5E y la 5F dejaron para decidir con el dueño (*etapa 5 (D)*, *(E)* y *(F)* › *Lo que no es
-  como en el dibujo*) y, de la 5C, editar el contrato entero de
-  un proveedor con varios muebles (ver *etapa 5 (C)* › *Lo que no es como en el dibujo*). Falta
-  lo de palabras de tienda (U2) y, después, los dos paneles en columnas, los planogramas y lo demás. Cada una con su dibujo aprobado
-  antes de programar.
+  como en el dibujo*). Editar el contrato entero de un proveedor con varios muebles ya está (*El rediseño:
+  editar el contrato entero (2026-12-31)*). La etapa de Planogramas y la app de quien monta (F9) también
+  (*El rediseño: Planogramas y la app de quien monta (2026-12-31)*, con su lista «Para decidir con el dueño»).
+  La etapa 6 (Diseñar el plano, muebles a medida y la primera vez) también (*El rediseño: Diseñar el plano,
+  muebles a medida y la primera vez (2026-12-31)*, con su lista «Para decidir con el dueño»). Falta lo de palabras
+  de tienda (U2) y la etapa 7 (espacio según ventas). Cada una con su dibujo aprobado antes de programar.
 - **Lo que no cerró contra el dibujo** está escrito en esa sección (*Lo que no es como en el
   dibujo*): son cosas de las etapas que siguen, no arreglos pendientes de ésta.
 - **Encenderlo para todos** es decisión del dueño: hoy es un interruptor por navegador; quitarlo es
@@ -1324,7 +1332,7 @@ conexiones, los clientes preparados y `main._con_correos` viven en memoria (se s
 proceso»). Ver *Varios supermercados (2026-11-23)*.
 
 **La compuerta del plan.** Toda ruta que crea, renueva, edita, confirma o cancela un contrato o
-una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `/contratos/vender`; o
+una reserva declara `exige_plan_pago` (o `exige_plan_pago_salvo_previa`, sólo `/contratos/vender`, `POST /ventas` y `/ventas/{clave}/editar`; o
 `exige_plan_para_dar_de_baja`) de `app/plan.py`: en plan gratis contesta 402 con `X-Plan: gratis`.
 Toda ruta que GUARDA un planograma (borrador, publicar, destinos, quién publica) declara
 `exige_plan_pago_para_planogramas` (desde el 2026-11-26; pide `require_auth`, porque el equipo
@@ -2306,6 +2314,509 @@ para quien toque la pantalla:
 
 ## Qué está hecho
 
+### El rediseño: la ronda 20 (2027-01-01)
+
+Las once decisiones que dejó la revisión final del rediseño (issue #173), programadas como el dibujo
+aprobado el 1 ene 2027 (rama del dibujo `claude/que-esperamos-179747428832610`,
+`features/usabilidad/prototipo/MAPA.md` §22 y `png/ronda20/`): **B en la 1**, la recomendada (A) en las
+demás. **Lo visible, sólo con «Probar el diseño nuevo»**; apagado, cada pantalla es la de antes. **La
+base no cambia** (ninguna tabla ni columna nueva; `space_leases` igual). Lo que esta ronda deja viejo de
+las secciones de abajo («Diseñar el plano…» y «Planogramas y la app de quien monta»): la frase falsa del
+diálogo de eliminar, el «Deshacer» en todos los avisos, «Del ERP» sin catálogo, la falta de topes, quien
+monta con «Tus sedes» y los paneles, la foto de un espacio vendido por el formulario y «Dónde queda» sin
+ruta.
+
+**1 B · «Eliminar y terminar el contrato» en un paso (Diseñar el plano).** Al tocar «Eliminar el
+mueble» (o Supr, o «Eliminar los N»), la pantalla pregunta `GET /api/layout/{sede}/al-quitar?ids=&que=`
+(nuevo, **sólo lee**, sólo administración): los contratos vivos de esos muebles del plano GUARDADO, que
+son exactamente los que frenaría el guardado con 409 `contratos_vivos` (`layout_lookup.huerfanos_del_guardado`,
+la misma cuenta que `contratos_que_quedarian_sin_mueble`), cada uno con lo que avisaría «Terminar
+contrato» (`aviso_de_fin`). Sin contratos, el diálogo de siempre. Con contrato, «¿Eliminar PUN-01 y
+terminar su contrato?»: «Tiene contrato con … hasta el …. Si sigues:», «Termina hoy, …, el contrato con
+…», «Se quita PUN-01 del plano y de Vender espacios.», «A quién le avisamos por correo» (el proveedor,
+«Tu contrato terminó», solo su espacio, sin precios; quien monta, sin precios, lo que le toca o que no
+le llega nada) y «No se deshace. Si fue un error, vuelve a ponerla en el plano y a venderla desde
+Vender.». Al confirmar: **`DELETE /spaces/{id}/leases/{id}` por cada contrato** (el «Terminar contrato»
+de siempre, con sus correos), después se quita el mueble y **se guarda el plano**, que ya pasa: la regla
+del 409 no cambió. El aviso dice a quién se avisó y «No se deshace» (sin botón). **Si el plano no se
+guarda**, lo dice: «Terminaste el contrato con …, pero el plano no se guardó: … El contrato ya quedó
+terminado. Toca «Guardar el plano» para volver a intentarlo.». Si un contrato no se termina, nada se
+quita (o, si ya se terminó alguno, dice cuántos y que el mueble sigue). **Desmarcar «Se vende»** en un
+mueble vendido hace lo mismo con su diálogo: «¿Dejar de vender PUN-02 y terminar su contrato?», «PUN-02
+sale de Vender espacios; sigue en el plano.».
+
+**2 A · Sólo el último aviso trae «Deshacer».** `AvisosDelDiseno` pone el botón sólo en el último que se
+puede deshacer (`avisosDelDiseno.ultimoQueSeDeshace`): es un paso atrás, como Ctrl Z y el «Deshacer» de
+arriba. El diálogo de eliminar dice «Se deshace con «Deshacer», arriba, o con Ctrl Z.».
+
+**3 A · Copiar EJEMPLO copia la ficha física entera.** Cada mueble llega con su alto, color, entrepaños,
+módulo y cómo se vende (`partes`, también por participación), tenga o no modelo (`nace` con `fichaDe`);
+nada comercial (estado libre, sin proveedor, fechas, valor ni nota). El aviso: «Copiaste el plano de
+EJEMPLO: N muebles, con sus medidas y cómo se vende cada uno, sin sus contratos. …». El mueble elegido
+dice «Lo que llegó de EJEMPLO»: Alto, Entrepaños, Color y Cómo se vende («Por participación (%), como en
+EJEMPLO»; `FloorPlan2D/copiarEjemplo.ts`).
+
+**4 A · «Editar este mueble» y el «⋯» de la tarjeta abren el contrato entero con ese mueble abierto.**
+`acciones.editar(l, delContrato, abrir)`; `editarContratoEntero` recibe la cara y `EdicionEntera.abrir`;
+`PasosDelContrato` empieza con ese lápiz abierto. Si el contrato no se puede editar entero (muebles que
+se cobran distinto, dos en la misma cara), «Editar este mueble» sigue abriendo sólo ese mueble, como
+antes. «Editar» › «El contrato con …» abre todo cerrado, como antes.
+
+**5 A · Dos reglas fijas al sugerir el reparto** (`services/ofrecer.py › reparto`, constantes; la base no
+cambia): **nadie baja de 1 frente** (`PB_UN_FRENTE = 500`, el 5 % de la cara; lo que falta lo ceden los
+demás en proporción a lo que venden) y **un producto con menos de 13 semanas de ventas se queda con lo que
+tiene hoy** (su primera venta en la sede cae dentro del periodo, o nunca vendió); los demás se reparten
+lo suyo. Cada producto trae `regla` («nuevo» o «minimo») y su porqué lo dice. Arriba de la tabla, «**Dos
+reglas fijas** Nadie baja de 1 frente (el 5 % de la cara). Un producto con menos de 13 semanas de ventas se
+queda con lo que tiene hoy.». Vale también para las «Sugerencias de reparto» del Panel de planogramas.
+Se ajustaron `test_planogramas_paginas` y `test_ronda17`: sembraban 29 días de ventas, y con la regla nueva
+todos sus productos serían «nuevos»; ahora siembran las 13 semanas.
+
+**6 A · Mitad unidades y mitad pesos** (ya estaba): bajo «Qué se mide», la línea del dibujo («Se abre así
+cada vez. Si tu ERP no manda las unidades de todos los productos, mide en pesos y lo dice. Las
+«Sugerencias de reparto» del Panel de planogramas miden igual.»).
+
+**7 A · «Del ERP» busca en el catálogo de tu ERP** (`GET /api/integracion/app/productos`, el de siempre,
+de sólo lectura, desde 2 letras): «Buscar en el catálogo de tu ERP» («Nombre, código o código de
+barras»), cada producto con su «ERP código» y «Ya está en esta cara» (apagado), «Ya está en SEDE» o la
+insignia «Nuevo en esta sede». Uno nuevo se crea como producto de la sede con su código (como el
+formulario del planograma de siempre) y entra a la cara; el ERP no se toca. Sin catálogo, los productos de
+la sede, como antes. Pie: «Salen los productos que tu ERP le mandó a RECABRA, también los que todavía no se
+venden en SEDE. ¿No está? Escríbelo a mano.».
+
+**8 A · Un enlace a «Caras».** En «Ubicar en la cara»: «¿Un producto a lo ancho de un entrepaño, o con
+otra forma? Dibújalo en la vista «Caras».» con «Abrir esta cara en «Caras»» (abre esa cara en el editor
+de siempre). Lo demás sigue en franjas.
+
+**9 A · Quien monta, sólo con su app.** Con el diseño nuevo, quien monta tiene arriba
+`BarraDeQuienMonta` (el logo, que lleva a Hoy; la sede; su inicial, que abre el menú con «Probar el diseño
+nuevo» y «Salir») y abajo Hoy · Enviadas · Avisar. Sin buscador (ni Ctrl K), «Tus sedes», Panel de ventas,
+Indicadores ni la franja de ejemplo: `/` lleva a `/monta` y toda otra dirección a «Vender lo hace quien
+administra» (`/monta/no`). El servidor ya no le daba dinero; la pantalla tampoco tiene dónde mostrarlo.
+Se ajustaron `e2e/estructura` D, `e2e/panel-de-ventas` F, `e2e/ficha-del-contrato` D (antes lo llevaban a
+`/hoy`) y `probar-estructura`.
+
+**10 A · «Tomar la foto» de un espacio vendido, de un toque.** En Hoy y en la tarea, abre la cámara
+(`capture="environment"`); con la foto, «¿Quedó como el dibujo?» con la foto, «Mandar la foto» y «Tomar
+otra», y «Queda como «Lo monté», con tu foto. Sin señal, se guarda en el teléfono y se manda sola.».
+Manda el mismo `POST /mounts/` del formulario (estado «montado», la foto achicada con `prepararFoto`);
+sin señal la guarda como el formulario (`borradorDeMontaje`, IndexedDB) y la app la manda sola al volver
+la señal (y cada minuto mientras está abierta); en Enviadas sale «Sin mandar». La tarea de un espacio
+vendido ahora tiene su página (`/monta/c-…`): dónde queda, cómo debe quedar, «Tomar la foto» y «No se
+pudo» (el formulario de siempre con «No pude»). Mandada, no se deshace.
+
+**11 A · La ruta desde la entrada, y el isométrico en «Nuevo planograma».** «Dónde queda» (la tarea de un
+planograma y la de un espacio vendido) dibuja sobre el plano chico el camino desde la entrada, punteado y
+con su flecha, y lo dice: «Entra y sigue derecho unos 8 m, gira a la derecha y camina 1 m: PUN-02 queda a
+tu izquierda.» (`utils/rutaDesdeLaEntrada.ts`: una cuadrícula de medio metro sin los muebles, el camino
+más corto con menos vueltas, hasta el lado de la cara). «Nuevo planograma» trae el **plano isométrico**
+(la vista de Vender, `PlanoIsometricoDeCaras`): sin planograma punteado, con planograma lleno, la elegida
+con borde fuerte, el resto apagado, los rótulos de las caras del tipo elegido («GON-01·A · Sin
+planograma» / «Ya tiene, versión N»), «Cajas» y «Entrada»; tocar una cara la elige. Pie: «Iluminado: …
+Toca una cara sin planograma para elegirla.».
+
+#### Lo que no es como en el dibujo
+
+- **1 · Los muebles se nombran por su código** («¿Eliminar PUN-01 y terminar su contrato?»), como en toda
+  la etapa 5, y quien monta por lo que de verdad le llega (su correo y «Ya no tienes que armarla» o
+  «Retira la exhibición»; o «A quien monta no le llega nada: todavía no le había llegado el armado»), no
+  «Marta (ejemplo)».
+- **1 · Un correo por contrato:** con varios contratos en el mismo mueble (dos caras, participaciones),
+  cada uno se termina con su «Terminar contrato» y su correo.
+- **1 · Un apartado** (reserva viva) no se termina desde el plano: el diálogo dice «suéltalo primero en
+  Vender espacios» y el botón queda apagado (el dibujo no lo trae). Si no se pudo leer qué contratos tiene,
+  sale el diálogo de siempre y el guardado sigue frenando con su 409.
+- **1 · El diálogo de «Se vende»** no está dibujado: es el mismo con «¿Dejar de vender …?» y «sale de
+  Vender espacios; sigue en el plano».
+- **3 · «Lo que llegó de EJEMPLO»** se ve mientras sigues en la pantalla donde copiaste (no se guarda en el
+  plano).
+- **4 · No hay dirección `&linea=K`:** se abre el mismo Vender en modo editar, con ese lápiz abierto.
+- **7 · «Se vende en EJEMPLO: el 4 % de la categoría»** es «Ya está en SEDE», y «Nuevo en esta sede:
+  todavía sin ventas aquí» es «Nuevo en esta sede»: el diálogo no lee las ventas de cada producto, sólo si
+  ya es un producto de la sede.
+- **9 · Con varias sedes**, la sede de la barra es un selector (era lo único que «Tus sedes» le daba a quien
+  monta). El menú de la inicial también trae su nombre y «Probar el diseño nuevo».
+- **10 · La pantalla de la foto no pregunta «Quién reporta»:** con cuenta, lo sabe el servidor; con la sesión
+  compartida de quien monta, el reporte queda sin nombre.
+- **11 · La entrada no está en el plano** (no hay dónde marcarla sin tocar la base): se toma en el borde del
+  piso más cercano a las cajas; sin cajas, abajo a la izquierda. La frase dice el camino (metros y vueltas),
+  no «Al fondo de la tienda, contra la pared de atrás…».
+- **11 · El isométrico de «Nuevo planograma» no gira ni se acerca** (el de Vender sí): es su vista de
+  entrada, fija. Los rótulos dicen el código de la cara.
+
+#### Para decidir con el dueño
+
+- **Dónde se marca la entrada de cada sede** (hoy se toma junto a las cajas).
+- **Si «Del ERP» debe decir cuánto vende cada producto** en la sede («el 4 % de la categoría»).
+
+**Cómo se prueba.** `backend/tests/test_ronda20.py` (4: `al-quitar` dice los contratos que frenaría el
+guardado, sin plata, y después de terminarlos el guardado pasa; es sólo de administración; las dos reglas
+fijas), `test_planogramas_paginas` y `test_ronda17` (13 semanas de ventas), `test_contrato_sin_mueble` (sin
+cambios), `npm run probar:ronda20` (el último aviso, la ficha copiada, las reglas, el catálogo del ERP, la
+entrada y la ruta sin pisar muebles, sin ámbar, «$» ni voseo) y `e2e/ronda20.e2e.ts` (en su propio
+supermercado: A el último aviso y «Eliminar y terminar el contrato», con el contrato terminado y el plano
+guardado en la base, y «Se vende»; B «Editar este mueble»; C quien monta a 390 con su barra, sin «$», la
+ruta y la foto de un toque, que queda «montado»; D el isométrico). Se ajustaron `e2e/disenar-el-plano` (los
+textos nuevos del diálogo y de la copia). Con `CAPTURAS` deja las capturas («Supermercado Ejemplo
+(ejemplo)», sede NORTE).
+
+### El rediseño: Diseñar el plano, muebles a medida y la primera vez (2026-12-31)
+
+La etapa 6 de spec › sección 7 («Muebles a medida en Diseñar el plano y la primera vez», F3 y F4), programada
+como el dibujo aprobado (rama del dibujo `claude/que-esperamos-179747428832610`, `MAPA.md` §6.1, §6.1a, §6.1b,
+§6.2, §6.5 y §6.6, dibujos 15, 16 y C-7, y la ronda 19 4-A: las dos casillas de «Para qué sirve», se permite
+ninguna, el borde punteado y la leyenda). **Lo visible, sólo con «Probar el diseño nuevo» y para quien
+administra.** **La base no cambia** y **el servidor no se tocó**: las marcas van en el mueble del JSON del plano
+(`rentable` y `llevaPlanograma`, como en la ronda 19) y los muebles a medida son las fichas de Mis muebles.
+
+**Diseñar el plano** (`/plano`; `components/FloorPlan2D/DisenarElPlano.tsx` y `disenar.css`). Con el
+interruptor, `FloorPlan2D` dibuja la página del dibujo alrededor del MISMO lienzo de siempre (el SVG quedó en
+`svgDelPlano`, compartido; arrastrar, girar, encajar, los choques, el guardado y el control de choques son los de
+siempre). Siempre está editando.
+- **Cabecera:** «Diseñar el plano», «Solo diseño: aquí acomodas el piso de SEDE. No se vende nada.»,
+  **Deshacer** (el `undo` del plano), **Guardar el plano** (sube lo pendiente y vuelve a leer; el aviso dice
+  «Guardaste el plano de …» o el rechazo del servidor) y el **«⋯»**: Revisar el plano (el panel de Revisar de
+  siempre, en la columna de la derecha), Ordenar los códigos (`/renumerar`), Tus muebles a medida y Atajos.
+- **Catálogo «Muebles»:** «Los más usados» (Góndola doble, Punta de góndola, Nevera de puertas, Góndola mural,
+  Exhibidor de piso: `COMUNES_DEL_DISENO`, los del dibujo, D8), «Ver los demás (16)», «Tus muebles a medida» con
+  «Ver todos» y «Crear un mueble a medida». Tocar uno lo deja listo: «Toca el plano donde va …, o ponlo en el
+  centro» (busca el primer lugar libre desde el centro de lo que se ve). Puesto, queda elegido con «Pusiste
+  PUN-05. Márcale para qué sirve.» y Deshacer; si se monta con otro, lo dice.
+- **El lienzo** no pinta nada de vender: fondo neutro y el **borde dice para qué sirve** (`bordeDelUso`): entero
+  «Se vende», punteado «Lleva planograma», punteado corto y suave «Ni se vende ni lleva planograma», con su
+  **leyenda** arriba a la derecha. Sin trama de vendido, puntos de partes ni la marca de ocupado sin contrato; el
+  frente del mueble, en gris. Arriba, − / encajar / + , Rotar y Duplicar (con aviso y Deshacer). Abajo, la frase de
+  las flechas, «Atajos de teclado» y el plegado **«Elegir el mueble de una lista»**.
+- **El mueble elegido:** código y tipo, «A medida» si sale de una ficha propia; Tipo, Medidas (cm y
+  entrepaños), Caras, Dónde (`describirUbicacion`, la frase de quien monta) y Posición; **«Para qué sirve»** con
+  las dos casillas («Se vende» · «Lleva planograma»; cambiar una deja la otra como se ve, con aviso y Deshacer;
+  sin ninguna, «Ni se vende ni lleva planograma: queda en el plano para ubicarte…»; una columna o una caja no se
+  vende nunca y una sin cara no lleva planograma, cada una con su porqué); **Mover 10 cm** (no se monta: si
+  chocaría, lo dice); «Aquí no se vende nada…» y **Eliminar el mueble** → «¿Eliminar GON-10?» (§6.1a: «Se quita
+  del plano y de Vender espacios. Se deshace con «Deshacer».», y si tiene contrato, que no se borra y queda en
+  Pendientes como «Contrato sin mueble en el plano» — **ojo:** esa frase no está en el dibujo y no es cierta:
+  `PUT /layout` rechaza con 409 `contratos_vivos` quitar un mueble con contrato vivo, así que no se guarda;
+  qué se muestra ahí queda para la ronda de dibujo, ver #173). Sin elegir: «Toca un mueble». Varios: rotar, duplicar o
+  eliminar los N.
+- **Teclado** (§6.1b): flechas 10 cm, Mayús y flechas 50 cm, Supr pregunta antes, Ctrl D duplica con aviso,
+  «?» abre los atajos; Ctrl Z / Ctrl Y como siempre.
+- **«Volver a marcarla»** (ronda 19) abre este Diseñar con el mueble elegido y su casilla a mano.
+
+**Muebles a medida** (`pages/MisMuebles.tsx`, `components/taller/TusMueblesAMedida.tsx`, el asistente con
+`disenoNuevo`). Las direcciones de hoy, con otra cara:
+- `/plano/muebles/nuevo` — **Crear un mueble a medida** (§6.2): «← Diseñar el plano», el título y la frase
+  del dibujo, los pasos «Qué mueble es · Medidas · Nombre y para qué sirve», y al final **«Para qué sirve»**
+  (Se vende, marcado; Lleva planograma) y **«Crear y ponerlo en el plano»**: guarda la ficha y la pone en el
+  centro del plano, elegida, con «… quedó en el centro del plano, elegido. Muévelo con las flechas.» y Deshacer
+  (deshace la puesta; la ficha queda). Paso 1, «Cancelar».
+- `/plano/muebles` — **Tus muebles a medida** (§6.5, C-7): «Los que creaste para … Sirven en todas las sedes.»,
+  cada uno con su ícono, el nombre (abre la ficha), medidas · por dentro · cómo se vende, cuántos colocados,
+  **Editar** y **Retirar…** (el diálogo de siempre; el aviso trae Deshacer, que lo reactiva), y **«Retirados: N»**
+  con «Retirado el …» y **Reactivar**.
+- `/plano/muebles/<clave>` — **la ficha técnica** (§6.6): título, clave, «A medida» o «Retirado», Editar y
+  Retirar… (o Reactivar); Parte de, Medidas, Por dentro, Cómo se vende, De dónde salen las medidas (y su nota) y
+  En los planos; al lado, la foto 3D. `…/<clave>/editar` abre el asistente desde las medidas.
+
+**La primera vez** (spec F3 y F4).
+- **La Configuración inicial dice la verdad** (`utils/configuracionInicial.ts › disenoNuevo`): el paso 1 es
+  «Crea tu primera sede real» («EJEMPLO es para practicar…» mientras no haya otra) y, **en el plan gratis**, el
+  último es «Activa el plan para registrar contratos» con «Ver planes» (abre Planes y precio). Ningún paso sale
+  hecho si no lo está (la sede de ejemplo no cuenta).
+- En Diseñar el plano, **la guía** de la Configuración inicial mientras falte algo (y no se haya ocultado), con
+  **«Estás aquí» dibuja el plano de SEDE** si la sede no tiene plano; con el plano hecho, «Sigue: …». A la
+  derecha, «Falta: …».
+- **La sede sin plano:** la tira **«Primera vez aquí»** con los tres pasos (se cierra, en este navegador), el
+  catálogo y **«SEDE todavía no tiene plano»** con **«Dibujar el primer mueble»** y **«Empezar copiando el plano
+  de EJEMPLO»** (si el supermercado tiene sede de ejemplo): copia sus muebles **sin nada comercial** (estado
+  libre, sin proveedor, fechas, valor ni nota), con aviso y Deshacer.
+- **En una sede vacía** no salen la fecha de la barra de la sede ni «Cargar de una planilla» del Panel de ventas
+  (H12).
+
+**Con el interruptor apagado no cambia nada en la pantalla**: el 2D, Mis muebles y la Configuración inicial
+son los de siempre (`pasosIniciales` sin `disenoNuevo` da lo mismo; lo prueba `probar-ajustes`).
+
+**Cómo se prueba.** `e2e/disenar-el-plano.e2e.ts`, en su propio supermercado (en el servidor del conector
+Siesa, una sede NORTE): A apagado; B la sede vacía (la guía con «Estás aquí», «Primera vez aquí» que se cierra,
+sin la fecha, y copiar EJEMPLO si la hay); C el catálogo, la leyenda, el borde por uso, «Para qué sirve» y su
+Deshacer, Mover 10 cm, «ponlo en el centro», Eliminar con su diálogo y su Deshacer, Guardar (la marca queda en
+el plano) y los atajos; D crear a medida → en el plano, elegido, «Tus muebles a medida» y la ficha técnica;
+E a 390. `probar-ajustes` suma la configuración inicial del diseño nuevo. Se ajustó `e2e/decisiones-r19` › C
+(«Volver a marcarla» llega al Diseñar nuevo: la casilla en lugar del interruptor). Con `CAPTURAS` deja las
+capturas («Supermercado Ejemplo (ejemplo)»).
+
+#### Lo que no es como en el dibujo
+
+- **«Cómo le dicen aquí» no está** (§6.1, C-3): sería un segundo nombre por mueble guardado en el plano, y la
+  regla «Un solo nombre por mueble» (2026-11-24) nació justo de un contrato que cayó en el mueble equivocado por
+  tener dos nombres. Lo que hay es el nombre propio de cada **tipo** (Configuración). **Para decidir.**
+- **Los muebles se nombran por su código** («GON-10», «PUN-03»), no «Góndola 1» ni «Punta 3» (U2, como en toda
+  la etapa 5); el panel dice el tipo debajo.
+- **«Revisar el plano» es el panel de Revisar de siempre**, en la columna derecha, no la página §6.3; «Ordenar
+  los códigos» es Renumerar de siempre (`/renumerar`), no la página §6.4.
+- **El asistente de «Crear un mueble a medida» es el de Mis muebles** con la cabecera, los pasos y «Para qué
+  sirve» del dibujo: el paso 1 ofrece las 11 familias (el dibujo, 5 bases), las medidas son las de su familia
+  con − / + (sin deslizadores ni «Módulos»), el paso 3 pide además cómo se vende y de dónde salen las medidas, y
+  **no pregunta «Una cara / Dos caras»** (lo da la familia: góndola central o de pared).
+- **«Para qué sirve» no se guarda en la ficha**: se marca en el mueble que se pone al crearla (la ficha vive en
+  su tabla y no tiene dónde guardarlo sin tocar la base). Poner después la misma ficha desde el catálogo nace
+  como cualquier mueble (se vende) y se marca en el panel.
+- **En el asistente se permite no marcar ninguna** (como decidió la ronda 19 para el mueble); el §6.2 dejaba
+  «Crear y ponerlo en el plano» apagado sin ninguna.
+- **El Deshacer es el del plano** (un paso atrás, como Ctrl Z), no «durante 10 minutos»; el diálogo de eliminar
+  dice «Se deshace con «Deshacer»».
+- **La fecha de la barra no sale en la sede vacía** (spec F3, H12), aunque el dibujo de la sede sin plano la
+  muestra. **La guía tiene los seis pasos** de la app (el dibujo, «4 de 5»), y «Falta» nombra el primero que
+  queda.
+- **La barra de la sede conserva las vistas 2D | 3D | Mis muebles** (como desde la etapa 1).
+- **«Viniste desde Nuevo planograma»** (`?para=plan`, la franja y las caras resaltadas) no está: Nuevo
+  planograma sigue llevando a Diseñar el plano sin ella.
+- **El panel nuevo no trae lo que tenía la ficha del 2D**: cambiar medidas exactas (queda el tirador del lienzo),
+  cómo se vende por partes, los archivos y la nota del espacio. Siguen con el interruptor apagado y, las partes,
+  en la ficha de cada mueble a medida.
+
+#### Para decidir con el dueño
+
+- **«Cómo le dicen aquí» por mueble**: va contra «Un solo nombre por mueble». ¿Se deja fuera, o se dibuja de otra
+  forma (por ejemplo, sólo para buscar)?
+- **Dónde se cambian en el diseño nuevo las medidas exactas, cómo se vende por partes y los archivos de un
+  mueble** que no es a medida (hoy sólo apagando el interruptor).
+- **Si «Para qué sirve» debe ser parte de la ficha a medida** (que cada vez que se ponga nazca así): necesita una
+  columna nueva en la tabla de fichas.
+- **El asistente a medida como el dibujo** (5 bases, deslizadores, «Módulos», «Una cara / Dos caras») o como
+  quedó (las familias y reglas de Mis muebles).
+- **Si en el asistente hace falta marcar al menos una** casilla (el §6.2) o se permite ninguna (la ronda 19).
+- **La fecha en la sede vacía**: el spec la esconde y el dibujo la muestra.
+- **Las páginas «Revisar el plano» y «Ordenar los códigos»** (§6.3, §6.4) en lugar del panel y de Renumerar.
+- **Deshacer de 10 minutos** en Diseñar el plano, o el paso atrás del plano como quedó.
+- **D8, los 5 más usados**: quedaron los del dibujo.
+- **«Viniste desde Nuevo planograma»** en Diseñar el plano.
+
+### El rediseño: Planogramas y la app de quien monta (2026-12-31)
+
+La etapa 5 de spec › sección 7 («Planogramas con todas sus herramientas y la vista de quien monta (F9)»),
+programada como el dibujo aprobado (rama del dibujo `claude/que-esperamos-179747428832610`,
+`features/usabilidad/prototipo/MAPA.md` §4 y §7, dibujos 13, 17 y 18, imprescindibles I-7 e I-8, conviene C-9
+y C-12, ronda 17 dibujos 09 y 17). **Lo visible, sólo con «Probar el diseño nuevo».** **La base no cambia**: lee
+y escribe con las rutas de planogramas y de montaje de siempre; lo único nuevo del servidor es una lectura.
+
+**Planogramas (quien administra; `components/Planogramas/`).** Las direcciones (`estructura.ts ›
+paginaDeLaHerramienta`): `/planogramas` (la primera cara con planograma), `/planogramas/K` (la cara; `K` es
+«GON-09-A», o «INT-01» si el mueble tiene una cara), `…/K/borrador`, `…/K/sugerir`, `…/K/guia` y
+`/planogramas/nuevo?tipo=&cara=`. La pestaña «Planogramas» lleva ahí, con las vistas **Planogramas | Caras**
+(«Caras» es Plano › Caras de hoy, con el editor de siempre). Apagado, esas direcciones van al Inicio.
+- **La página** (`PaginaDePlanogramas.tsx`, MAPA §4.1): arriba «Nuevo planograma»; a la izquierda «Dónde queda»
+  (el plano chico; tocar un mueble abre su cara y alterna A/B) y la lista de las caras que llevan planograma (las
+  del Panel de planogramas, con versión y etapa; las sin planograma con «Crear»); a la derecha la cara: versión y
+  estado, «Nueva versión de esta cara» (o «Abrir el borrador»), el «⋯» («Retirar el planograma publicado…», «Ver
+  la guía para imprimir», «Quién puede publicar»), las herramientas en una fila —**Agregar productos**, **Ubicar
+  en la cara**, **Sugerir el reparto**, **Guía numerada**, **Historial**—, el dibujo de la cara (la hoja de la guía,
+  `CaraDeLaGuia`, armada con lo que se ve) y la tabla **«Guía numerada»** (frentes por entrepaño, de la cara, de
+  las ventas con su «i», diferencia). Cara vacía: «Agrega los productos de esta cara» y «Copiar de otra cara».
+  «Ver cómo va en el Panel de planogramas». Espera la cara y lo del ERP antes de dibujar.
+- **Frentes** (`reparto.ts`): como dice el dibujo, **cada frente es el 5 % de la cara**; los frentes salen del %
+  guardado. «Ubicar en la cara» (`?ubicar=1`): − y + de un frente; el que sigue en la guía cede o recibe (nadie
+  queda con menos de 1 %). Cada cambio vuelve a acomodar las piezas **en franjas de izquierda a derecha, en el
+  orden de la guía, sin pisar lo vendido** (`acomodarSolas`, la cuenta exacta de siempre) y guarda el borrador.
+- **Agregar productos** (§4.1a): «Del ERP» (los productos de la sede, con su código del ERP primero; se buscan
+  por nombre o código) y «Escribir a mano» (Nombre, Qué es, Color en la guía y el código del ERP opcional). En una
+  cara vacía se reparten lo libre; si no, cada nuevo entra con 1 frente que cede el más grande.
+- **Lo que cambia el borrador no avisa a nadie y se deshace** (el aviso de abajo: vuelve el borrador de antes, o
+  lo descarta si no había). **«Publicar»** («Rige desde el 31 dic 2026» con «Cambiar»): publica y le manda la
+  guía a quien monta de la sede; el aviso dice «Publicaste la versión N: rige desde el … y a … le llega el armado»
+  (o por qué no salió la guía) y **«No se deshace»** (ronda 16). Si no se puede publicar, la lista de problemas del
+  servidor. **«Retirar»** (§4.1c) se deshace 10 minutos (el deshacer de «Datos por corregir»).
+- **«Sugerir el reparto según ventas»** (§4.2, `/K/sugerir`): «Qué se mide» —Unidades, Pesos, **Mitad unidades y
+  mitad pesos** (la de por defecto)— y «Margen» apagado («Hace falta que el ERP mande el costo…»); el periodo
+  («Últimas 13 semanas: del … al …, N de 91 días con datos»); la tabla Hoy · Sugerido · Diferencia · Por qué y
+  «Total de la cara»; «Cerrar» (o Esc) y **«Pasar al borrador»** (pone lo sugerido en el borrador, lo acomoda y
+  se deshace; lo publica una persona). **Sin el ERP**, «Sugerir el reparto» queda apagado: «Necesita las ventas
+  de tu ERP: conéctalo en Configuración › Conexiones.» (ronda 17, dibujo 17).
+- **«Guía numerada»** (§4.5) abre la guía de la versión publicada (la de siempre: «Imprimir», «Mandarla a quien
+  corresponde», «Copiar el enlace»). **«Historial»** (§4.1b), en un diálogo.
+- **«Nuevo planograma»** (§4.4, `NuevoPlanograma.tsx`): el plano con lo que lleva planograma, «¿De qué tipo de
+  mueble es la cara?», sus caras (las que ya tienen, con «Nueva versión»), «Elegida: …» y **«Crear el
+  planograma»**: crea el borrador vacío (se deshace) y abre la cara.
+
+**Quien monta, en el celular (`components/QuienMonta/AppDeQuienMonta.tsx`, MAPA §7).** Con el diseño nuevo,
+quien monta trabaja en `/monta` (`paginaDeQuienMonta`), con abajo **«Hoy (N) · Enviadas (N) · Avisar»**. Es la
+lista de Montajes de siempre (`MountView` con `app`), dibujada como el dibujo; `/montajes` lo lleva a `/monta`
+(la pestaña «Panel de planogramas» también). Quien administra que abre `/monta` vuelve a Montajes.
+- **Hoy** (§7.1): «Hoy armas N cosas», «31 dic 2026, en …», una tarjeta por tarea de los dos caminos
+  («Espacio vendido», con el proveedor; «Planograma», con la versión), la nota si piden otra foto o hay que
+  corregir, «Dónde:» en palabras (`describirUbicacion`), «Así debe quedar» (la planometría o la guía) y «Tomar la
+  foto». Cuenta lo sin montar que ya le toca (lo de más de 7 días no) y lo que hay que corregir.
+- **Una tarea de planograma** (§7.2): «Dónde queda» con el plano, «Cómo debe quedar» (la cara y la lista numerada
+  con los frentes), **«Tomar la foto»** (la foto y «quedó armada» con la sesión: `POST /guia/foto` y `/guia/aviso`)
+  → **«Foto enviada»** (§7.3), y **«No se pudo»** (§7.9: el motivo, una nota y «Avisar que no se pudo»). La de un
+  **espacio vendido** abre el formulario de montaje de siempre (la foto, el plano, «No pude» y lo de sin señal);
+  al mandarlo, «Foto enviada».
+- **Enviadas** (§7.4, ronda 17 dibujo 09): lo que espera revisión con «Enviada hoy a las …», lo guardado en el
+  teléfono como «Sin mandar», y **«Tus avisos»** (ronda 17) debajo.
+- **Avisar** (§7.5 y ronda 17): los tres avisos de la ronda 17, con «Volver a Hoy».
+- **«Vender lo hace quien administra»** (§7.7, `/monta/no`): toda dirección de administración que abre quien
+  monta (antes iba a «Tus sedes»), con «Avisar a quien administra» y «Volver a Hoy».
+- **Nunca ve plata**: lo que llega es lo mismo que ya veía en Montajes (sin precios, tarifas ni contratos).
+
+**Lo que la etapa 5 apuntaba a la herramienta de hoy ahora va a las páginas nuevas** (Panel de planogramas):
+«Crear» → «Nuevo planograma» con esa cara elegida; «Abrir el borrador», «Publicarlo» y «Agregar productos» → el
+borrador; «Abrir el planograma» y el nombre de la cara → la cara; «Revisar» de una sugerencia → «Sugerir el
+reparto». Lo mismo desde los botones de «Tus sedes».
+
+**Lo nuevo del servidor** (cambia para todos, sin que nadie lo vea con el interruptor apagado): `GET
+/api/planogramas/panel/sugerencias/cara?sede=&fixture_id=&cara=&medir=` (administración; **sólo lee**): por
+producto, lo de hoy, lo sugerido y su parte de las ventas; mira el borrador si lo hay, si no lo que rige
+(`services/ofrecer.py › reparto`, que ahora usa también `sugerencias`). **Las «Sugerencias de reparto» del panel
+miden ahora mitad unidades y mitad pesos** (el dibujo); sin las unidades de todos los productos, en pesos, como
+antes. `monta` entró a `RUTAS_DE_LA_APP` y a `robots.txt`.
+
+**Con el interruptor apagado no cambia nada en la pantalla**: `/planogramas…` y `/monta…` van al Inicio,
+Montajes y Plano › Caras son los de siempre.
+
+**Cómo se prueba.** `backend/tests/test_planogramas_paginas.py` (3: el reparto de una cara en pesos, unidades y
+mitad y mitad, que sólo lee; sin unidades mide en pesos y mira el borrador; es de administración),
+`test_ronda17` (sin cambios), `probar-estructura` (la barra de la sede no sale en la app) y
+`e2e/planogramas-y-quien-monta.e2e.ts` (A apagado; B la página, Ubicar con su Deshacer, Publicar sin Deshacer,
+Historial, Retirar con su Deshacer, Nuevo planograma y Agregar a mano; C quien monta a 390: Hoy, la tarea con la
+foto, Enviadas, No se pudo, Avisar, «Vender lo hace…», sin plata; D con el ERP: «De las ventas», Sugerir y Pasar
+al borrador). Corre en el quinto servidor, en su propio supermercado. Se ajustaron `e2e/estructura` (D:
+`/contratos` → «Vender lo hace quien administra»), `e2e/panel-de-planogramas` (B: «Crear» → «Nuevo planograma»;
+D: quien monta → `/monta`) y `e2e/ronda17` (B: «Tus avisos» en «Enviadas»). Con `CAPTURAS` deja las capturas.
+
+#### Lo que no es como en el dibujo
+
+- **«Del ERP» no busca en el ERP**: el ERP manda ventas por código, no nombres ni un catálogo. Salen los
+  productos que ya están en la sede; uno nuevo se escribe a mano con su código.
+- **No hay topes ni reserva para productos nuevos** («mínimo 10 %, máximo 35 %, reserva del 5 %» y «Cambiar en
+  Configuración»): no existen ni hay dónde guardarlos sin tocar la base. Por eso no sale esa línea ni la fila
+  «Reserva para productos nuevos»; lo sugerido es proporcional a lo vendido y nadie queda con menos de 1 % al
+  pasarlo al borrador. El «Por qué» dice su parte de las ventas («Vende el 30 % de lo de la cara: baja 2,5
+  puntos»), no unidades y pesos por separado.
+- **Los frentes salen del %** (cada frente, el 5 % de la cara, como el dibujo): no hay medidas de los productos.
+  Las piezas se dibujan como franjas de arriba a abajo; otras formas («Estantes», «A mano») siguen en la vista
+  «Caras» (el editor de hoy). «Ubicar» y «Pasar al borrador» vuelven a acomodar las franjas.
+- **«Rige desde»** es hoy, con «Cambiar» (el dibujo muestra una fecha fija); no hay «hasta» (en «Caras» sí).
+- **La guía para imprimir** es la de siempre (§4.5 la dibuja con «¿No se pudo armar?» y el plano chico).
+- **«Dónde queda» es el plano 2D chico de siempre** (no el isométrico de «Nuevo planograma» ni la ruta desde la
+  entrada de §7.2); el texto «Dónde:» sale sólo si el plano tiene una referencia cerca (cajas, entrada…).
+- **Las caras se nombran por su código** («GON-09·A»), como en toda la etapa 5 (U2).
+- **La barra de arriba de quien monta es la del diseño nuevo** (con el buscador y el menú de la cuenta, para
+  salir y apagar el interruptor), no la del dibujo (logo, sede y la inicial); la sede va en «… en EJEMPLO».
+- **«Es parte de un contrato de N muebles»** no sale en las tarjetas: la lista de montajes no sabe de ventas.
+- **«Tomar la foto» de un espacio vendido abre el formulario de montaje de siempre** (foto, plano y «No pude»),
+  no la página §7.2 de un toque. Los motivos de «No se pudo» son los de la app (los de planogramas y los de
+  contratos), no los cuatro del dibujo.
+- **Sin señal** (§7.11) vale para los espacios vendidos (el formulario de siempre guarda en el teléfono); la foto
+  de un planograma necesita señal.
+- **Quien monta conserva Tus sedes y el Panel de ventas › Hoy | Indicadores** (etapa 1); el dibujo lo deja sólo
+  con su app. Su app es la pestaña «Panel de planogramas».
+
+#### Para decidir con el dueño
+
+- **Los topes y la reserva para productos nuevos** de «Sugerir el reparto» (y dónde se cambian): hoy no hay.
+- **Qué se mide por defecto**: quedó «Mitad unidades y mitad pesos» (el dibujo); cambia también las
+  «Sugerencias de reparto» del panel (antes en pesos).
+- **Si «Del ERP» debe buscar en el catálogo del ERP** (habría que pedírselo a Siesa o a la API).
+- **Las otras formas de las piezas** («Estantes», «A mano») en la página nueva, o si basta con franjas.
+- **Si quien monta debe quedar sólo con su app** (sin Tus sedes ni Indicadores) y con la barra del dibujo.
+- **«Tomar la foto» de un espacio vendido de un toque**, como el dibujo, en lugar del formulario de siempre.
+- **La ruta desde la entrada y el isométrico** de «Dónde queda» / «Nuevo planograma».
+
+### El rediseño: editar el contrato entero (2026-12-31)
+
+Lo que el dueño decidió el 25 dic 2026 (rama del dibujo `claude/que-esperamos-179747428832610`,
+`features/usabilidad/etapa5-plan.md` › «Decisión del dueño (25 dic 2026)»): editar de una vez el contrato
+entero de un proveedor con varios muebles, como está dibujado, en un PR aparte y chico. El dibujo: MAPA §2.2
+«Modo editar» (`venta/2?editar=ID` y `venta/4?editar=ID`), la ficha §3.2 («Editar» con varios: «El contrato
+con [proveedor]») y la ronda 16 (dibujo 11 y la tabla de «Deshacer», donde «Editar y reenviar» no se
+deshace). **Sólo con «Probar el diseño nuevo» y para quien administra. La base no cambia.**
+
+**El plan (escrito antes de programar):**
+- **La ruta:** `POST /api/ventas/{clave}/editar` (con `?validar=1` revisa todo y no deja nada escrito).
+  Recibe `proveedor_id` y `ediciones`: una por mueble que cambia, cada una el pedido de «Editar contrato» de
+  siempre (el de `POST /contratos/vender` con `edita`: el `lease_id` y la huella que la pantalla mostró).
+  Cada mueble tiene que ser un contrato vivo de esa venta y de ese proveedor (si no, 422).
+- **Todo o nada:** se toman juntos y en orden los candados de todos los muebles; después cada edición pasa
+  por `editar_contrato.editar` (sus reglas de siempre: la huella, el «Desde» de lo que ya arrancó, los
+  cortes, lo que choca), una tras otra en la misma transacción, y un solo commit. Si una no entra, no queda
+  nada escrito y el 409 dice cuál (`pedido`). Un mueble que pasaría a otro espacio o a otra forma de
+  venderse (un reemplazo) se rechaza con 409 `edita_forma`: el contrato nuevo no quedaría en la venta sin
+  tocar la base; eso se sigue editando mueble por mueble desde su «⋯».
+- **Los correos**, después del commit, **uno por rol para todo el contrato**: comercial, «Contrato
+  modificado», con antes → ahora de cada mueble; el proveedor, «Tu contrato cambió», sólo sus muebles; si un
+  mueble pasa a otro proveedor, a ése le llega sólo lo de ahora de ese mueble y el de antes no se entera de a
+  quién se le dio (la regla de siempre); quien monta, sin precios, los muebles que ya tienen su dibujo (lo
+  demás espera su planometría, como siempre). Lo que sólo cambió cómo se lee el precio no se reenvía. En la
+  sede de ejemplo no sale ningún correo.
+- **No se deshace** (ronda 16): el aviso de la ficha no trae «Deshacer» y «Hecho hoy» dice «No se deshace».
+  Bitácora: el `contrato.editado` de cada mueble (el de siempre) y `venta.editada`, nuevo, con su título.
+- **La pantalla:** el Vender nuevo en modo editar, con un motor por mueble (cada uno con su contrato y su
+  huella, como «Editar contrato» de hoy) y lo común arriba. «Guardar y reenviar» manda todo junto.
+
+**Lo que se programó:**
+- **Se abre** desde la ficha del contrato («Editar» › «El contrato con [proveedor]») y desde el «⋯» de una
+  tarjeta del Panel de ventas cuando ese proveedor tiene más de un mueble firmado en la venta. Con un mueble
+  sigue el «Editar contrato» de siempre; «Editar este mueble» de «Muebles y fechas», también.
+  (`DashboardView › editarContratoEntero`: lee cada contrato con `GET /contratos/{id}/edicion` y el
+  proveedor de la ficha; `semillaDeEdicion` es la de siempre, ahora compartida.)
+- **Paso 2, «Editar el contrato con [proveedor]»** (dibujo 11 de la ronda 16): «Aplica a todos los muebles
+  salvo los que cambies», las fechas comunes con «Cambiar» y «Mostrar en 3D», «Proveedor común», «Marca
+  común», «El valor» (Total · Mensual · % de ventas), «¿Otro mueble?» con «Vender otro espacio», la lista de
+  muebles con lo propio en negrita y el lápiz de cada uno (desde, hasta, proveedor, marca, su precio,
+  «Listo», «Igual que los demás», Esc), «Dónde quedan», «Volver a la ficha», «Contrato completo» y
+  «Siguiente: revisar y avisar». Lo común es lo del primer mueble; lo que otro tiene distinto entra como
+  propio (`EdicionEntera.propios`). Un motor por mueble (`agrupar.ts › agruparPorMueble`;
+  `motores.tsx › semillaDe`), cada uno con su huella.
+- **Paso 4, «Guardar y avisar»:** «Cambia el contrato con [proveedor]:» y, mueble por mueble, lo de antes
+  tachado → lo de ahora; lo que choca o falta, en rojo; «Se envía de nuevo a» (comercial; el proveedor, su
+  correo, «solo su contrato, con el asunto «Tu contrato cambió»»; montaje, el correo de quien monta, sin
+  precios) y «Avisa por correo: no se deshace.». «Atrás», «No guardar» (vuelve a la ficha) y «Guardar y
+  reenviar» (apagado sin cambios, si choca o si falta el proveedor; «Guardar cambios» si sólo cambia cómo se
+  lee el precio). Una llamada: `POST /api/ventas/{clave}/editar` con lo que cambió de cada mueble.
+- **Después:** vuelve a la ficha con «Guardaste los cambios del contrato con …: N muebles. Les avisamos por
+  correo a …» (lo encolado, no lo supuesto), sin «Deshacer». Si algo no entra, «No se guardó nada» y cada
+  mueble marca lo suyo; si otro lo guardó entretanto, lo dice y pide volver a abrirlo.
+- **«Hecho hoy»:** UNA fila, «Editaste el contrato con …: N muebles. Les avisamos por correo a …», con «No se
+  deshace»; los `contrato.editado` de esa misma acción no salen aparte (`hechoHoy.ts`).
+
+#### Lo que no es como en el dibujo
+
+- **«Cambiar» las fechas comunes las abre ahí mismo** (como el «Editar contrato» de un mueble), no lleva al
+  paso 1: editando no se cambian los muebles. El «Desde» de lo que ya arrancó no se mueve y lo dice.
+- **El plegado es «Correo del proveedor (opcional)», sin la nota:** la nota interna no viaja al editar (la
+  regla de «Editar contrato»; Vender lo mira el proveedor).
+- **«Avisa por correo: no se deshace»** y el aviso sin «Deshacer»: el dibujo de §2.2 dice «con aviso y
+  «Deshacer»», pero la tabla de la ronda 16 (decisión del dueño) pone «Editar y reenviar» en lo que no se
+  deshace. Manda la decisión.
+- **El precio sin tarifa de referencia viene abierto** («Sin tarifa de referencia: escribe el precio»), como
+  en el Vender nuevo; con tarifa dice «Cambiado a mano. Cambiar», como el dibujo.
+- **No se cambia desde aquí cómo se vende un mueble** (por partes, un %), ni se quita uno: sería un contrato
+  nuevo que la venta no sabría leer sin tocar la base. Eso sigue mueble por mueble desde su «⋯» (y el
+  servidor lo rechaza con `edita_forma`).
+- **Queda apagado, con su motivo, cuando el dibujo no alcanza:** dos muebles en la misma cara, un mueble que
+  ya no está en el plano, o muebles que se cobran distinto (fijo y por %, otro % u otro corte, o «Total» y
+  «Mensual»): «El valor» es uno para todo el contrato y cambiarlo le cambiaría el cobro a otro. Dice
+  «edita cada mueble desde su «⋯» en la ficha».
+- **Los muebles se nombran por su código** y quien monta por su correo, como en el resto del panel.
+
+#### Para decidir con el dueño
+
+- **Un contrato cuyos muebles se cobran distinto** (uno fijo y otro por % de las ventas, o «Total» y
+  «Mensual»): hoy no se edita entero. El dibujo no lo muestra; habría que dibujar «El valor» por mueble.
+
+**Con el interruptor apagado no cambia nada en la pantalla:** la ficha y el Panel de ventas no existen y
+Supervisar edita un contrato por vez, como siempre. **En el servidor**, la ruta nueva existe para todos, pero
+sólo la llama la pantalla nueva; ninguna ruta de antes cambia (los correos de «Editar contrato» de un mueble
+siguen siendo los mismos).
+
+**Cómo se prueba.** `backend/tests/test_editar_contrato_entero.py` (5: los dos muebles de una vez y un correo
+por rol —el proveedor sólo lo suyo, quien monta sin dinero—; todo o nada si uno cambió entretanto o choca, y la
+vista previa no deja nada; un proveedor no edita ni ve lo de otro, y un mueble que pasa a otro proveedor sólo
+le cuenta lo de ahora; otra forma de venderse se rechaza; sólo administración, y `space_leases` sin columnas
+nuevas), `test_compuerta_del_plan` (la ruta lleva la compuerta de Contratos, con su vista previa: 29 rutas),
+`probar-paneles` (la frase y la fila única de «Hecho hoy», lo que queda apagado) y
+`e2e/editar-contrato.e2e.ts` (A apagado; B de la ficha a «Guardar y reenviar», una sola llamada, la base y
+«Hecho hoy»; C a 390). `e2e/acciones-de-las-tarjetas` ahora abre el contrato entero desde el «⋯».
+
 ### El rediseño: la ronda 17 (2026-12-31)
 
 Lo que la etapa 5 dejó afuera, programado como el dibujo aprobado (rama del dibujo
@@ -2441,7 +2952,8 @@ de todos los recorridos en la lista de sedes, que admite hasta 100 (con dos sede
   mismo»; no dice dónde está la raya).
 - Si quien monta debe poder avisar también desde el enlace del correo, sin cuenta.
 - La app de celular de quien monta del dibujo (§7, «Hoy | Enviadas | Avisar») y la página §4.2 de las
-  sugerencias: no son de esta ronda; hoy se usan Montajes y la herramienta de planogramas.
+  sugerencias: no son de esta ronda; hoy se usan Montajes y la herramienta de planogramas. (Hechas en «Planogramas y
+  la app de quien monta», arriba.)
 
 ### El rediseño: las decisiones de la ronda 19 (2026-12-30)
 
@@ -2899,12 +3411,8 @@ ficha»; C a 390 y los diálogos con sus botones a la vista a 1440×900, 1280×7
 
 #### Lo que no es como en el dibujo
 
-- **«Editar el contrato» de un proveedor con varios muebles no está.** El dibujo (ronda 16, 11) lo muestra
-  en el Vender en modo editar, con los dos muebles y «Siguiente: revisar y avisar», todo o nada (`POST
-  /api/ventas/{id}/editar` del plan). El Vender edita UN contrato por vez (su motor guarda la huella de un
-  contrato y valida contra ella); hacerlo para varios a la vez es cambiar ese motor y su ruta, y no cerró
-  en este PR. Queda apagado, en el «⋯» de la tarjeta y en la ficha, con «Editar el contrato entero todavía
-  no está: edita cada mueble desde su «⋯» en la ficha». Pendiente para decidir con el dueño.
+- ~~«Editar el contrato» de un proveedor con varios muebles no está~~: ya está (2026-12-31), en un PR
+  aparte, como decidió el dueño el 25 dic 2026. Ver *El rediseño: editar el contrato entero (2026-12-31)*.
 - **«Cerrar la venta» de un apartado vive dentro del Panel de ventas** (`/ventas/panel/firmar/r7`), no en
   Vender (`venta/4?ap=`): la pestaña marcada es «Panel de ventas». Los pasos 1 a 3 se ven hechos pero no son
   enlaces, y no trae «Cambiar los muebles o las fechas» (un apartado no se cambia: se suelta y se vende de
@@ -3000,9 +3508,8 @@ ruta de bajas más y «Reenviar» en `SIN_COMPUERTA`).
 
 - **Los muebles se nombran por su código** («GON-02·A, PUN-06 y PUN-04»), como en el panel (U2), y
   debajo va el tipo; quien monta, por su correo. «Hecho hoy» dice «quien monta».
-- **«Editar» del contrato entero con varios muebles no está** (es 5C, `POST /api/ventas/{id}/editar`):
-  la opción queda apagada y dice «edita cada mueble desde su «⋯»». Con un mueble, abre el «Editar
-  contrato» de hoy.
+- ~~«Editar» del contrato entero con varios muebles no está~~: ya está (2026-12-31, *El rediseño: editar el
+  contrato entero*). Con un mueble, abre el «Editar contrato» de hoy.
 - ~~El «⋯» de la ficha no trae «Soltarlo ya», «Ofrecérsela a otro» ni «Cancelar el apartado…», y un
   apartado no trae «Darle 7 días más»; «Firmar contrato» y «Anotar las ventas» abren Pendientes~~: los
   trae la etapa 5 C (arriba). «Ver en el plano» abre la ficha del espacio de hoy.

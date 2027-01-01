@@ -22,7 +22,7 @@ import type { DatosDeVenderNuevo } from "./tipos";
 import type { Motor } from "./motores";
 import { BotonPresentar, CabeceraDeLaVenta, type EstadoDeLaVenta, type Paso } from "./VenderNuevo";
 import { caraDe, cuentaDeLaVenta, fraseDeLaVenta } from "./agrupar";
-import { alMes, choqueDe, conPrecio, dia, meses, plata, plural } from "./util";
+import { alMes, choqueDe, conPrecio, conY, dia, meses, plata, plural } from "./util";
 import { CampoProveedor } from "../Contrato/CamposDelContrato";
 import { Avisos, carasDelVisorDe, Fila, QuePasaAhora } from "../Contrato/ModoVender";
 import ConfirmarEdicion from "../Contrato/ConfirmarEdicion";
@@ -53,7 +53,7 @@ type Fila = { l: LineaDelContrato; m: Motor };
 
 export function PasosDelContrato({
   datos, motores, paso, presentar, onPresentar, estado, titulo, onIrAPaso, onFechas, onAbrir3D, onFirmar, cierre,
-  firmados, onTerminar, onCancelar,
+  firmados, onTerminar, onCancelar, onGuardarEntero,
 }: {
   datos: DatosDeVenderNuevo;
   motores: Motor[];
@@ -70,11 +70,17 @@ export function PasosDelContrato({
   firmados: ResumenContrato[];
   onTerminar: () => void;
   onCancelar: () => void;
+  /** «Guardar y reenviar» del contrato entero (2026-12-31). */
+  onGuardarEntero?: () => void;
 }) {
   const k = datos.contrato;
   const nombresPropios = useFixtureStore((s) => s.catalogLabels);
   const comunM = motores.find((m) => m.grupo.comun) ?? motores[0] ?? null;
-  const edita = comunM?.c.edita ?? null;
+  /** Editar el contrato ENTERO de un proveedor (2026-12-31): un motor por mueble. */
+  const entero = k.semilla?.entero ?? null;
+  /** Editar UN contrato (el de siempre). */
+  const edita = entero ? null : comunM?.c.edita ?? null;
+  const editando = !!edita || !!entero;
   // En el orden en que se eligieron (no por pedido): el lápiz no las mueve.
   const orden = new Map(k.espacios.map((e, i) => [caraDe(e), i] as const));
   const filas: Fila[] = motores.flatMap((m) => m.c.lineas.map((l) => ({ l, m })))
@@ -103,7 +109,9 @@ export function PasosDelContrato({
   // ── Lo que falta para cerrar (lo dice el motor de cada pedido) ─────────
   const chocan = filas.filter(({ l }) => !!choqueDe(l));
   const sinProveedor = motores.some((m) => !m.grupo.proveedor.trim() && m.c.lineas.length > 0);
-  const otroFalta = motores.find((m) => m.c.lineas.length > 0 && !m.c.puedeGuardar)?.c.falta ?? null;
+  // Editando el contrato entero, lo que no cambió no frena: sólo lo que cambia.
+  const cambian = entero ? motores.filter((m) => m.c.lineas.length > 0 && !!m.c.edicion && (m.c.edicion.cambios.length > 0 || m.c.edicion.reemplazo)) : [];
+  const otroFalta = (entero ? cambian : motores).find((m) => m.c.lineas.length > 0 && !m.c.puedeGuardar)?.c.falta ?? null;
   const motivo = sinProveedor ? "Falta el proveedor." : chocan.length ? "Un mueble choca con otra venta en sus fechas." : otroFalta ? `${otroFalta}.` : "";
   const hoy = comunM?.c.hoy ?? hoyEnColombia();
   const hastaMin = motores.reduce((h, m) => (m.grupo.hasta < h ? m.grupo.hasta : h), "9999-12-31");
@@ -118,10 +126,22 @@ export function PasosDelContrato({
 
   // ── El lápiz de cada fila ────────────────────────────────────────────────
   const [abierta, setAbierta] = useState<string | null>(null);
+  // Editando el contrato entero desde un mueble («Editar este mueble» o el
+  // «⋯» de su tarjeta): ese mueble empieza con su lápiz abierto (ronda 20, 4 A).
+  const abrioElSuyo = useRef<string | null>(null);
+  useEffect(() => {
+    const quiere = entero?.abrir;
+    if (!quiere || abrioElSuyo.current === k.semilla?.id) return;
+    const f = filas.find(({ l }) => `${l.fixture.id}-${l.face}` === quiere);
+    if (!f) return;
+    abrioElSuyo.current = k.semilla?.id ?? null;
+    setAbierta(f.l.clave);
+  }, [entero?.abrir, k.semilla?.id, filas.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [confirmando, setConfirmando] = useState(false);
   const ocupado = cierre?.estado === "revisando" || cierre?.estado === "firmando" || motores.some((m) => m.c.estado === "guardando");
 
   const tituloPaso = paso === 5 ? "Venta lista"
+    : entero ? (paso === 2 ? `Editar el contrato con ${entero.proveedor}` : "Guardar y avisar")
     : edita ? (paso === 2 ? `Editar el contrato con ${edita.antes.proveedor}` : "Guardar y avisar")
     : paso === 2 ? "Para quién y a qué precio" : paso === 3 ? "Mostrárselo al proveedor" : "Cerrar la venta";
 
@@ -166,7 +186,8 @@ export function PasosDelContrato({
             {varios ? "Aplica a todos los muebles salvo los que cambies"
               : <>{primera?.fixture.label || primera?.nombre} <span className="vn-cod">{primera?.visible}</span>{primera?.tipo === "pc" && primera.pb > 0 ? `, el ${pct(primera.pb)} de la cara` : ""}</>}
           </h2>
-          <FechasComunes edita={!!edita} arranco={!!edita?.arranco} desde={estado.comun.desde} hasta={estado.comun.hasta}
+          <FechasComunes edita={editando} arranco={entero
+            ? motores.some((m) => !!m.c.edita?.arranco && !estado.propios[caraDe(m.grupo.espacios[0])]?.desde) : !!edita?.arranco} desde={estado.comun.desde} hasta={estado.comun.hasta}
             onFechas={onFechas} onCambiar={() => onIrAPaso(1)} varios={varios}
             mostrar={() => {
               const deEl = motores.filter((m) => proveedores <= 1 || m.grupo.comun);
@@ -193,9 +214,9 @@ export function PasosDelContrato({
             </p>
           )}
         </section>
-        <CorreoYNota estado={estado} edita={!!edita} proveedores={nombresProv} sede={comunM?.c.sede ?? datos.sede}
+        <CorreoYNota estado={estado} edita={editando} proveedores={nombresProv} sede={comunM?.c.sede ?? datos.sede}
           correoEdicion={edita && comunM ? { valor: comunM.c.correo, cambiar: (v) => { comunM.c.setCorreo(v); estado.setComun({ correo: v }); } } : null} />
-        {edita && (
+        {editando && (
           // Ronda 16, dibujo 11 (etapa 5 C): a un contrato firmado no se le agregan muebles.
           <div className="vn-otro-mueble" data-otro-mueble>
             <p className="vn-chico"><Info size={14} aria-hidden /><span><b className="vn-semi">¿Otro mueble?</b> A un contrato firmado no se le agregan muebles: véndelo aparte desde Vender y queda en su propio contrato, con su correo.</span></p>
@@ -210,7 +231,7 @@ export function PasosDelContrato({
         )}
         {varios ? (
           <ListaDeMuebles filas={filas} estado={estado} abierta={abierta} setAbierta={setAbierta} valorDe={valorDe}
-            col={ventas ? "De sus ventas" : estado.valor === "mensual" ? "Al mes" : "En total"} datos={datos} edita={!!edita} />
+            col={ventas ? "De sus ventas" : estado.valor === "mensual" ? "Al mes" : "En total"} datos={datos} edita={!!edita} entero={!!entero} />
         ) : filas[0] && (
           <details className="vn-plegado" open={!!filas[0].l.sinElegir || (filas[0].l.tipo === "pc" && filas[0].l.pb <= 0) || !!edita || undefined}>
             <summary><ChevronRight {...ICONO} />Cómo se vende y su precio</summary>
@@ -223,7 +244,7 @@ export function PasosDelContrato({
         {!varios && filas[0] && <NotaDeRepisas l={filas[0].l} />}
       </>
     );
-    pie = edita ? (
+    pie = editando ? (
       <>
         <button type="button" className="vn-btn" onClick={k.onSalirDeEdicion} data-salir-de-la-edicion>
           {k.rotuloDeSalir ? <><ArrowLeft {...ICONO} />{k.rotuloDeSalir}</> : <><X {...ICONO} />Salir sin cambios</>}
@@ -302,7 +323,9 @@ export function PasosDelContrato({
     const primeraQueChoca = chocan[0];
     cuerpo = (
       <>
-        {edita && comunM ? (
+        {entero ? (
+          <EdicionEntera motores={motores} cambian={cambian} proveedor={entero.proveedor} sede={comunM?.c.sede ?? datos.sede} quienMonta={k.quienMonta ?? null} />
+        ) : edita && comunM ? (
           <Edicion m={comunM} />
         ) : varios ? (
           <p className="vn-frase">
@@ -333,14 +356,14 @@ export function PasosDelContrato({
             </div>
           </div>
         )}
-        {!sinProveedor && !chocan.length && otroFalta && (
+        {!sinProveedor && !chocan.length && otroFalta && (!entero || cambian.length > 0) && (
           <div className="vn-alerta vn-alerta-error" role="alert">
             <CircleAlert {...ICONO} />
             <div className="crece"><b>{otroFalta}.</b> <button type="button" className="vn-enlace" onClick={() => onIrAPaso(2)}>Volver al paso 2</button></div>
           </div>
         )}
         <AvisoDelCierre cierre={cierre} motores={motores} />
-        {!edita && (
+        {!editando && (
           <div>
             <h2 className="vn-chico vn-semi">Qué pasa al cerrar</h2>
             <ul className="vn-puntos vn-chico">
@@ -359,7 +382,7 @@ export function PasosDelContrato({
             <NotifyPreview sede={comunM?.c.sede ?? datos.sede} />
           </div>
         )}
-        {varios && !edita && (
+        {varios && !editando && (
           <section aria-labelledby="vn-firma-tit" className="vn-firma">
             <h2 id="vn-firma-tit" className="vn-semi">El contrato, mueble por mueble</h2>
             {[...new Map(motores.filter((m) => m.c.lineas.length).map((m) => [norm(m.grupo.proveedor), m])).keys()].map((p) => {
@@ -398,7 +421,22 @@ export function PasosDelContrato({
       </>
     );
     const soloForma = !!edita && !!comunM?.c.soloForma;
-    pie = edita && comunM ? (
+    const soloFormaEntero = !!entero && cambian.length > 0 && cambian.every((m) => m.c.soloForma);
+    const motivoEntero = !cambian.length ? "Todavía no cambiaste nada." : sinProveedor ? "Falta el proveedor."
+      : chocan.length ? "Un mueble choca con otra venta en sus fechas." : otroFalta ? `${otroFalta}.` : "";
+    pie = entero ? (
+      <>
+        {total(true)}
+        <button type="button" className="vn-btn" onClick={() => onIrAPaso(2)} disabled={ocupado}><ArrowLeft {...ICONO} />Atrás</button>
+        <button type="button" className="vn-btn vn-btn-fantasma" onClick={k.onSalirDeEdicion} disabled={ocupado}>No guardar</button>
+        <span className="vn-empuja" />
+        <button type="button" className="vn-btn vn-btn-pri" data-guardar-edicion data-guardar-entero disabled={ocupado || !!motivoEntero}
+          title={motivoEntero || undefined} onClick={onGuardarEntero}>
+          {ocupado ? <Loader2 {...ICONO} className="vn-gira" /> : soloFormaEntero ? <Check {...ICONO} /> : <Send {...ICONO} />}
+          {ocupado ? "Guardando…" : soloFormaEntero ? "Guardar cambios" : "Guardar y reenviar"}
+        </button>
+      </>
+    ) : edita && comunM ? (
       <>
         {total(true)}
         <button type="button" className="vn-btn" onClick={() => onIrAPaso(2)} disabled={ocupado}><ArrowLeft {...ICONO} />Atrás</button>
@@ -450,10 +488,10 @@ export function PasosDelContrato({
         paso={paso === 5 ? 5 : paso}
         titulo={tituloPaso}
         refTitulo={titulo}
-        enlaces={!presentar && !edita && paso !== 5}
+        enlaces={!presentar && !editando && paso !== 5}
         onIrAPaso={onIrAPaso}
         presentar={presentar}
-        acciones={paso === 3 && !edita ? <BotonPresentar presentar={presentar} onPresentar={onPresentar} /> : undefined}
+        acciones={paso === 3 && !editando ? <BotonPresentar presentar={presentar} onPresentar={onPresentar} /> : undefined}
       />
       <div className="vn-contrato-dos">
         <section className="vn-tarjeta vn-contrato" aria-label={tituloPaso}>
@@ -464,7 +502,7 @@ export function PasosDelContrato({
           <h2 id="vn-mini-tit" className="vn-chico vn-semi">Dónde quedan</h2>
           {paso !== 3 && <Inerte className="vn-mini-plano">{datos.plano({ presentar, sinRotulos: true })}</Inerte>}
           <p className="vn-chico">{codigos.length ? `${plural(codigos.length, "mueble", "muebles")}: ${codigos.join(", ")}` : "Sin muebles todavía."}</p>
-          {!edita && !presentar && paso !== 5 && (
+          {!editando && !presentar && paso !== 5 && (
             <button type="button" className="vn-enlace" onClick={() => onIrAPaso(1)}>Cambiar los muebles o las fechas</button>
           )}
         </aside>
@@ -677,9 +715,11 @@ function CorreoYNota({ estado, edita, proveedores, sede, correoEdicion }: {
 
 /** Los muebles de la venta: una fila por línea (código, fechas, proveedor y
  *  valor). Lo propio va en negrita y se cambia en el lápiz de la fila. */
-function ListaDeMuebles({ filas, estado, abierta, setAbierta, valorDe, col, datos, edita }: {
+function ListaDeMuebles({ filas, estado, abierta, setAbierta, valorDe, col, datos, edita, entero = false }: {
   filas: Fila[]; estado: EstadoDeLaVenta; abierta: string | null; setAbierta: (k: string | null) => void;
   valorDe: (l: LineaDelContrato, m: Motor) => string; col: string; datos: DatosDeVenderNuevo; edita: boolean;
+  /** Editar el contrato entero: no se quita ni se agrega un mueble, ni cambia cómo se vende. */
+  entero?: boolean;
 }) {
   const hayPropio = Object.keys(estado.propios).length > 0;
   const largo = filas.length > 6;
@@ -695,16 +735,16 @@ function ListaDeMuebles({ filas, estado, abierta, setAbierta, valorDe, col, dato
         {filas.map((f) => (
           <FilaDeMueble key={`${f.m.id}|${f.l.clave}`} f={f} estado={estado} abierta={abierta === f.l.clave}
             onAbrir={(on) => setAbierta(on ? f.l.clave : null)} valor={valorDe(f.l, f.m)} datos={datos} edita={edita}
-            sePuedeQuitar={filas.length > 1 && !edita} />
+            entero={entero} sePuedeQuitar={filas.length > 1 && !edita && !entero} />
         ))}
       </ul>
     </section>
   );
 }
 
-function FilaDeMueble({ f, estado, abierta, onAbrir, valor, datos, edita, sePuedeQuitar }: {
+function FilaDeMueble({ f, estado, abierta, onAbrir, valor, datos, edita, entero = false, sePuedeQuitar }: {
   f: Fila; estado: EstadoDeLaVenta; abierta: boolean; onAbrir: (on: boolean) => void; valor: string;
-  datos: DatosDeVenderNuevo; edita: boolean; sePuedeQuitar: boolean;
+  datos: DatosDeVenderNuevo; edita: boolean; entero?: boolean; sePuedeQuitar: boolean;
 }) {
   const { l, m } = f;
   const k = datos.contrato;
@@ -758,7 +798,9 @@ function FilaDeMueble({ f, estado, abierta, onAbrir, valor, datos, edita, sePued
             <div className="vn-rejilla-2">
               <div className="vn-campo"><span className="vn-rot" aria-hidden="true">Desde</span>
                 <CampoFecha etiqueta="Desde" valor={b.desde} onCambio={(d) => setB((x) => ({ ...x, desde: d }))}
-                  describedBy={ch ? `${idEd}-ch` : undefined} /></div>
+                  disabled={entero && !!m.c.edita?.arranco}
+                  describedBy={entero && m.c.edita?.arranco ? `${idEd}-arranco` : ch ? `${idEd}-ch` : undefined} />
+                {entero && m.c.edita?.arranco && <span className="vn-chico" id={`${idEd}-arranco`}>Ya arrancó: el «Desde» no se mueve.</span>}</div>
               <div className="vn-campo"><span className="vn-rot" aria-hidden="true">Hasta</span>
                 <CampoFecha etiqueta="Hasta" valor={b.hasta} min={b.desde} onCambio={(h) => setB((x) => ({ ...x, hasta: h }))}
                   describedBy={ch ? `${idEd}-ch` : undefined} /></div>
@@ -771,7 +813,8 @@ function FilaDeMueble({ f, estado, abierta, onAbrir, valor, datos, edita, sePued
           <div className="vn-fila-de-hoy">
             <p className="vn-chico vn-semi">Cómo se vende y su precio</p>
             <Fila l={l} c={m.c} sePuedeQuitar={sePuedeQuitar} onResaltar={k.onResaltar}
-              onSumarEnTodas={k.onSumarEnTodas} abierta onAbrir={() => {}} ocupacionDe={m.c.ocupacionDe} onVenderAsi={k.onVenderAsi} />
+              onSumarEnTodas={entero ? undefined : k.onSumarEnTodas} abierta onAbrir={() => {}} ocupacionDe={m.c.ocupacionDe}
+              onVenderAsi={entero ? undefined : k.onVenderAsi} />
           </div>
           <div className="vn-fila-acc">
             {!edita && <button type="button" className="vn-btn vn-btn-chico vn-btn-pri" onClick={aplicar}>Listo</button>}
@@ -809,6 +852,44 @@ function QuienMonta({ sede, varios, desde }: { sede: string; varios: boolean; de
   const ejemplo = useEsSedeDeEjemplo(sede);
   if (ejemplo) return <li>Es la sede de práctica: no se avisa a nadie.</li>;
   return <li>A quien monta le llega {varios ? "un armado por mueble, cada uno en su fecha" : `el armado para el ${dia(desde)}`}, cuando tenga su plano.</li>;
+}
+
+/** Editando el contrato ENTERO (MAPA §2.2, `venta/4?editar=ID`): lo que cambia
+ *  de cada mueble (antes → ahora) y a quién se le envía de nuevo. */
+function EdicionEntera({ motores, cambian, proveedor, sede, quienMonta }: {
+  motores: Motor[]; cambian: Motor[]; proveedor: string; sede: string; quienMonta: string[] | null;
+}) {
+  const ejemplo = useEsSedeDeEjemplo(sede);
+  const filas = cambian.flatMap((m) => (m.c.edicion?.cambios ?? []).map((x) => ({ cod: m.c.lineas[0]?.visible ?? "", ...x, id: m.id })));
+  const ahora = (cambian[0] ?? motores[0])?.c.proveedor.trim() || proveedor;
+  const soloForma = cambian.length > 0 && cambian.every((m) => m.c.soloForma);
+  const correo = (cambian[0] ?? motores[0])?.c.correoDestino;
+  return (
+    <div className="vn-pila" data-edicion-entera>
+      <p className="vn-frase">{filas.length ? <>Cambia el contrato con <b>{ahora}</b>:</> : "Todavía no cambiaste nada."}</p>
+      {filas.length > 0 && (
+        <ul className="vn-puntos vn-chico" data-que-cambia>
+          {filas.map((x) => (
+            <li key={`${x.id}|${x.campo}`}><b className="vn-semi">{x.cod}</b>: {x.campo.toLowerCase()} <s>{x.antes}</s> → <b>{x.ahora}</b></li>
+          ))}
+        </ul>
+      )}
+      {soloForma ? (
+        <p className="vn-chico" data-aviso-correos data-sin-reenvio><Mail size={14} aria-hidden /> <b>Solo cambia cómo se lee el precio:</b> no se envía de nuevo a los correos.</p>
+      ) : (
+        <div data-aviso-correos>
+          <h2 className="vn-chico vn-semi">Se envía de nuevo a</h2>
+          <ul className="vn-puntos vn-chico">
+            <li><b>Comercial</b>: gerente y administrador de {sede}.</li>
+            <li><b>El proveedor</b>: {correo || "sin correo: avísale tú"}, solo su contrato, con el asunto «Tu contrato cambió».</li>
+            <li><b>Montaje</b>: {quienMonta?.length ? conY(quienMonta) : quienMonta ? `nadie recibe los avisos de montaje de ${sede}` : `quien recibe los avisos de montaje de ${sede}`}, sin precios{cambian.some((m) => m.c.edita?.montajePendiente) ? " (lo que todavía no tiene su dibujo, cuando lo tenga)" : ""}.</li>
+          </ul>
+          {ejemplo && <p className="vn-chico">En la sede de ejemplo no sale ningún correo: es para practicar.</p>}
+          <p className="vn-chico" data-no-se-deshace>Avisa por correo: no se deshace.</p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Editando: qué contrato es, qué cambia y a quién se le envía de nuevo. */

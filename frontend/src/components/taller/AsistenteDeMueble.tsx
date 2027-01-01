@@ -50,18 +50,27 @@ const cmDe = (m: number) => Math.round(m * 1000) / 10;
 
 export interface DesdeElPlano { sede: string }
 
-export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuardado, onSalir, onVolverAlPlano, onRetirado }: {
+/** Para qué sirve el mueble a medida recién creado (diseño nuevo, MAPA §6.2):
+ *  se marca en el mueble que se pone en el plano, como «Se vende» y «Lleva
+ *  planograma» de Diseñar el plano. La ficha no lo guarda. */
+export interface ParaQueSirve { vende: boolean; lleva: boolean }
+
+export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuardado, onSalir, onVolverAlPlano, onRetirado, disenoNuevo = false }: {
   /** La ficha que se edita, o `null` para una nueva. */
   editando: ModeloPropio | null;
   entradaInicial?: string;
   /** Se vino de «Crear un mueble con otras medidas», en el plano. */
   desdePlano: DesdeElPlano | null;
-  onGuardado: (ficha: ModeloPropio) => void;
+  onGuardado: (ficha: ModeloPropio, paraQueSirve?: ParaQueSirve) => void;
   onSalir: () => void;
   onVolverAlPlano: () => void;
   onRetirado: (aviso: string) => void;
+  /** «Crear un mueble a medida» del diseño nuevo (MAPA §6.2): su cabecera, sus
+   *  pasos y, al final, «Para qué sirve» y «Crear y ponerlo en el plano». */
+  disenoNuevo?: boolean;
 }) {
   const nueva = editando === null;
+  const [paraQue, setParaQue] = useState<ParaQueSirve>({ vende: true, lleva: false });
   const [form, setForm] = useState<FormularioDeFicha>(() => (editando
     ? formularioDe(editando)
     : formularioVacio(entradaInicial ?? FAMILIAS_DEL_FORMULARIO[0]?.entrada ?? "gondola:double")));
@@ -158,7 +167,7 @@ export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuar
         return;
       }
       await recargarFichasPropias();
-      onGuardado(r.ficha);
+      onGuardado(r.ficha, disenoNuevo && nueva ? paraQue : undefined);
     } finally {
       setGuardando(false);
     }
@@ -170,6 +179,7 @@ export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuar
   };
   const textoPrincipal = guardando ? "Guardando…"
     : !nueva ? "Guardar cambios"
+      : disenoNuevo ? (paso === 1 ? "Siguiente: medidas" : paso === 2 ? "Siguiente: nombre y para qué sirve" : "Crear y ponerlo en el plano")
       : paso === 1 ? "Siguiente: medidas →" : paso === 2 ? "Siguiente: nombre →" : "Guardar mueble";
 
   const adentro = dibujo
@@ -180,13 +190,24 @@ export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuar
   const conNumeros = paso === 3 && numerosA.length > 0;
 
   return (
-    <div className="mm" data-asistente={nueva ? "nuevo" : "editar"} data-paso={paso}>
+    <div className="mm" data-asistente={nueva ? "nuevo" : "editar"} data-paso={paso} data-diseno-nuevo={disenoNuevo || undefined}>
+      {disenoNuevo && (
+        <header className="mm-dn-cab">
+          <button type="button" className="mm-link mm-dn-volver" onClick={onVolverAlPlano} data-volver-al-plano>
+            <ArrowLeft size={16} strokeWidth={1.75} aria-hidden /> Diseñar el plano
+          </button>
+          <h1>{nueva ? "Crear un mueble a medida" : `Editar «${editando.nombre}»`}</h1>
+          <p>{nueva
+            ? "Para lo que tu supermercado tiene y el catálogo no. Queda en «Tus muebles a medida» para usarlo en todas las sedes."
+            : "Los cambios valen para lo que pongas desde ahora; lo ya puesto en los planos sigue igual."}</p>
+        </header>
+      )}
       <div className="mm-h">
-        <nav className="mm-miga" aria-label="Dónde estás">
+        {!disenoNuevo && <nav className="mm-miga" aria-label="Dónde estás">
           <span>Plano</span><span aria-hidden>›</span>
           <button type="button" className="mm-link" onClick={onSalir}>Mis muebles</button><span aria-hidden>›</span>
           <b>{nueva ? "Nuevo" : editando.nombre}</b>
-        </nav>
+        </nav>}
         <ol className="mm-pasos" aria-label="Pasos">
           {PASOS.map(({ paso: p, titulo }) => (
             <li key={p}>
@@ -194,14 +215,14 @@ export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuar
                 data-ahora={p === paso || undefined} data-hecho={(p < paso && delPaso(p).length === 0) || undefined}
                 aria-current={p === paso ? "step" : undefined}>
                 <span className="n">{p < paso && delPaso(p).length === 0 ? <Check size={13} strokeWidth={2.5} aria-hidden /> : p}</span>
-                <span className="t">{titulo}</span>
+                <span className="t">{disenoNuevo && p === 3 ? "Nombre y para qué sirve" : titulo}</span>
               </button>
             </li>
           ))}
         </ol>
       </div>
 
-      {desdePlano && (
+      {desdePlano && !disenoNuevo && (
         <div className="mm-aviso-plano" role="note" data-taller-desde-plano>
           <span>
             Desde el plano de <b>{desdePlano.sede || "la sede"}</b>: arma el mueble y al guardarlo queda en
@@ -220,6 +241,22 @@ export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuar
           {paso === 2 && familia && <PasoMedidas form={form} familia={familia} nueva={nueva} de={de} cambiar={cambiar} />}
           {paso === 3 && familia && <PasoNombre form={form} familia={familia} nueva={nueva} de={de} cambiar={cambiar}
             numerosA={numerosA} generales={generales} />}
+          {paso === 3 && familia && disenoNuevo && nueva && (
+            <fieldset className="mm-dn-uso" data-para-que-sirve-a-medida>
+              <legend className="mm-t">Para qué sirve</legend>
+              <label className="mm-dn-casilla">
+                <input type="checkbox" checked={paraQue.vende} onChange={(e) => setParaQue((x) => ({ ...x, vende: e.target.checked }))} />
+                <span><b>Se vende</b><small>Aparece en Vender espacios, con su tarjeta de venta.</small></span>
+              </label>
+              <label className="mm-dn-casilla">
+                <input type="checkbox" checked={paraQue.lleva} onChange={(e) => setParaQue((x) => ({ ...x, lleva: e.target.checked }))} />
+                <span><b>Lleva planograma</b><small>Aparece en Planogramas.</small></span>
+              </label>
+              {!paraQue.vende && !paraQue.lleva && (
+                <p className="mm-sub" data-ni-se-vende-ni-lleva>Ni se vende ni lleva planograma: queda en el plano para ubicarte, sin tarjeta en Vender ni en Planogramas.</p>
+              )}
+            </fieldset>
+          )}
           {intentados.has(paso) && delPaso(paso).length > 0 && (
             <p className="mm-mal" data-faltan>
               {delPaso(paso).length === 1 ? "Hay un dato para corregir" : `Hay ${delPaso(paso).length} datos para corregir`} antes de seguir.
@@ -242,7 +279,9 @@ export function AsistenteDeMueble({ editando, entradaInicial, desdePlano, onGuar
               Retirar este mueble
             </button>
           )}
-          {nueva && paso === 1 && <span className="mm-nota">Paso 1 de 3</span>}
+          {nueva && paso === 1 && (disenoNuevo
+            ? <button type="button" className="mm-bt" onClick={onVolverAlPlano}>Cancelar</button>
+            : <span className="mm-nota">Paso 1 de 3</span>)}
           {paso > 1 && (nueva || paso > 2) && (
             <button type="button" className="mm-bt" onClick={() => setPaso((paso - 1) as PasoDelAsistente)}>
               <ArrowLeft size={15} strokeWidth={1.75} aria-hidden /> Atrás
