@@ -23,6 +23,7 @@ import { NOMBRE_DE_LA_ETAPA, nombreDeLaCara } from "../PanelDePlanogramas/planog
 import { avisarQueCambioElPanel } from "../PanelDePlanogramas/cuenta";
 import { AgregarProductos, HistorialDeLaCara, RetirarElPublicado, type ProductoAMano } from "./dialogos";
 import NuevoPlanograma from "./NuevoPlanograma";
+import type { ProductoDelErp } from "../../api/integracion";
 import {
   PB_POR_FRENTE, acomodarEnFranjas, agregarAlReparto, cambiarUnFrente, conLoSugerido, enElOrdenDeLaGuia, frentesDe, pct, porqueDe, pp,
   REGLAS_FIJAS, SE_MIDE_ASI, textoDeFrentes,
@@ -260,8 +261,20 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
   };
 
   const libre = Math.max(0, 10000 - d.vendido.participaciones.reduce((s, p) => s + p.pb, 0));
-  const agregar = async (ids: number[], aMano: ProductoAMano | null) => {
+  const agregar = async (ids: number[], aMano: ProductoAMano | null, delCatalogo: ProductoDelErp[] = []) => {
     let nuevos = ids;
+    // Del catálogo del ERP, uno que la sede todavía no tiene: se crea en la
+    // sede con su código (el ERP sólo se lee; ronda 20, decisión 7 A).
+    if (delCatalogo.length) {
+      try {
+        const usados = [...destinos.values()].filter((x) => piezas.some((p) => p.destinoId === x.id)).map((x) => x.color);
+        for (const p of delCatalogo) {
+          const hecho = await API.crearDestino({ sede, nombre: p.nombre, tipo: "producto", color: colorLibre(usados), codigo_externo: p.id_externo });
+          usados.push(hecho.color);
+          nuevos = [...nuevos, hecho.id];
+        }
+      } catch (e) { avisar(describeError(e, "No se pudo agregar el producto.")); return; }
+    }
     if (aMano) {
       try {
         const usados = [...destinos.values()].filter((x) => piezas.some((p) => p.destinoId === x.id)).map((x) => x.color);
@@ -648,7 +661,7 @@ function LaCara({ sede, panel, c, pagina, q, fixtures, avisar, releerPanel, avis
       </div>
 
       {dialogo === "agregar" && (
-        <AgregarProductos nombreDeLaCara={nombre} biblioteca={d.biblioteca as DestinoOut[]} yaEnLaCara={new Set(piezas.map((p) => p.destinoId))}
+        <AgregarProductos nombreDeLaCara={nombre} sede={sede} biblioteca={d.biblioteca as DestinoOut[]} yaEnLaCara={new Set(piezas.map((p) => p.destinoId))}
           onCerrar={() => setDialogo(null)} onAgregar={agregar} />
       )}
       {dialogo === "historial" && <HistorialDeLaCara nombre={nombre} datos={d} onCerrar={() => setDialogo(null)} />}
