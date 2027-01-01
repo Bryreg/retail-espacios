@@ -1509,3 +1509,149 @@ En las tres, «Retirar» se deshace 10 minutos. **Por qué A:** ya está program
 ### 21.6 Las verificaciones
 
 `tools/ronda19.js` saca los 20 PNG y revisa en cada uno: axe 4.11.4 sin fallas, las 7 medidas de letra y las 3 alturas de botón, contraste, nada en ámbar, nada se desborda (también a 390), que esté el cartel, que «Recomendada» salga solo en la A, que esté la línea «Si eliges…», que los diálogos abran y que no haya palabras ni nombres prohibidos. Además guarda los recortes (`tools/cmp19-*.png`) que `tools/comparar19.py` junta en `png/comparar/r19.png`. `tools/revisar.js` sigue sin fallas y `tools/igual.js` da las capturas iguales a la ronda 18 sin `?r19`.
+
+## 22. Ronda 20: once decisiones que dejó la revisión final del rediseño (1 ene 2027, **para aprobar**)
+
+La rama que programó el rediseño (`claude/rediseno-etapas-1798754810`, PR 174, sin unir) terminó con una revisión final (issue #173: el comentario «Revisión final» y el de la fase F9, «Planogramas y la app de quien monta»). Dejó once cosas que cambian lo que se ve o que el código no puede hacer como está dibujado. Esta ronda dibuja cada una con 2 o 3 opciones, **en su pantalla real**, la recomendada primero. Antes de dibujar se leyó en esa rama cómo funciona hoy cada caso (abajo, «Lo que hay hoy», con sus archivos), para que todas las opciones se puedan programar.
+
+El código está en `src/vistas13.js` (y unas reglas al final de `src/app.css`). Es solo del prototipo: `?r20=1a` (o varias, `?r20=5a,6a`) dibuja esa opción con un cartel arriba («Decisión N de 11 · Opción X», con «Recomendada» solo en la A), lo que cambia marcado con raya y debajo la línea **«Si eliges X: …»** (qué ves, qué se guarda y si se deshace). **Sin el parámetro, el prototipo es el aprobado** (`tools/igual.js` lo comprueba contra la ronda 19).
+
+PNG: `png/ronda20/` (32 pantallas con deviceScaleFactor 2: las de administración a 1440, las de quien monta a 390, y dos de administración a 390). Hojas: `png/comparar/r20.png` (las 11 decisiones, a tamaño real) y, más nítidas, `r20-1.png` (decisiones 1 a 4), `r20-2.png` (5 a 8) y `r20-3.png` (9 a 11).
+
+Reglas de todas las opciones: nada comercial en el JSON del plano; `space_leases` no gana columnas y ninguna tabla de hoy gana columnas (lo que necesita guardar algo nuevo lo dice: **tabla nueva**); quien monta nunca ve dinero; un proveedor solo ve lo suyo; nadie se suspende solo.
+
+**Dos hallazgos al leer el código:**
+- **Decisión 7:** la búsqueda en el catálogo del ERP **ya existe**. `GET /api/integracion/app/productos?buscar=` (`backend/app/routers/integracion.py › buscar_productos`, ~l. 291; `frontend/src/api/integracion.ts`, ~l. 113) busca por nombre, ID o código de barras en `productos_del_erp` (con Siesa, lo leído de Siesa; si no, lo que mandó la API) y la usa hoy el formulario del planograma de siempre. Por eso la recomendada (A) es buscar en el catálogo, y «como está hoy» pasa a ser la B. No hace falta pedirle nada nuevo a Siesa.
+- **Decisión 11:** el plano isométrico no se decide (es del producto, sin discusión): va en «Nuevo planograma» en las dos opciones. La decisión real es la **ruta desde la entrada** en la tarea de quien monta. En el dibujo aprobado la guía para imprimir (§4.5) lleva el plano chico, no el isométrico.
+
+### 22.1 Eliminar un mueble que tiene contrato (Diseñar el plano)
+
+**Lo que hay hoy:** `frontend/src/components/FloorPlan2D/DisenarElPlano.tsx › EliminarElMueble` (~l. 340) dice «Se quita del plano… Se deshace con «Deshacer»» y, con contrato (`FloorPlan2D.tsx`, ~l. 2838, por `status`/`supplierName` del mueble), «El contrato que tiene no se borra: queda en Pendientes como «Contrato sin mueble en el plano»». **No es cierto:** al guardar, `PUT /layout` (`backend/app/routers/layout.py`, ~l. 1800-1833, `contratos_que_quedarian_sin_mueble`) contesta 409 `contratos_vivos` y no guarda nada (dice el código: cancelar un contrato es dinero y un compromiso con un proveedor, y no lo decide un guardado del plano). Lo mismo al desmarcar «Se vende» (`marcarDn`, ~l. 2026) en un mueble vendido. En el prototipo se dibuja con la Punta de góndola 1 (Snacks (ejemplo), hasta el 31 mar 2027).
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** no se elimina mientras tenga contrato | «Se vende» marcado y apagado: «Tiene contrato con Snacks (ejemplo) hasta el 31 mar 2027. Para dejar de venderla, primero termina el contrato.» «Eliminar el mueble» abre «La Punta de góndola 1 tiene contrato», con el proveedor y la fecha, «Entendido» y **«Ver el contrato»** (su ficha, donde está «Terminar contrato») | No se guarda nada. Es la regla que ya tiene el servidor: solo cambia lo que dice la pantalla (los datos ya están en el mueble). | `1-A-panel-…`, `1-A-dialogo-…`, `00-eliminar-con-contrato-390-…` |
+| B · «Eliminar y terminar el contrato» en un paso | El diálogo lista: termina hoy el contrato; se quita del plano; a quién se avisa (el proveedor, «Tu contrato terminó»; quien monta, sin precios) y «No se deshace» | Dos llamadas: `DELETE /spaces/{id}/leases/{id}` (la de «Terminar contrato», con sus correos) y después el guardado del plano. Si el plano no se guarda, el contrato ya quedó terminado. **No se deshace** | `1-B-dialogo-…` |
+| C · Cumplir lo que hoy promete el diálogo | «Se quita del plano… Su contrato no se borra: queda en Pendientes» | Hay que quitar la regla del servidor (la «tercera puerta»), que nació del caso «está libre y el sistema dice que está ocupado». El mueble vuelve con «Deshacer» mientras no se guarde | `1-C-dialogo-…` |
+
+**Por qué A:** dice la verdad sin tocar el servidor, lleva al lugar donde de verdad se termina un contrato (con sus correos y su «No se deshace») y no reabre el problema que la regla cerró. B junta en un botón del plano algo que avisa a un proveedor; C deshace una regla de seguridad.
+
+### 22.2 «Deshacer» en los avisos (Diseñar el plano)
+
+**Lo que hay hoy:** `DisenarElPlano.tsx › AvisosDelDiseno` (~l. 380): cada aviso con `deshacer` llama a `onDeshacer`, que en `FloorPlan2D.tsx` (~l. 2835) es `undo()`: el paso atrás del plano (Ctrl Z). Se ven hasta 3 avisos (`avisarDn`, ~l. 587: se van a los 10 s los de «Deshacer», a los 6 s los demás). Tocar «Deshacer» en un aviso viejo deshace **lo último**, no lo de ese aviso. ESTADO (rama del rediseño) › «Diseñar el plano…» › «Lo que no es como en el dibujo»: «El Deshacer es el del plano (un paso atrás, como Ctrl Z), no «durante 10 minutos»». El dibujo aprobado (el diálogo de eliminar, §6.1a) dice «Puedes deshacerlo durante 10 minutos». Se dibuja con tres avisos: duplicar la Isla, rotar la Góndola 2 y marcar la copia de la Isla para vender.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** solo el último aviso trae «Deshacer» | Los dos de antes, sin botón | «Deshacer» = un paso atrás, como Ctrl Z y el «Deshacer» de arriba. El diálogo de eliminar dice «Se deshace con «Deshacer», arriba, o con Ctrl Z». Un cambio chico en `AvisosDelDiseno` | `2-A-…` |
+| B · Cada aviso deshace lo suyo | Los tres con «Deshacer»; el del duplicado, apagado: «Ya no: después cambiaste la copia» | Hay que programar deshacer una acción del medio (solo si nada de después tocó ese mueble) | `2-B-…` |
+| C · Como el dibujo: 10 minutos | Los tres con «Deshacer» | Cada uno deshace lo suyo durante 10 minutos. Necesita lo de B y un lugar nuevo donde encontrar lo hecho cuando el aviso se va (Diseñar el plano no tiene «Hecho hoy») | `2-C-…` |
+
+**Por qué A:** es lo que el código ya hace bien (un paso atrás) y deja de prometer otra cosa. En un plano que se guarda con «Guardar el plano», deshacer de a un paso es lo esperable.
+
+### 22.3 «Empezar copiando el plano de EJEMPLO» (Diseñar el plano de una sede sin plano)
+
+**Lo que hay hoy:** `FloorPlan2D.tsx › copiarEjemploDn` (~l. 2008) copia los muebles de EJEMPLO con `storeToItems` (`frontend/src/utils/convertirPlano.ts`, ~l. 194) y les borra lo comercial (estado libre, sin proveedor, fechas, valor ni nota): bien. Pero `storeToItems` solo trae la ficha del mueble (`nace`: alto, color, `fichaDe`) **si el mueble tiene `modelo`**; uno sin modelo, al guardarse como nuevo (`itemsToStore`), nace con el alto y el color de su tipo y sin su forma de venderse, entrepaños ni módulo. La Góndola 1 y la Nevera 1 (en la app, GON-01 y NEV-01) se venden por participación en EJEMPLO y llegan **enteras** a la copia. En el prototipo, la Sede Norte recién copiada con la Góndola 1 elegida.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** la ficha física entera | «Lo que llegó de EJEMPLO»: alto 150 cm, 5 entrepaños, su color, «por participación (%), como en EJEMPLO». Aviso: «…19 muebles, con sus medidas y cómo se vende cada uno, sin sus contratos» | Se copia todo lo físico del mueble del JSON del plano (lo que ya guarda: nada comercial). La base no cambia. Se deshace | `3-A-…` |
+| B · Como está hoy | Alto y entrepaños «los de siempre», color de su tipo, «Entera (en EJEMPLO, por participación)» | La página nueva no cambia cómo se vende un mueble: para arreglarlo hay que apagar «Probar el diseño nuevo» | `3-B-…` |
+
+No se dibujó una C («las medidas sí, cómo se vende no»): dejaría cada mueble por participación sin poder marcarse en la página nueva.
+**Por qué A:** «copiar el plano de EJEMPLO» se lee como copiarlo tal cual; lo comercial ya no viaja, y lo físico no es comercial.
+
+### 22.4 «Editar este mueble» (ficha del contrato) y el «⋯» de la tarjeta
+
+**Lo que hay hoy:** el dibujo aprobado (§2.2 «Modo editar», §3.2) abre `venta/2?editar=ID&linea=K`: el contrato entero con el editor de ese mueble abierto. En la app, «Editar este mueble» (`frontend/src/components/PanelDeVentas/FichaDelContrato.tsx`, ~l. 320) llama `editar(l, [l])`, y con un solo mueble `DashboardView.tsx` (~l. 9914) abre el «Editar contrato» de un mueble. El «⋯» de la tarjeta (`PanelDeVentas.tsx`, ~l. 308) pasa todos los del proveedor y abre `editarContratoEntero` (~l. 6330), pero `PasosDelContrato.tsx` empieza con `abierta = null` (~l. 128): nada abierto. Se dibuja con el contrato de Café (ejemplo): Góndola 2 · lado A y Punta de góndola 2.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** como el dibujo | Los dos caminos abren «Editar el contrato con Café (ejemplo)», con la Punta de góndola 2 abierta (fechas, proveedor, marca) | `editarContratoEntero` recibe qué mueble abrir y `PasosDelContrato` empieza con ese `abierta`. Un correo por persona, como hoy. No se deshace (avisa por correo, regla de la ronda 16) | `4-A-…` |
+| B · Como está hoy | Desde la ficha, solo la Punta de góndola 2 (no se ve que va con la Góndola 2); desde la tarjeta, el contrato entero cerrado | Nada cambia | `4-B-desde-la-ficha-…`, `4-B-desde-la-tarjeta-…` |
+
+**Por qué A:** es lo aprobado, y editar un mueble sin ver que es parte de un contrato de dos termina en dos correos o en fechas que no cuadran. Lo que la app ya apaga con su motivo (muebles que se cobran distinto, dos en la misma cara) sigue igual.
+
+### 22.5 Sugerir el reparto: topes y reserva (Planogramas › «Sugerir el reparto»)
+
+**Lo que hay hoy:** `frontend/src/components/Planogramas/PaginaDePlanogramas.tsx` (sugerir, ~l. 540-575) y `backend/app/services/ofrecer.py › reparto` (~l. 136): lo sugerido es proporcional a lo vendido; al pasarlo al borrador nadie queda con menos de 1 %. No hay topes ni reserva ni la fila «Reserva para productos nuevos» ni «Cambiar en Configuración»: no hay dónde guardarlos sin tocar la base. El spec (F7) los pide: «mínimos y máximos por producto, y una reserva para productos nuevos».
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** dos reglas fijas | «Dos reglas fijas: nadie baja de 1 frente (el 5 % de la cara). Un producto con menos de 13 semanas de ventas se queda con lo que tiene hoy.» Tabla sin fila de reserva | Constantes en el código (`ofrecer.py` y `reparto.ts`): nada que guardar, la base no cambia. «Pasar al borrador» se deshace | `5-A-…` |
+| B · Topes y reserva por cara | «Topes de esta cara: mínimo 10 %, máximo 35 %, reserva 5 %» con «Cambiar» (los tres campos y «Guardar para esta cara»); la fila de reserva | **Tabla nueva** (los topes de cada cara), sin tocar las de hoy | `5-B-…` |
+| C · Sin topes, como hoy | Solo «Lo sugerido es proporcional a lo vendido» | Un producto nuevo, sin ventas todavía, puede quedar casi sin espacio | `5-C-…` |
+
+**Por qué A:** cubre lo que el spec quiere proteger (que nadie desaparezca y que lo nuevo tenga su tiempo) sin tabla nueva ni una pantalla más de configuración. Un tope fijo de máximo se dejó fuera: con dos o tres productos no deja sumar 100 %.
+
+### 22.6 Qué se mide por defecto al sugerir
+
+**Lo que hay hoy:** «Mitad unidades y mitad pesos» (el dibujo): `PaginaDePlanogramas.tsx` (~l. 169, `medir ?? "mezcla"`) y `ofrecer.py` (`MEDIDA_POR_DEFECTO = "mezcla"`, ~l. 127). Si el ERP no manda las unidades de todos los productos, mide en pesos y lo dice. **También cambió las «Sugerencias de reparto» del Panel de planogramas** (antes, pesos), aun con el interruptor apagado.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** mitad y mitad (así está) | La ficha «Mitad unidades y mitad pesos» elegida y la línea que dice que el panel mide igual y cuándo pasa a pesos | Nada que programar. No se guarda nada | `6-A-…` |
+| B · En pesos, como antes | La ficha «Pesos» elegida | Un cambio de la constante; el panel vuelve a pesos. Un producto barato que se vende mucho pesa menos | `6-B-…` |
+| C · Cada cara elige | «Medir siempre así en esta cara» | **Tabla nueva** (cómo se mide cada cara); el panel usa lo de cada cara | `6-C-…` |
+
+**Por qué A:** es lo aprobado y ya está; mide rotación y valor a la vez, y cae solo a pesos cuando falta el dato.
+
+### 22.7 «Del ERP», al agregar productos (Planogramas › «Agregar productos»)
+
+**Lo que hay hoy:** `frontend/src/components/Planogramas/dialogos.tsx` (~l. 69-90): «Buscar en los productos de la sede» y la línea «El ERP manda las ventas por código, no los nombres: aquí salen los productos que ya están en la sede». Pero el catálogo del ERP **sí está en RECABRA**: `productos_del_erp` (nombre, código, código de barras; con Siesa, sus ítems; con la API, `PUT /productos`) y su buscador `GET /api/integracion/app/productos` (de solo lectura, cualquier sesión, 8 resultados, desde 2 letras), que ya usa el formulario del planograma de siempre (`FormularioDeDestino.tsx`). Siesa fase 1 es de solo lectura, y esto solo lee.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** buscar en el catálogo del ERP | «Buscar en el catálogo de tu ERP»: cada producto con su código; «Ya está en esta cara» (apagado), «Se vende en EJEMPLO», y los que no se venden en la sede con «Nuevo en esta sede» | Usa la ruta que ya existe: no cambia el servidor ni la base, no escribe en el ERP. Sin catálogo, los de la sede, como hoy. Agregar se deshace | `7-A-…` |
+| B · Como está hoy | «Buscar en los productos de la sede» y la línea de hoy | Uno nuevo se escribe a mano con su código | `7-B-…` |
+
+**Por qué A:** es lo dibujado y ya está en el servidor; traer un producto nuevo a la cara es justo cuando más sirve el catálogo.
+
+### 22.8 Las formas «Estantes» y «A mano» (Planogramas › «Ubicar en la cara»)
+
+**Lo que hay hoy:** `frontend/src/utils/piezas.ts › FORMAS` (~l. 49): Franja (de arriba a abajo), Estantes (a lo ancho, pegada a un entrepaño) y A mano (el polígono libre con imán). La página nueva (`Planogramas/reparto.ts`) acomoda todo en franjas (`acomodarSolas`); las otras formas siguen en la vista «Caras» (el editor de siempre, Planogramas | Caras).
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** un enlace a «Caras» | En «Ubicar en la cara»: «¿Un producto a lo ancho de un entrepaño, o con otra forma? Dibújalo en la vista «Caras».» y «Abrir esta cara en «Caras»» | Ya existe: un enlace. Lo demás sigue en franjas | `8-A-…` |
+| B · Las formas en la página nueva | «Forma de Gaseosa cola 1,5 L (ejemplo)»: Franja · Estantes · A mano | Hay que traer el editor de formas de «Caras» a la página | `8-B-…` |
+| C · Solo franjas | «Las piezas se dibujan en franjas» | Una pieza a lo ancho o a mano se ve igual, pero al tocar − o + se vuelve franja; «Caras» queda solo con el diseño de siempre | `8-C-…` |
+
+**Por qué A:** no se pierde nada y no hay que programar otra vez lo que ya funciona; la franja alcanza para casi todas las caras.
+
+### 22.9 Quien monta, solo con su app
+
+**Lo que hay hoy:** con el diseño nuevo, quien monta trabaja en `/monta` (`frontend/src/estructura.ts`, ~l. 102-112; `components/QuienMonta/AppDeQuienMonta.tsx`), pero conserva la barra de arriba del diseño nuevo (buscador y menú de la cuenta), «Tus sedes» y el Panel de ventas › Hoy | Indicadores (`estructura.ts`, ~l. 257-298; su app es la pestaña «Panel de planogramas»). El dibujo (§7) lo deja solo con su app. La revisión final anotó que nadie prueba que no haya «$» en `/hoy` ni `/indicadores` para quien monta (lo cubre el servidor).
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** solo la barra de su app | Arriba, logo, sede y su inicial (que abre «Salir»); abajo, Hoy · Enviadas · Avisar | Sin buscador, «Tus sedes» ni Indicadores; toda dirección de administración lleva a «Vender lo hace quien administra» (§7.7). Nunca ve dinero | `9-A-…-390` |
+| B · Como está hoy | La barra de administración, «Todas las sedes» y las pestañas Panel de ventas y Panel de planogramas | Más pantallas que cuidar para que no vea dinero | `9-B-…-390` |
+
+**Por qué A:** es lo aprobado, es más simple en el celular y achica lo que hay que vigilar. Mientras dure la prueba del diseño nuevo, el menú de la inicial debe poder apagarlo.
+
+### 22.10 «Tomar la foto» de un toque, en un espacio vendido
+
+**Lo que hay hoy:** en la tarea de un planograma, «Tomar la foto» abre la cámara de una (`AppDeQuienMonta.tsx`, ~l. 320-324: `input capture="environment"`) y la manda sin preguntar. En la de un espacio vendido abre el formulario de montaje de siempre (`components/Montaje/FormularioMontaje.tsx`, ~l. 427-565): «¿Lo montaste?» (Lo monté · No pude), la foto obligatoria, quién reporta, una nota y «Confirmar». Ese formulario guarda en el teléfono sin señal.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** cámara y confirmar | Con la foto tomada: «¿Quedó como el dibujo?», la foto, «Mandar la foto» y «Tomar otra» | Se guarda como «Lo monté» con su foto (el mismo `POST` del formulario), también sin señal. «No se pudo» sigue en la tarea. Mandada, no se deshace | `10-A-…-390` |
+| B · El formulario de hoy | El formulario de siempre | Tres toques más que un planograma | `10-B-…-390` |
+
+**Por qué A:** es lo dibujado (§7.2), iguala los dos caminos y quien monta ya sabe el «no pude» por su botón aparte. La pantalla de confirmar evita mandar una foto movida.
+
+### 22.11 La ruta desde la entrada y el plano isométrico
+
+**Lo que hay hoy:** la tarea de quien monta (`AppDeQuienMonta.tsx`, ~l. 304) dibuja «Dónde queda» con el `MiniMapa` de siempre: el mueble marcado, sin camino; la frase («Dónde:», `describirUbicacion`) sale solo si hay una referencia cerca. «Nuevo planograma» (`components/Planogramas/NuevoPlanograma.tsx`, ~l. 11 y 165) también usa el `MiniMapa`, no el isométrico del dibujo (§4.4). La guía para imprimir es la de siempre. El dibujo (§7.2) trae el camino desde la entrada con flecha y en palabras.
+
+| Opción | Qué se ve | Qué pasa | PNG |
+|---|---|---|---|
+| **A · Recomendada:** la ruta desde la entrada | «Dónde queda»: el camino punteado desde la entrada hasta la Góndola 9, con flecha, y la frase | Hay que calcular el camino en el plano (por los pasillos) y dibujarlo sobre el plano chico | `11-A-tarea-…-390` |
+| B · Como está hoy | El plano chico con la Góndola 9 marcada y «Pared del fondo» | Nada cambia en la tarea | `11-B-tarea-…-390` |
+| En A y en B | «Nuevo planograma» con el plano isométrico (el de Vender), solo lo que lleva planograma | No se decide: el isométrico va | `11-A-nuevo-planograma-isometrico-en-las-dos` |
+
+**Por qué A:** quien monta muchas veces no conoce la tienda; el camino desde la puerta es lo que le ahorra preguntar.
+
+### 22.12 Las verificaciones
+
+`tools/ronda20.js` saca los 32 PNG (deviceScaleFactor 2, Chromium en español de Colombia para que las fechas de los campos salgan 16/11/2026) y revisa en cada uno: axe 4.11.4 sin fallas, las 7 medidas de letra y las 3 alturas de botón, contraste, nada en ámbar, nada se desborda (y cada pantalla de 1440 otra vez a 390), que esté el cartel, que «Recomendada» salga solo en la A, que esté la línea «Si eliges…», que los diálogos abran, que quien monta no vea «$» y que no haya palabras prohibidas, nombres reales ni voseo. Guarda los recortes (`tools/cmp20-*.png`) que `tools/comparar20.py` junta en `png/comparar/r20.png` y `r20-1/2/3.png`. Resultado: 32 de 32 sin nada por corregir. `tools/revisar.js` sigue sin fallas y `tools/igual.js` da 4 de 4 capturas iguales a la ronda 19 sin `?r20` (y otras 8, de las pantallas que esta ronda toca, también iguales).

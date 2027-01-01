@@ -80,6 +80,10 @@ Decisiones del dueño:
   **«$ 0 · todavía sin corte»**. «Vigentes hoy» suma lo mismo. Pantallas 12 a 15.
 - **Un apartado de varios muebles se firma junto**, con «¿Uno ya no va? Suéltalo antes desde la ficha». Pantalla 11.
 
+## Ronda 20 (para decidir, 1 ene 2027)
+
+Once decisiones que dejó la revisión final del rediseño (issue #173), cada una con 2 o 3 opciones dibujadas en su pantalla real, la recomendada primero y con lo que pasa si se elige: eliminar un mueble con contrato, «Deshacer» en los avisos y copiar el plano de EJEMPLO (Diseñar el plano); «Editar este mueble»; topes y reserva, qué se mide, «Del ERP» y las formas de las piezas (Planogramas); y quien monta: solo su app, la foto de un toque y la ruta desde la entrada. Pantallas en `png/ronda20/`, la hoja en `png/comparar/r20.png` (y por grupos, `r20-1.png` a `r20-3.png`) y el detalle en MAPA.md §22. Se ven en el prototipo con `?r20=1a` (o `?r20=5a,6a`); sin eso, el prototipo es el aprobado.
+
 ## Ronda 19 (para decidir, 28 dic 2026)
 
 Cinco decisiones que la etapa 5 (D y E) dejó apagadas o distintas en la app, cada una con 2 o 3 opciones dibujadas en su pantalla real, la recomendada primero y con lo que pasa si se elige: «Ya estaba armada», «Dejarla libre» y «Sigue bien así» en Datos por corregir del Panel de ventas; qué caras llevan planograma; y el planograma de una cara que ya no lo lleva. Pantallas en `png/ronda19/`, la hoja en `png/comparar/r19.png` y el detalle en MAPA.md §21. Se ven en el prototipo con `?r19=1a` (o `?r19=1a,2a,3a`); sin eso, el prototipo es el aprobado.
